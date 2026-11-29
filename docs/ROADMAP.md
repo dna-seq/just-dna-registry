@@ -1109,7 +1109,8 @@ tradeoff for avoiding 13 hr runs", then "the full ofline ships in 0.10 so withol
   NCBI's md5, unpacks it, and refuses a second concurrent provisioning; `<reference>` in the path scrubber.
   **Correction:** Ensembl's primary assembly binds 10 of 25, not 25 (the liaison, `contig_identity()` on 135eed6d;
   an earlier count here read the `.refget.json` cache's entries), so the NCBI file is the only one. **Left:** the
-  `.fai` (no tool on our boxes writes one; asked upstream as their S167, else pyfaidx as a server dependency), the
+  `.fai` (upstream answered S167 on 0.10: `fasta.write_fasta_index(path)`, byte-identical to `samtools faidx` on
+  this file, so no pyfaidx; it lands with 0.10 on PyPI), the
   first read that binds the contigs, `ready` meaning all 25 bound, and the 0.10 wiring (`enrich()`, the shared
   resolver, `/drafts`, an `upgrade` pre-check before the first PATCH).
 
