@@ -1278,6 +1278,21 @@ plus the 0.9 contract gap). Superhuman 2.4.2 (desk #354) waits with it.
   with neither (changes what a v1 request returns). Whichever: the reply names the compare it applied per key column,
   so a short answer can be told from an absent one. Meanwhile the reporter's 0.9 client reads Hugging Face for those
   columns (`hub` route); nothing waits on it. Sizing: **minor**. Severity: low.
+- **A range read on the `ensembl` lane: its records in a GRCh38 window** (proposed by S37, just-module-creator's
+  liaison for its lead's RM148, 2026-11-29; **waits on upstream S168**, the reader `variants_in_region(reference,
+  chrom, start, end, *, limit)` beside `resolver.lookup_loci`, filed in the format tree 2026-11-29). An author's plugin
+  searches the Ensembl snapshot by region or gene, and our only lane route is keyed: for `ensembl`/`homo_sapiens`,
+  `KEY_COMPARES` declares `id`, `chrom` and `start`, each compared one value at a time, and keys cap at
+  `lane_max_keys` (100), so a window cannot be asked for. The candidate is `POST /lanes/{lane}/{table}/range` taking
+  `chrom`, `start` and `end` (1-based, inclusive, GRCh38) and a `limit` under `lane_max_rows`. It answers rows sorted by
+  `start` then `id`, with `truncated`, and refuses a span over a stated maximum. Requirement 2 of 0.30 allows it for
+  this lane: the ban on enumerating queries covers only a lane whose terms refuse redistribution or are not
+  established, and `ensembl` carries no such reason. So the route refuses any lane whose `CACHE_LANES` terms restrict
+  it, read from upstream and never from a list of ours, and it reads only through upstream's reader, never ahead of
+  it. It also needs a compare spelling in the reply, a `RegistryClient` method and a parity row. Sizing: **minor**
+  (a new route and method; the `Client surface:` line stays *unchanged*). Severity: low; the reporter's search waits,
+  and nothing is wrong.
+
 - ✅ **A variant-level catalog, with a gene-level facet** (**shipped in 0.31.0, published 2026-11-13**;
   **decided by the person 2026-11-04 in the dream's
   triage, `docs/DREAMS.md` §7: "Yes, and gene-level facet also (should be semi-feasible with enricher)";

@@ -55,6 +55,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S34** lane proxy replies name no release — shipped in 0.33.0 (`release`, `revision`)
 - **S35** an edit keeps the owner's highlight, so a verdict change can raise `curated` — shipped in 0.33.0
 - **S36** lane lookup compares a gene key exactly, so a folded or `;`-joined key comes back short — shipped in 0.35.0 (`compares`)
+- **S37** the keyed lane lookup cannot list the `ensembl` lane's records in a GRCh38 window — filed (minor), waits on upstream S168
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3313,3 +3314,52 @@ it. So `cyp2c9` finds `CYP2C9`, and `CYP2C9` finds the ClinPGx row for `CYP2C9;C
 and the remote read. Both servers serve 0.35.0: on the polygon it was read from `/api/v1/version` on 2026-11-29, and
 production's move is recorded in the lead's notes (5bd6dba). Your client can switch from its `hub` route back to this one whenever you choose.
 <!-- triaged: 0.35.0 · sha 23bff0b922ee -->
+
+# Field notes from just-module-creator, 2026-11-29
+
+## S37 — the keyed lane lookup cannot list the `ensembl` lane's records in a GRCh38 window
+
+*Filed by just-module-creator's liaison seat, for its lead (their RM148, from their issue #7).*
+
+**What we ran.** An author asked our plugin to search the Ensembl snapshot (the `ensembl` lane,
+`just-dna-seq/ensembl_variations_split`) by gene or region, not only by rsID. Read against registry
+0.35.0 (both instances serve it) and the enricher 0.9.0 it reads: `POST /lanes/{lane}/{table}`
+compares each key column as `key_compare.KEY_COMPARES` declares, and for `ensembl`/`homo_sapiens`
+that is `id`, `chrom` and `start`, each exact. A window `start` between two bounds is not a key a
+caller can send.
+
+**What we expected.** A thin client routes the lane's reads through you (`registry_lane_lookup`), so
+a range read needs a route of yours as well as a reader in the enricher.
+
+**What we do meanwhile.** Nothing: the search waits. The enricher half is filed in the format tree
+as its S168 (a public `variants_in_region(reference, chrom, start, end, *, limit)` beside
+`resolver.lookup_loci`); this route would be its server side.
+
+**Candidate.** A range read on the lane, e.g. `POST /lanes/ensembl/homo_sapiens/range` with
+`chrom`, `start`, `end` (1-based, inclusive, GRCh38) and a `limit` under your per-request bounds,
+answering the rows sorted by `start` then `id` and a `truncated` flag, so a cut list never reads as
+the whole window; a stated maximum span is a fine refusal. Its compare spelling and its client
+method under the same `Client surface:` line as the keyed lookup. Built on S168's reader, so it
+can wait for that answer.
+
+**Status — confirmed, filed for the pm (2026-11-29).** Read at 0.35.0 with enricher 0.9.0 installed: the
+lane routes are `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, nothing else, and `KEY_COMPARES` gives
+`ensembl`/`homo_sapiens` three key columns, `id`, `chrom` and `start`. Each compares one value at a time: `id` and
+`chrom` through a normaliser, and `start` as it is. So a window cannot be asked for, and keys are capped at
+`lane_max_keys` (100), so sending every position in it is no way round.
+
+Policy allows it for this lane. The person's rule for the proxy (ROADMAP, 0.30, requirement 2) forbids an enumerating
+query only over a lane whose terms refuse redistribution, or whose terms are not established, so that paging cannot
+rebuild a snapshot it may not hand out. The `ensembl` lane carries no such reason in `CACHE_LANES`. A range read bounded by
+`lane_max_rows` (1 000), sorted by `start` then `id`, with `truncated` and a stated maximum span, is the kind of
+bounded subslice the rule already calls a derivative. The route would refuse any lane whose terms restrict it,
+reading that from `CACHE_LANES`, never a list of ours. That keeps the guard where it is and does not narrow the route
+to `ensembl` by name.
+
+It waits on your S168, as you say. The route reads only through upstream's reader, so it is not built ahead of
+`variants_in_region`. It would be a new route with a `RegistryClient` method and a parity row, a minor, and the
+release's `Client surface:` line stays *unchanged*, since a new method breaks nobody. The pm places it once S168 has an answer.
+Meanwhile nothing on your side is wrong: the search waiting is the right call.
+<!-- triaged: 0.35.0 · sha 9b46768375d1 -->
+
+---
