@@ -52,7 +52,9 @@ reports; this file holds the seat's own decisions and the items it owns.
 - **S34 follow-up reply** — done 2026-11-19: 0.33.0 on PyPI 2026-11-18; second `**Status —**` and contents line in the
   history file, just-dna-compiler's liaison told. Neither server ran it then (both 0.32.1).
 - **S35 follow-up reply** — done 2026-11-19: as S34's, just-module-creator's liaison told.
-- **S36 follow-up reply: once the registry release that floors upstream 0.9 is on PyPI.** The pm decided S36
+- **S36 follow-up reply** — done 2026-11-29: 0.35.0 (upstream 0.9 floor) on PyPI 2026-11-28; second `**Status —**`
+  and contents line in the history file, just-dna-compiler's liaison told. Both servers serve 0.35.0 (polygon read
+  live; production per the lead's notes, 5bd6dba). Was: the pm decided S36
   (1469f92): the lane lookup reads upstream's `KEY_COMPARES` (just-dna-enricher's, on their 0.9 branch) at that
   floor, and the reply names the compare per key column; no per-request field. The pm told the reporter directly
   (2026-11-18). Then: a second `**Status —**` on S36 in the history file from that release's changelog, its

@@ -54,7 +54,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S33** owner can highlight their own review, card reads curated — shipped in 0.32.0, verified-only (with corroboration)
 - **S34** lane proxy replies name no release — shipped in 0.33.0 (`release`, `revision`)
 - **S35** an edit keeps the owner's highlight, so a verdict change can raise `curated` — shipped in 0.33.0
-- **S36** lane lookup compares a gene key exactly, so a folded or `;`-joined key comes back short — filed (minor)
+- **S36** lane lookup compares a gene key exactly, so a folded or `;`-joined key comes back short — shipped in 0.35.0 (`compares`)
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3302,3 +3302,14 @@ reader of a rule you own. Folding by default without either would change what a 
 which and when; it is a minor either way (an optional request field, or a widened compare at a contract cut). Until
 then your `hub` route is the right one, and a reply that names its compare would let you say so in your own records.
 <!-- triaged: 0.33.1 · sha 23bff0b922ee -->
+
+**Status — shipped in 0.35.0 (on PyPI 2026-11-28).** The pm took the first candidate: the server reads your
+declaration at the 0.9 floor, and there is no per-request field. `POST /lanes/{lane}/{table}` now compares each key
+column the way `key_compare.KEY_COMPARES` declares for that lane and table, read from the installed enricher, never
+copied. Genes fold where the lane's reader folds them, a `;`-joined cell matches by member where the reader splits it,
+and rsID keys are read as rsIDs. `chrom` keeps its `chr`-prefix forms, and positions still compare exactly. The reply
+carries a new `compares` field naming the compare that ran on each key column, and `registry-client lane-rows` prints
+it. So `cyp2c9` finds `CYP2C9`, and `CYP2C9` finds the ClinPGx row for `CYP2C9;CYP4F2`, from both the local snapshot
+and the remote read. Both servers serve 0.35.0: on the polygon it was read from `/api/v1/version` on 2026-11-29, and
+production's move is recorded in the lead's notes (5bd6dba). Your client can switch from its `hub` route back to this one whenever you choose.
+<!-- triaged: 0.35.0 · sha 23bff0b922ee -->
