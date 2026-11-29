@@ -520,6 +520,7 @@ their merged suite 8473 passed, not probed here):
 | B4 | **RM435** `StudyRow.effect_direction` (increase/decrease of the trait, not clinical direction); a studies parquet column and manifest counts | `services/claims.py` projects direction from the weights table only, so it never reaches the conflict marker, as upstream intends | Nothing beyond the floor, pending the suite and the 0.10.0 record |
 | B5 | **RM460** `rsid_genotype_reads_as_two_events` on mirrored-site fills | New warning codes; we read codes by member, and the sweep's type table counts an unnamed code as `other` | Nothing beyond the floor, pending the suite |
 | B6 | **Old-reader break**: RM435 and RM460 add warning codes, so a format reader older than 0.10 refuses a manifest naming them | Server, `registry-client` and console move together | A coordinated minor, as 0.8 and 0.9 were |
+| B8 | **RM294** `repeat_grades.csv`, a new derived fact table the compiler reads, filled by `enrich()` from STRchive (seen at `5e20ce89` on the 0.10 branch, by just-module-creator's liaison, 644305387) | `specfiles.FACT_CSVS` does not name it, so the split layout would leave it at the root and `download(include_inputs=True)` would not carry it into `derived/` | Add it to `FACT_CSVS` with the 0.10 floors; on the lead's 0.36 list (LEAD_NOTES, 2026-11-28) |
 
 ## The coming minor: format 0.9 (adoption map, 2026-11-27)
 
