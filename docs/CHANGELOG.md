@@ -6,7 +6,7 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
-## [0.35.0] — unreleased
+## [0.35.0] — 2026-11-28
 
 **Client surface:** unchanged. `GET /hint/variant` and `POST /hint/variants` answer one new field, `routes`.
 
