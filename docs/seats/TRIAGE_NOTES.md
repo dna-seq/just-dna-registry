@@ -63,6 +63,7 @@ reports; this file holds the seat's own decisions and the items it owns.
   the S33 corroboration, contents lines updated, the consumer told. Neither box served 0.32.0 then (polygon 0.30.0,
   production 0.31.0); S30's re-run on the polygon waits for its upgrade, the consumer's to do.
 - **S37 follow-up reply: once the `ensembl` range read ships.** Answered 4777400 and filed for the pm (minor); it
-  waits on upstream S168 (`variants_in_region`, filed in the format tree 2026-11-29), then on the pm's placing. Then: a
+  waits on upstream S168 (`variants_in_region`, filed in the format tree 2026-11-29; answered 2026-11-30 as their
+  RM489, a minor, for their pm to place, just-dna-compiler 77634cbd), then on the pm's placing. Then: a
   second `**Status —**` on S37 in the history file from that release's changelog, its contents line, and
   just-module-creator's liaison told.
