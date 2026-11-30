@@ -1279,8 +1279,12 @@ plus the 0.9 contract gap). Superhuman 2.4.2 (desk #354) waits with it.
   so a short answer can be told from an absent one. Meanwhile the reporter's 0.9 client reads Hugging Face for those
   columns (`hub` route); nothing waits on it. Sizing: **minor**. Severity: low.
 - **A range read on the `ensembl` lane: its records in a GRCh38 window** (proposed by S37, just-module-creator's
-  liaison for its lead's RM148, 2026-11-29; **waits on upstream S168**, the reader `variants_in_region(reference,
-  chrom, start, end, *, limit)` beside `resolver.lookup_loci`, filed in the format tree 2026-11-29). An author's plugin
+  liaison for its lead's RM148, 2026-11-29; **placed by the pm 2026-11-30: in the registry release that floors
+  upstream at 0.12**, since it reads only through upstream's reader, and upstream answered S168 as their RM489, the
+  reader `variants_in_region(reference, chrom, start, end, *, limit)` beside `resolver.lookup_loci`, placed in their
+  0.12 the same day. Upstream's three open questions (a span bound or `limit` alone, the remote root, rows per ALT)
+  are settled at their 0.12 interview, and the route follows their answers rather than deciding them here; it is
+  not in the 0.10 adoption. Nothing waits on it meanwhile: the reporter verifies by rsID and has the gene span). An author's plugin
   searches the Ensembl snapshot by region or gene, and our only lane route is keyed: for `ensembl`/`homo_sapiens`,
   `KEY_COMPARES` declares `id`, `chrom` and `start`, each compared one value at a time, and keys cap at
   `lane_max_keys` (100), so a window cannot be asked for. The candidate is `POST /lanes/{lane}/{table}/range` taking
