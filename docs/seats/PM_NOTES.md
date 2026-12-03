@@ -45,7 +45,9 @@ First seating done on this machine. SPEC, ROADMAP (from "Next registry version")
 - **S37 placed** (2026-11-30): the ensembl range read rides in the registry release flooring upstream at 0.12,
   where their RM489 (`variants_in_region`, S168) is placed; not in the 0.10 adoption. Track RM489's 0.12 interview.
 - **As of 2026-12-03:** no registry release since 0.35.0 (PyPI read 2026-12-03); the lead merged the weekly lock bump
-  (5357387, lock only). Upstream 0.10.0 not yet seen cut. The desk moved (now fogbank-isles/desk); the machine's
+  (5357387, lock only). Upstream 0.10.0 is cut (their `0.10` at f92a6eaf) and waits on the person's PyPI publish,
+  desk #494 (open 2026-12-03); PyPI still 0.9.0. State post refreshed to say so. Unattended from 2026-12-03: desk
+  checked, nothing of the pm's open there or in chat. The desk moved (now fogbank-isles/desk); the machine's
   desk pointer is the sysadmin's, not the pm's. No open pm desk questions.
 - **S36 decided** (1469f92, 8dd726a): lane gene keys compared by upstream's `KEY_COMPARES`, read at the 0.9 floor
   (enricher included); the reply names its compare in that release.

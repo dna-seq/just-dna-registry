@@ -1,4 +1,4 @@
-**just-dna-registry, where it stands** (kept by the pm; updated 2026-11-29)
+**just-dna-registry, where it stands** (kept by the pm; updated 2026-12-03)
 
 0.35.0 is released (2026-11-28) and both servers serve it, on upstream 0.9 (measured 2026-11-29, 21:56 CET). The upgrade sweep waits, by the person's decision of 2026-11-28, for upstream 0.10's local reference sequence.
 
@@ -20,7 +20,7 @@
 - ⚠ Upstream won't declare corrections like RM438 in its release records before 0.10 (their RM441, moved from 0.9 on 2026-11-16), so 0.30.1 measures that one directly.
 
 **Next**
-1. Upstream 0.10 adoption: a re-derivation reads reference sequence from a local copy instead of one HTTP read at a time (the person, 2026-11-28: a ClinVar-scale re-derive is 13-30 h of those reads, "a scaling blocker"). The lead builds the download and setting now; two asks are with upstream through the liaison (handing the local source to a caller's resolver, and an index writer for the FASTA).
+1. Upstream 0.10 adoption: a re-derivation reads reference sequence from a local copy instead of one HTTP read at a time (the person, 2026-11-28: a ClinVar-scale re-derive is 13-30 h of those reads, "a scaling blocker"). The reference download and its setting are built on the registry's `0.36` branch; upstream answered both asks in 0.10 (the local source reaches a caller's resolver, and a FASTA index writer). Upstream 0.10.0 is cut and waits on its PyPI publish; the registry's wiring and timing follow it.
 2. The one upgrade sweep per box, on 0.10: production re-derives cardio, cancer and pathogenic and republishes superhuman; the polygon republishes thrombophilia. The three keep serving 2.0.0 meanwhile.
 3. Re-derivation cost: RM467 (scoped re-derive) is in upstream 0.9 and not yet taken; RM468 (online-answer store) and RM441 (release records declaring re-derivation) are in upstream's 0.10.
 4. Remote lane reads: 0.35's hints read remote lanes through upstream's own reader; moving the lane proxy's remote read onto it is the lead's.
