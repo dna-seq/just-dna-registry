@@ -170,6 +170,17 @@ reset").
   unlocked), polars 2.2.0, pydantic 2.14.4, ruff 0.17.6 and seven small; duckdb still held. 981 passed niced, ruff
   clean, no Node; the 127 ResourceWarnings (unclosed sqlite in our tests) show only under `-W default`. Handed to
   the lead (643733771); `done deps` marked.
+- **Bump of 2026-12-03**: branch `deps-2026-12-03` (`4d825d0`, `.worktrees/deps-2026-12-03` by `bin/wt.sh`,
+  unlocked), huggingface-hub 2.5.0, cryptography 51.0.0, httpx 0.29.0, uvicorn 0.55.0, typer 0.29.3 and five small;
+  duckdb still held. 983 passed niced (1 h 28 min), the same 127 ResourceWarnings, ruff clean; Node is on october
+  now, so the console's `npm ci && npm run verify` ran and passed. Handed to the lead (645625270); `done deps`
+  marked (`nightly.py done deps --seat liaison`: the `--seat` is required).
+- **0.10 preview closed for us**: S163-S166 answered and landed on upstream's `0.10`; S167 (a `.fai` writer) waits
+  in their triage. Ledger rows B1-B8 in `UPSTREAM_COMPILER.md` (B8: `repeat_grades.csv` into `FACT_CSVS`, on the
+  lead's 0.36 list). Probe worktree `.worktrees/probe-upstream-0.10-992e85b1` unlocked, for the person to remove.
+- reflect after 2026-12-10: classes/base/BASE.md as of v0.1.326 (the person's corrections file shared by both
+  clients; several seats on one person's posts, `rules/SWARM.md`; a leaked secret's telling opens with six red
+  exclamation marks). Read as its adversary: no concern.
 - **Duty run upstream-read adopted** 2026-11-26 (0500d45): four watchers carry it, the priming declares each
   upstream's ledger sections; the index watcher left without it (always unknown). Watchers restarted, all armed.
 - **Compiler 0.8.5 on PyPI told to the lead** 2026-11-12, with the re-derive advice for the five modules on pre-0.8
