@@ -6,7 +6,7 @@ The lead seat's working state, rewritten to the present before a reset (`docs/se
 
 **Standing, daily, first turn of the day: every open desk question of this seat is re-checked against the live state**
 (the person, 2026-11-14, on #218: "blocked items are to be checked for staleness daily"). List them with
-`gh issue list -R fata-morgana-islands/desk --state open --limit 200 --json number,title,body --jq '.[] | select(.body | contains("from:just-dna-registry/lead")) | "#\(.number) \(.title)"'`,
+`gh issue list -R fogbank-isles/desk --state open --limit 200 --json number,title,body --jq '.[] | select(.body | contains("from:just-dna-registry/lead")) | "#\(.number) \(.title)"'`,
 read each fact it states where it lives (the polygon or production catalog over REST, PyPI via `versions.py`, the
 repo). Still true as written: an `**Update:**` line. A fact or an option moved: file it again on today's facts (ask-desk) and withdraw the old one as `moot: superseded by #N` (desk rule B22, kit v0.1.209); an Update that brings new options leaves the card showing the old ones, which is what #218 did. #218 sat a week saying "12 held" while 8 had been published on
 11-07, three hours before my own update telling the person to publish nothing: that update was written from the
