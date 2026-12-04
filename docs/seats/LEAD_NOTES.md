@@ -302,4 +302,4 @@ or wait for RM445 in 0.32.1, after which warm-caches repairs). Adopt RM445's enr
 
 reflect after 2026-12-09: classes/base/BASE.md as of v0.1.325 (read whole 2026-12-02 against v0.1.258: diary, reset flow, unlocked-line form, corrections file; no concern for this seat).
 
-reflect after 2026-12-11: classes/base/BASE.md as of v0.1.329 (read 2026-12-04 against v0.1.326: mostly compression; one new rule, an issue, pull request or desk question named by number where a person reads it is a forge link; no concern for this seat). classes/lead/LEAD.md adds the codex-decisions duty, not held here.
+reflect after 2026-12-11: classes/base/BASE.md as of v0.1.330 (read 2026-12-04 against v0.1.326: mostly compression; new rules: a number named where a person reads it is a forge link; a `done:` body opens with its object; a post awaiting an answer opens with `wait:`; no concern for this seat). classes/lead/LEAD.md adds the codex-decisions duty, not held here.
