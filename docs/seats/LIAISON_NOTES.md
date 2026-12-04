@@ -181,6 +181,9 @@ reset").
 - reflect after 2026-12-10: classes/base/BASE.md as of v0.1.326 (the person's corrections file shared by both
   clients; several seats on one person's posts, `rules/SWARM.md`; a leaked secret's telling opens with six red
   exclamation marks). Read as its adversary: no concern.
+- reflect after 2026-12-11: classes/base/BASE.md as of v0.1.329 (an issue, pull request or desk question named
+  for a person is one forge link, `[#N](URL)`; the rest tightened in wording). Read as its adversary: no concern;
+  ledger rows naming upstream ids (S/RM) stay as they are, the rule binds what a person reads in chat and reports.
 - **Duty run upstream-read adopted** 2026-11-26 (0500d45): four watchers carry it, the priming declares each
   upstream's ledger sections; the index watcher left without it (always unknown). Watchers restarted, all armed.
 - **Compiler 0.8.5 on PyPI told to the lead** 2026-11-12, with the re-derive advice for the five modules on pre-0.8
