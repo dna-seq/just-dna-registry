@@ -1114,6 +1114,26 @@ tradeoff for avoiding 13 hr runs", then "the full ofline ships in 0.10 so withol
   first read that binds the contigs, `ready` meaning all 25 bound, and the 0.10 wiring (`enrich()`, the shared
   resolver, `/drafts`, an `upgrade` pre-check before the first PATCH).
 
+- **Upstream re-cut 0.10.0 on 2026-12-04** (`7221b38f`, not on PyPI; upgrade note `docs/INTEGRATION_0_10.md` on
+  their `0.10` branch, read that day). What it adds to this release's work, beyond the wiring above:
+  - `repeat_grades.csv` never ships (their RM498, desk #470): STRchive's grade comes as `gene_validity.csv` rows,
+    submitter `STRchive`, graded `provisional` (a new closed member a 0.9 reader refuses; we keep no copy of it, and
+    our facets read only whether the table exists). So nothing goes into `specfiles.FACT_CSVS`. Those rows come from
+    a new producer, `strchive-validity`: `tests/test_proxy_coverage.py` fails until `/derived` serves it or
+    `EXEMPT_PRODUCERS` names it with a reason.
+  - A new per-host lane, `ipd_imgt_hla` (HLA allele names, RM350): its curators ask that their data not be mirrored,
+    so it has no publisher and is built with a pin. The coverage guard fails until it is served or in `EXEMPT_LANES`;
+    a keyed read is a derivative (0.30), so decide against their terms, not by default.
+  - `needs_rederive(from, to, table)` (RM399, RM441, S161): replace our "an enricher move discards a held spec" rule
+    with it per derived table, keeping the rule for a `None` answer.
+  - A host-wide store of live answers, **on by default** at `live-answers.sqlite3` under the cache base (RM468):
+    production and the polygon share whale's cache base, and `upgrade --jobs` runs concurrent `enrich()` calls (one
+    `SQLITE_BUSY` turns the store off for the run, their RM476). Decide one store per host, per worker or off
+    (`JUST_DNA_ANSWER_STORE`, `LookupClients(answer_store=)`) before the sweep.
+  - `rsid_genotype_reads_as_two_events` replaces `rsid_no_hosting_locus` for the mirrored-indel case and is not
+    carried; our sweep report reads `CARRIED_WARNING_CODES` from upstream, so nothing to change, checked at adoption.
+  - The manifest gains an optional `panel_provenance`: the card may show it, nothing requires it.
+
 **The sweep is withheld on both boxes until this ships** (the person, 2026-11-28). Both serve 0.35.0. Dry runs that
 day: production 21 would upgrade, cardio, cancer and pathogenic held `needs_online`; the polygon 48 of 48 would
 upgrade, no re-derivation (both carry RM449/RM453's declared corrections over every version compiled before 0.8.10,
