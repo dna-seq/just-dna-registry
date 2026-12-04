@@ -15,7 +15,10 @@ removed or retyped in 2.0 to 2.4, so no cap is wanted.
 
 ## Backlog
 
-None: read through `v2.5.0`.
+- `v2.6.0.rc0` (seen 2026-12-04, 45 commits from `v2.5.0`): a release candidate, read whole at the final. A first look
+  by subject finds nothing on `create_commit`, `delete_folder`, `create_repo` or `HfFileSystem`. #5496 raises the
+  `hf-xet` floor to 1.8.0 (we lock 1.8.0) and passes the telemetry opt-out to the Xet session our uploads use;
+  #5403 refuses an unsafe commit hash or etag from the server, on the download path we do not call.
 
 ## What the registry uses
 
