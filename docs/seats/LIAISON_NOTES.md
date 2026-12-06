@@ -176,9 +176,9 @@ reset").
   now, so the console's `npm ci && npm run verify` ran and passed. Handed to the lead (645625270); `done deps`
   marked (`nightly.py done deps --seat liaison`: the `--seat` is required).
 - **0.10.0 published 2026-12-06** (tag `v0.10.0` = re-cut `7221b38f`). S163-S167 all landed; S164 and S167 probed on
-  the wheels (`b5a3a7c`). B8 retired (no `repeat_grades.csv`). The adoption is the lead's 0.36. **Waiting: S178**
-  (filed uncommitted 2026-12-06, asked their lead 647548530): republish the pulled `clinvar_gkm` hub snapshot
-  (still 2026-10-24) from line v1/1.3 before our sweep, or not. Relay the answer to our lead (647548414) either way.
+  the wheels (`b5a3a7c`). B8 retired (no `repeat_grades.csv`). The adoption is the lead's 0.36. **S178 answered**
+  (647548699): a v1/1.3 build `clinvar_gkm_2026-11-29` exists, its upload to the hub waits on the person; their lead
+  posts when it lands. Relayed to our lead. Waiting: that landing, then tell our lead (warm-caches re-pulls).
   Probe worktree `.worktrees/probe-upstream-0.10-992e85b1` unlocked, for the person to remove.
 - reflect after 2026-12-10: classes/base/BASE.md as of v0.1.326 (the person's corrections file shared by both
   clients; several seats on one person's posts, `rules/SWARM.md`; a leaked secret's telling opens with six red
