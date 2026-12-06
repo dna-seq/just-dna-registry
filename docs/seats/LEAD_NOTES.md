@@ -43,9 +43,12 @@ Measured 2026-12-06: RM350 (sources.csv) reaches 0 published modules, RM471 (lit
 ClinVar-GKM is a pulled lane, hub still `clinvar_gkm_2026-10-24`, liaison asked upstream to republish from v1/1.3
 (their S178; answer pending). UPGRADE.md 0.36 note drafted (commands unrun).
 
-Left, in order: (1) the full suite at nice 18 on `0.36`; (2) stamp 0.36.0 + `uv lock` check, merge to main, build
-`dist/`, check the wheel carries the console; (3) tell the person to publish (DM + desk if away); (4) after PyPI:
-tag `v0.36.0`, unlock the worktree; (5) the person deploys (or allows the API move), `warm-caches --apply` from one
+Done 2026-12-06: full suite 1008 passed + 1 fixed forward (b360d77, `.env.template` named no `ipd_imgt_hla`);
+stamped e6d3739, merged to main 38f92f5, pushed; `dist/` 0.36.0 built in the main checkout (wheel carries the
+console, sdist carries `uv.lock`); publish asked by DM and desk #618 (Your move posted).
+
+Left, in order: (4) after PyPI shows 0.36.0: tag `v0.36.0` on 38f92f5, check PyPI's files against `dist/`, withdraw
+#618 `moot: done`, unlock `.worktrees/0.36`; (5) the person deploys (or allows the API move), `warm-caches --apply` from one
 instance, then per box `upgrade --dry-run` then `--apply`; superhuman 2.4.2 closes desk #354. If upstream
 republishes ClinVar-GKM first, `warm-caches --apply` picks it up.
 
