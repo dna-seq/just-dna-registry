@@ -48,8 +48,10 @@ stamped e6d3739, merged to main 38f92f5, pushed; `dist/` 0.36.0 built in the mai
 console, sdist carries `uv.lock`); publish asked by DM and desk #618 (Your move posted).
 
 Published 2026-12-06 23:22 UTC (PyPI's files = `dist/` by sha256), tagged `v0.36.0`, #618 withdrawn, `.worktrees/0.36`
-unlocked. Left, in order: (5) the person deploys (or allows the API move), `warm-caches --apply` from one
-instance, then per box `upgrade --dry-run` then `--apply`; superhuman 2.4.2 closes desk #354. If upstream
+unlocked. Both boxes deployed to 0.36.0 over the API 2026-12-06 23:39 UTC (the person: "yes, deploy it").
+`warm-caches --apply` started on whale from production's folder, detached, log `/home/seats/warm-caches-0.36.log`
+(last line `EXIT n`; FASTA download + bind, mitomap_miss rebuild, ensembl/clinvar hub compare). Left: confirm
+`reference:` 25/25 bound, then per box `upgrade --dry-run` then `--apply`; superhuman 2.4.2 closes desk #354. If upstream
 republishes ClinVar-GKM first, `warm-caches --apply` picks it up.
 
 ## Open with the person
