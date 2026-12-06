@@ -1102,6 +1102,47 @@ tradeoff for avoiding 13 hr runs", then "the full ofline ships in 0.10 so withol
   is withheld (digest mismatch) and never read over HTTP, so the file must bind all 25. The CIViC drafter
   (`draft_panel_from_civic(sequences=)`) was not probed: our `/drafts` test covers it at adoption. Adopt once 0.10 is
   on PyPI.
+- **Built on branch `0.36`, part one** (2f52967 + 7049c35, 2026-11-28, pushed; a real run from NCBI took 971 s
+  and unpacked a file byte-identical to the one that binds 25 of 25): `REGISTRY_REFERENCE_FASTA` (default
+  `$JUST_DNA_PIPELINES_CACHE_DIR/grch38_reference/`) and `REGISTRY_REFERENCE_FASTA_URL` (NCBI's RefSeq GRCh38.p14);
+  `warm-caches` lists it under `reference:` and under `--apply` downloads it with resume (NCBI answers 206), checks
+  NCBI's md5, unpacks it, and refuses a second concurrent provisioning; `<reference>` in the path scrubber.
+  **Correction:** Ensembl's primary assembly binds 10 of 25, not 25 (the liaison, `contig_identity()` on 135eed6d;
+  an earlier count here read the `.refget.json` cache's entries), so the NCBI file is the only one. **Left:** the
+  `.fai` (upstream answered S167 on 0.10: `fasta.write_fasta_index(path)`, byte-identical to `samtools faidx` on
+  this file, so no pyfaidx; it lands with 0.10 on PyPI), the
+  first read that binds the contigs, `ready` meaning all 25 bound, and the 0.10 wiring (`enrich()`, the shared
+  resolver, `/drafts`, an `upgrade` pre-check before the first PATCH).
+
+- **Upstream re-cut 0.10.0 on 2026-12-04** (`7221b38f`, on PyPI since 2026-12-06; upgrade note `docs/INTEGRATION_0_10.md` on
+  their `0.10` branch, read that day). What it adds to this release's work, beyond the wiring above:
+  - `repeat_grades.csv` never ships (their RM498, desk #470): STRchive's grade comes as `gene_validity.csv` rows,
+    submitter `STRchive`, graded `provisional` (a new closed member a 0.9 reader refuses; we keep no copy of it, and
+    our facets read only whether the table exists). So nothing goes into `specfiles.FACT_CSVS`. Those rows come from
+    a new producer, `strchive-validity`: `tests/test_proxy_coverage.py` fails until `/derived` serves it or
+    `EXEMPT_PRODUCERS` names it with a reason.
+  - A new per-host lane, `ipd_imgt_hla` (HLA allele names, RM350): its curators ask that their data not be mirrored,
+    so it has no publisher and is built with a pin. The coverage guard fails until it is served or in `EXEMPT_LANES`;
+    a keyed read is a derivative (0.30), so decide against their terms, not by default.
+  - `needs_rederive(from, to, table)` (RM399, RM441, S161): replace our "an enricher move discards a held spec" rule
+    with it per derived table, keeping the rule for a `None` answer.
+  - A host-wide store of live answers, **on by default** at `live-answers.sqlite3` under the cache base (RM468):
+    production and the polygon share whale's cache base, and `upgrade --jobs` runs concurrent `enrich()` calls (one
+    `SQLITE_BUSY` turns the store off for the run, their RM476). Decide one store per host, per worker or off
+    (`JUST_DNA_ANSWER_STORE`, `LookupClients(answer_store=)`) before the sweep.
+  - `rsid_genotype_reads_as_two_events` replaces `rsid_no_hosting_locus` for the mirrored-indel case and is not
+    carried; our sweep report reads `CARRIED_WARNING_CODES` from upstream, so nothing to change, checked at adoption.
+  - The manifest gains an optional `panel_provenance`: the card may show it, nothing requires it.
+- **0.10.0 is on PyPI** (all three packages, 2026-12-06; tag `v0.10.0` = the re-cut `7221b38f`, the liaison b5a3a7c).
+  Its wheels carry S164 (`needs_rederive` answers per table) and S167 (`fasta.write_fasta_index`). Two facts that
+  change the build:
+  - `needs_rederive("0.9.0", "0.10.0", table)` is `True` for `sources.csv` and `literature.csv` and `False` for
+    `resolution.csv` (upstream's lead and the liaison, 2026-12-06). So the sweep re-derives two more tables than the
+    2026-11-28 dry runs assumed; their counts are stale and are re-run before any outcome is stated.
+  - The ClinVar-GKM lane reads line v1/1.3 (RM499; v1/1.2 froze 2026-12-03, same table shapes). It is a built lane
+    and `warm-caches` leaves a present built lane alone, so a box stays on the frozen line until it is rebuilt. Our
+    provisioning command moves with the lane in this release (check what 0.10's `prepare_lane` does with a present
+    v1/1.2 build first), not an operator line alone.
 
 **The sweep is withheld on both boxes until this ships** (the person, 2026-11-28). Both serve 0.35.0. Dry runs that
 day: production 21 would upgrade, cardio, cancer and pathogenic held `needs_online`; the polygon 48 of 48 would
@@ -1247,7 +1288,7 @@ plus the 0.9 contract gap). Superhuman 2.4.2 (desk #354) waits with it.
   API-REFERENCE states the rule whichever is chosen. Sizing: **minor** (a stored flag an existing route now resets).
   Severity: low; the same trust signal as S33.
 
-- ✅ **A lane lookup compares a key the way upstream's own reader does** (**built in 0.35.0**, 2026-11-27, the lead: `services/lanes._key_clause` reads `lane_compare`, the reply carries `compares`; proposed by S36, the just-dna-compiler
+- ✅ **A lane lookup compares a key the way upstream's own reader does** (**shipped in 0.35.0**, published 2026-11-28; built 2026-11-27, the lead: `services/lanes._key_clause` reads `lane_compare`, the reply carries `compares`; proposed by S36, the just-dna-compiler
   liaison for its lead's 0.9 work; **decided by the pm 2026-11-18: the first candidate, in the registry release that
   floors upstream at 0.9**, the enricher included, since `KEY_COMPARES` is the enricher's and not the format's (the
   0.x cuts here move all three tiers together); the same coordinated cut that brings remote lane reads through RM430). Why the first:
@@ -1267,6 +1308,25 @@ plus the 0.9 contract gap). Superhuman 2.4.2 (desk #354) waits with it.
   with neither (changes what a v1 request returns). Whichever: the reply names the compare it applied per key column,
   so a short answer can be told from an absent one. Meanwhile the reporter's 0.9 client reads Hugging Face for those
   columns (`hub` route); nothing waits on it. Sizing: **minor**. Severity: low.
+- **A range read on the `ensembl` lane: its records in a GRCh38 window** (proposed by S37, just-module-creator's
+  liaison for its lead's RM148, 2026-11-29; **placed by the pm 2026-11-30: in the registry release that floors
+  upstream at 0.12**, since it reads only through upstream's reader, and upstream answered S168 as their RM489, the
+  reader `variants_in_region(reference, chrom, start, end, *, limit)` beside `resolver.lookup_loci`, placed in their
+  0.12 the same day. Upstream's three open questions (a span bound or `limit` alone, the remote root, rows per ALT)
+  are settled at their 0.12 interview, and the route follows their answers rather than deciding them here; it is
+  not in the 0.10 adoption. Nothing waits on it meanwhile: the reporter verifies by rsID and has the gene span). An author's plugin
+  searches the Ensembl snapshot by region or gene, and our only lane route is keyed: for `ensembl`/`homo_sapiens`,
+  `KEY_COMPARES` declares `id`, `chrom` and `start`, each compared one value at a time, and keys cap at
+  `lane_max_keys` (100), so a window cannot be asked for. The candidate is `POST /lanes/{lane}/{table}/range` taking
+  `chrom`, `start` and `end` (1-based, inclusive, GRCh38) and a `limit` under `lane_max_rows`. It answers rows sorted by
+  `start` then `id`, with `truncated`, and refuses a span over a stated maximum. Requirement 2 of 0.30 allows it for
+  this lane: the ban on enumerating queries covers only a lane whose terms refuse redistribution or are not
+  established, and `ensembl` carries no such reason. So the route refuses any lane whose `CACHE_LANES` terms restrict
+  it, read from upstream and never from a list of ours, and it reads only through upstream's reader, never ahead of
+  it. It also needs a compare spelling in the reply, a `RegistryClient` method and a parity row. Sizing: **minor**
+  (a new route and method; the `Client surface:` line stays *unchanged*). Severity: low; the reporter's search waits,
+  and nothing is wrong.
+
 - ✅ **A variant-level catalog, with a gene-level facet** (**shipped in 0.31.0, published 2026-11-13**;
   **decided by the person 2026-11-04 in the dream's
   triage, `docs/DREAMS.md` §7: "Yes, and gene-level facet also (should be semi-feasible with enricher)";

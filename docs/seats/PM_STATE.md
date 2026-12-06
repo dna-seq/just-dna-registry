@@ -1,8 +1,9 @@
-**just-dna-registry, where it stands** (kept by the pm; updated 2026-11-27)
+**just-dna-registry, where it stands** (kept by the pm; updated 2026-12-03)
 
-Both servers are deployed on a new host and serve 0.34.4 (measured 2026-11-27, 00:32 CET), with every snapshot lane provisioned and the leaked keys rotated. 0.34.3 is released (2026-11-26); 0.35.0, on upstream 0.9, is being built.
+0.35.0 is released (2026-11-28) and both servers serve it, on upstream 0.9 (measured 2026-11-29, 21:56 CET). The upgrade sweep waits, by the person's decision of 2026-11-28, for upstream 0.10's local reference sequence.
 
 **Results**
+- ✅ 0.35.0: upstream 0.9 on all three tiers; a lane lookup compares a key the way the lane's own reader does (gene case, `;`-joined cells, rsIDs) and says which compare ran (S36); a variant hint reads a lane this box does not hold from its published repo and says the route. (0.34.4's `compat` extra rides in it; 0.34.4 itself never went to PyPI.)
 - ✅ Deployed (2026-11-26): both servers moved to a new host under the supervisor, 17 of 17 snapshot lanes present on each, daily backups; the keys leaked on 2026-10-08 are rotated and answer 401.
 - ✅ 0.34.3: upstream 0.8.10 on all three tiers, which fixes the last cause behind the refused ClinVar modules, so the production upgrade can run. (0.34.4, the `compat` extra for a CPU without AVX2, runs on both servers from the tag; whether it goes to PyPI or folds into 0.35 is on the desk.)
 - ✅ 0.34.2: a supervised box runs from PyPI through `uvx`, with no git clone, in the folder it starts in and on that folder's `.env`, installing exactly the lock the release was tested on; a move installs first and restarts in seconds.
@@ -19,7 +20,7 @@ Both servers are deployed on a new host and serve 0.34.4 (measured 2026-11-27, 0
 - ⚠ Upstream won't declare corrections like RM438 in its release records before 0.10 (their RM441, moved from 0.9 on 2026-11-16), so 0.30.1 measures that one directly.
 
 **Next**
-1. 0.35.0: upstream 0.9 on all three tiers, and lane lookups by gene compare keys as upstream does (S36, `KEY_COMPARES`, the reply names its compare). Built, full suite running; then publish and move both servers to it over the API.
-2. The one upgrade sweep per box, after 0.35: production re-derives the ClinVar modules cardio, cancer and pathogenic (about 37 h) and republishes superhuman; the polygon republishes thrombophilia. The three keep serving 2.0.0 meanwhile.
-3. Re-derivation cost: upstream answered all three asks as minors. RM467 (re-derive scoped to the rows a reason names) is in upstream 0.9 but not taken in 0.35, since the coming sweep's tables are pre-0.8 throughout and would gain little; RM468 (online-answer store) and the release-record answer (RM441, upstream 0.10) are not cut.
-4. Remote lane reads: upstream 0.9's readers now fall back to the Hub themselves (RM430), and 0.35 fills their remote-snapshot client, Hub only. Moving the proxy's own remote read onto upstream's readers is the lead's, after 0.35.
+1. Upstream 0.10 adoption: a re-derivation reads reference sequence from a local copy instead of one HTTP read at a time (the person, 2026-11-28: a ClinVar-scale re-derive is 13-30 h of those reads, "a scaling blocker"). The reference download and its setting are built on the registry's `0.36` branch; upstream answered both asks in 0.10 (the local source reaches a caller's resolver, and a FASTA index writer). Upstream 0.10.0 is cut and waits on its PyPI publish; the registry's wiring and timing follow it.
+2. The one upgrade sweep per box, on 0.10: production re-derives cardio, cancer and pathogenic and republishes superhuman; the polygon republishes thrombophilia. The three keep serving 2.0.0 meanwhile.
+3. Re-derivation cost: RM467 (scoped re-derive) is in upstream 0.9 and not yet taken; RM468 (online-answer store) and RM441 (release records declaring re-derivation) are in upstream's 0.10.
+4. Remote lane reads: 0.35's hints read remote lanes through upstream's own reader; moving the lane proxy's remote read onto it is the lead's.

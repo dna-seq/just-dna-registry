@@ -8,24 +8,27 @@ watched by its tags only: `[seat.liaison.watch.huggingface-hub]`, from a clone o
 
 ## Read mark
 
-**`v2.5.0`** read (2026-11-26, its 75 commits from `v2.4.0` by subject, and the diffs of `hf_api.py` and `hf_file_system.py`, against the list below; 2.4.0 and earlier read 2026-11-05). Installed: `v2.4.0`
-(`uv.lock`, the bump of 2026-11-05, `bb42dbd`; suite green, no warning from it). The floor in `pyproject.toml` is still `huggingface-hub>=0.34.0`, which admits 0.x, 1.x and 2.x
+**`v2.6.0`** read (2026-12-04: 45 commits from `v2.5.0` by subject; `v2.6.0.rc0` to the final is the version bump alone. `hf_api.py` grows by 750 lines, all outside what we call: an AST map of the changed lines finds none in `create_commit`, `delete_folder`, `create_repo`, `get_paths_info` or `dataset_info`, and `_commit_api.py` and `hf_file_system.py` are untouched. The new code is billing credits, resource groups, Inference Endpoints, job waits; `copy_files` changes only its docstring. #5496 raises the `hf-xet` floor to `>=1.8.0` and hands the telemetry opt-out to the Xet session our commits upload through; we lock 1.8.0. #5403 refuses an unsafe commit hash or etag on the download path, which we do not call. Take at the Thursday bump). **`v2.5.0`** read (2026-11-26, its 75 commits from `v2.4.0` by subject, and the diffs of `hf_api.py` and `hf_file_system.py`, against the list below; 2.4.0 and earlier read 2026-11-05). Installed: `v2.5.0`
+(`uv.lock`, the bump of 2026-12-03, branch `deps-2026-12-03`; 2.4.0 came in by the bump of 2026-11-05, `bb42dbd`). The floor in `pyproject.toml` is still `huggingface-hub>=0.34.0`, which admits 0.x, 1.x and 2.x
 alike: the 2.0 major came in by a relock (registry 0.26.2), not a decision. Nothing the registry calls was
 removed or retyped in 2.0 to 2.4, so no cap is wanted.
 
 ## Backlog
 
-None: read through `v2.5.0`.
+None: read through `v2.6.0`.
 
 ## What the registry uses
 
 From the imports under `src/` (an AST walk, 2026-11-04). Small, on purpose: the backend is meant to stay
 swappable.
 
-- `HfApi`: `create_commit(repo_id, repo_type="dataset", operations, commit_message, revision)` and
-  `delete_folder(path_in_repo, repo_id, repo_type, revision)` in `storage/hf.py`; `create_repo(...,
+- `HfApi`: `create_commit(repo_id, repo_type="dataset", operations, commit_message, revision)`,
+  `delete_folder(path_in_repo, repo_id, repo_type, revision)` and `get_paths_info` (the namespace rename's copy,
+  `copy_module`) in `storage/hf.py`; `dataset_info(repo).sha` for a lane's remote read at one commit
+  (`services/lanes.py`, 0.33); `create_repo(...,
   repo_type="dataset", exist_ok=True)` as the write-access probe in `startup.py:174`.
-- `CommitOperationAdd(path_in_repo, path_or_fileobj=bytes)`, imported from the package root (1.32.0 stopped
+- `CommitOperationAdd(path_in_repo, path_or_fileobj=bytes)` and `CommitOperationCopy` (server-side copy of LFS
+  files, `copy_module`, 0.29), imported from the package root (1.32.0 stopped
   re-exporting it from `huggingface_hub.hf_api`; CLAUDE.md).
 - `HfFileSystem` (fsspec): `exists`, `cat_file` over `datasets/{repo}/{path}`. Never `snapshot_download`.
 - The `resolve` URL shape `https://huggingface.co/datasets/{repo}/resolve/{revision}/{path}`, built by hand in

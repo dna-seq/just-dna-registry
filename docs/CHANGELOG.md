@@ -24,7 +24,7 @@ Ensembl's primary assembly binds 10. Run logs served to site admins name its fol
 Still to come in this release: the `.fai` index (asked upstream as their S167), the first read that binds the
 contigs, and handing the file to every enrichment path once 0.10 is on PyPI.
 
-## [0.35.0] — unreleased
+## [0.35.0] — 2026-11-28
 
 **Client surface:** unchanged. `GET /hint/variant` and `POST /hint/variants` answer one new field, `routes`.
 
