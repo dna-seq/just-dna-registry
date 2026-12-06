@@ -32,14 +32,14 @@ logger = logging.getLogger("registry.passes")
 #: `opentargets enrich` fills columns on the rows `gwas` wrote; `gene-metrics` and `dosage` share one table.
 PASS_ORDER: tuple[str, ...] = (
     "gwas", "opentargets enrich", "assertions", "frequencies", "gene-metrics", "dosage",
-    "gene-validity", "ld-pairs", "literature", "alphagenome expression",
+    "gene-validity", "strchive-validity", "ld-pairs", "literature", "alphagenome expression",
 )
 
 #: The passes this server runs on request. Grows to `PASS_ORDER` (0.30); the coverage guard reads the
 #: routes, and a route marks what it serves from this.
 SERVED_PASSES: tuple[str, ...] = (
     "gwas", "opentargets enrich", "assertions", "frequencies", "gene-metrics", "dosage",
-    "gene-validity", "ld-pairs", "literature", "alphagenome expression",
+    "gene-validity", "strchive-validity", "ld-pairs", "literature", "alphagenome expression",
 )
 
 #: Which `pacing.UPSTREAMS` budget each pass's live leg spends, for the charge taken before it runs.
@@ -88,6 +88,7 @@ PASS_LANES: dict[str, str] = {
     "opentargets enrich": "opentargets",
     "assertions": "clinvar",
     "gene-metrics": "constraint",
+    "strchive-validity": "strchive",
 }
 
 
@@ -344,6 +345,28 @@ def _gene_validity(spec_dir: Path, settings: Settings, offline: bool) -> PassOut
     return PassOutcome("gene-validity", "ran", "; ".join(said))
 
 
+def _strchive_validity(spec_dir: Path, settings: Settings) -> PassOutcome:
+    """STRchive's locus grades as `gene_validity.csv` rows (enricher 0.10, RM498), from this box's snapshot only.
+
+    Always `offline=True`, whatever the caller asked: STRchive has no live API, and upstream's online arm is
+    a download of the whole lane when none is held, which a request path never does (a missing snapshot is
+    reported, never a pull inside a handler). So it spends no budget and has no `PASS_UPSTREAMS` entry. The
+    configured catalogue is passed as configured; `None` lets upstream follow the lane's own variable."""
+    from just_dna_enricher.gene_validity import GeneValidityError, GeneValidityUnavailable
+    from just_dna_enricher.strchive_validity import enrich_strchive_validity
+
+    try:
+        result = enrich_strchive_validity(spec_dir, catalogue=settings.strchive_catalogue, offline=True, write=True)
+    except GeneValidityUnavailable as exc:
+        return PassOutcome("strchive-validity", "unavailable", str(exc))
+    except GeneValidityError as exc:
+        return PassOutcome("strchive-validity", "failed", str(exc))
+    return PassOutcome(
+        "strchive-validity", "ran",
+        f"{len(result.rows)} assertion(s); {len(result.covered)} gene(s) with a locus, {len(result.missing)} without",
+    )
+
+
 def _ld_pairs(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcome:
     from just_dna_enricher.ld_pairs import LdError, LdRetired, LdUnavailable, enrich_ld_pairs
 
@@ -430,6 +453,7 @@ def run_passes(
         "gene-metrics": lambda: _gene_metrics(spec_dir, settings, offline, clients),
         "dosage": lambda: _dosage(spec_dir, settings, offline),
         "gene-validity": lambda: _gene_validity(spec_dir, settings, offline),
+        "strchive-validity": lambda: _strchive_validity(spec_dir, settings),
         "ld-pairs": lambda: _ld_pairs(spec_dir, settings, offline),
         "literature": lambda: _literature(spec_dir, settings, offline, clients),
         "alphagenome expression": lambda: _expression(spec_dir, settings, offline, interval),

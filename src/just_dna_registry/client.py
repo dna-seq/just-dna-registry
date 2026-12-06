@@ -918,8 +918,8 @@ class RegistryClient:
 
         By default it runs what a publish runs, not what `check()` runs. **`passes` (0.30)** adds upstream's
         other derived-table passes by their command names (`gwas`, `opentargets enrich`, `assertions`,
-        `frequencies`, `gene-metrics`, `dosage`, `gene-validity`, `ld-pairs`, `literature`,
-        `alphagenome expression`); `check.json`'s `passes` says what each did. `offline=True` answers from
+        `frequencies`, `gene-metrics`, `dosage`, `gene-validity`, `strchive-validity` (0.36), `ld-pairs`,
+        `literature`, `alphagenome expression`); `check.json`'s `passes` says what each did. `offline=True` answers from
         the server's snapshots only (free); `offline=False` lets a pass's live leg run, charged to you per
         upstream. `alphagenome expression` scores one gene interval (`gene`, `chrom`, `start`, `end`) and
         only where the operator turned it on.

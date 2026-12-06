@@ -10,6 +10,21 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 **Client surface:** unchanged.
 
+### Upstream 0.10, all three tiers
+
+All three floors move to `>=0.10.0`, a coordinated cut, format first: a 0.9 reader refuses 0.10 output (six new
+warning codes, `provisional` gene-validity grades, the `hla_allele_assignment` check), so the server,
+`registry-client` and the console move together.
+
+### `POST .../derived` runs `strchive-validity`
+
+Upstream 0.10 grades repeat loci through STRchive as `gene_validity.csv` rows, submitter `STRchive`, from a new
+pass. `passes=strchive-validity` runs it, from this box's STRchive snapshot only, whatever `offline` says: STRchive
+has no live API, and the pass's online arm would download the whole lane inside the request. A box holding no
+snapshot answers `unavailable`, never `ran`. It spends no budget.
+The new per-host lane `ipd_imgt_hla` (HLA allele names, CC BY-ND, built here and never published) answers keyed
+lookups on `POST /lanes/ipd_imgt_hla/{table}` like every lane, once a box builds it; no route lists it whole.
+
 ### `warm-caches` provisions the local reference FASTA (upstream 0.10, first part)
 
 A re-derivation that left-aligns an indel or checks a reference allele read its sequence one HTTP request at a

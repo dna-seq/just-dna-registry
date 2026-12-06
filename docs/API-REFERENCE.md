@@ -1506,7 +1506,8 @@ exactly. An older server omits it.
 
 **`POST .../derived` gains `passes=`** (repeatable; 0.30): upstream's derived-table passes by their
 command names (`gwas`, `opentargets enrich`, `assertions`, `frequencies`, `gene-metrics`, `dosage`,
-`gene-validity`, `ld-pairs`, `literature`, `alphagenome expression`), run after `enrich`, each on its own;
+`gene-validity`, `strchive-validity` (0.36), `ld-pairs`, `literature`, `alphagenome expression`), run after
+`enrich`, each on its own;
 `check.json` gains `passes: [{command, status: ran|skipped|unavailable|failed, detail, tables}]`.
 `offline=true` (the default) answers from snapshots only and costs nothing; `offline=false` lets a pass's
 live leg run, charged per upstream on the `/hint` ledger before it runs (`429 hint_pace_decayed` past the

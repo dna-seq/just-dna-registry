@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 from test_preflight_api import (  # noqa: F401 — the two autouse fixtures register for this module
     _AUTH,
     _BAD_STUDIES,
+    _VARIANTS,
     _YAML,
     _app,
     _parts,
@@ -341,7 +342,7 @@ def test_the_snapshot_passes_run_from_this_boxs_snapshots_with_no_egress(tmp_pat
 
 _ALL_PASSES = (
     "gwas", "opentargets enrich", "assertions", "frequencies", "gene-metrics", "dosage", "gene-validity",
-    "ld-pairs", "literature",
+    "strchive-validity", "ld-pairs", "literature",
 )
 
 
@@ -438,3 +439,41 @@ def test_every_served_pass_has_a_place_in_the_run_order() -> None:
     from just_dna_registry.services.passes import PASS_ORDER, SERVED_PASSES
 
     assert len(SERVED_PASSES) >= 5 and set(SERVED_PASSES) <= set(PASS_ORDER)
+
+
+def test_strchive_validity_never_downloads_and_says_when_it_holds_no_catalogue(tmp_path) -> None:
+    """Online or not, the STRchive pass reads only this box's snapshot (upstream's online arm pulls the whole
+    lane, which a request path never does): a catalogue that is not there is `unavailable`, never `ran`, and
+    `no_network` (autouse) fails the socket a pull would open."""
+    client = _app(tmp_path, strchive_catalogue=tmp_path / "no-strchive" / "STRchive-loci.json")
+    resp = _post_passes(client, ("strchive-validity",), offline="false")
+    assert resp.status_code == 200, resp.text
+    [outcome] = json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"]
+    assert outcome["status"] == "unavailable", outcome
+    assert outcome["tables"] == ["gene_validity.csv"]
+    assert str(tmp_path) not in json.dumps(outcome)
+
+
+_STRCHIVE = _CACHE / "strchive" / "STRchive-loci.json"
+
+
+@pytest.mark.skipif(not _STRCHIVE.is_file(), reason="needs this machine's STRchive snapshot")
+def test_strchive_validity_writes_strchives_own_rows_from_the_snapshot(tmp_path) -> None:
+    """The adapter meets upstream's real result (never a stub of the report): a module naming HTT gets
+    STRchive's locus rows in `gene_validity.csv`, submitter `STRchive`, and the gene counted as covered."""
+    import polars as pl
+
+    from just_dna_registry.config import Settings
+    from just_dna_registry.services.passes import _strchive_validity
+
+    spec = tmp_path / "spec"
+    spec.mkdir()
+    (spec / "module_spec.yaml").write_text(_YAML)
+    (spec / "variants.csv").write_text(
+        _VARIANTS + "rs1,4,3074877,C,T,C/T,0.1,neutral,het,HTT,repeats\n"
+    )
+    outcome = _strchive_validity(spec, Settings(strchive_catalogue=_STRCHIVE))
+    assert outcome.status == "ran", outcome
+    rows = pl.read_csv(spec / "gene_validity.csv")
+    assert set(rows["submitter"]) == {"STRchive"}
+    assert "HTT" in set(rows["gene"])
