@@ -1137,12 +1137,28 @@ tradeoff for avoiding 13 hr runs", then "the full ofline ships in 0.10 so withol
   Its wheels carry S164 (`needs_rederive` answers per table) and S167 (`fasta.write_fasta_index`). Two facts that
   change the build:
   - `needs_rederive("0.9.0", "0.10.0", table)` is `True` for `sources.csv` and `literature.csv` and `False` for
-    `resolution.csv` (upstream's lead and the liaison, 2026-12-06). So the sweep re-derives two more tables than the
-    2026-11-28 dry runs assumed; their counts are stale and are re-run before any outcome is stated.
-  - The ClinVar-GKM lane reads line v1/1.3 (RM499; v1/1.2 froze 2026-12-03, same table shapes). It is a built lane
-    and `warm-caches` leaves a present built lane alone, so a box stays on the frozen line until it is rebuilt. Our
-    provisioning command moves with the lane in this release (check what 0.10's `prepare_lane` does with a present
-    v1/1.2 build first), not an operator line alone.
+    `resolution.csv` (upstream's lead and the liaison, 2026-12-06). **Corrected the same day, measured on both
+    catalogs:** neither moves the sweep. RM350's HLA attribution is written for HLA names in an allele-function
+    table (`ipd_imgt_hla.authored_names`), and none of the 7 HLA-gene modules (prod 2, polygon 5) has one; a plain
+    0.10 run writes it where one appears. RM471 can reach only `cognitive_intelligence` on each catalog (4 rows with
+    a quote check and a blank `quotes_found`), and the sweep runs no literature pass, so it is reported, never acted
+    on: a republish would advance the version's enricher stamp over a carried table. **Built** (branch `0.36`):
+    `held.stale_reason` asks `needs_rederive` per derived table the held spec carries (`None` keeps the old rule),
+    and `rederive_converged` also converges where it answers `False` for `resolution.csv`; `older_snapshot_release`
+    stays on the version witness, since a snapshot move on the box is not in upstream's record. The 2026-11-28 dry
+    runs are still re-run before any outcome is stated.
+  - The ClinVar-GKM lane reads line v1/1.3 (RM499; v1/1.2 froze 2026-12-03, same table shapes). **Corrected
+    2026-12-06:** it is a *pulled* lane (`publish_repo` `just-dna-seq/clinvar_gkm`), not a built one, so `warm-caches
+    --apply` already re-pulls a present copy when the hub carries a newer release (RM420, 0.28.6) and nothing here
+    changes. The hub still holds `clinvar_gkm_2026-10-24` (built 2026-11-07 from the v1/1.1 line), which is exactly
+    what both whale instances serve; the liaison is asked to get upstream to republish it from v1/1.3 before the sweep.
+  - **Answer store, decided 2026-12-06: upstream's default, one per host.** Production and the polygon share whale's
+    cache base and so one `live-answers.sqlite3`. Its rows are public answers keyed by `(source, release, request)`,
+    so sharing them is safe and saves the second instance its egress; each `enrich()` opens its own handle (WAL, a
+    15 s busy timeout), so a lock it cannot get turns the store off for that run only. Rejected: one per instance (no
+    sharing, twice the egress, for a contention nobody has measured) and off (every online re-run asks again). Set
+    `JUST_DNA_ANSWER_STORE` per instance `.env` to split it, empty to turn it off. With a bound reference the sweep
+    re-derives offline, so the store matters to `--online` runs, `/check` and `/hint`, not to the 0.36 sweep.
 
 **The sweep is withheld on both boxes until this ships** (the person, 2026-11-28). Both serve 0.35.0. Dry runs that
 day: production 21 would upgrade, cardio, cancer and pathogenic held `needs_online`; the polygon 48 of 48 would

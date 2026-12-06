@@ -28,12 +28,14 @@ import tempfile
 import threading
 import time
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
 from just_dna_compiler.compiler import content_signature, validate_spec
+from just_dna_compiler.hints import DERIVED_TABLE_MODELS
+from just_dna_format.layout import sidecar_key
 from just_dna_format.normalize import IDENTITY_AUTHORITY_KEYS
 from just_dna_format.release_records import parse_version
 
@@ -580,6 +582,33 @@ def lane_presence(settings: Settings) -> dict[str, Path | None]:
         return dict.fromkeys(provisionable_lanes())
     configured = lane_destinations(settings)
     return {name: lane.resolve(configured.get(name)) for name, lane in lanes.items()}
+
+
+def derived_tables(names: Iterable[str]) -> list[str]:
+    """The names among `names` that are tables an enricher run writes (upstream's `DERIVED_TABLE_MODELS`,
+    either spelling of the licence sidecar), sorted. Anything else in a spec is authored or unknown, and
+    an enricher move says nothing about it."""
+    known = {sidecar_key(name) for name in DERIVED_TABLE_MODELS}
+    return sorted(name for name in names if sidecar_key(name) in known)
+
+
+def declared_rederive(written_by: str | None, installed: str | None, table: str) -> bool | None:
+    """Whether the enricher releases in `(written_by, installed]` declare a change to how `table` is derived
+    (upstream's `derivation_records.needs_rederive`, RM399/RM441, our S161; adopted in 0.36).
+
+    Three-valued, and `None` is *cannot say*, never "unchanged": upstream withholds an all-clear over an
+    interval holding a release it never examined (0.8.3 and 0.8.8 today), and so does this for what it
+    cannot ask at all: a version that is unknown or unparseable, an interval running backwards (a deploy
+    rewound under a held spec), a table upstream does not know. A caller treats `None` as the rule this
+    replaced, "any enricher move", so the declaration can only narrow a staleness, never invent one."""
+    if not written_by or not installed:
+        return None
+    from just_dna_enricher.derivation_records import needs_rederive
+
+    try:
+        return needs_rederive(written_by, installed, table)
+    except ValueError:
+        return None
 
 
 @dataclass(frozen=True)

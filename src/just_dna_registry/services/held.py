@@ -12,7 +12,9 @@ One held result per `(namespace, name, predecessor version)`, under `held/` besi
 (`REGISTRY_HELD_DIR`). Not under the run's directory: runs are pruned (`REGISTRY_RUN_KEEP`), and a prune
 would take a held result with it. A held result is **stale**, and never published, when the compiler or
 enricher installed now is not the one that produced it, or when the predecessor is no longer the
-module's latest version: a different toolchain would publish a result it did not derive. Publishing one
+module's latest version: a different toolchain would publish a result it did not derive. Since 0.36 an
+enricher move counts only where upstream's derivation record (`needs_rederive`, per table) says it reaches a
+table the held spec carries, or cannot say; through 0.35 every enricher patch discarded the result. Publishing one
 removes it; `revert-run` of that publish does not bring it back (it is not catalog or storage).
 
 **A strict compile refusal keeps the re-derivation too (0.33.1).** Production's online upgrade of 2026-11-17
@@ -35,6 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from just_dna_registry.config import Settings
+from just_dna_registry.services.enrich import declared_rederive, derived_tables
 
 HELD_DIRNAME = "held"
 RECORD = "held.json"
@@ -45,8 +48,11 @@ TOOLCHAIN: tuple[str, ...] = ("just-dna-compiler", "just-dna-enricher")
 #: compile refused it (0.33.1), which keeps it for a retry under a newer compiler.
 DRIFT = "rederive_drift_needs_reading"
 COMPILE_FAILED = "compile_failed"
+#: The deriving tier. Its move makes a held result stale only where its own record says the move reaches a
+#: table the result carries (0.36), or cannot say.
+ENRICHER = "just-dna-enricher"
 #: What a `compile_failed` hold must still match: the deriving tier only.
-DERIVING: tuple[str, ...] = ("just-dna-enricher",)
+DERIVING: tuple[str, ...] = (ENRICHER,)
 
 
 def held_root(settings: Settings) -> Path:
@@ -96,7 +102,11 @@ class HeldRederivation:
         recorded = self.record.get("toolchain") or {}
         now = toolchain()
         packages = DERIVING if self.reason == COMPILE_FAILED else TOOLCHAIN
-        moved = [f"{p} {recorded.get(p)} → {now[p]}" for p in packages if recorded.get(p) != now[p]]
+        moved = [
+            f"{p} {recorded.get(p)} → {now[p]}"
+            for p in packages
+            if recorded.get(p) != now[p] and (p != ENRICHER or self._enricher_move_matters(recorded.get(p), now[p]))
+        ]
         if moved:
             return f"re-derived under another toolchain ({', '.join(moved)}); re-derive it"
         if self.reason != COMPILE_FAILED:
@@ -112,6 +122,17 @@ class HeldRederivation:
         if changed:
             return f"re-derived under other snapshot releases ({', '.join(changed)}); re-derive it"
         return None
+
+    def _enricher_move_matters(self, then: str | None, now: str | None) -> bool:
+        """Whether the enricher releases between `then` and `now` declare a change to a table this spec
+        carries (`enrich.declared_rederive`, upstream's `needs_rederive` per table; 0.36). Through 0.35 any
+        enricher move made a held result stale, which discarded a ~37 h re-derivation over a patch that
+        changed nothing it holds. A `None` for any table, or no derived table to ask about, keeps that rule."""
+        spec = self.path / SPEC
+        tables = derived_tables(p.name for p in spec.rglob("*") if p.is_file())
+        if not tables:
+            return True
+        return any(declared_rederive(then, now, table) is not False for table in tables)
 
     def files(self) -> dict[str, bytes]:
         spec = self.path / SPEC

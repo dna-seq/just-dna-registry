@@ -26,6 +26,7 @@ the column/key trim like `variants.csv` and `module_spec.yaml`.
 import csv
 import io
 import json
+from collections.abc import Mapping
 from pathlib import Path
 
 import yaml
@@ -41,6 +42,7 @@ from pydantic import BaseModel, Field
 
 from just_dna_registry.config import Settings
 from just_dna_registry.db.repository import Repository
+from just_dna_registry.services.enrich import declared_rederive
 from just_dna_registry.services.held import HeldRederivation
 from just_dna_registry.services.publish import (
     _REGISTRY_OWNED_MODULE_KEYS,
@@ -675,13 +677,43 @@ def table_written_by(verification_json: bytes | None) -> str | None:
 
 
 def rederive_converged(written_by: str | None, installed: str | None) -> bool | None:
-    """Whether the stored table was written by the installed enricher (or a newer one): then re-deriving it
-    would write the same table again, so its reasons are what this enricher writes, not staleness, and they
-    must not act (the convergence rule `RebuildVerdict` keeps for compiled output; a fresh 0.8.5 publish
-    leaves `source_release` blank on rows it carries, measured 2026-11-13). `None` when either version is
-    unknown: the reasons are reported and act only beside another reason to re-publish."""
-    from just_dna_format.release_records import parse_version
+    """Whether re-deriving the stored `resolution.csv` would write the same table again, so its reasons are
+    what this enricher writes, not staleness, and they must not act (the convergence rule `RebuildVerdict`
+    keeps for compiled output; a fresh 0.8.5 publish leaves `source_release` blank on rows it carries,
+    measured 2026-11-13). `None` when it cannot be said: the reasons are reported and act only beside
+    another reason to re-publish.
 
+    Two witnesses. The table was written by the installed enricher or a newer one; or (0.36) upstream's
+    derivation record declares no change to `resolution.csv` over the releases between (`needs_rederive`,
+    `False` only, never `None`). Through 0.35 only the first was asked, so every enricher patch reopened a
+    module whose table carried a residual reason and re-derived it once more for nothing.
+
+    It speaks for the enricher only. A snapshot that moved on this box is not in upstream's record, so
+    `older_snapshot_release` is judged by `written_by_installed`, the version witness alone."""
+    if not written_by or not installed:
+        return None
+    by_version = written_by_installed(written_by, installed)
+    if by_version:
+        return True
+    if declared_rederive(written_by, installed, RESOLUTION_CSV) is False:
+        return True
+    return by_version
+
+
+def reasons_act(reasons: Mapping[str, int], written_by: str | None, installed: str | None) -> bool:
+    """Whether a stored table's re-derive reasons act on their own, with no other reason to re-publish: only
+    where a re-derive would write another table. The enricher's arms act when `rederive_converged` says
+    `False`; `older_snapshot_release` when an older enricher wrote the table (`written_by_installed`), since
+    a snapshot that moved on this box is not in upstream's record (0.36). `cannot_say` never acts."""
+    enricher_arms = any(code not in (REDERIVE_CANNOT_SAY, REDERIVE_OLDER_SNAPSHOT) for code in reasons)
+    if enricher_arms and rederive_converged(written_by, installed) is False:
+        return True
+    return REDERIVE_OLDER_SNAPSHOT in reasons and written_by_installed(written_by, installed) is False
+
+
+def written_by_installed(written_by: str | None, installed: str | None) -> bool | None:
+    """Whether the stored table was written by the installed enricher or a newer one; `None` when either
+    version is unknown or unparseable."""
     if not written_by or not installed:
         return None
     try:
@@ -848,9 +880,8 @@ def prepare_version_upgrade(
         ) if resolution else {}
     )
     written_by = table_written_by(files.get(VERIFICATION_FILE))
-    converged = rederive_converged(written_by, installed_enricher())
-    # The reasons always say *how* an acting re-publish enriches (M12); they act *alone* only for a table an
-    # older enricher wrote, so a module the installed enricher wrote converges.
+    # The reasons always say *how* an acting re-publish enriches (M12); whether they act *alone* is
+    # `reasons_act`.
     rederive = any(code != REDERIVE_CANNOT_SAY for code in reasons)
     return VersionUpgradePlan(
         variants_plan=plan,
@@ -864,7 +895,7 @@ def prepare_version_upgrade(
         rederive_subjects=rederive_subjects(resolution) if rederive else 0,
         rederive_reasons=reasons,
         rederive_written_by=written_by,
-        rederive_acts=rederive and converged is False,
+        rederive_acts=reasons_act(reasons, written_by, installed_enricher()),
     )
 
 
