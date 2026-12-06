@@ -53,6 +53,7 @@ from just_dna_registry.services.rebuild import (
     measure_output_drift,
     rebuild_verdict,
 )
+from just_dna_registry.services.reference import reference_state
 from just_dna_registry.specfiles import (
     PROVENANCE_FILE,
     RECOGNIZED_SPEC_FILES,
@@ -693,9 +694,15 @@ def _not_substitutions(ref: str | None, alts: list[str]) -> bool:
     return any(not is_substitution(ref, alt) for alt in alts if alt)
 
 
+def reference_bound(settings: Settings) -> bool:
+    """Whether every enrichment here reads its sequence from a local FASTA (`enrich.shared_sequences`)."""
+    return reference_state(settings).state == "bound"
+
+
 def needs_online_rederive(files: dict[str, bytes]) -> bool:
-    """Whether a module carries an allele offline 0.8 cannot place: anything but a single-base
-    substitution (upstream's `vrs.is_substitution`, the class it mints without a reference).
+    """Whether a module carries an allele offline cannot place without a reference: anything but a
+    single-base substitution (upstream's `vrs.is_substitution`, the class it mints without a reference).
+    Since 0.36 a bound local FASTA places them offline, and `prepare_version_upgrade` reads that first.
 
     Offline an indel is trimmed but not proven leftmost, and its authored-event verdict is `undecided`
     (upstream RM385, open until 0.9; guide § 2 step 5: "Run it online"). Read from both sides, the
@@ -731,9 +738,14 @@ def prepare_version_upgrade(
     *,
     trim: bool = False,
     installed_releases: dict[str, str | None] | None = None,
+    local_sequences: bool = False,
 ) -> VersionUpgradePlan | None:
     """Compute the re-publish plan for a version from its stored spec inputs, or None when they
     aren't all retrievable (a legacy import — cannot be upgraded).
+
+    `local_sequences`: this box holds a bound reference FASTA (`reference_bound`), so an offline
+    re-derivation left-aligns an indel itself (enricher 0.10, RM385) and an indel no longer needs the
+    network (0.36). The person, 2026-11-28: "we need full ofline mode for that in registry".
 
     Applies the 0.3 back-population to `variants.csv`. With `trim`, first drops the columns/keys the
     current contract rejects from `variants.csv`/`studies.csv` and `module_spec.yaml` (LOSSY);
@@ -848,7 +860,7 @@ def prepare_version_upgrade(
         verdict=verdict,
         declared=declared,
         rederive=rederive,
-        needs_online=rederive and needs_online_rederive(files),
+        needs_online=rederive and not local_sequences and needs_online_rederive(files),
         rederive_subjects=rederive_subjects(resolution) if rederive else 0,
         rederive_reasons=reasons,
         rederive_written_by=written_by,
@@ -1010,6 +1022,7 @@ def upgrade_version(
     releases = installed_snapshot_releases(settings)
     prep = prepared or prepare_version_upgrade(
         storage, namespace, name, version, manifest, trim=trim, installed_releases=releases,
+        local_sequences=reference_bound(settings),
     )
     if prep is None or not prep.would_act(recompile=recompile):
         return None
@@ -1031,8 +1044,9 @@ def upgrade_version(
         return new_version, new_manifest
     if prep.needs_online and not online:
         raise UpgradeHeld(
-            "its re-derivation needs the network: it carries an indel, and offline 0.8 cannot left-align "
-            "one (upstream RM385); re-run with --online",
+            "its re-derivation needs the network: it carries an indel, and this box holds no bound reference "
+            "FASTA to left-align it offline (`registry warm-caches --apply` provisions one); or re-run with "
+            "--online",
             code=HELD_NEEDS_ONLINE,
         )
     if prep.needs_online:

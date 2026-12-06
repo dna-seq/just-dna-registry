@@ -67,6 +67,7 @@ from just_dna_registry.services.upgrade import (
     installed_snapshot_releases,
     is_latest_version,
     prepare_version_upgrade,
+    reference_bound,
     upgrade_version,
 )
 from just_dna_registry.startup import export_enricher_credentials, legacy_db_message
@@ -1223,7 +1224,8 @@ def _sweep_one(
     label = f"{ns}/{name}@{ver}"
     manifest = ModuleManifest.model_validate_json(row["manifest_json"])
     prep = prepare_version_upgrade(
-        storage, ns, name, ver, manifest, trim=trim, installed_releases=installed_releases
+        storage, ns, name, ver, manifest, trim=trim, installed_releases=installed_releases,
+        local_sequences=reference_bound(settings),
     )
     if prep is None:  # spec inputs not retrievable (legacy import)
         return SweepItem(label, UNCHANGED, "no_spec_inputs", f"· {label}: unchanged no_spec_inputs")
@@ -1281,7 +1283,8 @@ def _sweep_one(
     if prep.needs_online and not online:
         return SweepItem(
             label, HELD, HELD_NEEDS_ONLINE, f"… held {label}: {HELD_NEEDS_ONLINE}",
-            ["carries an indel, which offline 0.8 cannot left-align; needs --online"],
+            ["carries an indel and this box holds no bound reference FASTA to left-align it offline "
+             "(warm-caches --apply); or --online"],
         )
     codes = _act_codes(prep, recompile=force)
     described = f"{_describe_upgrade(prep, recompile=force)}{_describe_rederive(prep)}{rederive_why}"

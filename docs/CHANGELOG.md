@@ -45,6 +45,11 @@ through one process-wide `SequenceProxy`. It answers offline too, so an offline 
 reference alleles (it said `no sequence access` before). Short of all 25 bound, sequence is read from the
 public seqrepo service as before, and the log says so once.
 
+So `registry upgrade` no longer holds a module that carries an indel as `needs_online` on a box whose reference
+binds: offline 0.10 left-aligns it against the FASTA (upstream RM385), and the module re-derives from the
+snapshots with no request. `--online` still adds the live witnesses (dbSNP's merge record). On a box without a
+bound reference the hold stands and now names `warm-caches --apply` beside `--online`.
+
 ## [0.35.0] — 2026-11-28
 
 **Client surface:** unchanged. `GET /hint/variant` and `POST /hint/variants` answer one new field, `routes`.

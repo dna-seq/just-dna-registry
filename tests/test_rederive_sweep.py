@@ -983,3 +983,34 @@ def test_the_sweep_re_derives_a_compile_failed_hold_whose_snapshot_moved_and_say
     assert [call["rederive"] for call in enrich_calls] == [True]  # re-derived, not the stale copy
     assert app.state.repo.version_exists(_NS, _NAME, "1.0.1")
     assert held.find(settings, _NS, _NAME, "1.0.0") is None
+
+
+def test_a_bound_local_reference_lets_an_indel_module_re_derive_offline(
+    client: TestClient, api_key: str, app, settings: Settings, monkeypatch, tmp_path
+) -> None:
+    """0.36: offline 0.10 left-aligns an indel against a local FASTA (RM385), so a module that carries one
+    needs the network only where this box holds no bound reference. The person: "full ofline mode"."""
+    from just_dna_registry.services import reference as ref
+    from just_dna_registry.services import upgrade as upgrade_service
+
+    manifest = _publish(client, api_key)
+    _as_0_7_table(app)
+    monkeypatch.setattr(upgrade_service, "needs_online_rederive", lambda _files: True)
+    held = prepare_version_upgrade(app.state.storage, _NS, _NAME, "1.0.0", manifest, local_sequences=False)
+    local = prepare_version_upgrade(app.state.storage, _NS, _NAME, "1.0.0", manifest, local_sequences=True)
+    assert held is not None and held.rederive and held.needs_online
+    assert local is not None and local.rederive and not local.needs_online
+
+    # `reference_bound` is the warm-caches record's `bound`, and nothing short of it.
+    target = tmp_path / "ref" / "x.fna"
+    bound = settings.model_copy(update={"reference_fasta": target})
+    assert not upgrade_service.reference_bound(bound)
+    target.parent.mkdir()
+    target.write_bytes(b">NC_012920.1 test\nGATCACAGGTCTATCACCCTATTAACCACTCACG\n")
+    ref.index_reference(target)
+    contigs = ref.bind_reference(target)
+    assert not upgrade_service.reference_bound(bound)  # read, and nothing binds
+    record = json.loads(ref._binding(target).read_text())
+    record["contigs"] = dict.fromkeys(contigs, "bound")
+    ref._binding(target).write_text(json.dumps(record))
+    assert upgrade_service.reference_bound(bound)
