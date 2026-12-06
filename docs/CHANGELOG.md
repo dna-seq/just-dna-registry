@@ -39,7 +39,11 @@ file binds (upstream's `contig_identity()`, about 7 minutes), recorded beside it
 dry run reports the binding without reading 3 GB again; a FASTA or index replaced since reads as unchecked. Only
 a file all 25 of whose contigs bind is green. `--no-reference` leaves it out. Only NCBI's file binds all 25 GRCh38 primaries:
 Ensembl's primary assembly binds 10. Run logs served to site admins name its folder `<reference>`.
-Still to come in this release: handing the file to every enrichment path.
+Once every contig binds, the file is the one sequence source of every enrichment here: publish, `/check`,
+`registry upgrade`, `POST .../derived`, the shared Ensembl resolver's indel anchors and the CIViC drafter,
+through one process-wide `SequenceProxy`. It answers offline too, so an offline run now compares authored
+reference alleles (it said `no sequence access` before). Short of all 25 bound, sequence is read from the
+public seqrepo service as before, and the log says so once.
 
 ## [0.35.0] — 2026-11-28
 

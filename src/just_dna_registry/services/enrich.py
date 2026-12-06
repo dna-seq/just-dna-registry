@@ -60,6 +60,7 @@ from just_dna_registry.models.api import (
     VersionRef,
     VrsCoverage,
 )
+from just_dna_registry.services.reference import reference_state
 from just_dna_registry.version import VersionInfo, installed_enricher, schema_gap_advisory
 
 logger = logging.getLogger("registry.enrich")
@@ -259,6 +260,45 @@ QUIET_DRIFT: frozenset[str] = frozenset({"respelled", "gained_allele", "gained_r
 
 _shared_clients: Any = None
 _clients_lock = threading.Lock()
+_shared_sequences: Any = None
+_sequences_lock = threading.Lock()
+_sequences_warned = False
+
+
+def shared_sequences(settings: Settings | None = None) -> Any:
+    """The one local reference-sequence source every enrichment here reads (0.36), or `None`.
+
+    A re-derivation that left-aligns an indel, checks a reference allele or anchors an indel through the
+    resolver reads GRCh38 bases. Upstream's default is the public seqrepo service, one HTTP read at a time,
+    which was most of a 13-30 hour sweep; enricher 0.10 reads a local FASTA instead through a `SequenceProxy`
+    (`fasta+file://`), which also answers **offline**. One proxy for the process, because it memoizes reads
+    and upstream made it shareable across concurrent `enrich()` calls for exactly this host (RM404): every
+    `enrich()`, the shared `EnsemblResolver`'s anchor reads (our S166) and the CIViC drafter get the same one.
+
+    Handed out only when `warm-caches` recorded that **every** GRCh38 primary contig binds. Upstream withholds
+    a contig whose digest differs and never falls back to the network for it, so a partly binding file would
+    turn reads that work today into refusals. Anything short of `bound` answers `None`, which is upstream's
+    default, the remote service, said once in the log; `registry upgrade` refuses a re-deriving sweep on it.
+    Re-read on every call until bound, so a box provisioned while the server runs picks it up.
+    """
+    global _shared_sequences, _sequences_warned
+    if _shared_sequences is not None:
+        return _shared_sequences
+    state = reference_state(settings or get_settings())
+    if state.state != "bound":
+        if not _sequences_warned:
+            _sequences_warned = True
+            logger.warning(
+                "reference sequence is read from the public seqrepo service: the local FASTA is %s (%s)",
+                state.state, state.detail,
+            )
+        return None
+    with _sequences_lock:
+        if _shared_sequences is None:
+            from just_dna_enricher.sequences import SequenceProxy
+
+            _shared_sequences = SequenceProxy(uri=f"fasta+file://{state.path}")
+    return _shared_sequences
 #: Held around a publish's online `enrich()` while a pass that builds its own paced client is on (the
 #: dataset-currency probes; the rsID check left it with enricher 0.8.3's RM418); see `enrich_spec`. Process-wide, for the reason the shared bundle is.
 _UNSHARED_EGRESS = threading.Lock()
@@ -332,7 +372,11 @@ def shared_lookup_clients(settings: Settings | None = None) -> Any:
                     europepmc=EuropePmcClient(**given),
                     crossref=CrossrefClient(**given),
                     ontology=OntologyClient(**given),
-                    ensembl=EnsemblResolver(settings=EnsemblSettings(**given)),
+                    # The local reference for one-sided indel anchors (enricher 0.10, our S166); `None`
+                    # keeps upstream's remote default where this box holds no bound FASTA.
+                    ensembl=EnsemblResolver(
+                        settings=EnsemblSettings(**given), sequences=shared_sequences(resolved)
+                    ),
                     # **Every field, and eager on purpose.** Since enricher 0.7.0 (RM206, our S92)
                     # upstream's legs fill an empty field through one locked path
                     # (`LookupClients.ensure`), so a bundle handed whole to `lookup.*` (the `/hint`
@@ -1172,6 +1216,9 @@ def enrich_spec(
             verify_datasets=settings.enrich_verify_datasets,  # unpaced probes; see config
             keep_par_twin=settings.enrich_keep_par_twin,
             rederive=rederive,
+            # The local reference FASTA (0.36), on- and offline: it is what makes an offline indel
+            # left-align possible and an online sweep stop reading sequence over HTTP.
+            sequences=shared_sequences(settings),
         )
     except EnrichmentError as exc:
         # In best-effort the reachable causes are an invalid CSV (which validation should already
@@ -1751,6 +1798,7 @@ def _run_enrichment_passes(
             verify_rsids=settings.enrich_verify_rsids,  # ditto — live dbSNP is the only oracle
             verify_datasets=settings.enrich_verify_datasets,  # unpaced probes; see config
             keep_par_twin=settings.enrich_keep_par_twin,
+            sequences=shared_sequences(settings),  # as in `enrich_spec`: the dry run reads what the publish reads
         )
     except EnrichmentError as exc:
         raise PublishError(

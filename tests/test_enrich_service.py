@@ -1361,3 +1361,104 @@ def test_each_check_gets_its_own_pgs_client_on_one_shared_gate() -> None:
     finally:
         first.close()
         second.close()
+
+
+_REAL_FASTA = Path("/data/just-dna-cache/grch38_reference/GCF_000001405.40_GRCh38.p14_genomic.fna")
+
+
+def _bound_fasta(target: Path) -> None:
+    """A tiny FASTA, indexed and read by upstream's code, its record then marked all-bound: the state a real
+    NCBI file reaches (that one takes minutes; the real-file test below covers it where it is provisioned)."""
+    from just_dna_registry.services import reference as ref
+
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b">NC_012920.1 test\nGATCACAGGTCTATCACCCTATTAACCACTCACG\n")
+    ref.index_reference(target)
+    contigs = ref.bind_reference(target)
+    record = json.loads(ref._binding(target).read_text())
+    record["contigs"] = dict.fromkeys(contigs, "bound")
+    ref._binding(target).write_text(json.dumps(record))
+
+
+@pytest.mark.parametrize("path", ["publish", "dry_run"])
+def test_both_call_sites_read_the_one_local_reference_once_every_contig_binds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    """Short of `bound`, `sequences` is `None` (upstream's remote default, never a file upstream would
+    withhold contigs of); bound, it is the process's one proxy over the file, on both paths."""
+    from just_dna_registry.services import enrich as enrich_service
+
+    monkeypatch.setattr(enrich_service, "_shared_sequences", None)
+    target = tmp_path / "ref" / "x.fna"
+    settings = Settings(reference_fasta=target, enrich_offline=True)
+    (tmp_path / "before").mkdir()
+    seen = _enrich_kwargs(tmp_path / "before", monkeypatch, path, settings)
+    assert "sequences" in seen and seen["sequences"] is None
+
+    _bound_fasta(target)
+    (tmp_path / "after").mkdir()
+    seen = _enrich_kwargs(tmp_path / "after", monkeypatch, path, settings)
+    proxy = seen["sequences"]
+    assert proxy is not None and proxy.uri == f"fasta+file://{target}"
+    assert proxy is enrich_service.shared_sequences(settings), "one proxy per process: it memoizes reads"
+
+
+def test_the_shared_resolver_anchors_indels_on_the_same_local_reference(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Our S166: the shared `EnsemblResolver` read one-sided indel anchors remotely whatever `enrich()` was
+    handed. Built with the shared proxy, it reads them from the same file."""
+    from just_dna_registry.services import enrich as enrich_service
+    from just_dna_registry.services.enrich import close_lookup_clients, shared_lookup_clients
+
+    monkeypatch.setattr(enrich_service, "_shared_sequences", None)
+    target = tmp_path / "ref" / "x.fna"
+    _bound_fasta(target)
+    settings = Settings(reference_fasta=target)
+    close_lookup_clients()
+    try:
+        bundle = shared_lookup_clients(settings)
+        assert bundle.ensembl.sequences is enrich_service.shared_sequences(settings)
+    finally:
+        close_lookup_clients()
+
+
+def _reference_bound(path: Path) -> bool:
+    from just_dna_registry.services import reference as ref
+
+    return path.is_file() and ref.reference_state(Settings(reference_fasta=path)).state == "bound"
+
+
+@pytest.mark.skipif(not _reference_bound(_REAL_FASTA), reason="needs this machine's bound NCBI GRCh38 FASTA")
+def test_an_offline_reference_check_reads_the_local_fasta_with_the_network_shut(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The point of the release, end to end on the real file: with every non-loopback socket refused, an
+    offline enrichment still compares the authored reference allele, and says the bases came from the FASTA.
+    Through enricher 0.9 offline meant no sequence at all (`no sequence access this run`)."""
+    import socket
+
+    from test_preflight_api import _VARIANTS, _YAML
+
+    from just_dna_registry.services import enrich as enrich_service
+
+    def refuse(self: socket.socket, address: object) -> None:
+        raise AssertionError(f"network connection to {address!r}")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(enrich_service, "_shared_sequences", None)
+    spec = tmp_path / "spec"
+    spec.mkdir()
+    # The namespace is registry-stamped, and the publish path strips it before enrichment; this calls the
+    # enrichment directly, so the authored spec is written without it.
+    (spec / "module_spec.yaml").write_text(_YAML.replace("  namespace: not-yours\n", ""))
+    (spec / "variants.csv").write_text(_VARIANTS)
+    settings = Settings(reference_fasta=_REAL_FASTA, enrich_offline=True, enrich_verify_ref=True)
+
+    enrich_service.enrich_spec(spec, settings)
+
+    records = json.loads((spec / "verification.json").read_text())
+    records = records.get("records", records) if isinstance(records, dict) else records
+    [check] = [r for r in records if r.get("check") == "reference_allele"]
+    assert check.get("skipped") in (None, ""), check
+    assert check.get("source") == "fasta" and check.get("subjects", 0) >= 1, check
