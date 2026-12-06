@@ -1114,7 +1114,7 @@ tradeoff for avoiding 13 hr runs", then "the full ofline ships in 0.10 so withol
   first read that binds the contigs, `ready` meaning all 25 bound, and the 0.10 wiring (`enrich()`, the shared
   resolver, `/drafts`, an `upgrade` pre-check before the first PATCH).
 
-- **Upstream re-cut 0.10.0 on 2026-12-04** (`7221b38f`, not on PyPI; upgrade note `docs/INTEGRATION_0_10.md` on
+- **Upstream re-cut 0.10.0 on 2026-12-04** (`7221b38f`, on PyPI since 2026-12-06; upgrade note `docs/INTEGRATION_0_10.md` on
   their `0.10` branch, read that day). What it adds to this release's work, beyond the wiring above:
   - `repeat_grades.csv` never ships (their RM498, desk #470): STRchive's grade comes as `gene_validity.csv` rows,
     submitter `STRchive`, graded `provisional` (a new closed member a 0.9 reader refuses; we keep no copy of it, and
@@ -1133,6 +1133,16 @@ tradeoff for avoiding 13 hr runs", then "the full ofline ships in 0.10 so withol
   - `rsid_genotype_reads_as_two_events` replaces `rsid_no_hosting_locus` for the mirrored-indel case and is not
     carried; our sweep report reads `CARRIED_WARNING_CODES` from upstream, so nothing to change, checked at adoption.
   - The manifest gains an optional `panel_provenance`: the card may show it, nothing requires it.
+- **0.10.0 is on PyPI** (all three packages, 2026-12-06; tag `v0.10.0` = the re-cut `7221b38f`, the liaison b5a3a7c).
+  Its wheels carry S164 (`needs_rederive` answers per table) and S167 (`fasta.write_fasta_index`). Two facts that
+  change the build:
+  - `needs_rederive("0.9.0", "0.10.0", table)` is `True` for `sources.csv` and `literature.csv` and `False` for
+    `resolution.csv` (upstream's lead and the liaison, 2026-12-06). So the sweep re-derives two more tables than the
+    2026-11-28 dry runs assumed; their counts are stale and are re-run before any outcome is stated.
+  - The ClinVar-GKM lane reads line v1/1.3 (RM499; v1/1.2 froze 2026-12-03, same table shapes). It is a built lane
+    and `warm-caches` leaves a present built lane alone, so a box stays on the frozen line until it is rebuilt. Our
+    provisioning command moves with the lane in this release (check what 0.10's `prepare_lane` does with a present
+    v1/1.2 build first), not an operator line alone.
 
 **The sweep is withheld on both boxes until this ships** (the person, 2026-11-28). Both serve 0.35.0. Dry runs that
 day: production 21 would upgrade, cardio, cancer and pathogenic held `needs_online`; the polygon 48 of 48 would
