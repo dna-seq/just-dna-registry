@@ -6,6 +6,68 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.36.0] — 2026-12-06
+
+**Client surface:** unchanged.
+
+### Upstream 0.10, all three tiers
+
+All three floors move to `>=0.10.0`, a coordinated cut, format first: a 0.9 reader refuses 0.10 output (six new
+warning codes, `provisional` gene-validity grades, the `hla_allele_assignment` check), so the server,
+`registry-client` and the console move together.
+
+### `POST .../derived` runs `strchive-validity`
+
+Upstream 0.10 grades repeat loci through STRchive as `gene_validity.csv` rows, submitter `STRchive`, from a new
+pass. `passes=strchive-validity` runs it, from this box's STRchive snapshot only, whatever `offline` says: STRchive
+has no live API, and the pass's online arm would download the whole lane inside the request. A box holding no
+snapshot answers `unavailable`, never `ran`. It spends no budget.
+The new per-host lane `ipd_imgt_hla` (HLA allele names, CC BY-ND, built here and never published) answers keyed
+lookups on `POST /lanes/ipd_imgt_hla/{table}` like every lane, once a box builds it; no route lists it whole.
+
+### `warm-caches` provisions the local reference FASTA (upstream 0.10, first part)
+
+A re-derivation that left-aligns an indel or checks a reference allele read its sequence one HTTP request at a
+time from the public seqrepo service, which was most of a 13-30 hour catalog sweep. Upstream 0.10 reads an
+uncompressed, indexed FASTA instead and leaves the file to the host. `registry warm-caches` now lists it under its
+own `reference:` heading and, under `--apply`, downloads NCBI's RefSeq GRCh38.p14 FASTA
+(`REGISTRY_REFERENCE_FASTA_URL`), checks it against NCBI's published md5, and unpacks it to
+`REGISTRY_REFERENCE_FASTA`, or by default `$JUST_DNA_PIPELINES_CACHE_DIR/grch38_reference/` (about 1 GB to download, 3.3 GB
+unpacked). A dropped download resumes; a wrong md5 removes the download; two instances sharing one cache base
+cannot provision it at once; a bad `REGISTRY_REFERENCE_FASTA_URL` (not an http(s) `.gz`) refuses to boot. Then it writes the `.fai` with upstream's indexer and reads which GRCh38 primary contigs the
+file binds (upstream's `contig_identity()`, about 7 minutes), recorded beside it in `<fasta>.binding.json` so a
+dry run reports the binding without reading 3 GB again; a FASTA or index replaced since reads as unchecked. Only
+a file all 25 of whose contigs bind is green. `--no-reference` leaves it out. Only NCBI's file binds all 25 GRCh38 primaries:
+Ensembl's primary assembly binds 10. Run logs served to site admins name its folder `<reference>`.
+Once every contig binds, the file is the one sequence source of every enrichment here: publish, `/check`,
+`registry upgrade`, `POST .../derived`, the shared Ensembl resolver's indel anchors and the CIViC drafter,
+through one process-wide `SequenceProxy`. It answers offline too, so an offline run now compares authored
+reference alleles (it said `no sequence access` before). Short of all 25 bound, sequence is read from the
+public seqrepo service as before, and the log says so once.
+
+### A kept re-derivation outlives an enricher patch that changes none of its tables
+
+A re-derivation `registry upgrade` keeps (a drift hold, or a strict compile refusal waiting on a compiler fix) went
+stale on any enricher move, so a patch that changed nothing it holds discarded hours of work. Upstream 0.10 records,
+per enricher release and per derived table, which releases change how a table is derived (`needs_rederive`, their
+RM441, our S161). A kept result now goes stale only when that record says the move reaches a table it carries, or
+cannot say (a release nobody examined, a deploy rewound below it); 0.8.9 → 0.8.10, for example, keeps it. The same
+record decides when a stored `resolution.csv` has converged: a table written by an older enricher whose newer
+releases declare no change to it is no longer re-derived once more on every enricher patch. A snapshot that moved
+on the box is not in upstream's record, and still re-derives a table an older enricher wrote.
+
+Over 0.9 → 0.10 the record declares changes to `sources.csv` (RM350, HLA attribution) and `literature.csv` (RM471, a
+quote check a loaded machine left unanswered). Neither moves the sweep, measured on both catalogs on 2026-12-06:
+RM350's attribution is written for HLA allele names in an allele-function table, which no published module has,
+and a plain 0.10 run writes it where one appears; RM471 can reach only `cognitive_intelligence` on each catalog (4
+rows with a quote check and no answer, which may also mean no open full text), and `registry upgrade` does not run
+the literature pass, so those rows stay as their publisher wrote them until the publisher re-runs it.
+
+So `registry upgrade` no longer holds a module that carries an indel as `needs_online` on a box whose reference
+binds: offline 0.10 left-aligns it against the FASTA (upstream RM385), and the module re-derives from the
+snapshots with no request. `--online` still adds the live witnesses (dbSNP's merge record). On a box without a
+bound reference the hold stands and now names `warm-caches --apply` beside `--online`.
+
 ## [0.35.0] — 2026-11-28
 
 **Client surface:** unchanged. `GET /hint/variant` and `POST /hint/variants` answer one new field, `routes`.

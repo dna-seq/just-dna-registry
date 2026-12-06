@@ -1,5 +1,36 @@
 # Contract upgrades & the stale-module procedure
 
+## 0.36 — upstream 0.10 (operator note — the local reference first, then one sweep per box)
+
+A coordinated cut: all three tiers at 0.10.0, format first. Move the box to 0.36.0 (`registry-client deploy 0.36.0
+--wait` on a supervised box), then on the box, from the folder `supervise` runs in, in this order:
+
+```
+uvx --from 'just-dna-registry[server]==0.36.0' registry warm-caches --apply
+uvx --from 'just-dna-registry[server]==0.36.0' registry upgrade --dry-run
+uvx --from 'just-dna-registry[server]==0.36.0' registry upgrade --apply
+```
+
+The polygon adds `--mode test` after `registry`. Production and the polygon share one cache base on whale, so run
+`warm-caches --apply` from one of them only. It downloads NCBI's GRCh38 FASTA (about 1 GB, 3.3 GB unpacked; about
+16 minutes measured here), indexes it and reads which contigs bind (3 to 7 minutes). Its `reference:` line must say
+all 25 bound before the sweep: then `registry upgrade` re-derives cardio, cancer and pathogenic **offline**, with
+no `--online` and no request to the public sequence service, which is what held the sweep since 2026-11-28. Short
+of 25, the three stay held `needs_online`, and the line names why.
+
+What the sweep does, by module, is for the dry run to say; read it before the apply, since the 2026-11-28 counts
+were taken under 0.35. Expected: every version compiled before 0.10 republishes as a PATCH on the contract gap;
+production re-derives cardio, cancer and pathogenic (tables with no `source_release`), and superhuman publishes
+2.4.2 under RM449's correction (desk #354). Over 0.9 → 0.10 upstream declares changes to `sources.csv` (RM350) and
+`literature.csv` (RM471); neither moves this sweep (no published module has an HLA allele table, and
+`cognitive_intelligence`'s 4 unanswered quote checks are its publisher's to re-run; see the changelog). The three
+lines above are not yet run as written. The run is revertible (`registry revert-run`) while it is among the newest
+`REGISTRY_RUN_KEEP`.
+
+The answer store (upstream RM468) is on by default at `live-answers.sqlite3` under the cache base, shared by both
+instances: its rows are public answers keyed by source release. `JUST_DNA_ANSWER_STORE=<path>` in one instance's
+`.env` splits it; an empty value turns it off.
+
 ## 0.34.3 — upstream 0.8.10 (operator note — one sweep per box)
 
 Move the box to 0.34.3 (`registry-client deploy 0.34.3 --wait` on a supervised box), then on the box, from the

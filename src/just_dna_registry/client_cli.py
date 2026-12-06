@@ -1495,8 +1495,8 @@ def derived(
     passes: list[str] = typer.Option(
         [], "--pass",
         help="Also run an upstream pass by its command name (gwas, opentargets enrich, assertions, "
-             "frequencies, gene-metrics, dosage, gene-validity, ld-pairs, literature, alphagenome "
-             "expression); repeatable",
+             "frequencies, gene-metrics, dosage, gene-validity, strchive-validity, ld-pairs, literature, "
+             "alphagenome expression); repeatable",
     ),
     online: bool = typer.Option(
         False, "--online", help="Let a pass's live leg run, charged to you per upstream (default: snapshots only)"

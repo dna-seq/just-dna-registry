@@ -179,7 +179,10 @@ result already in hand (the person: "a pathway that does dry run under disguise 
 if ever, only while a re-derivation read nothing but the local Ensembl parquet. **A gate placed after an
 expensive step keeps that step's result, or it is a dry run that costs the full price.** The strict compile is such a gate
 too (0.33.1): a refusal keeps the re-derived spec, reusable under a newer compiler but not under another
-enricher or snapshot release (`held.COMPILE_FAILED`). **The snapshot is checked before the first PATCH**, through upstream's
+snapshot release, nor under an enricher whose derivation record (`needs_rederive`, per table the spec carries,
+0.36) declares a change or cannot say (`held.COMPILE_FAILED`). **Ask upstream's record, never the version
+alone**: through 0.35 any enricher patch discarded a held result it did not touch, and a stored table re-derived
+once more per patch; `older_snapshot_release` is box state and stays on the version witness. **The snapshot is checked before the first PATCH**, through upstream's
 `download.pulled_from_elsewhere`; the pull record spells the repo as its fsspec prefix, so comparing it
 with `ensembl_reference` would refuse every correctly pulled cache. It converges: a re-derived table
 names its release on every row, so the next sweep carries it. And one module's refusal no longer ends

@@ -81,6 +81,23 @@ def _make_manifest(
     return manifest, files
 
 
+@pytest.fixture(autouse=True)
+def _no_reference_download(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test may fetch the 1 GB reference FASTA (0.36): a developer's `.env` usually sets the cache base,
+    so a `warm-caches --apply` that forgot `--no-reference` would download it into their real cache. An
+    `.invalid` host fails at once instead. `tests/test_reference.py` passes its own URL to a stub."""
+    monkeypatch.setenv("REGISTRY_REFERENCE_FASTA_URL", "https://reference.invalid/GCF_test_genomic.fna.gz")
+
+
+@pytest.fixture(autouse=True)
+def _no_answer_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test reads or writes upstream's live-answer store (enricher 0.10, RM468). It is on by default, at
+    `live-answers.sqlite3` under the cache base, which a developer's `.env` points at their real cache: a test
+    would write answers there, and a stored answer could let a zero-egress test pass without the code under
+    test ever running. The variable set empty turns the store off; a test of the store passes its own path."""
+    monkeypatch.setenv("JUST_DNA_ANSWER_STORE", "")
+
+
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(

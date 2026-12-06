@@ -46,7 +46,7 @@ from typing import Any
 from just_dna_format.vocab import TEMPLATE_PLACEHOLDER
 
 from just_dna_registry.config import Settings
-from just_dna_registry.services.enrich import cache_lanes, enricher_available, lane_presence
+from just_dna_registry.services.enrich import cache_lanes, enricher_available, lane_presence, shared_sequences
 from just_dna_registry.services.publish import PublishError, normalize_spec
 from just_dna_registry.specfiles import DRAFT_REPORT_FILE
 
@@ -175,12 +175,14 @@ def _civic(request: DraftRequest) -> Any:
     from just_dna_enricher.civic_draft import draft_panel_from_civic
 
     # `offline=True` also decides the ClinGen allele registry leg: the drafter builds its own
-    # `ClingenAlleleClient(offline=offline)` and a `SequenceProxy`, neither of which is the shared
-    # bundle, so an online run here would egress on per-request clients.
+    # `ClingenAlleleClient(offline=offline)`, which is not the shared bundle, so an online run here would
+    # egress on a per-request client. Its sequence reads take the process's one local FASTA (enricher 0.10,
+    # our S166), which answers offline; `None` where this box holds no bound reference.
     return draft_panel_from_civic(
         request.spec_dir, list(request.genes),
         snapshot=request.snapshots["civic"],
         declared_use=request.declared_use, offline=True, dry_run=request.dry_run,
+        sequences=shared_sequences(),
     )
 
 

@@ -19,6 +19,7 @@ import logging
 import shutil
 import threading
 from pathlib import Path
+from typing import Any
 
 import just_dna_enricher.enrich as enricher
 import pytest
@@ -37,13 +38,15 @@ from just_dna_registry.maintenance import SNAPSHOT_FILE, db_digest
 from just_dna_registry.replay import SweepLines
 from just_dna_registry.services import enrich as enrich_service
 from just_dna_registry.services import held
-from just_dna_registry.services.enrich import QUIET_DRIFT, snapshot_not_current
+from just_dna_registry.services.enrich import QUIET_DRIFT, declared_rederive, snapshot_not_current
 from just_dna_registry.services.publish import PublishError
 from just_dna_registry.services.upgrade import (
     UpgradeHeld,
     installed_snapshot_releases,
     needs_online_rederive,
     prepare_version_upgrade,
+    reasons_act,
+    rederive_converged,
     resolution_needs_rederive,
     upgrade_version,
 )
@@ -732,6 +735,92 @@ def test_a_table_the_installed_enricher_wrote_has_converged() -> None:
     assert rederive_converged(None, "0.8.5") is None
 
 
+def test_a_table_converges_over_releases_whose_record_declares_no_change() -> None:
+    """0.36 (upstream's `needs_rederive`, our S161): over releases whose derivation record declares nothing for
+    `resolution.csv`, re-deriving writes the same table, so an enricher patch no longer reopens the module.
+    Read off upstream's real records, never a stub; the three answers are each exercised first, so an emptied
+    record cannot pass this as "nothing declared"."""
+    answers = {
+        ("0.8.9", "0.8.10"): declared_rederive("0.8.9", "0.8.10", RESOLUTION_CSV),
+        ("0.8.4", "0.8.5"): declared_rederive("0.8.4", "0.8.5", RESOLUTION_CSV),
+        ("0.8.7", "0.8.8"): declared_rederive("0.8.7", "0.8.8", RESOLUTION_CSV),
+    }
+    assert set(answers.values()) == {False, True, None}  # the floor: every arm of the record answered
+    for (written, installed), declared in answers.items():
+        expected = declared is False
+        assert rederive_converged(written, installed) is expected, (written, installed, declared)
+    # Backwards (a rewound deploy) and unparseable are "cannot say", never an all-clear.
+    assert declared_rederive("0.10.0", "0.9.0", RESOLUTION_CSV) is None
+    assert rederive_converged("0.10.0", "0.9.0") is True  # newer than installed: the version witness
+    assert rederive_converged("not-a-version", "0.9.0") is None
+
+
+def test_the_snapshot_arm_acts_on_the_version_witness_alone() -> None:
+    """A snapshot that moved on this box is not in upstream's record, so a declared no-change over the
+    enricher interval must not silence `older_snapshot_release`; it still acts for a table an older enricher
+    wrote. The enricher's arms follow the record."""
+    assert declared_rederive("0.8.9", "0.8.10", RESOLUTION_CSV) is False
+    assert reasons_act({REDERIVE_OLDER_SNAPSHOT: 3}, "0.8.9", "0.8.10") is True
+    assert reasons_act({REDERIVE_OLDER_SNAPSHOT: 3}, "0.8.10", "0.8.10") is False
+    assert reasons_act({REDERIVE_NO_SOURCE_RELEASE: 3}, "0.8.9", "0.8.10") is False  # declared: no change
+    assert reasons_act({REDERIVE_NO_SOURCE_RELEASE: 3}, "0.8.4", "0.8.5") is True  # declared: RM438
+    assert reasons_act({REDERIVE_NO_SOURCE_RELEASE: 3}, "0.8.7", "0.8.8") is True  # cannot say: the old rule
+    assert reasons_act({REDERIVE_CANNOT_SAY: 3}, "0.7.0", "0.10.0") is False
+
+
+def _held_spec(tmp_path: Path, files: tuple[str, ...]) -> Path:
+    spec = tmp_path / "spec"
+    spec.mkdir()
+    for name in files:
+        (spec / name).write_text("x\n")
+    return spec
+
+
+def test_a_held_re_derivation_survives_an_enricher_move_that_declares_nothing_for_its_tables(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Through 0.35 any enricher move made a held result stale: the 37 h ClinVar re-derivations would have
+    been discarded over 0.8.10, a patch that declares no change to `resolution.csv` or `sources.csv`. Since
+    0.36 the move counts per table the held spec carries (upstream's `needs_rederive`), and a `None` (an
+    unexamined release, a backwards span) keeps the old rule. Read off upstream's real records."""
+    settings = Settings(db_path=tmp_path / "r.db", local_storage_dir=tmp_path / "a")
+    spec = _held_spec(tmp_path, ("module_spec.yaml", "variants.csv", RESOLUTION_CSV, "sources.csv"))
+    real = held.toolchain()
+    common = {"drift": {}, "drift_to_read": [], "changelog": "", "offline": False, "run": None}
+
+    def held_under(enricher: str, name: str, **extra: Any) -> held.HeldRederivation:
+        monkeypatch.setattr(held, "toolchain", lambda: {**real, "just-dna-enricher": enricher})
+        return held.hold(settings, _NS, name, "1.0.0", spec, **common, **extra)
+
+    def now(enricher: str) -> None:
+        monkeypatch.setattr(held, "toolchain", lambda: {**real, "just-dna-enricher": enricher})
+
+    snapshots = {"ensembl": _ENS, "clinvar": "clinvar_2026-11-01"}
+    drift = held_under("0.8.9", "drift_hold")
+    failed = held_under("0.8.9", "failed_hold", reason=held.COMPILE_FAILED, snapshots=snapshots)
+    assert {declared_rederive("0.8.9", "0.8.10", t) for t in (RESOLUTION_CSV, "sources.csv")} == {False}
+    now("0.8.10")
+    assert drift.stale_reason() is None
+    assert failed.stale_reason(snapshots) is None
+
+    assert declared_rederive("0.8.9", "0.9.0", "sources.csv") is True  # RM454
+    now("0.9.0")
+    assert "just-dna-enricher 0.8.9 → 0.9.0" in (drift.stale_reason() or "")
+    assert "just-dna-enricher" in (failed.stale_reason(snapshots) or "")
+
+    rewound = held_under("0.10.0", "rewound_hold")
+    now("0.9.0")
+    assert "just-dna-enricher" in (rewound.stale_reason() or "")  # backwards: cannot say, stale
+
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    (bare / "module_spec.yaml").write_text("x\n")
+    monkeypatch.setattr(held, "toolchain", lambda: {**real, "just-dna-enricher": "0.8.9"})
+    no_tables = held.hold(settings, _NS, "bare_hold", "1.0.0", bare, **common)
+    now("0.8.10")
+    assert "just-dna-enricher" in (no_tables.stale_reason() or "")  # nothing to ask about: the old rule
+
+
 def test_a_published_re_derivation_counts_its_drift_on_the_line_and_lists_it_in_the_log(
     client: TestClient, api_key: str, app, settings: Settings, monkeypatch, tmp_path: Path
 ) -> None:
@@ -983,3 +1072,34 @@ def test_the_sweep_re_derives_a_compile_failed_hold_whose_snapshot_moved_and_say
     assert [call["rederive"] for call in enrich_calls] == [True]  # re-derived, not the stale copy
     assert app.state.repo.version_exists(_NS, _NAME, "1.0.1")
     assert held.find(settings, _NS, _NAME, "1.0.0") is None
+
+
+def test_a_bound_local_reference_lets_an_indel_module_re_derive_offline(
+    client: TestClient, api_key: str, app, settings: Settings, monkeypatch, tmp_path
+) -> None:
+    """0.36: offline 0.10 left-aligns an indel against a local FASTA (RM385), so a module that carries one
+    needs the network only where this box holds no bound reference. The person: "full ofline mode"."""
+    from just_dna_registry.services import reference as ref
+    from just_dna_registry.services import upgrade as upgrade_service
+
+    manifest = _publish(client, api_key)
+    _as_0_7_table(app)
+    monkeypatch.setattr(upgrade_service, "needs_online_rederive", lambda _files: True)
+    held = prepare_version_upgrade(app.state.storage, _NS, _NAME, "1.0.0", manifest, local_sequences=False)
+    local = prepare_version_upgrade(app.state.storage, _NS, _NAME, "1.0.0", manifest, local_sequences=True)
+    assert held is not None and held.rederive and held.needs_online
+    assert local is not None and local.rederive and not local.needs_online
+
+    # `reference_bound` is the warm-caches record's `bound`, and nothing short of it.
+    target = tmp_path / "ref" / "x.fna"
+    bound = settings.model_copy(update={"reference_fasta": target})
+    assert not upgrade_service.reference_bound(bound)
+    target.parent.mkdir()
+    target.write_bytes(b">NC_012920.1 test\nGATCACAGGTCTATCACCCTATTAACCACTCACG\n")
+    ref.index_reference(target)
+    contigs = ref.bind_reference(target)
+    assert not upgrade_service.reference_bound(bound)  # read, and nothing binds
+    record = json.loads(ref._binding(target).read_text())
+    record["contigs"] = dict.fromkeys(contigs, "bound")
+    ref._binding(target).write_text(json.dumps(record))
+    assert upgrade_service.reference_bound(bound)
