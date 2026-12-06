@@ -34,10 +34,12 @@ own `reference:` heading and, under `--apply`, downloads NCBI's RefSeq GRCh38.p1
 (`REGISTRY_REFERENCE_FASTA_URL`), checks it against NCBI's published md5, and unpacks it to
 `REGISTRY_REFERENCE_FASTA`, or by default `$JUST_DNA_PIPELINES_CACHE_DIR/grch38_reference/` (about 1 GB to download, 3.3 GB
 unpacked). A dropped download resumes; a wrong md5 removes the download; two instances sharing one cache base
-cannot provision it at once; a bad `REGISTRY_REFERENCE_FASTA_URL` (not an http(s) `.gz`) refuses to boot. Until the index exists the file is reported as downloaded, not usable, never green. `--no-reference` leaves it out. Only NCBI's file binds all 25 GRCh38 primaries:
+cannot provision it at once; a bad `REGISTRY_REFERENCE_FASTA_URL` (not an http(s) `.gz`) refuses to boot. Then it writes the `.fai` with upstream's indexer and reads which GRCh38 primary contigs the
+file binds (upstream's `contig_identity()`, about 7 minutes), recorded beside it in `<fasta>.binding.json` so a
+dry run reports the binding without reading 3 GB again; a FASTA or index replaced since reads as unchecked. Only
+a file all 25 of whose contigs bind is green. `--no-reference` leaves it out. Only NCBI's file binds all 25 GRCh38 primaries:
 Ensembl's primary assembly binds 10. Run logs served to site admins name its folder `<reference>`.
-Still to come in this release: the `.fai` index (asked upstream as their S167), the first read that binds the
-contigs, and handing the file to every enrichment path once 0.10 is on PyPI.
+Still to come in this release: handing the file to every enrichment path.
 
 ## [0.35.0] — 2026-11-28
 

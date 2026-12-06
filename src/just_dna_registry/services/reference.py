@@ -19,9 +19,14 @@ reported here stops at `indexed` until the binding is read, and the binding is u
 `contig_identity()`, never a count of anything in the `.refget.json` cache it writes (an early reading
 here counted that file's entries and called the Ensembl file bound).
 
-What this module does not do yet, and why: write the `.fai` (asked upstream as their S167, since their
-reader owns the format's rules; no tool on our boxes writes one) and the first read that binds the
-contigs (upstream 0.10, not yet on PyPI).
+**Both steps are upstream's code, called from here** (enricher 0.10): `fasta.write_fasta_index` writes the
+`.fai` (our S167; their reader owns the format's rules), and `FastaReference.contig_identity()` is the first
+read, which hashes every primary contig (about 7 minutes on NCBI's file) and caches the digests beside the
+FASTA. What that read found is kept in a record of ours, `<fasta>.binding.json`, stamped with the FASTA's and
+the index's size and modification time, so a dry run reports the binding without hashing 3 GB and a file
+replaced since reads as unchecked again. We never read upstream's `.refget.json`. The enricher is imported
+inside the two functions that call it, as `services/enrich.py` does, because this module is read by
+`warm-caches` on boxes where the tier may be absent.
 """
 
 from __future__ import annotations
@@ -29,6 +34,7 @@ from __future__ import annotations
 import fcntl
 import gzip
 import hashlib
+import json
 import os
 import shutil
 import time
@@ -43,7 +49,7 @@ import httpx
 from just_dna_registry.config import Settings
 
 #: The variable every enricher lane's default directory sits under (upstream's `CACHE_BASE_VAR`). Read as a
-#: literal, as `PathScrubber` does, because this module must not import the enricher tier.
+#: literal, as `PathScrubber` does: this module imports the enricher only inside the functions that need it.
 CACHE_BASE_VAR = "JUST_DNA_PIPELINES_CACHE_DIR"
 #: The directory under the cache base that holds the reference, beside the lanes' own. Its own name: a bare
 #: `reference/` is what people already use by hand for assorted genomes (one box holds eleven entries there).
@@ -52,7 +58,14 @@ REFERENCE_SUBDIR = "grch38_reference"
 CHECKSUM_FILE = "md5checksums.txt"
 
 #: Every state `reference_state` reports, in the order provisioning moves through them.
-REFERENCE_STATES: tuple[str, ...] = ("not_configured", "absent", "partial", "unindexed", "indexed")
+#: `unchecked`: indexed, the binding not read yet. `bound`: every GRCh38 primary contig binds, the one
+#: state a re-derivation may read from. `unbound`: read, and some contig is absent or its digest differs;
+#: upstream withholds such a contig rather than reading it over the network, so this file cannot serve.
+REFERENCE_STATES: tuple[str, ...] = (
+    "not_configured", "absent", "partial", "unindexed", "unchecked", "unbound", "bound",
+)
+#: The record of what the first read found, beside the FASTA (ours; upstream's own cache is `.refget.json`).
+BINDING_SUFFIX = ".binding.json"
 
 _CHUNK = 16 * 1024 * 1024
 #: Seconds to wait before each retry, so a short outage does not spend every attempt at once.
@@ -103,6 +116,60 @@ def _index(path: Path) -> Path:
     return path.with_name(f"{path.name}.fai")
 
 
+def _binding(path: Path) -> Path:
+    return path.with_name(f"{path.name}{BINDING_SUFFIX}")
+
+
+def _stamp(path: Path) -> list[int]:
+    """Size and modification time, the pair upstream's reader also compares to call a file the same one."""
+    stat = path.stat()
+    return [stat.st_size, stat.st_mtime_ns]
+
+
+def _read_binding(path: Path) -> dict[str, str] | None:
+    """The contig statuses the first read recorded, or `None` when there is no record for these exact files."""
+    try:
+        record = json.loads(_binding(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(record, dict) or not isinstance(record.get("contigs"), dict):
+        return None
+    if record.get("fasta") != _stamp(path) or record.get("fai") != _stamp(_index(path)):
+        return None
+    return {str(chrom): str(status) for chrom, status in record["contigs"].items()}
+
+
+def index_reference(path: Path) -> None:
+    """Write the `.fai` beside the FASTA with upstream's indexer (one pass over the file)."""
+    from just_dna_enricher.fasta import write_fasta_index
+
+    write_fasta_index(path)
+
+
+def bind_reference(path: Path) -> dict[str, str]:
+    """Read which GRCh38 primary contigs the file binds (upstream's `contig_identity()`) and record it."""
+    from just_dna_enricher.fasta import FastaReference
+
+    identities = FastaReference(f"fasta+file://{path}").contig_identity()
+    contigs = {chrom: identity.status for chrom, identity in identities.items()}
+    record = {"fasta": _stamp(path), "fai": _stamp(_index(path)), "contigs": contigs}
+    part = _part(_binding(path))
+    part.write_text(json.dumps(record, sort_keys=True), encoding="utf-8")
+    part.replace(_binding(path))
+    return contigs
+
+
+def _binding_detail(contigs: dict[str, str]) -> str:
+    bound = sorted(chrom for chrom, status in contigs.items() if status == "bound")
+    if len(bound) == len(contigs):
+        return f"all {len(contigs)} GRCh38 primary contigs bind"
+    others = "; ".join(
+        f"{status}: {', '.join(sorted(c for c, s in contigs.items() if s == status))}"
+        for status in sorted({s for s in contigs.values() if s != "bound"})
+    )
+    return f"{len(bound)} of {len(contigs)} GRCh38 primary contigs bind ({others}); this file cannot serve"
+
+
 def reference_state(settings: Settings) -> ReferenceState:
     """What a run on this box would find, without touching the network."""
     path = reference_path(settings)
@@ -113,9 +180,17 @@ def reference_state(settings: Settings) -> ReferenceState:
             f"service",
         )
     if path.is_file():
-        if _index(path).is_file():
-            return ReferenceState(path, "indexed", "indexed; which contigs bind is read on its first use")
-        return ReferenceState(path, "unindexed", f"no {_index(path).name} beside it")
+        index = _index(path)
+        if not index.is_file() or index.stat().st_mtime_ns < path.stat().st_mtime_ns:
+            return ReferenceState(path, "unindexed", f"no current {index.name} beside it; --apply writes it")
+        contigs = _read_binding(path)
+        if contigs is None:
+            return ReferenceState(
+                path, "unchecked", "indexed; which contigs bind is not read yet (--apply, about 7 minutes)"
+            )
+        if contigs and all(status == "bound" for status in contigs.values()):
+            return ReferenceState(path, "bound", _binding_detail(contigs))
+        return ReferenceState(path, "unbound", _binding_detail(contigs))
     leftovers = [p for p in (_part(_gz(path)), _gz(path), _part(path)) if p.exists()]
     if leftovers:
         names = ", ".join(p.name for p in leftovers)
@@ -207,7 +282,9 @@ def unpack(source: Path, target: Path) -> None:
 def provision_reference(
     settings: Settings, echo: Callable[[str], None], *, client: httpx.Client | None = None
 ) -> ReferenceState:
-    """Download, check and unpack the reference FASTA; a present one is left alone.
+    """Download, check and unpack the reference FASTA, then index it and read which contigs it binds.
+
+    Each step runs only where the state says it is missing: a bound file is left alone and asks nothing.
 
     Each step leaves a file the next run resumes from (`.gz.part`, then `.gz`, then `.part`), and a
     download whose md5 disagrees with NCBI's is removed, since resuming it would only extend a wrong file.
@@ -233,6 +310,12 @@ def provision_reference(
                 echo(f"  · md5 matches NCBI's ({want}); unpacking")
                 unpack(gz, path)
                 gz.unlink()
+            if reference_state(settings).state == "unindexed":
+                echo(f"  · indexing {path.name}")
+                index_reference(path)
+            if reference_state(settings).state == "unchecked":
+                echo("  · reading which GRCh38 primary contigs the file binds (about 7 minutes)")
+                bind_reference(path)
     finally:
         if owned:
             http.close()

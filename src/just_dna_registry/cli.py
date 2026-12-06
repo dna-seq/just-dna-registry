@@ -2080,10 +2080,10 @@ def warm_caches(
             )
 
     ref_state = reference_state(settings)
-    ref_todo = reference and ref_state.state in ("absent", "partial")
+    ref_todo = reference and ref_state.state in ("absent", "partial", "unindexed", "unchecked")
     typer.secho("reference:", bold=True)
     where = ref_state.path if ref_state.path is not None else "-"
-    if ref_state.state == "indexed":
+    if ref_state.state == "bound":
         typer.echo(f"  ✓ {where}: {ref_state.detail}")
     elif ref_state.state == "not_configured":
         typer.echo(f"  – {ref_state.detail}")
@@ -2117,23 +2117,28 @@ def warm_caches(
                 f"{', '.join(hub_check)}."
             )
         if ref_todo:
-            typer.echo("\nThe reference FASTA to provision: re-run with --apply (about 1 GB download).")
+            typer.echo(
+                "\nThe reference FASTA to provision, index or check: re-run with --apply (a download is about "
+                "1 GB; reading which contigs bind takes about 7 minutes)."
+            )
         raise typer.Exit(code=1)
 
     reference_failures = 0
     if ref_todo:
         try:
             done = provision_reference(settings, typer.echo)
-        except (ReferenceFastaError, httpx.HTTPError, OSError) as exc:
+        # ValueError: upstream's `FastaConfigurationError`, a file its indexer or reader cannot open.
+        except (ReferenceFastaError, httpx.HTTPError, OSError, ValueError) as exc:
             typer.secho(f"✗ reference: FAILED — {exc}", fg=typer.colors.RED, err=True)
             reference_failures = 1
         else:
-            if done.state == "indexed":
+            if done.state == "bound":
                 typer.secho(f"✓ reference: {done.path} — {done.detail}", fg=typer.colors.GREEN)
             else:
-                # Green only for a file upstream's reader opens: one with no index is downloaded, not usable.
+                # Green only for a file every contig of which binds: anything else is withheld by upstream's
+                # reader, so a re-derivation could not read from it.
                 typer.secho(
-                    f"– reference: downloaded to {done.path}, not usable yet — {done.detail}",
+                    f"– reference: {done.path} is not usable — {done.detail}",
                     fg=typer.colors.YELLOW,
                 )
 

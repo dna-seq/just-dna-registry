@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import json
+import os
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -117,8 +120,11 @@ def test_provisioning_downloads_checks_and_unpacks(tmp_path: Path) -> None:
     state = ref.provision_reference(settings, lines.append, client=_client(_Server()))
 
     assert target.read_bytes() == FASTA
-    assert state.state == "unindexed"
-    assert sorted(p.name for p in target.parent.iterdir()) == sorted([NAME, f"{NAME}.lock"])
+    # Indexed and read by upstream's own code. The test file holds one contig that is not GRCh38's chrM, so
+    # nothing binds, and a file that binds nothing is never reported usable.
+    assert state.state == "unbound", state
+    assert "0 of 25" in state.detail and "absent" in state.detail and "digest_mismatch: MT" in state.detail
+    assert {f"{NAME}.fai", f"{NAME}{ref.BINDING_SUFFIX}"} <= {p.name for p in target.parent.iterdir()}
     assert any("md5 matches" in line for line in lines)
 
 
@@ -162,7 +168,6 @@ def test_a_present_fasta_is_left_alone_and_asks_nothing(tmp_path: Path) -> None:
     target = tmp_path / "ref" / NAME
     target.parent.mkdir()
     target.write_bytes(FASTA)
-    (target.parent / f"{NAME}.fai").write_text("NC_012920.1\t1360\t58\t34\t35\n")
 
     def refuse(request: httpx.Request) -> httpx.Response:
         raise AssertionError(f"asked {request.url}")
@@ -171,7 +176,46 @@ def test_a_present_fasta_is_left_alone_and_asks_nothing(tmp_path: Path) -> None:
         _settings(tmp_path, reference_fasta=target), lambda _: None,
         client=httpx.Client(transport=httpx.MockTransport(refuse)),
     )
-    assert state.state == "indexed"
+    assert state.state == "unbound"  # indexed and read locally, with no request
+
+
+def _provisioned(tmp_path: Path) -> tuple[Path, Settings]:
+    target = tmp_path / "ref" / NAME
+    target.parent.mkdir()
+    target.write_bytes(FASTA)
+    return target, _settings(tmp_path, reference_fasta=target)
+
+
+def test_an_index_older_than_its_fasta_is_written_again(tmp_path: Path) -> None:
+    target, settings = _provisioned(tmp_path)
+    assert ref.reference_state(settings).state == "unindexed"
+    ref.index_reference(target)
+    assert ref.reference_state(settings).state == "unchecked"
+    os.utime(target, ns=(time.time_ns(), time.time_ns() + 10**9))  # the FASTA replaced after its index
+    assert ref.reference_state(settings).state == "unindexed"
+
+
+def test_the_binding_record_holds_only_for_the_files_it_was_read_from(tmp_path: Path) -> None:
+    """A dry run reports the binding from our record, never by hashing again; a FASTA or index replaced
+    since makes the record stale, and the file reads as unchecked rather than as what it was."""
+    target, settings = _provisioned(tmp_path)
+    ref.index_reference(target)
+    contigs = ref.bind_reference(target)
+    assert set(contigs) >= {"1", "X", "MT"} and len(contigs) == 25
+    assert ref.reference_state(settings).state == "unbound"
+    ref.index_reference(target)  # same content, a new index file: not the file the record was read from
+    assert ref.reference_state(settings).state == "unchecked"
+
+
+def test_only_a_file_every_primary_contig_of_which_binds_reads_as_bound(tmp_path: Path) -> None:
+    target, settings = _provisioned(tmp_path)
+    ref.index_reference(target)
+    contigs = ref.bind_reference(target)
+    record = json.loads(ref._binding(target).read_text())
+    record["contigs"] = dict.fromkeys(contigs, "bound")
+    ref._binding(target).write_text(json.dumps(record))
+    state = ref.reference_state(settings)
+    assert (state.state, state.detail) == ("bound", "all 25 GRCh38 primary contigs bind")
 
 
 def test_a_second_provisioning_of_the_same_file_is_refused_while_one_runs(tmp_path: Path) -> None:
@@ -218,9 +262,10 @@ def test_apply_provisions_the_reference_and_the_next_dry_run_finds_it(
     assert code == 0, out
     target = tmp_path / "cache" / "grch38_reference" / NAME
     assert target.read_bytes() == FASTA
-    # No green over a file upstream's reader would refuse: with no index it is downloaded, not usable.
-    assert f"– reference: downloaded to {target}, not usable yet" in out
+    # No green over a file upstream's reader would withhold: this one binds no GRCh38 contig.
+    assert f"– reference: {target} is not usable — 0 of 25" in out
     assert "✓ reference" not in out
-    # Unindexed until the index is written (upstream S167), so the next dry run still says what is missing.
+    # The next dry run reads the binding from the record, says the file cannot serve, and asks nothing more.
     code, out = _warm(tmp_path, monkeypatch)
-    assert f"✗ {target}: no {NAME}.fai beside it" in out
+    assert f"✗ {target}: 0 of 25 GRCh38 primary contigs bind" in out
+    assert "The reference FASTA to provision" not in out
