@@ -92,7 +92,12 @@ dependencies = [
     # so the three move together. Nothing a compiled module carries moved (upstream's INTEGRATION_0_9 § 1.0),
     # and `RELEASE_RECORDS["0.9.0"]` measures every axis unmoved over the 22 reference modules, so
     # `registry upgrade` recompiles nothing for 0.9's sake.
-    "just-dna-format>=0.9.0",
+    # **0.10.0 is a coordinated cut, the hard kind** (0.36.0): a 0.9 reader refuses 0.10 output, through six
+    # new warning codes, `provisional` in `VALID_GENE_VALIDITY` (STRchive's grade, as `gene_validity.csv`
+    # rows) and the new `hla_allele_assignment` verification check, so the server, `registry-client` and
+    # the console move together, format first (upstream's INTEGRATION_0_10). It also carries
+    # `needs_rederive`, which the sweep reads per derived table.
+    "just-dna-format>=0.10.0",
 ]
 
 [project.optional-dependencies]
@@ -144,10 +149,10 @@ dependencies = [
 # `REGISTRY_DEPLOY_EXTRAS="server compat"` for `registry supervise`. Probe, on the box:
 # `uv run python -c "import polars._plr as p; print(p.__name__)"` names `_polars_runtime_compat...` once it is in.
 compat = [
-    "just-dna-compiler[compat]>=0.9.0",  # upstream's own extra since 0.9.0 (INTEGRATION_0_9 § 1.15)
+    "just-dna-compiler[compat]>=0.10.0",  # upstream's own extra since 0.9.0 (INTEGRATION_0_9 § 1.15)
 ]
 compiler = [
-    "just-dna-compiler>=0.9.0",  # lockstep with the format floor above
+    "just-dna-compiler>=0.10.0",  # lockstep with the format floor above
 ]
 # Everything needed to RUN the registry: FastAPI app, server-side enrich+recompile, storage, admin
 # CLI. `just-dna-enricher` is the only tier permitted to fetch (CONSTITUTION Principle 2); it lives
@@ -411,8 +416,12 @@ server = [
     # **0.9.0, all three** (0.35.0): the remote half of a lane's read order (RM430, `RemoteSnapshots`, a
     # `LookupClients` field this service fills Hugging Face only) and `key_compare.KEY_COMPARES`, which the
     # `/lanes` routes read (our S36). The compiler's source did not move.
-    "just-dna-compiler>=0.9.0",  # lockstep with the format floor above
-    "just-dna-enricher>=0.9.0",  # RM453 (S158's known issue), see the 0.8.10 note above
+    # **0.10.0, all three** (0.36.0), the hard kind: the offline reference sequence (`SequenceProxy` over a
+    # local `fasta+file://`, `fasta.write_fasta_index`, `EnsemblResolver(sequences=)`, our S166/S167), which
+    # is the reason for this release; the `strchive-validity` producer and the `ipd_imgt_hla` lane our
+    # coverage guards read; and the host-wide live-answer store (RM468), on by default.
+    "just-dna-compiler>=0.10.0",  # lockstep with the format floor above
+    "just-dna-enricher>=0.10.0",  # the offline sequence source, see the 0.10.0 note above
 ]
 
 [build-system]
