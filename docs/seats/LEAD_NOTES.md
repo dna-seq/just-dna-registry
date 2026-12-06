@@ -47,8 +47,8 @@ Done 2026-12-06: full suite 1008 passed + 1 fixed forward (b360d77, `.env.templa
 stamped e6d3739, merged to main 38f92f5, pushed; `dist/` 0.36.0 built in the main checkout (wheel carries the
 console, sdist carries `uv.lock`); publish asked by DM and desk #618 (Your move posted).
 
-Left, in order: (4) after PyPI shows 0.36.0: tag `v0.36.0` on 38f92f5, check PyPI's files against `dist/`, withdraw
-#618 `moot: done`, unlock `.worktrees/0.36`; (5) the person deploys (or allows the API move), `warm-caches --apply` from one
+Published 2026-12-06 23:22 UTC (PyPI's files = `dist/` by sha256), tagged `v0.36.0`, #618 withdrawn, `.worktrees/0.36`
+unlocked. Left, in order: (5) the person deploys (or allows the API move), `warm-caches --apply` from one
 instance, then per box `upgrade --dry-run` then `--apply`; superhuman 2.4.2 closes desk #354. If upstream
 republishes ClinVar-GKM first, `warm-caches --apply` picks it up.
 
