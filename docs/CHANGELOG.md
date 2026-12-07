@@ -6,6 +6,17 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.36.2] — unreleased
+
+**Client surface:** unchanged.
+
+- A lane lookup that says it compares genes `by gene_key` now does, on every symbol. The cells were lowercased,
+  where upstream's `spelling.gene_key` casefolds, so the two disagreed outside ASCII (`ß` against `ss`, a final
+  `ς`, ligatures, and the C0 separators `str.strip()` removes), and an enricher reading the stated compare
+  (their RM459) would have trusted a match it could not get. The fold is mapped onto polars' lower case per code
+  point, read off the installed polars and Python; it agrees with `gene_key` on every code point this Python
+  assigns (upstream's note to our liaison, 2026-12-07).
+
 ## [0.36.1] — 2026-12-07
 
 **Client surface:** unchanged.
