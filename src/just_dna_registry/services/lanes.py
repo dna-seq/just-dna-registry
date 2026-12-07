@@ -34,6 +34,7 @@ never established.
 
 import csv
 import dataclasses
+import functools
 import io
 import json
 import logging
@@ -304,10 +305,33 @@ SMALL_TABLE_COMPARE = "case-insensitively"
 CHROM_COMPARE = "with or without the `chr` prefix"
 
 
+@functools.cache
+def _casefold_table() -> tuple[str, dict[str, str]]:
+    """What `str.strip()` removes, and where polars' lower case is not Python's casefold, read off the installed
+    polars and Python over every code point, so the two stay in step as either moves to a newer Unicode.
+
+    Polars has no casefold, so its `to_lowercase` is mapped onto it. Where one lowered spelling comes from
+    characters that casefold apart, no mapping can tell them apart and none is made: that happens only where
+    Rust's Unicode is newer than Python's (Unicode 17 letters Python 3.14 does not assign), and upstream's own
+    `gene_key` answers differently there from one Python to the next. Polars' bare `strip_chars` follows
+    Rust's White_Space, which keeps U+001C..U+001F that `str.strip()` removes. Built once per process (~1 s)."""
+    import polars as pl
+
+    chars = [chr(i) for i in range(0x110000) if not 0xD800 <= i <= 0xDFFF]
+    lowered = pl.Series(chars).str.to_lowercase().to_list()
+    folds: dict[str, set[str]] = {}
+    for char, low in zip(chars, lowered, strict=True):
+        folds.setdefault(low, set()).add(char.casefold())
+    table = {low: next(iter(f)) for low, f in folds.items() if len(f) == 1 and low not in f}
+    return "".join(c for c in chars if c.isspace()), table
+
+
 def _folded(expr: Any) -> Any:
-    """`spelling.gene_key` (`strip().casefold()`) as a polars expression; gene symbols are ASCII, where
-    lower case and casefold agree."""
-    return expr.str.strip_chars().str.to_lowercase()
+    """`spelling.gene_key` (`strip().casefold()`) as a polars expression (upstream RM459: a lane reply says
+    `by gene_key`, so it must be that compare on every symbol, not only the ASCII ones where lower case and
+    casefold agree; `ß` folds to `ss`, `ς` to `σ`)."""
+    whitespace, table = _casefold_table()
+    return expr.str.strip_chars(whitespace).str.to_lowercase().str.replace_many(table)
 
 
 def _key_clause(column: str, dtype: Any, compare: Any, values: list[Any]) -> tuple[Any, str]:
