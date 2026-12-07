@@ -68,3 +68,7 @@ reports; this file holds the seat's own decisions and the items it owns.
   floors upstream at 0.12, where their pm placed RM489; not in the 0.10 adoption. Then: a
   second `**Status —**` on S37 in the history file from that release's changelog, its contents line, and
   just-module-creator's liaison told.
+- **Forge issues intake** — done 2026-12-07: `[seat.triage.watch.issues]` added as the seat-builder handed it
+  (20a9b4d, kit #918), watchdog restarted, `watch.issues: started`. An issue on dna-seq/just-dna-registry now wakes
+  this seat; answer it as an inbox item would be.
+- reflect after 2026-12-14: classes/base/BASE.md as of v0.1.343
