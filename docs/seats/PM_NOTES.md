@@ -2,7 +2,7 @@
 
 The pm seat's working state, rewritten to the present before a reset (`docs/seats/PM.md`, "Before a reset").
 
-## Now (2026-12-03)
+## Now (2026-12-07)
 
 First seating done on this machine. SPEC, ROADMAP (from "Next registry version") and UPGRADE read whole.
 
@@ -40,15 +40,13 @@ First seating done on this machine. SPEC, ROADMAP (from "Next registry version")
   Public posts name no host.
 - **0.35.0 published** (2026-11-28 00:46Z, `v0.35.0` on 54ffbd2; both servers serve it 2026-11-29): upstream 0.9, S36 marked
   shipped. 0.34.4 never published (folded in). Its tagged CHANGELOG header still says `unreleased` (told the lead).
-- **Sweep withheld for upstream 0.10** (the person, 2026-11-28, via the lead): re-derivation reads reference sequence
-  locally there; ROADMAP "Next — upstream 0.10 adoption" (1e5fa02). Track 0.10's cut and the registry release on it.
+- **0.36.0 published** (2026-12-06 23:22Z, `v0.36.0` on 38f92f5; both servers serve it on format 0.10.0, read
+  2026-12-07): the upstream 0.10 adoption, its ROADMAP heading marked ✅ (f7a7370), milestone posted, state kept.
+  Reference bound 25/25 on the server. Sweep dry runs: prod 24/24 (ClinVar trio offline), polygon 48/48, none held;
+  `--apply` waits on the person (lead's desk #621). Pm's part after it: write pathogenic's re-derivation time into
+  the 0.36 section, then the next sizing. ClinVar-GKM hub republish from v1/1.3 is the liaison's (upstream S178).
 - **S37 placed** (2026-11-30): the ensembl range read rides in the registry release flooring upstream at 0.12,
   where their RM489 (`variants_in_region`, S168) is placed; not in the 0.10 adoption. Track RM489's 0.12 interview.
-- **As of 2026-12-03:** no registry release since 0.35.0 (PyPI read 2026-12-03); the lead merged the weekly lock bump
-  (5357387, lock only). Upstream 0.10.0 is cut (their `0.10` at f92a6eaf) and waits on the person's PyPI publish,
-  desk #494 (open 2026-12-03); PyPI still 0.9.0. State post refreshed to say so. Unattended from 2026-12-03: desk
-  checked, nothing of the pm's open there or in chat. The desk moved (now fogbank-isles/desk); the machine's
-  desk pointer is the sysadmin's, not the pm's. No open pm desk questions.
 - **S36 decided** (1469f92, 8dd726a): lane gene keys compared by upstream's `KEY_COMPARES`, read at the 0.9 floor
   (enricher included); the reply names its compare in that release.
 - **Upstream RM441** (declared corrections, with RM399 and our S156) now proposed for its 0.10; the RM438 probe

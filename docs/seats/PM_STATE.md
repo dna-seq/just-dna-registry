@@ -1,8 +1,9 @@
-**just-dna-registry, where it stands** (kept by the pm; updated 2026-12-03)
+**just-dna-registry, where it stands** (kept by the pm; updated 2026-12-07)
 
-0.35.0 is released (2026-11-28) and both servers serve it, on upstream 0.9 (measured 2026-11-29, 21:56 CET). The upgrade sweep waits, by the person's decision of 2026-11-28, for upstream 0.10's local reference sequence.
+0.36.0 is released (2026-12-06) and both servers serve it, on upstream 0.10 (measured 2026-12-07). The local reference sequence is in place on the server, so the one upgrade sweep per box can now run offline; it waits only on the person's go.
 
 **Results**
+- ✅ 0.36.0: upstream 0.10 on all three tiers. `warm-caches` provisions NCBI's GRCh38 reference FASTA and its index, and once all 25 primary contigs bind it is the one sequence source of every enrichment, so a re-derivation reads no sequence over the network and a module with an indel re-derives offline. A held re-derivation now survives an enricher patch that upstream records as changing none of its tables. `POST .../derived` runs the STRchive grade pass, and the new HLA-names lane answers keyed lookups once a box builds it. Client surface unchanged.
 - ✅ 0.35.0: upstream 0.9 on all three tiers; a lane lookup compares a key the way the lane's own reader does (gene case, `;`-joined cells, rsIDs) and says which compare ran (S36); a variant hint reads a lane this box does not hold from its published repo and says the route. (0.34.4's `compat` extra rides in it; 0.34.4 itself never went to PyPI.)
 - ✅ Deployed (2026-11-26): both servers moved to a new host under the supervisor, 17 of 17 snapshot lanes present on each, daily backups; the keys leaked on 2026-10-08 are rotated and answer 401.
 - ✅ 0.34.3: upstream 0.8.10 on all three tiers, which fixes the last cause behind the refused ClinVar modules, so the production upgrade can run. (0.34.4, the `compat` extra for a CPU without AVX2, runs on both servers from the tag; whether it goes to PyPI or folds into 0.35 is on the desk.)
@@ -20,7 +21,8 @@
 - ⚠ Upstream won't declare corrections like RM438 in its release records before 0.10 (their RM441, moved from 0.9 on 2026-11-16), so 0.30.1 measures that one directly.
 
 **Next**
-1. Upstream 0.10 adoption: a re-derivation reads reference sequence from a local copy instead of one HTTP read at a time (the person, 2026-11-28: a ClinVar-scale re-derive is 13-30 h of those reads, "a scaling blocker"). The reference download and its setting are built on the registry's `0.36` branch; upstream answered both asks in 0.10 (the local source reaches a caller's resolver, and a FASTA index writer). Upstream 0.10.0 is cut and waits on its PyPI publish; the registry's wiring and timing follow it.
-2. The one upgrade sweep per box, on 0.10: production re-derives cardio, cancer and pathogenic and republishes superhuman; the polygon republishes thrombophilia. The three keep serving 2.0.0 meanwhile.
-3. Re-derivation cost: RM467 (scoped re-derive) is in upstream 0.9 and not yet taken; RM468 (online-answer store) and RM441 (release records declaring re-derivation) are in upstream's 0.10.
+1. The one upgrade sweep per box, on 0.36.0: dry runs on 2026-12-06 say production 24 of 24 would upgrade (cardio, cancer and pathogenic re-derive offline, none held) and the polygon 48 of 48. The `--apply` waits on the person. Pathogenic's re-derivation time is read from that run and recorded.
+2. The ClinVar-GKM snapshot on the hub is still the 2026-10-24 build; upstream is asked to republish it from the line 0.10 reads. `warm-caches --apply` picks a republish up.
+3. Re-derivation cost: 0.36 adopted upstream's answer store (RM468) and per-table derivation records (RM441); scoped re-derive (RM467, upstream 0.9) is not yet taken.
 4. Remote lane reads: 0.35's hints read remote lanes through upstream's own reader; moving the lane proxy's remote read onto it is the lead's.
+5. An Ensembl range read (S37) rides in the release that floors upstream at 0.12.
