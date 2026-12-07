@@ -1205,6 +1205,21 @@ class _ToPublish:
     kept: held_store.HeldRederivation | None = None
 
 
+def rederive_banner(*, online: bool, bound: bool) -> str:
+    """The sweep's first line on how a module re-derives, from the same two facts its planning reads.
+
+    Since 0.36 a bound local reference places an indel offline (`prepare_version_upgrade(local_sequences=)`),
+    so "an indel is held" is true only where the reference is not bound; 0.36.0 printed it on every offline
+    sweep, including the first one that held nothing.
+    """
+    if online:
+        return "re-derive: online where a module carries an indel, snapshot only elsewhere"
+    if bound:
+        return "re-derive: snapshot and the local reference; an indel is placed offline"
+    return ("re-derive: snapshot only; a module carrying an indel is held "
+            "(pass --online, or bind the reference with `warm-caches --apply`)")
+
+
 def _sweep_one(
     settings: Settings,
     storage: StorageBackend,
@@ -1427,10 +1442,7 @@ def _upgrade_sweep(
     """
     _echo_mode(settings)
     # Echoed for the reason the mode is: a switch is invisible until a rule fires, minutes in.
-    typer.echo(
-        "re-derive: online where a module carries an indel, snapshot only elsewhere" if online
-        else "re-derive: snapshot only; a module carrying an indel is held (pass --online)"
-    )
+    typer.echo(rederive_banner(online=online, bound=reference_bound(settings)))
     # Asked once, up front, and before any PATCH is minted: re-deriving against the old release reads
     # the old answers back into a permanent successor (`snapshot_not_current`).
     installed_releases = installed_snapshot_releases(settings)

@@ -1103,3 +1103,15 @@ def test_a_bound_local_reference_lets_an_indel_module_re_derive_offline(
     record["contigs"] = dict.fromkeys(contigs, "bound")
     ref._binding(target).write_text(json.dumps(record))
     assert upgrade_service.reference_bound(bound)
+
+
+def test_the_sweep_header_says_an_indel_is_held_only_where_it_is() -> None:
+    """0.36.1: the header read "an indel is held (pass --online)" on a bound reference, the one sweep
+    that holds nothing for it. It follows the two facts planning reads: `--online` and the binding."""
+    held = cli.rederive_banner(online=False, bound=False)
+    placed = cli.rederive_banner(online=False, bound=True)
+    online = cli.rederive_banner(online=True, bound=False)
+    assert "is held" in held and "warm-caches --apply" in held
+    assert "is held" not in placed and "placed offline" in placed
+    assert "online where a module carries an indel" in online
+    assert online == cli.rederive_banner(online=True, bound=True)
