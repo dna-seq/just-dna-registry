@@ -1063,7 +1063,7 @@ this patch, reports as current. The five modules the liaison named come back fla
 dry run, which is read-only. A second dry run right after an `--apply` reports none of them (it
 converges).
 
-## Next — upstream 0.10 adoption: re-derivation reads its reference sequence locally (decided 2026-11-28, the person; the lead)
+## 0.36 — upstream 0.10 adoption: re-derivation reads its reference sequence locally (decided 2026-11-28, the person; the lead; published 2026-12-06) ✅
 
 **Why.** A re-derivation of the three ClinVar-scale modules (production's cardio, cancer and pathogenic, about 438k
 rows between them) spends almost all its time reading reference sequence, one HTTP read at a time, from the public
@@ -1164,6 +1164,12 @@ tradeoff for avoiding 13 hr runs", then "the full ofline ships in 0.10 so withol
 day: production 21 would upgrade, cardio, cancer and pathogenic held `needs_online`; the polygon 48 of 48 would
 upgrade, no re-derivation (both carry RM449/RM453's declared corrections over every version compiled before 0.8.10,
 plus the 0.9 contract gap). Superhuman 2.4.2 (desk #354) waits with it.
+
+**Shipped as 0.36.0** (2026-12-06 23:22 UTC on PyPI, tag `v0.36.0` on 38f92f5). Both boxes serve it on format 0.10.0
+(deployed 23:39 UTC; `/api/v1/version` read 2026-12-07). `warm-caches --apply` bound the reference 25 of 25 on whale.
+Dry runs on 0.36.0: production 24 of 24 would upgrade, cardio, cancer and pathogenic re-deriving **offline**; the
+polygon 48 of 48; none held. The sweep's `--apply` waits on the person (desk #621, default: nothing runs). Left of
+"done means": pathogenic's re-derivation time on whale, read from that run's log and written here.
 
 ## Next registry version (post-0.11)
 
