@@ -54,11 +54,7 @@ unlocked. Both boxes deployed to 0.36.0 over the API 2026-12-06 23:39 UTC (the p
 upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; logs `/home/seats/upgrade-dry-*-0.36.log`.
 `--apply` asked on desk #621 (default: nothing runs).
 
-0.36.1 (branch `0.36.1`, `.worktrees/0.36.1`, locked, pushed): 6242071 makes the sweep's header say an indel is
-held only where the reference is not bound (`cli.rederive_banner`); targeted files 77 passed 2026-12-07. Full suite
-running detached (log in the session scratchpad `pt/full.log`, basetemp on tmpfs: the data disk stalls under a
-neighbour's pull); on green: stamp, merge, build, ask publish. The `settings.local.json.tmp.<pid>.*` leftover is the
-client's own atomic write, not a kit script's (no kit writer uses that name), so no kit issue. Left: on #621's answer, then per box `upgrade --dry-run` then `--apply`; superhuman 2.4.2 closes desk #354. If upstream
+0.36.1: header fix 6242071 (`cli.rederive_banner`), full suite 1010 passed 2026-12-07, stamped d74f097, merged 140968f, pushed; `dist/` 0.36.1 built (wheel 0ccf3287…, sdist 48c0b77d…); publish asked on desk #640 (Your move posted). On PyPI: check files against `dist/`, tag v0.36.1, withdraw #640, deploy both boxes. `.worktrees/0.36.1` unlocked. The `settings.local.json.tmp.<pid>.*` leftover is the client's own write, not the kit's: no issue. Kit v0.1.345 waits on the machine pin (daily batch 2026-12-08), then `--take`. Left: on #621's answer, then per box `upgrade --dry-run` then `--apply`; superhuman 2.4.2 closes desk #354. If upstream
 republishes ClinVar-GKM first, `warm-caches --apply` picks it up.
 
 ## Open with the person
