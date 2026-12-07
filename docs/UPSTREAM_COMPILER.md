@@ -666,6 +666,18 @@ lock (1.44.2, 1.5.5, 2.3.3).
 
 ## Outbound
 
+- **S181, S182** (filed 2026-12-07 at the lead's request 647801325; uncommitted in their inbox): the 0.36 sweep's
+  offline re-derivation (enricher 0.10.0, FASTA bound, Ensembl `2026_07_13-vep116.0`) refuses two modules under
+  strict, measured on the production box without publishing. **S181**: an rsID the snapshot does not hold loses its
+  recorded placement and reads `lost_allele` (`rs869312410`, merged into `rs868923658` at dbSNP build 152, whose
+  `X:101398784 C>T` the snapshot holds under the survivor; `rs2152382691`, unsupported in dbSNP); asked for merge
+  history offline, a `not_reasked` arm that keeps the recorded placement, and a strict message naming the cause.
+  **S182**: 14 coordinate or VRS rows of pathogenic, all in SURF1 (chr9 133351945-133356399), are `ambiguous`
+  between a 2015-era rsID and an `rs2130…` duplicate whose dbSNP primary placement is GRCh37; the pick is by string
+  order (`rs782061187` recorded, `rs2130002845` now, drift `renamed`). Asked: keep a recorded rsID still among the
+  candidates, treat one event under two rsIDs as a duplicate label rather than ambiguous, and pick numerically.
+  cardio and pathogenic stay at 2.0.0 until answered; cancer compiles.
+
 - **0.9 pre-cut try** (2026-11-19, their ask 641755221; reported 641766434): full suite against all three tiers
   from git at `d9c578ae` (they install as 0.8.10): 975 passed, 6 failed, no upstream break. Ours at the 0.9 floor:
   `CLIENT_FIELDS` gains `snapshots` (`RemoteSnapshots`), left `None` by `shared_lookup_clients` (3 tests); the

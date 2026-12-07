@@ -177,8 +177,14 @@ reset").
   marked (`nightly.py done deps --seat liaison`: the `--seat` is required).
 - **0.10.0 published 2026-12-06** (tag `v0.10.0` = re-cut `7221b38f`). S163-S167 all landed; S164 and S167 probed on
   the wheels (`b5a3a7c`). B8 retired (no `repeat_grades.csv`). The adoption is the lead's 0.36. **S178 answered**
-  (647548699): a v1/1.3 build `clinvar_gkm_2026-11-29` exists, its upload to the hub waits on the person; their lead
-  posts when it lands. Relayed to our lead. Waiting: that landing, then tell our lead (warm-caches re-pulls).
+  (647548699). **Landed 2026-12-07** (647806470): the hub's lane carries `clinvar_gkm_2026-11-29` (line v1/1.3,
+  schema 1.3.0); told our lead `warm-caches --apply` re-pulls it.
+- **S181, S182 filed 2026-12-07** (lead 647801325): cardio and pathogenic refused by the 0.36 sweep's offline
+  re-derivation (merged/unsupported rsIDs blanked; SURF1 duplicate rsIDs `ambiguous`). Ledger Outbound has the
+  detail; whale logs `/home/seats/liaison-rederive-all.log`, script `/home/seats/liaison_rederive_all.py` (ours).
+  Waiting: upstream triage's answer, then tell the lead.
+- **RM459 residual for our lead** (647806551): `services/lanes._folded` lowercases where upstream's `gene_key`
+  casefolds; differs on non-ASCII symbols only. Handed to the lead.
   Probe worktree `.worktrees/probe-upstream-0.10-992e85b1` unlocked, for the person to remove.
 - reflect after 2026-12-10: classes/base/BASE.md as of v0.1.326 (the person's corrections file shared by both
   clients; several seats on one person's posts, `rules/SWARM.md`; a leaked secret's telling opens with six red
