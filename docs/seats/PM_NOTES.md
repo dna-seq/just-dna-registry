@@ -45,6 +45,12 @@ First seating done on this machine. SPEC, ROADMAP (from "Next registry version")
   Reference bound 25/25 on the server. Sweep dry runs: prod 24/24 (ClinVar trio offline), polygon 48/48, none held;
   `--apply` waits on the person (lead's desk #621). Pm's part after it: write pathogenic's re-derivation time into
   the 0.36 section, then the next sizing. ClinVar-GKM hub republish from v1/1.3 is the liaison's (upstream S178).
+- **Next sizing is gated, checked 2026-12-07 04:40Z** (desk #621 open, no answer). RM467's subject list (shipped
+  upstream 0.9; RM441's record in 0.10, `requires` stays `None` for a derivation correction) is sized only once
+  pathogenic's *offline* re-derivation time is read from the 0.36 `--apply` run's log: if offline already brings the
+  ClinVar trio to an acceptable run, scoping is a nicety, not a minor. Check: `gh issue view 621 -R fogbank-isles/desk
+  --json state`. Upstream 0.11 is a fix minor, uncut; its registry adoption is sized from the liaison's map at the cut
+  (RM459, the proxy's could-not-ask with Hugging Face off, is the one item there that names us).
 - **S37 placed** (2026-11-30): the ensembl range read rides in the registry release flooring upstream at 0.12,
   where their RM489 (`variants_in_region`, S168) is placed; not in the 0.10 adoption. Track RM489's 0.12 interview.
 - **S36 decided** (1469f92, 8dd726a): lane gene keys compared by upstream's `KEY_COMPARES`, read at the 0.9 floor
