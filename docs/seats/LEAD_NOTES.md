@@ -50,8 +50,11 @@ console, sdist carries `uv.lock`); publish asked by DM and desk #618 (Your move 
 Published 2026-12-06 23:22 UTC (PyPI's files = `dist/` by sha256), tagged `v0.36.0`, #618 withdrawn, `.worktrees/0.36`
 unlocked. Both boxes deployed to 0.36.0 over the API 2026-12-06 23:39 UTC (the person: "yes, deploy it").
 `warm-caches --apply` started on whale from production's folder, detached, log `/home/seats/warm-caches-0.36.log`
-(last line `EXIT n`; FASTA download + bind, mitomap_miss rebuild, ensembl/clinvar hub compare). Left: confirm
-`reference:` 25/25 bound, then per box `upgrade --dry-run` then `--apply`; superhuman 2.4.2 closes desk #354. If upstream
+(EXIT 0: 25/25 bound, mitomap_miss rebuilt, clinvar re-pulled to 2026-11-29). Dry runs EXIT 0: prod 24/24 would
+upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; logs `/home/seats/upgrade-dry-*-0.36.log`.
+`--apply` asked on desk #621 (default: nothing runs). To file at idle: (a) the sweep's header still says "an indel is
+held (pass --online)" on a bound reference — a 0.36.1 wording fix; (b) kit: a settings write leaves
+`.claude/settings.local.json.tmp.<pid>.*` when its writer dies (removed one from 2026-12-04). Left: on #621's answer, then per box `upgrade --dry-run` then `--apply`; superhuman 2.4.2 closes desk #354. If upstream
 republishes ClinVar-GKM first, `warm-caches --apply` picks it up.
 
 ## Open with the person
