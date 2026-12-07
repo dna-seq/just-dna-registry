@@ -60,6 +60,10 @@ cmd = "sh kit:drivers/git/watch-remote.sh --path docs/CONSUMER_SUGGESTIONS.md"
 [seat.triage.watch.desk]
 cmd = "sh kit:bin/py.sh kit:classes/desk/watch-answers.py just-dna-registry triage"
 
+# New and changed issues on the forge, each said once (the kit's issues watcher).
+[seat.triage.watch.issues]
+cmd = "sh kit:bin/py.sh kit:drivers/github/watch-issues.py --origin"
+
 [seat.triage.zulip]
 pool = "~/.config/agent-seat-blueprints/zulip/pool"
 
