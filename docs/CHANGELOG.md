@@ -6,6 +6,16 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.36.1] — 2026-12-07
+
+**Client surface:** unchanged.
+
+- `registry upgrade`'s first line says an indel module is held only where it is. 0.36.0 printed "a module
+  carrying an indel is held (pass --online)" on every offline sweep, including one over a bound local reference,
+  where nothing is held for that reason and the indel is placed offline. The line now follows the same two facts
+  the planning reads, `--online` and the reference's binding (`warm-caches --apply`), and names the binding as the
+  second way out when it is the reason a module is held.
+
 ## [0.36.0] — 2026-12-06
 
 **Client surface:** unchanged.
