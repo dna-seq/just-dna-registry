@@ -52,9 +52,13 @@ unlocked. Both boxes deployed to 0.36.0 over the API 2026-12-06 23:39 UTC (the p
 `warm-caches --apply` started on whale from production's folder, detached, log `/home/seats/warm-caches-0.36.log`
 (EXIT 0: 25/25 bound, mitomap_miss rebuilt, clinvar re-pulled to 2026-11-29). Dry runs EXIT 0: prod 24/24 would
 upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; logs `/home/seats/upgrade-dry-*-0.36.log`.
-`--apply` asked on desk #621 (default: nothing runs). To file at idle: (a) the sweep's header still says "an indel is
-held (pass --online)" on a bound reference — a 0.36.1 wording fix; (b) kit: a settings write leaves
-`.claude/settings.local.json.tmp.<pid>.*` when its writer dies (removed one from 2026-12-04). Left: on #621's answer, then per box `upgrade --dry-run` then `--apply`; superhuman 2.4.2 closes desk #354. If upstream
+`--apply` asked on desk #621 (default: nothing runs).
+
+0.36.1 (branch `0.36.1`, `.worktrees/0.36.1`, locked, pushed): 6242071 makes the sweep's header say an indel is
+held only where the reference is not bound (`cli.rederive_banner`); targeted files 77 passed 2026-12-07. Full suite
+running detached (log in the session scratchpad `pt/full.log`, basetemp on tmpfs: the data disk stalls under a
+neighbour's pull); on green: stamp, merge, build, ask publish. The `settings.local.json.tmp.<pid>.*` leftover is the
+client's own atomic write, not a kit script's (no kit writer uses that name), so no kit issue. Left: on #621's answer, then per box `upgrade --dry-run` then `--apply`; superhuman 2.4.2 closes desk #354. If upstream
 republishes ClinVar-GKM first, `warm-caches --apply` picks it up.
 
 ## Open with the person
