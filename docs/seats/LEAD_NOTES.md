@@ -32,8 +32,8 @@ the changelog and the roadmap.
 - **Decisions ledger (base D267, kit v0.1.351):** this repo has no `docs/DECISIONS.md` yet. The first call the person
   gives this seat creates it from the kit's `templates/DECISIONS.md.in`, the entry `## Dn — the call (date)` with their
   words, why and the rejected alternative, in the commit that acts on it. Requests and status questions are no entry.
-- To file at idle (kit): the batch watcher asks for a pin move in a worktree whose branch is merged and tagged
-  (`.worktrees/0.36`, twice on 2026-12-09); a finished worktree needs no pin.
+- Kit #1056 filed 2026-12-09: the batch watcher asks for a pin move in a finished worktree (`.worktrees/0.36`); ignore
+  those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
 ## Now: 0.36, upstream 0.10 adoption (branch `0.36` merged and tagged v0.36.0; `.worktrees/0.36` unlocked)
