@@ -182,7 +182,9 @@ reset").
 - **S181, S182 filed 2026-12-07** (lead 647801325): cardio and pathogenic refused by the 0.36 sweep's offline
   re-derivation (merged/unsupported rsIDs blanked; SURF1 duplicate rsIDs `ambiguous`). Ledger Outbound has the
   detail; whale logs `/home/seats/liaison-rederive-all.log`, script `/home/seats/liaison_rederive_all.py` (ours).
-  Waiting: upstream triage's answer, then tell the lead.
+  **Answered 2026-12-08**: RM501 (minor) and RM502 (patch); RM502 part 4 decided for 0.11 (strict accepts one
+  variant under two rsIDs, with a warning). Their ask (the stored row's source) answered 648338532; lead told.
+  Open: whichever of RM501/RM502 ships first, then a re-run of the two modules.
 - **RM459 residual for our lead** (647806551): `services/lanes._folded` lowercases where upstream's `gene_key`
   casefolds; differs on non-ASCII symbols only. Handed to the lead.
   Probe worktree `.worktrees/probe-upstream-0.10-992e85b1` unlocked, for the person to remove.

@@ -677,6 +677,15 @@ lock (1.44.2, 1.5.5, 2.3.3).
   order (`rs782061187` recorded, `rs2130002845` now, drift `renamed`). Asked: keep a recorded rsID still among the
   candidates, treat one event under two rsIDs as a duplicate label rather than ambiguous, and pick numerically.
   cardio and pathogenic stay at 2.0.0 until answered; cancer compiles.
+  **Answered 2026-12-08** (their `d95fe897`, our 647836737): S181 is **RM501** (a minor, the pm sizes it; merge
+  history is a lane change, `not_reasked` reopens answered-and-absent-replaces), S182 is **RM502** (a patch: keep a
+  recorded rsID still a candidate, else a numeric pick, and strict's sentence names `overrides.csv`). RM502 part 4
+  (one variant under two rsIDs) was decided on their desk #645: strict **accepts it with a warning, in 0.11**
+  (`3a090c70`), so the SURF1 refusals go at the 0.11 cut, a coordinated minor for us. Meanwhile an author's
+  `overrides.csv` (`update` on `resolution.csv`, `rsid` + `status`) settles a row and survives `--rederive`; the
+  author's file, not the sweep's. Re-keying `rs869312410` to `rs868923658` is the module's fix whatever ships.
+  Their ask answered (648338532): the stored `9:133351945:T:TA` row is `rs782061187`, source `clinvar`, no
+  `source_release`.
 
 - **0.9 pre-cut try** (2026-11-19, their ask 641755221; reported 641766434): full suite against all three tiers
   from git at `d9c578ae` (they install as 0.8.10): 975 passed, 6 failed, no upstream break. Ours at the 0.9 floor:
