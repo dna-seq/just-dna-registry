@@ -29,9 +29,14 @@ the changelog and the roadmap.
 - **Lessons that keep costing:** read a verification check's `checked_at`/`producer`, never its presence; rehearse
   the whole chain (compile included) before promising an outcome; state per module what a prod command publishes vs
   holds; read the installed symbol before writing a roadmap fact about upstream.
+- **Decisions ledger (base D267, kit v0.1.351):** this repo has no `docs/DECISIONS.md` yet. The first call the person
+  gives this seat creates it from the kit's `templates/DECISIONS.md.in`, the entry `## Dn — the call (date)` with their
+  words, why and the rejected alternative, in the commit that acts on it. Requests and status questions are no entry.
+- To file at idle (kit): the batch watcher asks for a pin move in a worktree whose branch is merged and tagged
+  (`.worktrees/0.36`, twice on 2026-12-09); a finished worktree needs no pin.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now: 0.36, upstream 0.10 adoption (branch `0.36`, `.worktrees/0.36`, locked)
+## Now: 0.36, upstream 0.10 adoption (branch `0.36` merged and tagged v0.36.0; `.worktrees/0.36` unlocked)
 
 Built (all on `0.36`, pushed through 85e93d4; the needs_rederive block committed after its tests): floors 0.10.0;
 `strchive-validity` on `/derived`; `ipd_imgt_hla` keyed on `/lanes`; reference FASTA + `.fai` + 25/25 binding in
