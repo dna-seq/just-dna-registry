@@ -51,8 +51,12 @@ First seating done on this machine. SPEC, ROADMAP (from "Next registry version")
   (reopens if an offline re-derive passes an hour or `--online` turns routine). The sweep's `--apply` is the lead's
   desk #676 (prod 22/24, 2 held). 0.36.1/0.36.2 published (lead's patches); servers on 0.36.0 (read 2026-12-10).
   ClinVar-GKM republished as `clinvar_gkm_2026-11-29` and re-pulled on whale (liaison, 4861014).
-- **Next sizing**: upstream 0.11 (fix minor, uncut; RM459 shipped on their branch, our residual in 0.36.2) from the
-  liaison's map at the cut. Nothing else waits on the pm.
+- **0.37.0 published** (2026-12-10 17:34Z, `v0.37.0` on 0780188): as sized in ROADMAP "0.37 and 0.38"; that
+  section's 0.37 half and the dry-run parity item marked ✅. Servers still on 0.36.0 (read 2026-12-10); deploy is
+  the lead's desk #696, the sweep #676, both the person's.
+- **0.38 sized, not started**: format 0.11 on PyPI 2026-12-10 14:49Z; the liaison's map at the cut leaves the sizing
+  as it stands (C1, C2, C3, C5/C6; C4 out). The lead builds it. Upstream RM514 (`enrich()` takes the dbSNP-history
+  cache) and RM518 are upstream's pm's to size. Nothing waits on this seat.
 - **S37 placed** (2026-11-30): the ensembl range read rides in the registry release flooring upstream at 0.12,
   where their RM489 (`variants_in_region`, S168) is placed; not in the 0.10 adoption. Track RM489's 0.12 interview.
 - **S36 decided** (1469f92, 8dd726a): lane gene keys compared by upstream's `KEY_COMPARES`, read at the 0.9 floor

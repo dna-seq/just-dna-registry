@@ -1189,6 +1189,11 @@ minutes. It reopens if a catalog module's offline re-derive passes an hour, or a
 
 ## 0.37 and 0.38 — the sweep's release, then format 0.11 (sized by the pm, 2026-12-10)
 
+✅ **0.37.0 published 2026-12-10** (`v0.37.0` on 0780188): as sized, the `--online` fill of a kept re-derivation's
+snapshot misses, the SeqRepo endpoint, the dry-run parity item and the `<0.11` cap, plus S38/S39 folded in from
+0.36.3. The sweep on it (desk #676) and the deploy (desk #696) are the person's. 0.38 is not started; format 0.11
+reached PyPI the same day (14:49Z), and the liaison's map read at the cut leaves the 0.38 sizing as it stands.
+
 **0.37 ships without a format move**, and the one sweep per box runs on it: the person answered desk #676 "1, after
 online gap fix lands", and that fix (dbc090b) is on branch `0.37`. Folding 0.11 in would save each box one sweep
 (one PATCH per module, minutes offline), but would hold a sweep the person released behind a build they did not ask
@@ -1210,8 +1215,8 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
 
 ## Next registry version (post-0.11)
 
-- **`upgrade --dry-run` predicts the publish, or says which gates it did not run** (**severity medium, unattended**,
-  owner: lead; filed by the lead from its 2026-12-07 retro, 648878852; **sized by the pm 2026-12-10: the next
+- ✅ **`upgrade --dry-run` predicts the publish, or says which gates it did not run** (**shipped in 0.37.0, published
+  2026-12-10**, 21621ca; **severity medium, unattended**, owner: lead; filed by the lead from its 2026-12-07 retro, 648878852; **sized by the pm 2026-12-10: the next
   registry minor, whichever is cut first, both halves; it does not wait on upstream 0.11**). The dry run plans only
   (`prepare_version_upgrade`): it never re-derives and never runs the strict compile, so on 2026-12-06 it read 24 of
   24 clean on production, and the offline re-derive the next day refused cardio and pathogenic at compile. That

@@ -1,8 +1,9 @@
 **just-dna-registry, where it stands** (kept by the pm; updated 2026-12-10)
 
-0.36.2 is released (2026-12-07); both servers serve 0.36.0 on upstream 0.10 (read 2026-12-10). Offline, the three ClinVar-scale modules re-derive in 22 minutes together, where the last online run took 13.5 hours; the one upgrade sweep per box waits only on the person's go.
+0.37.0 is released (2026-12-10): the upgrade dry run now says which checks it skipped and can rehearse the whole publish, and the server hands out reference sequence for minting variant ids. Both servers still serve 0.36.0 on upstream 0.10 (read 2026-12-10); deploying 0.37 and the one upgrade sweep per box wait on the person. Upstream 0.11 is out, and its adoption (0.38) is sized.
 
 **Results**
+- ✅ 0.37.0: `registry upgrade --dry-run` names the checks a plan did not run, and `--dry-run --compile` runs them and keeps the result, so the publish after it pays nothing twice; `--online` asks live Ensembl only for what a kept re-derivation could not place offline; a seqrepo-compatible endpoint over the server's reference FASTA lets an authoring tool mint an indel's VRS id with no FASTA of its own. The three format packages are capped below 0.11 until 0.38 adopts it. Client surface unchanged (three new methods).
 - ✅ Re-derivation cost (timed on the server, 2026-12-07, nothing published, zero outbound connections): cardio 3.3 min, cancer 5.2 min, pathogenic 13.4 min. Two of the three refuse at the strict compile over a handful of variants, held and kept by the sweep, and gone upstream.
 - ✅ 0.36.1 and 0.36.2: the sweep's first line says an indel module is held only where it is; a lane lookup comparing genes `by gene_key` now casefolds as upstream's reader does. Client surface unchanged.
 - ✅ 0.36.0: upstream 0.10 on all three tiers. `warm-caches` provisions NCBI's GRCh38 reference FASTA and its index, and once all 25 primary contigs bind it is the one sequence source of every enrichment, so a re-derivation reads no sequence over the network and a module with an indel re-derives offline. A held re-derivation now survives an enricher patch that upstream records as changing none of its tables. `POST .../derived` runs the STRchive grade pass, and the new HLA-names lane answers keyed lookups once a box builds it. Client surface unchanged.
@@ -23,8 +24,8 @@
 - ⚠ Upstream won't declare corrections like RM438 in its release records before 0.10 (their RM441, moved from 0.9 on 2026-11-16), so 0.30.1 measures that one directly.
 
 **Next**
-1. The one upgrade sweep per box, on 0.36: production 22 of 24 publish and 2 are held (the two compile refusals above); the polygon 48 of 48. The `--apply` waits on the person.
-2. Upstream 0.11 (a fix minor, not yet cut): its adoption is sized from the liaison's map at the cut. The ClinVar-GKM snapshot is republished from the line 0.10 reads and re-pulled on the server.
+1. Deploy 0.37 (polygon first), then the one upgrade sweep per box: a rehearsal (`--dry-run --compile --online`), then the apply. Both wait on the person.
+2. 0.38 adopts upstream 0.11 (sized): the floors, the new dbSNP-history lane, and a re-derive wherever upstream declares a derived table changed, so 0.11's placement fixes reach published modules in 0.38's own sweep. The lead builds it.
 3. Scoped re-derive (RM467) is not taken: offline, a whole-table re-derive costs minutes. It reopens if one passes an hour.
 4. Remote lane reads: 0.35's hints read remote lanes through upstream's own reader; moving the lane proxy's remote read onto it is the lead's.
 5. An Ensembl range read (S37) rides in the release that floors upstream at 0.12.
