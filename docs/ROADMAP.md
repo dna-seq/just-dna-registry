@@ -1189,6 +1189,25 @@ minutes. It reopens if a catalog module's offline re-derive passes an hour, or a
 
 ## Next registry version (post-0.11)
 
+- **`upgrade --dry-run` predicts the publish, or says which gates it did not run** (**severity medium, unattended**,
+  owner: lead; filed by the lead from its 2026-12-07 retro, 648878852; **sized by the pm 2026-12-10: the next
+  registry minor, whichever is cut first, both halves; it does not wait on upstream 0.11**). The dry run plans only
+  (`prepare_version_upgrade`): it never re-derives and never runs the strict compile, so on 2026-12-06 it read 24 of
+  24 clean on production, and the offline re-derive the next day refused cardio and pathogenic at compile. That
+  breaks *a read-only pre-flight must predict the operation it precedes* (CLAUDE.md, Deployment modes), and it cost
+  a veto on desk #621. Two halves, the more complete behaviour taken:
+  1. **Every dry run says per module which gates it did not run** (re-derive, strict compile), in the item's head and
+     the summary, so "would upgrade" cannot be read as "publishes". A plan-only line says *planned*, never *clean*.
+  2. **`--dry-run --compile` runs both gates and keeps the result**: the re-derived spec, refused or passing, goes
+     through `services/held.py`, so the `--apply` after it reuses it under the same rules a held spec already
+     follows (same snapshot release, an enricher `needs_rederive` does not move) and spends nothing twice. *A gate
+     placed after an expensive step keeps that step's result.* Offline this costs minutes (the three ClinVar-scale
+     modules took 22 min on whale, 2026-12-07), which is why it is now affordable as the rehearsal; under `--online`
+     it spends the egress the apply would have, once.
+  Not a default change: plain `--dry-run` stays the cheap plan. Done means: on a catalog with a module that refuses
+  at strict compile, `--dry-run --compile` reports it held with the compiler's findings, and the `--apply` that
+  follows re-derives nothing for it (a test counts the enrich calls).
+
 - ✅ **A lane lookup's answer carries its lane's terms** (**shipped in 0.32.0, published 2026-11-16**; proposed by S29, just-module-creator, 2026-11-12;
   **decided by the pm 2026-11-12: in 0.31**, riding the catalog's minor, or 0.32 if 0.31 is cut first;
   **0.31.0 was cut 2026-11-13 without it, so 0.32**; **built 2026-11-13 on branch `0.32` (5e55a19)**. It
