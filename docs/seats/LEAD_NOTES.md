@@ -38,6 +38,8 @@ the changelog and the roadmap.
 - **Decisions ledger (base D267, kit v0.1.351):** this repo has no `docs/DECISIONS.md` yet. The first call the person
   gives this seat creates it from the kit's `templates/DECISIONS.md.in`, the entry `## Dn — the call (date)` with their
   words, why and the rejected alternative, in the commit that acts on it. Requests and status questions are no entry.
+- Kit pin: v0.1.355 here, batch at v0.1.357; **waits until the /data SSD swap (2026-12-11)**: a rename-over on the
+  failing /data loses its target. Then `move-to-tag.py --root <clone> --take <newest>` and `automode.py --check`.
 - Kit #1056 filed 2026-12-09: the batch watcher asks for a pin move in a finished worktree (`.worktrees/0.36`); ignore
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
