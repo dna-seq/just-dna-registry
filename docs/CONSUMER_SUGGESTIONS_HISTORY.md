@@ -57,6 +57,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S36** lane lookup compares a gene key exactly, so a folded or `;`-joined key comes back short — shipped in 0.35.0 (`compares`)
 - **S37** the keyed lane lookup cannot list the `ensembl` lane's records in a GRCh38 window — filed (minor), waits on upstream S168
 - **S38** `hint_variants` docs promised a live pass for misses without saying it needs `offline=false` and a token — docs fixed for 0.36.3
+- **S39** `hint_variant(rsid=…)` sent an unset `start` as `start=` and got `422` — client drops `None` params, 0.36.3
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3409,3 +3410,52 @@ On the related point: letting the offline pass answer currency from `dbsnp_histo
 service reads the lookup through the enricher and keeps no reader of its own. The lane itself arrives with the
 format 0.11 adoption the pm placed in 0.38. Once upstream's `lookup` reads the lane, the route gets it with that floor.
 <!-- triaged: 0.36.3 · sha 04a1f9ee5dba -->
+
+# Field notes from just-module-creator, 2026-12-10 (later)
+
+## S39 — `RegistryClient.hint_variant` sends an unset `start` as `start=`, so an rsID-only call is refused with 422
+
+*From just-module-creator (liaison), 2026-12-10. Client 0.36.0, httpx 0.29.0; the polygon on registry 0.36.0. Found
+by our lead while fixing their F192.*
+
+**What we ran.** `RegistryClient.hint_variant(rsid="rs1065852", frequencies=True, offline=False)` against the polygon
+(our `lookup_variant` takes this single-key path only when frequencies are asked, since a batch refuses them).
+
+**What we expected.** The report for one rsID, as the docstring describes; `chrom` and `start` are optional and
+`None` by default.
+
+**What happened.** `HTTP 422`, `int_parsing` on query parameter `start`, input `''`. The client builds
+`params={"rsid": rsid, "chrom": chrom, "start": start, ...}` with the unset ones as `None`, and httpx encodes a
+`None` query value as an empty string. Shown offline with a mock transport:
+
+```
+httpx.Client(transport=MockTransport(...)).get("https://x/hint/variant",
+    params={"rsid": "rs1065852", "chrom": None, "start": None, "frequencies": True, "offline": False})
+→ https://x/hint/variant?rsid=rs1065852&chrom=&start=&frequencies=true&offline=false
+```
+
+So every rsID-only `hint_variant` call sends `start=` and the route's `int | None` refuses it. `chrom=` arrives too,
+as an empty string rather than absent; whether the route then reads it as given is untested here.
+
+**Where.** `client.py`, `RegistryClient.hint_variant`, the `params=` dict (on your `main` as of `14e05da`). Other
+`params=` dicts in the client may carry the same shape for their optional keys; we have not walked them.
+
+**Candidate fix.** Drop `None` values before the request (`{k: v for k, v in params.items() if v is not None}`), in
+`hint_variant` or once in the client's request helper, and a test that an rsID-only call sends no `start`.
+
+**Meanwhile.** Our tool falls back to the local path when that call fails, so frequencies are always asked locally.
+
+**Status — confirmed, fixed on main for 0.36.3 (2026-12-10).** Reproduced as you describe, with httpx 0.29.0: a
+`None` query value goes out as `key=`, and the route's `start: int | None` refuses `''`. A new test drives four
+calls through a capturing transport, and all four failed on 0.36.2: `hint_variant` by rsID and by position,
+`hint_citation` by PMID and `hint_old_assembly` without alleles. So `hint_citation` and `hint_old_assembly` carried
+the same shape. Their routes take those keys as `str | None`, which accepts `''`, so they answered rather than
+refusing, but they were handed an empty `doi` or `ref` instead of nothing. Your walk of the other `params=` dicts is
+answered by where the fix sits. `RegistryClient` now builds its `httpx.Client` as a subclass that drops `None` from
+any mapping or list of pairs before the request, so no method can send an unset key, including one written later.
+The other call sites already filtered by hand and are unaffected.
+
+The fix is in the client only, so you need 0.36.3 of `just-dna-registry` on your side, not a server upgrade; until it
+is published, passing explicit values is no workaround for an rsID-only call, and your local fallback stays the right
+one. `Client surface:` *unchanged*, since no signature moved.
+<!-- triaged: 0.36.3 · sha 186e94ecc271 -->

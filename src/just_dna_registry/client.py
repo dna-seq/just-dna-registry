@@ -188,6 +188,23 @@ def split_derived(module_dir: Path) -> list[str]:
     return moved
 
 
+class _Http(httpx.Client):
+    """`httpx.Client` that leaves an unset query parameter out rather than sending it empty.
+
+    httpx encodes a `None` query value as `key=`, so `hint_variant(rsid=…)` sent `start=` and the
+    route's `int | None` refused it with `422 int_parsing` (S39). Dropping `None` here, below every
+    method, keeps a method written later from bringing it back by building its `params` the obvious
+    way. A list of pairs is filtered the same way; any other shape passes through untouched.
+    """
+
+    def request(self, method: str, url: httpx.URL | str, *, params: Any = None, **kwargs: Any) -> httpx.Response:
+        if isinstance(params, Mapping):
+            params = {k: v for k, v in params.items() if v is not None}
+        elif isinstance(params, list):
+            params = [(k, v) for k, v in params if v is not None]
+        return super().request(method, url, params=params, **kwargs)
+
+
 class RegistryError(RuntimeError):
     """A non-2xx response from the registry API.
 
@@ -291,7 +308,7 @@ class RegistryClient:
         if token:
             headers["Authorization"] = f"Bearer {token}"
         # `transport` lets tests drive the ASGI app in-process (httpx.ASGITransport).
-        self._http = httpx.Client(
+        self._http = _Http(
             base_url=self.base_url + API_PREFIX,
             headers=headers,
             timeout=timeout,

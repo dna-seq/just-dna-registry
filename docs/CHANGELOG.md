@@ -14,6 +14,10 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `offline=false` and a token. Both default to the offline pass alone, which the client's and the route's
   docstrings and API-REFERENCE did not say, so a caller following them asked offline and read an unchecked key as
   an absence (S38, from just-module-creator).
+- `RegistryClient.hint_variant(rsid=…)` works: an unset `chrom`/`start` was sent as an empty `start=`, which the
+  route refused with `422 int_parsing`, so every rsID-only single lookup failed. The client now leaves any unset query
+  parameter out, below every method, which also stops `hint_citation` and `hint_old_assembly` sending their unset
+  keys empty (S39, from just-module-creator).
 
 ## [0.36.2] — 2026-12-07
 

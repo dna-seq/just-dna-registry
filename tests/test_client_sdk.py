@@ -17,6 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import httpx
 import pytest
 import typer
 from fastapi.testclient import TestClient
@@ -1162,3 +1163,37 @@ def test_the_cli_reads_the_working_directorys_env_not_the_one_beside_its_install
     ).stdout.splitlines()
     assert out == ["http://from-the-working-directory.invalid", "False"]
 
+
+
+@pytest.mark.parametrize(
+    ("call", "given", "unset"),
+    [
+        (lambda c: c.hint_variant(rsid="rs1065852", frequencies=True, offline=False),
+         {"rsid"}, {"chrom", "start", "ref", "alts"}),
+        (lambda c: c.hint_variant(chrom="22", start=42130692),
+         {"chrom", "start"}, {"rsid", "ref", "alts"}),
+        (lambda c: c.hint_citation(pmid="12345"), {"pmid"}, {"doi", "pmcid"}),
+        (lambda c: c.hint_old_assembly(chrom="1", start=1000), {"chrom", "start"}, {"ref", "alts"}),
+    ],
+)
+def test_an_unset_optional_argument_is_absent_from_the_query_not_empty(call, given, unset) -> None:
+    """A `None` keyword never reaches the server as `key=` (S39, from just-module-creator).
+
+    httpx encodes a `None` query value as an empty string, so `hint_variant(rsid=…)` sent `start=`
+    and the route's `int | None` refused it with `422 int_parsing`: every rsID-only single lookup
+    failed. The client drops `None` values once, below every method, so a method added later cannot
+    bring it back by building its `params` dict the obvious way.
+    """
+    sent: list[httpx.Request] = []
+
+    def capture(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return httpx.Response(418, json={"detail": "captured"})
+
+    sdk = RegistryClient("http://testserver", transport=httpx.MockTransport(capture), check_version=False)
+    with pytest.raises(RegistryError):
+        call(sdk)
+    assert len(sent) == 1
+    query = dict(sent[0].url.params.multi_items())
+    assert given <= query.keys()
+    assert not (unset & query.keys()), f"sent {sorted(unset & query.keys())} empty: {sent[0].url}"
