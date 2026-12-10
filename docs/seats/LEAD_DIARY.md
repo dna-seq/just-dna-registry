@@ -9,3 +9,11 @@
 - 2026-11-28: 0.35.0 published and deployed to both boxes over the API; the sweep held for upstream 0.10; 0.36 began with the reference FASTA.
 - 2026-11-29: Kit pin releases only; 0.35.0's changelog heading fixed forward after the tag shipped it as unreleased.
 - 2026-11-30: Powered down most of the day on the person's word; kit pin releases only.
+- 2026-12-01: Quiet; the desk moved to its new organisation and the lead's desk query followed.
+- 2026-12-02: Quiet; read the base against v0.1.325, and the kit pin now moves only through move-to-tag.
+- 2026-12-03: The weekly dependency bump merged; the desk query followed the organisation's second rename.
+- 2026-12-04: The 0.36 plan took upstream's 0.10.0 re-cut (no repeat grades table, per-table derivation records).
+- 2026-12-05: Quiet: no commit of the lead's.
+- 2026-12-06: 0.36.0 cut on upstream 0.10, the reference FASTA and per-table re-derive records; first lead retro filed.
+- 2026-12-07: 0.36.0, 0.36.1 and 0.36.2 published and tagged; the offline re-derive timed on whale (22 min, two modules refuse at compile).
+- 2026-12-08: The failing data disk: every branch pushed, the local Ensembl lane and GRCh38 reference re-pulled and hash-checked.
