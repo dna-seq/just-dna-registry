@@ -75,3 +75,6 @@ reports; this file holds the seat's own decisions and the items it owns.
 - **S38** — done in 14e05da, residuals: none. A docs-only patch listed under 0.36.3 (unreleased); just-module-creator's
   liaison told. Its currency-from-`dbsnp_history` half is upstream's S186, answered there as RM515; nothing of ours
   is owed until a format floor carries it. Daily line owed at the next day's first turn.
+- **S39** — done in 6d538d5, residuals: none. A client bug (None query params sent empty), listed under 0.36.3
+  (unreleased); reporter and lead told (the cut is the lead's). The reporter keeps its local fallback until 0.36.3 is
+  on PyPI. Once it is: no second Status owed (the reply already says 0.36.3), only a line to just-module-creator's liaison.
