@@ -1168,8 +1168,24 @@ plus the 0.9 contract gap). Superhuman 2.4.2 (desk #354) waits with it.
 **Shipped as 0.36.0** (2026-12-06 23:22 UTC on PyPI, tag `v0.36.0` on 38f92f5). Both boxes serve it on format 0.10.0
 (deployed 23:39 UTC; `/api/v1/version` read 2026-12-07). `warm-caches --apply` bound the reference 25 of 25 on whale.
 Dry runs on 0.36.0: production 24 of 24 would upgrade, cardio, cancer and pathogenic re-deriving **offline**; the
-polygon 48 of 48; none held. The sweep's `--apply` waits on the person (desk #621, default: nothing runs). Left of
-"done means": pathogenic's re-derivation time on whale, read from that run's log and written here.
+polygon 48 of 48; none held. The sweep's `--apply` waits on the person (desk #621, refiled as desk #676 with the
+measurement below, default: nothing runs).
+
+**Timed on whale, 2026-12-07** (production's copy, re-derived and compiled without publishing, every outbound
+connection counted: zero; the lead, on desk #621). Against the bar the person set, 24 h for the three:
+
+| module | variants re-derived | plan + re-derive + compile | compile |
+|---|---|---|---|
+| cardio | 57,696 | 3.3 min | refused: 1 variant has no position offline |
+| cancer | 70,658 | 5.2 min | passes |
+| pathogenic | 308,990 | 13.4 min | refused: ambiguous rsID labels and 2 variants with no position |
+
+22 min wall for the three, down from ~30 h (2026-11-11) and 13.5 h (2026-11-17). The "done means" of this section
+is met: no sequence read over the network, pathogenic timed. The two compile refusals are module findings under
+strict, held by the sweep and kept (`services/held.py`), and went upstream through the liaison; they are not a
+regression of this release. **RM467's scoped re-derive is therefore not sized as a registry minor** (the pm,
+2026-12-10): it was the remedy for a whole-table online re-derive costing hours, and offline the whole table costs
+minutes. It reopens if a catalog module's offline re-derive passes an hour, or an `--online` re-derive becomes routine.
 
 ## Next registry version (post-0.11)
 
