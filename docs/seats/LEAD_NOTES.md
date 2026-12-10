@@ -42,7 +42,29 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now: 0.36, upstream 0.10 adoption (branch `0.36` merged and tagged v0.36.0; `.worktrees/0.36` unlocked)
+## Now: 0.37 (branch `0.37`, `.worktrees/0.37`, locked; on /data against "nothing new into /data", the person asked for it now)
+
+The person, 2026-12-10: "fix gap nad make sure we can work as vrs_id resolution proxy for module-creator". pm sized
+0.37 (648930099, ROADMAP "0.37 and 0.38" on main ef2bc82): no format move, format pins capped <0.11, the dry-run
+parity item lands before the sweep; 0.38 adopts format 0.11 (liaison's map 734b0e7) with C3.
+- dbc090b `--online` fills a kept compile_failed hold's `not_found` rows (named via `rederive_subjects`; a plain
+  online merge never re-asks them, measured). Cardio rehearsed here on its published spec: offline re-derive 170 s
+  left only rs869312410, fill placed it (X:101398784, authored C/T T/T on GLA), strict compile passed.
+- f079693 format pins `<0.11`.
+- 21621ca dry runs name the gates not run; `--dry-run --compile` rehearses and keeps (`held.REHEARSED`).
+- 095c8f6 merged `0.37-seqrepo` (subagent; e9ed0ca, b307e55): `GET /api/v1/seqrepo/1/{ping,metadata,sequence}` over
+  the bound FASTA; 30/30 indels mint the same vrs_id over HTTP as direct; `sequence` bucket 36,000/h, window 20 kb.
+  Private import `just_dna_enricher._refseq` asked of upstream through the liaison (648942360). `/derived` already
+  mints indel vrs_ids on a bound box (measured). `.worktrees/0.37-seqrepo` unlocked; branch deletable once merged to main.
+- 088d8d3 stamped 0.37.0; full suite started detached 2026-12-10 ~16:50 UTC (`/data/just-dna-cache/suite-0.37.0.log`,
+  comm `pyt037`). Next: green → merge 0.37 to main, push, build `dist/`, ask the publish on the desk; after PyPI:
+  tag, deploy both boxes (asked), tell `just-module-creator/lead` the URI
+  `seqrepo+https://module-registry.just-dna.life/api/v1/seqrepo` (usable after their `_host_sequences` accepts it);
+  then desk #676 (the person, 2026-12-10: "1 after online gap fix lands"): per box, polygon first,
+  `upgrade --dry-run --compile --online`, then `--apply --online`. Pathogenic still refuses (authored rsID-only rows;
+  a new authored version, out of 0.37).
+
+## Earlier: 0.36, upstream 0.10 adoption (branch `0.36` merged and tagged v0.36.0; `.worktrees/0.36` unlocked)
 
 Built (all on `0.36`, pushed through 85e93d4; the needs_rederive block committed after its tests): floors 0.10.0;
 `strchive-validity` on `/derived`; `ipd_imgt_hla` keyed on `/lanes`; reference FASTA + `.fai` + 25/25 binding in
