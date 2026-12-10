@@ -15,8 +15,10 @@ uvx --from 'just-dna-registry[server]==0.37.0' registry upgrade --dry-run --onli
 uvx --from 'just-dna-registry[server]==0.37.0' registry upgrade --apply --online -m cardio
 ```
 
-Not yet run as written. A fill the compile still refuses is kept again with what it asked, so the next `--online`
-run asks only what got no answer.
+Not yet run as written. One `--online` run takes both steps: where no re-derivation is kept yet (production's
+cardio: its 2026-12-07 re-derivation was timed, not kept), the run re-derives offline, the compile refuses over the
+snapshot miss, and the same run asks it live from what it just kept. A fill the compile still refuses is kept again
+with what it asked, so the next `--online` run asks only what got no answer.
 
 **The dry run now says what it did not run.** A plain `--dry-run` plans only: each acting module's line ends
 `planned, not run: re-derive, strict compile`. To know what the apply will publish, rehearse it:
