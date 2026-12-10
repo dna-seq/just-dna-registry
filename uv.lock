@@ -641,7 +641,7 @@ wheels = [
 
 [[package]]
 name = "just-dna-registry"
-version = "0.36.2"
+version = "0.37.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },

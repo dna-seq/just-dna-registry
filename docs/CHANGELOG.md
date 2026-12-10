@@ -6,7 +6,7 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased]
+## [0.37.0] — 2026-12-10
 
 **Client surface:** unchanged. New methods: `RegistryClient.seqrepo_ping()`, `seqrepo_metadata(identifier)`,
 `seqrepo_sequence(identifier, start, end)`.
