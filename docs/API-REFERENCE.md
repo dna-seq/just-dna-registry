@@ -609,7 +609,7 @@ enricher's own word for this surface.
 | route | answers |
 |---|---|
 | `GET /hint/variant` | validity, coordinates, alleles, clinical calls, frequencies |
-| `POST /hint/variants` | the same for many keys — snapshot first, live only for misses |
+| `POST /hint/variants` | the same for many keys — snapshot first, live for misses with `offline=false` |
 | `GET /hint/citation` | does this citation exist, and *which paper is it* |
 | `GET /hint/gene` · `GET /hint/trait` | HGNC symbol / OLS4 CURIE currency |
 | `GET /hint/old-assembly` | an hg19 coordinate to an rs-number |
@@ -658,7 +658,11 @@ over the allowance halves the next day's; a clean day restores it in full.
 **Use the batch, not a loop.** An online single lookup egresses unconditionally — dbSNP merge status
 has no snapshot in this tree, so that leg runs whatever the cache said — while `POST /hint/variants`
 runs the offline pass over every key at no cost and goes online only for what missed. On a
-provisioned deployment a whole module's worth of keys comes back charging nothing. `frequencies` is
+provisioned deployment a whole module's worth of keys comes back charging nothing. **The online pass
+runs only when asked:** `offline` defaults to `true` on the batch route as on every hint, so a batch
+sent without `offline=false` (and a token, the authenticated tier above) is the offline pass alone,
+and a key no snapshot holds comes back unplaced with the enricher's note that it ran offline. Even
+online, a key a snapshot answered gets no rsID-currency answer. `frequencies` is
 refused in a batch outright: at six seconds per key it cannot finish inside a request.
 
 **No filesystem path appears in any hint**, and since enricher 0.7 that is upstream's design rather

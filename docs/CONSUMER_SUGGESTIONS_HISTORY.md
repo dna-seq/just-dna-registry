@@ -56,6 +56,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S35** an edit keeps the owner's highlight, so a verdict change can raise `curated` — shipped in 0.33.0
 - **S36** lane lookup compares a gene key exactly, so a folded or `;`-joined key comes back short — shipped in 0.35.0 (`compares`)
 - **S37** the keyed lane lookup cannot list the `ensembl` lane's records in a GRCh38 window — filed (minor), waits on upstream S168
+- **S38** `hint_variants` docs promised a live pass for misses without saying it needs `offline=false` and a token — docs fixed for 0.36.3
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3363,3 +3364,48 @@ Meanwhile nothing on your side is wrong: the search waiting is the right call.
 <!-- triaged: 0.35.0 · sha 9b46768375d1 -->
 
 ---
+
+# Field notes from just-module-creator, 2026-12-10
+
+## S38 — `hint_variants`' docs say a batch "goes online only for the misses", but it stays offline unless asked, and the client asks offline by default
+
+*From just-module-creator (liaison), 2026-12-10. Client 0.36.0; the polygon on registry 0.36.0. Found by our tester
+(their F192). A documentation gap: the server did what its parameters said.*
+
+**What we ran.** Our `lookup_variant` tool, with no local snapshot lanes, sends a key-only lookup to the polygon as a
+one-key batch: `RegistryClient.hint_variants(keys=[{"rsid": "rs2152382691"}])`. The rsID is in no snapshot (dbSNP
+classifies it unsupported; Ensembl REST places it at `6:56464724 C>A`).
+
+**What we expected.** From `RegistryClient.hint_variants`' docstring and `POST /hint/variants`' route docstring
+(*"a batch runs the offline pass over every key at no cost and goes online only for the misses"*) and
+`API-REFERENCE.md`'s table (*"snapshot first, live only for misses"*): the miss asked live.
+
+**What happened.** An empty locus, `rsid_state` unset, and the enricher's *"offline: rsID currency and frequencies were
+not checked"*. Reading `routers/hints.py`, that is correct: `offline` defaults to `True` on both the route and the
+client, `_resolve_offline` keeps it, and the online tier needs an account (`online_hint_needs_a_token`). Nothing in
+the three passages says either. Our code followed the docstring, omitted `offline=False`, and so asked offline while
+the author had asked online; that half is ours and our lead fixes it (F192). `CLIENT.md`'s *"— (offline)"* in the
+`hint_variants` row is the one place the default shows.
+
+**Candidate fix.** One clause in each of the three passages: the online pass for misses runs only with
+`offline=false`, which needs a token; the default is the offline pass alone. Related, not asked here: even online, a
+snapshot hit gets no currency answer (the route docstring's *"dbSNP merge status has no snapshot"*). Since 0.11 the
+enricher ships a `dbsnp_history` lane that does hold it; we have asked format (S186) to let `lookup`'s currency leg
+read it, which would let your offline pass answer currency too.
+
+**Reproduce.** just-module-creator `assets/lookup_route_divergence/` (`registry_0.10.json`, `registry_0.11.json`,
+`registry_hit_rs1065852_0.10.json`), commit `adb376b` of `github.com/dna-seq/just-module-creator`.
+
+**Status — confirmed, fixed on main for 0.36.3 (2026-12-10).** Read at 0.36.2: `offline` defaults to `True` on
+`POST /hint/variants` and on `RegistryClient.hint_variants`, `_resolve_offline` keeps it, and `offline=false` without
+an account is `401 online_hint_needs_a_token`. None of the three passages you name said so. Each now does, in one
+clause: the online pass for the misses runs only with `offline=false` and a token, the default is the offline pass
+alone, and a key no snapshot holds then comes back unplaced with the enricher's note that it ran offline, which is not
+an absence. API-REFERENCE's table row says `live for misses with offline=false`, and its *Use the batch* paragraph also
+says that even online a snapshot hit gets no rsID-currency answer. Nothing in the behaviour moved, so the release's
+`Client surface:` line is *unchanged*.
+
+On the related point: letting the offline pass answer currency from `dbsnp_history` waits on your format S186. This
+service reads the lookup through the enricher and keeps no reader of its own. The lane itself arrives with the
+format 0.11 adoption the pm placed in 0.38. Once upstream's `lookup` reads the lane, the route gets it with that floor.
+<!-- triaged: 0.36.3 · sha 04a1f9ee5dba -->

@@ -6,6 +6,15 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.36.3] — unreleased
+
+**Client surface:** unchanged.
+
+- `hint_variants` and `POST /hint/variants` say in their docs that the online pass for the misses runs only with
+  `offline=false` and a token. Both default to the offline pass alone, which the client's and the route's
+  docstrings and API-REFERENCE did not say, so a caller following them asked offline and read an unchecked key as
+  an absence (S38, from just-module-creator).
+
 ## [0.36.2] — 2026-12-07
 
 **Client surface:** unchanged.

@@ -206,6 +206,10 @@ async def hint_variants(
     online only for the misses, so on a well-provisioned deployment a whole module's worth of keys
     comes back charging nothing at all — which is the number that makes this worth deploying.
 
+    **The online pass for the misses runs only with `offline=false`, which needs a token**
+    (`401 online_hint_needs_a_token` otherwise). The default is `offline=true`, the offline pass
+    alone: a key no snapshot holds comes back unplaced, with the enricher's note that it ran offline.
+
     The online cap is far below the offline one, and deliberately: an online batch runs its misses
     sequentially at the upstream's own pace, so the bound is what can finish inside one request rather
     than a round number.

@@ -765,6 +765,12 @@ class RegistryClient:
         the misses. On a provisioned deployment a whole module's worth of keys comes back charging
         nothing, which is the number that makes this worth calling.
 
+        **The online pass for the misses runs only with `offline=False`, which needs a token.** The
+        default is `offline=True`, the offline pass alone: a key no snapshot holds comes back with no
+        locus and the enricher's note that it ran offline, not as an absence. Anonymous callers get
+        `401 online_hint_needs_a_token` for `offline=False`. Even online, a key a snapshot answered
+        gets no rsID-currency answer, since merge status has no snapshot here.
+
         Each key is `{"rsid": …}` or `{"chrom": …, "start": …}` (optionally `ref`/`alts`).
         """
         body = {"keys": list(keys)}
