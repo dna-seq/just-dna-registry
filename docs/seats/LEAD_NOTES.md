@@ -17,6 +17,12 @@ the changelog and the roadmap.
   `JUST_DNA_PIPELINES_CACHE_DIR=/data/just-dna-cache nice -n 18 uv run --no-sync pytest -p no:cacheprovider --basetemp=/data/just-dna-cache/pytest-<tag>`
   (the `.env` lives only in the main checkout; `/tmp` is a small tmpfs). Full suite ~70 min serial, run detached; no
   xdist in dev deps.
+- **Release prep, quick guards first** (desk #610, default 2026-12-09): at every cut run
+  `nice -n 18 uv run --no-sync pytest tests/test_startup.py tests/test_proxy_coverage.py tests/test_changelog_stamp.py -q`
+  before the full suite (`.env.template` alone failed four full runs: 0.30, 0.31.1, 0.34.0, 0.35), then the full suite
+  detached from the start (`setsid nohup` under a unique comm plus a waiter; an attached run died at 79 % on 11-27).
+- **A wake with no new fact gets one line, and a standing wait is never restated** (desk #612, default 2026-12-09):
+  no "X still waits on Y" after a kit release or broadcast that moved nothing; a desk Update only when a fact moved.
 - **Commit by path on main** (`git commit --only -- <paths>`, kit #286). Pushes are the lead's (main, minor branches).
 - **Kit pin:** move only with `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z` (exit 4 = held
   for the daily batch), then `bin/automode.py --check` (`--apply` on stale). Editing `.claude/settings.local.json`
@@ -68,7 +74,7 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
 
 ## Retro
 
-First lead retro 2026-12-06 over 2026-11-27, -29, -30: epic #609, process items #610-#613 (go ahead after 3 days unless refused; then build: quick guards before the full suite, a dated-changelog test, one-line no-news replies, `scripts/catalog-census.py`).
+First lead retro 2026-12-06 over 2026-11-27, -29, -30: epic #609, process items #610-#613, all closed on their defaults 2026-12-09; #610 and #612 are Standing lines above, #611 is `tests/test_changelog_stamp.py`, #613 is `scripts/catalog-census.py`.
 
 reflect after 2026-12-09: classes/base/BASE.md as of v0.1.325 (read whole 2026-12-02 against v0.1.258: diary, reset flow, unlocked-line form, corrections file; no concern for this seat).
 
