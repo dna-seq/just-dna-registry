@@ -199,11 +199,15 @@ reset").
 - **Compiler 0.8.5 on PyPI told to the lead** 2026-11-12, with the re-derive advice for the five modules on pre-0.8
   tables (ledger, "Cut as v0.8.5").
 
+- **Format 0.11.0 published 2026-12-10**: adoption map in `UPSTREAM_COMPILER.md` (*The next minor: format 0.11*),
+  probed on whale (`/home/seats/liaison-probe-011` and `-010`, scratch copies, removable). Handed to the lead. Open:
+  RM514 (our S185, `dbsnp_history_cache=`) to watch; pathogenic needs a new authored version (C4).
 - **Weekly bump of 2026-12-10 deferred** (`waits until` this clone is on the new SSD, after the /data reformat
   the sysadmin plans for 2026-12-11; the lead's notes: pull nothing new into /data until then). A worktree, a
   `.venv` and a 25-minute suite on a disk that returns bit-flipped pages would give a result nobody could trust.
   Then: check the format floors after 0.36, `bin/wt.sh deps-<date>`, take FastAPI 0.165.1-0.166.0 (all read) and
-  huggingface-hub 2.6.0, duckdb held. The chkdsk dropped this clone's index and main ref on 2026-12-09; another
+  huggingface-hub 2.6.0, duckdb held, and the three just-dna packages held at 0.10 (format 0.11.0 is on PyPI
+  since 2026-12-10; its adoption is the lead's coordinated cut, not a bump: `uv lock -P` names every package but those). The chkdsk dropped this clone's index and main ref on 2026-12-09; another
   seat restored both on 2026-12-10 (main = origin/main `a85a61d`, clean). The upstream clones survived.
 
 ## Backlog, in order
