@@ -55,7 +55,7 @@ from just_dna_registry.services.deploy import Point, deploy_root, read_state
 from just_dna_registry.services.enrich import enricher_available, snapshot_not_current
 from just_dna_registry.services.namespaces import NamespaceRenameRefused, rename_namespace
 from just_dna_registry.services.pmid_check import verify_pmids
-from just_dna_registry.services.publish import PublishError
+from just_dna_registry.services.publish import PublishError, Rehearsed
 from just_dna_registry.services.purge import DEFAULT_PREFIX, apply_purge, plan_purge
 from just_dna_registry.services.rebuild import UNPROBED_SURFACES
 from just_dna_registry.services.revalidate import gather_pmids, revalidate_version
@@ -1069,8 +1069,14 @@ def upgrade(
     ),
     online: bool = typer.Option(
         False, "--online",
-        help="Let a re-derivation that needs the network (a module carrying an indel) ask live sources. "
-             "Without it such a module is held; every other module re-derives from the snapshot",
+        help="Let a re-derivation that needs the network (a module carrying an indel) ask live sources, and "
+             "a kept re-derivation's snapshot misses be asked of live Ensembl. Without it such a module is "
+             "held; every other module re-derives from the snapshot",
+    ),
+    compile_: bool = typer.Option(
+        False, "--compile",
+        help="With --dry-run: re-derive and run the strict compile, store nothing, and keep what was derived "
+             "so the --apply after it reuses it. Plain --dry-run only plans",
     ),
     withhold: bool = typer.Option(
         False, "--withhold-rederive", "--withold-rederive",
@@ -1135,6 +1141,8 @@ def upgrade(
         raise typer.BadParameter("--trim is lossy (it drops columns); re-run with --force to confirm")
     if withhold and accept_drift:
         raise typer.BadParameter("--withhold-rederive or --accept-drift, not both")
+    if compile_ and apply:
+        raise typer.BadParameter("--compile is a dry run's: --apply compiles already")
     settings = get_settings()
     namespace = _current_namespace(settings, namespace)
     conn = connect(settings.db_path)
@@ -1143,7 +1151,7 @@ def upgrade(
         settings, Repository(conn), _storage(settings), namespace=namespace, module=module,
         apply=apply, force=force, trim=trim, limit=limit, online=online,
         withhold=withhold, accept_drift=accept_drift,
-        verbose=verbose, jobs=jobs or settings.upgrade_jobs,
+        verbose=verbose, jobs=jobs or settings.upgrade_jobs, rehearse=compile_,
     )
     if result.count(FAILED):
         raise typer.Exit(code=1)
@@ -1212,8 +1220,12 @@ def rederive_banner(*, online: bool, bound: bool) -> str:
     so "an indel is held" is true only where the reference is not bound; 0.36.0 printed it on every offline
     sweep, including the first one that held nothing.
     """
+    if online and bound:
+        return ("re-derive: snapshot and the local reference; online only for a kept re-derivation's "
+                "snapshot misses")
     if online:
-        return "re-derive: online where a module carries an indel, snapshot only elsewhere"
+        return ("re-derive: online where a module carries an indel, snapshot only elsewhere; "
+                "a kept re-derivation's snapshot misses are asked online")
     if bound:
         return "re-derive: snapshot and the local reference; an indel is placed offline"
     return ("re-derive: snapshot only; a module carrying an indel is held "
@@ -1233,8 +1245,13 @@ def _sweep_one(
     installed_releases: dict[str, str | None] | None = None,
     withhold: bool = False,
     accept_drift: bool = False,
+    rehearse: bool = False,
 ) -> SweepItem | _ToPublish:
-    """One latest version's plan: what became of it, or, under `--apply`, the re-publish to run."""
+    """One latest version's plan: what became of it, or, under `--apply` (or a `--dry-run --compile`
+    rehearsal), the re-publish to run.
+
+    A plan-only dry run says on each acting module's line which gates it did not run (0.37), so "would upgrade"
+    is never read as "publishes": on 2026-12-06 one read 24 of 24 and the compile then refused two."""
     ns, name, ver = row["namespace"], row["name"], row["version"]
     label = f"{ns}/{name}@{ver}"
     manifest = ModuleManifest.model_validate_json(row["manifest_json"])
@@ -1265,7 +1282,7 @@ def _sweep_one(
     if accept_drift and kept is None:
         return SweepItem(label, UNCHANGED, "not_kept", f"· {label}: unchanged not_kept")
     rederive_why = ""
-    if kept is not None and kept.reason == held_store.COMPILE_FAILED:
+    if kept is not None and kept.reason in held_store.COMPILED_KEEPS:
         stale = kept.stale_reason(installed_releases)
         if stale:
             # Kept for a retry under a fixed compiler (0.33.1), but what derived it has moved since, so
@@ -1281,18 +1298,27 @@ def _sweep_one(
         stale = kept.stale_reason(installed_releases)
         if stale:
             return SweepItem(label, HELD, HELD_STALE, f"… held {label}: {HELD_STALE}", [stale])
-        codes = f"{_act_codes(prep, recompile=force)} kept"
+        fill = kept.fill_subjects() if online else []
+        codes = f"{_act_codes(prep, recompile=force)} kept{' online_fill' if fill else ''}"
         described = f"{_describe_upgrade(prep, recompile=force)}; the re-derivation kept by run {kept.run}"
-        if withhold and (kept.reason != held_store.COMPILE_FAILED or kept.drift_to_read):
+        if fill:
+            described += (
+                f"; asks live Ensembl again about {len(fill)} subject(s) the snapshot left unplaced "
+                f"({', '.join(fill[:5])}{' …' if len(fill) > 5 else ''}), the rest of the kept table carried"
+            )
+        if withhold and (kept.reason not in held_store.COMPILED_KEEPS or kept.drift_to_read):
             return SweepItem(
                 label, REFUSED, "rederive_drift_needs_reading", f"✗ {label}: rederive_drift_needs_reading",
                 [f"kept by run {kept.run}; --accept-drift -m {name} publishes it", *kept.drift_to_read],
             )
-        if not apply:
+        if not apply and not rehearse:
+            gates = _not_run(prep, kept=True, fill=bool(fill))
             return SweepItem(
-                label, WOULD_UPGRADE, "next_patch", f"⇧ {label}: would publish {codes} → next PATCH", [described],
+                label, WOULD_UPGRADE, "next_patch",
+                f"⇧ {label}: would publish {codes} → next PATCH · planned, not run: {gates}",
+                [described, f"planned only, not run by a dry run: {gates}"], online_subjects=len(fill),
             )
-        return _ToPublish(label, ns, name, ver, manifest, prep, codes, described, 0, kept)
+        return _ToPublish(label, ns, name, ver, manifest, prep, codes, described, len(fill), kept)
     if prep.rederive and snapshot_problem:
         return SweepItem(label, HELD, HELD_SNAPSHOT, f"… held {label}: {HELD_SNAPSHOT}", [snapshot_problem])
     if prep.needs_online and not online:
@@ -1304,12 +1330,26 @@ def _sweep_one(
     codes = _act_codes(prep, recompile=force)
     described = f"{_describe_upgrade(prep, recompile=force)}{_describe_rederive(prep)}{rederive_why}"
     online_subjects = prep.rederive_subjects if prep.needs_online else 0
-    if not apply:
+    if not apply and not rehearse:
+        gates = _not_run(prep, kept=False, fill=False)
         return SweepItem(
-            label, WOULD_UPGRADE, "next_patch", f"⇧ {label}: would upgrade {codes} → next PATCH", [described],
+            label, WOULD_UPGRADE, "next_patch",
+            f"⇧ {label}: would upgrade {codes} → next PATCH · planned, not run: {gates}",
+            [described, f"planned only, not run by a dry run: {gates}"],
             online_subjects=online_subjects,
         )
     return _ToPublish(label, ns, name, ver, manifest, prep, codes, described, online_subjects)
+
+
+def _not_run(prep: VersionUpgradePlan, *, kept: bool, fill: bool) -> str:
+    """The gates a plan-only dry run did not run for one acting module, in the order the publish runs them."""
+    gates: list[str] = []
+    if prep.rederive and not kept:
+        gates.append("re-derive online" if prep.needs_online else "re-derive")
+    if fill:
+        gates.append("online fill")
+    gates.append("strict compile")
+    return ", ".join(gates)
 
 
 def _exit_now(_signum: int, _frame: Any) -> None:
@@ -1356,8 +1396,12 @@ def _publish_one(
     trim: bool,
     online: bool,
     withhold: bool = False,
+    rehearse: bool = False,
 ) -> SweepItem:
-    """One planned re-publish, on a worker thread, as the item the main thread prints and counts."""
+    """One planned re-publish, on a worker thread, as the item the main thread prints and counts.
+
+    `rehearse` (`--dry-run --compile`, 0.37) runs it to the strict compile and stores nothing; the item says
+    what it would publish and what it kept for the apply, or the refusal the apply would meet."""
     label, manifest = todo.label, todo.manifest
     drift: list[str] = []
     try:
@@ -1367,13 +1411,25 @@ def _publish_one(
                 repo=own, storage=storage, settings=settings,
                 namespace=todo.namespace, name=todo.name, version=todo.version, manifest=manifest,
                 recompile=force, trim=trim, prepared=todo.prep, online=online, drift_out=drift,
-                withhold=withhold, from_held=todo.kept,
+                withhold=withhold, from_held=todo.kept, rehearse=rehearse,
             )
         finally:
             if own is not repo:
                 own.conn.close()
     except UpgradeHeld as exc:
         return SweepItem(label, HELD, exc.code, f"… held {label}: {exc.code}", [str(exc)])
+    except Rehearsed as passed:
+        kept_note = (
+            f"kept for the apply: `registry upgrade --apply -m {todo.name}` publishes it without deriving it again"
+            if passed.kept else "nothing derived to keep: the apply compiles the stored spec again"
+        )
+        return SweepItem(
+            label, WOULD_UPGRADE, "compiled",
+            f"⇧ {label}: would upgrade {todo.codes} → next PATCH · compiled{', kept' if passed.kept else ''}",
+            [todo.described, f"rehearsed: every gate ran and passed, nothing stored; {kept_note}",
+             *(f"drift: {line}" for line in drift)],
+            online_subjects=todo.online_subjects, drift_to_read=len(drift),
+        )
     except PublishError as exc:
         if not exc.extra.get("held"):
             kept = []
@@ -1423,6 +1479,7 @@ def _upgrade_sweep(
     jobs: int = 1,
     withhold: bool = False,
     accept_drift: bool = False,
+    rehearse: bool = False,
 ) -> SweepResult:
     """The sweep `registry upgrade` runs, over a given catalog and storage.
 
@@ -1480,7 +1537,7 @@ def _upgrade_sweep(
                 pending.discard(future)
                 report(future.result())
 
-    pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="upgrade") if apply else None
+    pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="upgrade") if apply or rehearse else None
     # A warning an upstream logs (the enricher's re-derivation drift, a placement note) is counted on
     # the summary and kept whole in the run's log, rather than printed between the module lines.
     with quiet_console(enabled=not verbose):
@@ -1505,19 +1562,20 @@ def _upgrade_sweep(
                         settings, storage, row, apply=apply, force=force, trim=trim,
                         online=online, snapshot_problem=snapshot_problem,
                         installed_releases=installed_releases, withhold=withhold, accept_drift=accept_drift,
+                        rehearse=rehearse,
                     )
                 except Exception as exc:  # one module's failure is reported, not fatal
                     planned = _failed(label, exc)
                 if isinstance(planned, SweepItem):
                     report(planned)
                     continue
-                assert pool is not None  # a re-publish is planned only under --apply
+                assert pool is not None  # a re-publish is planned only under --apply or a rehearsal
                 # At most `workers` running: their files are in memory until they finish.
                 collect(at_most=workers - 1)
                 handed += 1
                 future = pool.submit(
                     _publish_one, settings, repo, db_file, storage, planned,
-                    force=force, trim=trim, online=online, withhold=withhold,
+                    force=force, trim=trim, online=online, withhold=withhold, rehearse=rehearse,
                 )
                 running[future] = planned.label
                 pending.add(future)
@@ -1550,6 +1608,11 @@ def _upgrade_sweep(
             root_logger.removeHandler(counter)
     result.logged_warnings = counter.by_logger
     _sweep_summary(result, apply=apply, force=force)
+    if not apply and not rehearse and result.count(WOULD_UPGRADE):
+        typer.echo(
+            "planned only: no re-derivation and no strict compile ran, so a module above can still be refused; "
+            "`--dry-run --compile` runs both, stores nothing, and keeps what it derived for the apply"
+        )
     if (run := active_run()) is not None:
         write_sweep(run, result.to_json())
     return result

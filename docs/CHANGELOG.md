@@ -6,10 +6,40 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
-## [0.36.3] — unreleased
+## [0.37.0] — 2026-12-10
 
-**Client surface:** unchanged.
+**Client surface:** unchanged. New methods: `RegistryClient.seqrepo_ping()`, `seqrepo_metadata(identifier)`,
+`seqrepo_sequence(identifier, start, end)`.
 
+- The three format pins are capped below 0.11 (`just-dna-format`, `-compiler`, `-enricher` `>=0.10.0,<0.11`). Format
+  0.11 reached PyPI before this release adopts it, and a fresh `registry-client` resolving it is refused by a box
+  on 0.10; 0.38 adopts 0.11 and lifts the cap.
+- `registry upgrade --online` asks live Ensembl about the snapshot misses of a kept re-derivation. On a box with a
+  bound reference (0.36) nothing needs the network to re-derive, so `--online` acted on nothing there, and a
+  subject the snapshot does not hold (cardio's rs869312410 on production) could never be placed. A re-derivation
+  the strict compile refused is kept (0.33.1); under `--online` its `not_found` rows are now named to the enricher,
+  which never re-asks a recorded subject otherwise (measured), and every other row is carried. The dbSNP check
+  stays at the server's setting. A fill the compile still refuses is kept again: what it got an answer for is not
+  asked twice, what got none (no reply) is asked again. The dry run marks the module `kept online_fill` and names
+  the fill and the compile as gates it did not run.
+- `registry upgrade --dry-run` says which gates it did not run, and `--dry-run --compile` runs them. A plan-only
+  dry run never re-derives and never runs the strict compile, so on 2026-12-06 it read 24 of 24 clean on
+  production and the re-derivation the next day refused two at compile. Each acting module's line now ends
+  `planned, not run: re-derive, strict compile` (or the gates that apply), and the sweep's last line says so once.
+  `--dry-run --compile` runs the publish path up to and including the strict compile and stores nothing: a
+  refusal is reported with the compiler's findings and kept as a publish's is, a pass is kept as `rehearsed`, and
+  the `--apply` after it publishes the kept spec without re-deriving it (same staleness rule as a kept refusal: the
+  enricher's derivation record and the snapshot releases must not have moved). Plain `--dry-run` stays the cheap
+  plan.
+- **A seqrepo service over the bound reference FASTA**: `GET /api/v1/seqrepo/1/ping`, `/metadata/{id}` and
+  `/sequence/{id}`, on seqrepo-rest-service's paths, so vrs-python's `SeqRepoRESTDataProxy` and the enricher's
+  `SequenceProxy` take `seqrepo+https://module-registry.just-dna.life/api/v1/seqrepo` and mint an indel's VRS
+  id with no FASTA of their own. Anonymous, read from the FASTA every enrichment here reads, and `503
+  reference_unavailable` on a box where it does not bind. Ids are `ga4gh:SQ.…`, `refseq:NC_…` or `GRCh38:chr1`;
+  a window is at most 20,000 bases (`422 window_too_large`). A new `sequence` bucket,
+  `REGISTRY_RATE_SEQUENCE_PER_HOUR` (36,000), sized from measured requests per indel: 3 through upstream's
+  minter in a fresh run, 45 at worst through vrs-python's raw `normalize`. Both clients, pointed at a live
+  server, mint the ids the FASTA mints directly (30 of 30 repeat indels on the real NCBI file).
 - `hint_variants` and `POST /hint/variants` say in their docs that the online pass for the misses runs only with
   `offline=false` and a token. Both default to the offline pass alone, which the client's and the route's
   docstrings and API-REFERENCE did not say, so a caller following them asked offline and read an unchecked key as

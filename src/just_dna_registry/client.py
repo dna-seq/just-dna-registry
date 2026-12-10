@@ -1342,6 +1342,29 @@ class RegistryClient:
         and `revision`, as on `lane_rows`."""
         return self._json(self._http.get(f"/lanes/{lane}"))
 
+    def seqrepo_ping(self) -> dict:
+        """Whether the server answers reference-sequence reads (0.37): `{status, assembly, sequences}`, or
+        `RegistryError(503, {"error": "reference_unavailable", ...})` when it holds no bound GRCh38 FASTA.
+
+        The three `seqrepo_*` methods are this client's spelling of a surface whose real clients are
+        seqrepo's own: vrs-python's `SeqRepoRESTDataProxy` and the enricher's `SequenceProxy` take
+        `seqrepo+https://<host>/api/v1/seqrepo` as their URI."""
+        return self._json(self._http.get("/seqrepo/1/ping"))
+
+    def seqrepo_metadata(self, identifier: str) -> dict:
+        """One GRCh38 primary sequence's `{length, aliases}` (0.37). `identifier` is any of its aliases:
+        `ga4gh:SQ.…`, `refseq:NC_…`, `GRCh38:1`, `GRCh38:chr1`. `RegistryError(404)` for any other name."""
+        return self._json(self._http.get(f"/seqrepo/1/metadata/{quote(identifier, safe=':')}"))
+
+    def seqrepo_sequence(self, identifier: str, start: int | None = None, end: int | None = None) -> str:
+        """Uppercase reference bases over the interbase interval `[start, end)` (0.37), read from the
+        server's bound FASTA. At most 20,000 bases per call (`RegistryError(422, window_too_large)`);
+        an omitted bound is the sequence's end."""
+        params = {k: v for k, v in (("start", start), ("end", end)) if v is not None}
+        resp = self._http.get(f"/seqrepo/1/sequence/{quote(identifier, safe=':')}", params=params)
+        self._raise_for_status(resp)
+        return resp.text
+
     def lane_rows(self, lane: str, table: str, keys: dict[str, list]) -> dict:
         """The rows of one lane table matching identifier keys (0.30), e.g. `{"gene": ["LPA"]}` or
         `{"chrom": ["22"], "start": [17000001]}`. Keyed and bounded per request; `truncated` says more

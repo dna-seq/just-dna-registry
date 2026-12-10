@@ -24,11 +24,22 @@ would have spent the 37 hours again. A `compile_failed` hold (`reason`) is kept 
 staleness rule differs: the **compiler may move**, since a new compiler is what the retry waits for, while the
 enricher version and the snapshot releases the re-derivation read (`snapshots`) may not, because either would
 derive a different table. A stale one of these is re-derived as before, and the sweep says why.
+
+**`--online` fills a kept offline re-derivation's snapshot misses (0.37).** A box with a bound reference never
+needs the network to re-derive (0.36), so `--online` had nothing to act on there, and a subject the Ensembl
+snapshot does not hold (cardio's rs869312410) stayed unplaced however the sweep was run. The offline pass records
+such a subject as a `not_found` row, and the enricher never re-asks a recorded subject unless it is named
+(measured 2026-12-10), so `fill_subjects` names them: a `compile_failed` hold's `not_found` rows, less those a
+fill already asked live and got an answer for (`filled`), plus those a fill asked and got none for
+(`fill_retry`: unreachable, or every answer rejected, which leave no row at all). A fill the compile still
+refuses is kept again with both lists, so the next `--online` run asks only what is still worth asking.
 """
 
+import csv
+import io
 import json
 import shutil
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError
@@ -48,11 +59,21 @@ TOOLCHAIN: tuple[str, ...] = ("just-dna-compiler", "just-dna-enricher")
 #: compile refused it (0.33.1), which keeps it for a retry under a newer compiler.
 DRIFT = "rederive_drift_needs_reading"
 COMPILE_FAILED = "compile_failed"
+#: A dry run's rehearsal (`upgrade --dry-run --compile`, 0.37): re-derived and compiled, nothing published, kept
+#: so the `--apply` after it publishes this spec instead of re-deriving it. Stale by `COMPILE_FAILED`'s rule.
+REHEARSED = "rehearsed"
+#: The reasons kept for a compile: the deriving tier and the snapshot releases must still match, the compiler may move.
+COMPILED_KEEPS: frozenset[str] = frozenset({COMPILE_FAILED, REHEARSED})
 #: The deriving tier. Its move makes a held result stale only where its own record says the move reaches a
 #: table the result carries (0.36), or cannot say.
 ENRICHER = "just-dna-enricher"
 #: What a `compile_failed` hold must still match: the deriving tier only.
 DERIVING: tuple[str, ...] = (ENRICHER,)
+#: The resolution table, and the one status of it a fill asks about again: upstream's member for "a source was
+#: consulted and the locus is absent" (`VALID_RESOLUTION_STATUS`). An offline re-derivation's source was the
+#: snapshot. `ambiguous` and every member added later are not asked again: a live answer is no better there.
+RESOLUTION_TABLE = "resolution.csv"
+NOT_FOUND = "not_found"
 
 
 def held_root(settings: Settings) -> Path:
@@ -101,7 +122,7 @@ class HeldRederivation:
         unchanged, so the hold is stale."""
         recorded = self.record.get("toolchain") or {}
         now = toolchain()
-        packages = DERIVING if self.reason == COMPILE_FAILED else TOOLCHAIN
+        packages = DERIVING if self.reason in COMPILED_KEEPS else TOOLCHAIN
         moved = [
             f"{p} {recorded.get(p)} → {now[p]}"
             for p in packages
@@ -109,7 +130,7 @@ class HeldRederivation:
         ]
         if moved:
             return f"re-derived under another toolchain ({', '.join(moved)}); re-derive it"
-        if self.reason != COMPILE_FAILED:
+        if self.reason not in COMPILED_KEEPS:
             return None
         if snapshots_now is None:
             return "the snapshot releases on this box were not read, so they cannot be shown unchanged; re-derive it"
@@ -133,6 +154,31 @@ class HeldRederivation:
         if not tables:
             return True
         return any(declared_rederive(then, now, table) is not False for table in tables)
+
+    @property
+    def filled(self) -> list[str]:
+        """Subjects an earlier `--online` fill asked live and got a row for; never asked again."""
+        return list(self.record.get("filled") or [])
+
+    @property
+    def fill_retry(self) -> list[str]:
+        """Subjects an earlier fill asked live and got no row for (no reply, or every answer rejected)."""
+        return list(self.record.get("fill_retry") or [])
+
+    def fill_subjects(self) -> list[str]:
+        """The `variant_key`s an `--online` publish of this hold asks live Ensembl about again (0.37).
+
+        Only a `compile_failed` hold: a drift hold compiled nothing yet and is published as it was read."""
+        if self.reason != COMPILE_FAILED:
+            return []
+        spec = self.path / SPEC
+        tables = sorted(spec.rglob(RESOLUTION_TABLE))
+        missed: set[str] = set()
+        for table in tables:
+            for row in csv.DictReader(io.StringIO(table.read_text(encoding="utf-8"))):
+                if row.get("status") == NOT_FOUND and row.get("variant_key"):
+                    missed.add(row["variant_key"])
+        return sorted((missed - set(self.filled)) | set(self.fill_retry))
 
     def files(self) -> dict[str, bytes]:
         spec = self.path / SPEC
@@ -162,11 +208,14 @@ def hold(
     run: str | None,
     reason: str = DRIFT,
     snapshots: Mapping[str, str | None] | None = None,
+    filled: Collection[str] = (),
+    fill_retry: Collection[str] = (),
 ) -> HeldRederivation:
     """Keep `spec_dir` as the re-derivation of `predecessor` left it; replaces an older held one.
 
     `reason` says why (`DRIFT` or `COMPILE_FAILED`); a `COMPILE_FAILED` hold records the `snapshots` it was
-    derived under, which its staleness compares."""
+    derived under, which its staleness compares. `filled` and `fill_retry` are what an `--online` fill asked
+    (`HeldRederivation.fill_subjects`)."""
     slot = _slot(settings, namespace, name, predecessor)
     if slot.exists():
         shutil.rmtree(slot)
@@ -180,6 +229,7 @@ def hold(
         "toolchain": toolchain(), "drift": drift, "drift_to_read": drift_to_read,
         "changelog": changelog, "offline": offline, "run": run,
         "reason": reason, "snapshots": dict(snapshots) if snapshots is not None else None,
+        "filled": sorted(filled), "fill_retry": sorted(fill_retry),
         "held_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     (staging / RECORD).write_text(json.dumps(record, indent=2, sort_keys=True))

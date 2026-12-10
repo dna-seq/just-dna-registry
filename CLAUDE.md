@@ -169,7 +169,11 @@ a row naming an *older* release is the same staleness after the next switch and 
 condition is in `resolution_needs_rederive`). **Only `registry upgrade` passes `rederive`**: an author's
 uploaded table is theirs, and it is a parameter, never a setting. **The network only where offline cannot
 answer**: a module with an allele that is not a single-base substitution is held without `--online`,
-since offline 0.8 cannot left-align an indel (RM385); that hold is decided at planning, before any request.
+since offline 0.8 cannot left-align an indel (RM385); that hold is decided at planning, before any request. Since 0.36 a
+bound reference answers that offline, so `--online` acts only on a **kept** `compile_failed` re-derivation (0.37):
+its `not_found` rows are named to the enricher (`rederive_subjects`), because merge-not-clobber never re-asks a
+recorded subject, even one recorded as absent (measured: a plain online merge left rs869312410 unplaced). Never
+make `--online` send a whole module online to reach that row: it would re-ask every subject live.
 **Drift is reported, and a hold keeps what it holds (0.31.1)**: by default the module publishes, the arms
 outside `QUIET_DRIFT` counted on its line and listed in the run's log. `--withhold-rederive` refuses it as
 `rederive_drift_needs_reading` but first keeps the re-derived spec (`services/held.py`), and
@@ -575,6 +579,16 @@ authoring half of the ecosystem, which was reachable only by whoever had already
 caches, is reachable through here: `GET /caches` says what is held, `POST .../derived` hands back the
 enriched tables, `POST /drafts` runs the drafters, and `/hint/*` answers the lookups.
 
+**Two doors onto the reference FASTA (0.37), and which is which.** `GET /seqrepo/1/{ping,metadata,sequence}`
+(`services/seqrepo.py`) hands out bases, on seqrepo-rest-service's own paths, so a client that mints or
+left-aligns itself (`just-module-creator`, vrs-python) points its seqrepo URI here. `POST .../derived` runs the
+enrichment on the server against the same FASTA and hands back `resolution.csv` with indel `vrs_id`s already
+minted. Both read `enrich.shared_sequences()`'s reader and nothing else: short of `bound` the route is a `503`,
+never a fetch from the public service, and reads go to the reader, never `SequenceProxy.subsequence`, whose
+memo counts entries and belongs to the enrichment. A `404` is decided from upstream's name tables before the file
+is opened, because the reader's own errors can name the path. The window cap and the `sequence` bucket are sized
+from measured requests per indel, and `tests/test_seqrepo.py` measures them again through both clients.
+
 **It is an authoring and publish-time surface, and saying so is what keeps it one.** Annotation at
 install time stays self-contained — a compiled module's parquets carry what a join needs — and if that
 ever stops being true this whole layer has become a runtime dependency for every install, which is not
@@ -861,6 +875,10 @@ running server, and one direction arms a delete endpoint on production data.
   empty. The repair was to the listing, not the endpoint; the counts were right and were the one
   thing telling an author their publish had landed. The docstring now carries the standing
   instruction rather than just the correction, because it is the claim that licenses the endpoint.
+- **A read-only pre-flight must predict the operation it precedes, or say which gates it skipped (0.37).**
+  `registry upgrade --dry-run` plans without re-deriving or compiling and read 24 of 24 clean the day before
+  the compile refused two; every plan-only line now names the gates it did not run, and `--dry-run --compile`
+  runs them and keeps the result (`held.REHEARSED`) so the apply does not pay twice.
 - **A read-only pre-flight must predict the operation it precedes.** `GET /namespaces/{ns}` reported
   `valid: true` for a name the claim then refused (S6). It now carries `requires_allow_test_data` and
   a warning instead — *not* `valid: false`, because the name is genuinely claimable with the flag, and

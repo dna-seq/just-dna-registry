@@ -383,6 +383,9 @@ def test_the_dry_run_states_how_each_module_re_derives(
     assert f"⇧ {_NS}/{_NAME}@1.0.0: would upgrade [" in out and "rederive_snapshot, no_source_release:" in out
     assert "re-derive 2 recorded subject(s) from the snapshot" not in out
     assert "1 version(s) would upgrade" in out
+    # 0.37: a plan-only line says which gates it did not run, so "would upgrade" is not read as "publishes".
+    assert "→ next PATCH · planned, not run: re-derive, strict compile" in out
+    assert "planned only: no re-derivation and no strict compile ran" in out
     verbose = _sweep(settings, monkeypatch, "--dry-run", "--verbose")
     assert "    " in verbose and "re-derive 2 recorded subject(s) from the snapshot" in verbose
 
@@ -1114,4 +1117,252 @@ def test_the_sweep_header_says_an_indel_is_held_only_where_it_is() -> None:
     assert "is held" in held and "warm-caches --apply" in held
     assert "is held" not in placed and "placed offline" in placed
     assert "online where a module carries an indel" in online
-    assert online == cli.rederive_banner(online=True, bound=True)
+    # Bound and online (0.37): no indel goes online, only a kept re-derivation's snapshot misses.
+    bound_online = cli.rederive_banner(online=True, bound=True)
+    assert "indel" not in bound_online and "snapshot misses" in bound_online
+
+
+# ── `--online` fills a kept offline re-derivation's snapshot misses (0.37) ─────────────────────────────
+#
+# The states: a `compile_failed` hold × `--online` × what the fill got. Without `--online` a kept spec is reused
+# offline as before; with it, its `not_found` rows are named to the enricher (which never re-asks a recorded
+# subject unless named, measured 2026-12-10), the rest carried. A fill the compile still refuses is kept again,
+# its answered subjects in `filled` (never asked again) and its unanswered ones in `fill_retry` (asked again).
+# A drift hold and a box with nothing missed ask nothing online.
+
+
+def _miss_one(kept: held.HeldRederivation) -> str:
+    """Rewrite one placed row of a kept table as the snapshot miss an offline pass records (`not_found`)."""
+    table = next((kept.path / held.SPEC).rglob(RESOLUTION_CSV))
+    rows = _rows(table.read_text())
+    key = rows[0]["variant_key"]
+    missed = {
+        **dict.fromkeys(rows[0], ""),
+        "variant_key": key, "rsid": rows[0]["rsid"], "genome_build": rows[0]["genome_build"],
+        "locus_index": "0", "source": "cache", "authority": "ensembl", "status": "not_found",
+        "source_release": rows[0]["source_release"],
+    }
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows([missed, *(row for row in rows if row["variant_key"] != key)])
+    table.write_text(out.getvalue())
+    return key
+
+
+def test_fill_subjects_reads_not_found_rows_less_what_a_fill_answered(tmp_path: Path) -> None:
+    settings = Settings(db_path=tmp_path / "r.db", local_storage_dir=tmp_path / "a")
+    spec = tmp_path / "spec"
+    spec.mkdir()
+    head = "variant_key,rsid,chrom,start,status\n"
+    (spec / RESOLUTION_CSV).write_text(
+        head + "rs1,rs1,,,not_found\nrs2,rs2,,,not_found\nrs3,rs3,1,5,resolved\nrs4,rs4,,,ambiguous\n"
+    )
+    common = {"drift": {}, "drift_to_read": [], "changelog": "", "offline": True, "run": None}
+    failed = held.hold(
+        settings, _NS, _NAME, "1.0.0", spec, **common, reason=held.COMPILE_FAILED, snapshots={},
+        filled=["rs2"], fill_retry=["rs9"],
+    )
+    assert failed.fill_subjects() == ["rs1", "rs9"]
+    fresh = held.hold(settings, _NS, "fresh", "1.0.0", spec, **common, reason=held.COMPILE_FAILED, snapshots={})
+    assert fresh.fill_subjects() == ["rs1", "rs2"]
+    # A drift hold compiled nothing yet: it is published as it was read, never filled.
+    assert held.hold(settings, _NS, "drift", "1.0.0", spec, **common).fill_subjects() == []
+
+
+def test_online_fills_a_kept_compile_refusal_and_keeps_what_the_fill_asked(
+    client: TestClient, api_key: str, app, settings: Settings, monkeypatch
+) -> None:
+    """Cardio on whale, 2026-12-07: rs869312410 is not in the snapshot, the strict compile refused, and with a
+    bound reference `--online` had nothing to act on. Here the snapshot stands in for live Ensembl (the named
+    subject is asked with `offline=True`, so nothing egresses), which is enough to show what is asked and kept."""
+    manifest = _publish(client, api_key)
+    _as_0_7_table(app)
+    broken = _failing_compile(monkeypatch)
+    args = {
+        "repo": app.state.repo, "storage": app.state.storage, "settings": settings,
+        "namespace": _NS, "name": _NAME, "version": "1.0.0", "manifest": manifest,
+    }
+    with pytest.raises(PublishError):
+        upgrade_version(**args)
+    kept = held.find(settings, _NS, _NAME, "1.0.0")
+    assert kept is not None
+    key = _miss_one(kept)
+    assert kept.fill_subjects() == [key]
+    before = kept.files()
+
+    real = enricher.enrich
+    enrich_calls: list[dict] = []  # as asked, before the stand-in turns the network off
+
+    def live_is_the_snapshot(spec_dir, **kwargs):
+        enrich_calls.append(kwargs)
+        return real(spec_dir, **{**kwargs, "offline": True})
+
+    monkeypatch.setattr(enricher, "enrich", live_is_the_snapshot)
+
+    # Without --online the kept spec is reused offline, as before: nothing named, nothing online.
+    with pytest.raises(PublishError):
+        upgrade_version(**args, from_held=kept)
+    assert [(c["offline"], c.get("rederive_subjects")) for c in enrich_calls] == [(True, None)]
+    enrich_calls.clear()
+
+    # --online: the one miss is named, online, with no re-derivation of anything else.
+    with pytest.raises(PublishError) as refused:
+        upgrade_version(**args, from_held=kept, online=True)
+    assert refused.value.extra["held_reason"] == held.COMPILE_FAILED
+    assert [(c["offline"], c["rederive"], c["rederive_subjects"]) for c in enrich_calls] == [(False, False, [key])]
+    refilled = held.find(settings, _NS, _NAME, "1.0.0")
+    assert refilled is not None and refilled.record["offline"] is False
+    assert refilled.filled == [key] and refilled.fill_retry == [] and refilled.fill_subjects() == []
+    assert "Snapshot misses asked again online: 1 subject(s)" in refilled.changelog
+    assert refilled.changelog.startswith(kept.changelog)
+    after = refilled.files()
+    assert set(after) == set(before)
+    changed = {name for name in before if before[name] != after[name]}
+    assert RESOLUTION_CSV in changed
+    placed = {row["variant_key"]: row for row in _rows(after[RESOLUTION_CSV].decode())}
+    assert placed[key]["status"] == "resolved" and placed[key]["start"]
+    carried = [row for row in _rows(before[RESOLUTION_CSV].decode()) if row["variant_key"] != key]
+    assert carried and all(row in _rows(after[RESOLUTION_CSV].decode()) for row in carried)
+    enrich_calls.clear()
+
+    # A second --online run asks nothing live: the answered miss is never asked twice.
+    with pytest.raises(PublishError):
+        upgrade_version(**args, from_held=refilled, online=True)
+    assert [(c["offline"], c.get("rederive_subjects")) for c in enrich_calls] == [(True, None)]
+
+    # The compiler is fixed: the kept, filled spec publishes, its changelog saying both steps.
+    broken[0] = False
+    real_toolchain = held.toolchain()
+    monkeypatch.setattr(held, "toolchain", lambda: {**real_toolchain, "just-dna-compiler": "9.9.9"})
+    again = held.find(settings, _NS, _NAME, "1.0.0")
+    assert again is not None
+    result = upgrade_version(**args, from_held=again, online=True)
+    assert result is not None and result[0] == "1.0.1"
+    log = _changelog(app, "1.0.1")
+    assert "Resolutions re-derived" in log and "Snapshot misses asked again online" in log
+    assert held.find(settings, _NS, _NAME, "1.0.0") is None
+
+
+def test_a_fill_that_gets_no_answer_is_asked_again(
+    client: TestClient, api_key: str, app, settings: Settings, monkeypatch, enrich_calls: list[dict]
+) -> None:
+    """An unreachable Ensembl leaves no row (upstream writes `not_found` only for an answer), so a fill that got
+    none is asked again next time rather than being remembered as asked."""
+    manifest = _publish(client, api_key)
+    _as_0_7_table(app)
+    _failing_compile(monkeypatch)
+    args = {
+        "repo": app.state.repo, "storage": app.state.storage, "settings": settings,
+        "namespace": _NS, "name": _NAME, "version": "1.0.0", "manifest": manifest,
+    }
+    with pytest.raises(PublishError):
+        upgrade_version(**args)
+    kept = held.find(settings, _NS, _NAME, "1.0.0")
+    assert kept is not None
+    key = _miss_one(kept)
+    real = enricher.enrich
+
+    def unreachable(spec_dir, **kwargs):
+        result = real(spec_dir, **{**kwargs, "offline": True})
+        table = next(Path(spec_dir).rglob(RESOLUTION_CSV))
+        rows = [row for row in _rows(table.read_text()) if row["variant_key"] != key]
+        out = io.StringIO()
+        writer = csv.DictWriter(out, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+        table.write_text(out.getvalue())
+        return result
+
+    monkeypatch.setattr(enricher, "enrich", unreachable)
+    with pytest.raises(PublishError):
+        upgrade_version(**args, from_held=kept, online=True)
+    refilled = held.find(settings, _NS, _NAME, "1.0.0")
+    assert refilled is not None
+    assert refilled.filled == [] and refilled.fill_retry == [key] and refilled.fill_subjects() == [key]
+
+
+def test_the_dry_run_names_the_fill_and_the_gates_it_did_not_run(
+    client: TestClient, api_key: str, app, settings: Settings, monkeypatch
+) -> None:
+    _publish(client, api_key)
+    _as_0_7_table(app)
+    _failing_compile(monkeypatch)
+    monkeypatch.setattr(cli, "snapshot_not_current", lambda _s: None)
+    _sweep(settings, monkeypatch, "--apply", "-m", _NAME)
+    kept = held.find(settings, _NS, _NAME, "1.0.0")
+    assert kept is not None
+    key = _miss_one(kept)
+
+    offline = _sweep(settings, monkeypatch, "--dry-run", "-m", _NAME)
+    assert "online_fill" not in offline
+    online = _sweep(settings, monkeypatch, "--dry-run", "--online", "--verbose", "-m", _NAME)
+    assert f"⇧ {_NS}/{_NAME}@1.0.0: would publish" in online and "kept online_fill" in online
+    assert f"asks live Ensembl again about 1 subject(s) the snapshot left unplaced ({key})" in online
+    assert "planned, not run: online fill, strict compile" in online
+
+
+# ── `--dry-run --compile` predicts the publish and keeps what it derived (0.37) ─────────────────────────
+#
+# The pm's done-means: on a catalog with a module the strict compile refuses, the rehearsal reports it refused with
+# the compiler's findings, and the `--apply` after it re-derives nothing for it. A rehearsal that passes is kept
+# too, as `held.REHEARSED`, and the apply publishes that spec.
+
+
+def _published_versions(app) -> set[str]:
+    return {row["version"] for row in app.state.repo.list_all_versions(_NS) if row["name"] == _NAME}
+
+
+def test_the_rehearsal_reports_a_compile_refusal_and_the_apply_re_derives_nothing(
+    client: TestClient, api_key: str, app, settings: Settings, monkeypatch, enrich_calls: list[dict]
+) -> None:
+    _publish(client, api_key)
+    _as_0_7_table(app)
+    broken = _failing_compile(monkeypatch)
+    monkeypatch.setattr(cli, "snapshot_not_current", lambda _s: None)
+    enrich_calls.clear()
+
+    out = _sweep(settings, monkeypatch, "--dry-run", "--compile", "--verbose", "-m", _NAME)
+    assert f"✗ {_NS}/{_NAME}@1.0.0: compile_failed" in out
+    assert "Duplicate (variant, genotype)" in out  # the compiler's own finding, not a sentence of ours
+    assert _published_versions(app) == {"1.0.0"}
+    kept = held.find(settings, _NS, _NAME, "1.0.0")
+    assert kept is not None and kept.reason == held.COMPILE_FAILED
+    assert [call["rederive"] for call in enrich_calls] == [True]
+
+    _sweep(settings, monkeypatch, "--apply", "-m", _NAME)  # still refused, from what was kept
+    assert [call["rederive"] for call in enrich_calls] == [True, False]
+    broken[0] = False
+    out = _sweep(settings, monkeypatch, "--apply", "-m", _NAME)
+    assert f"✓ {_NS}/{_NAME}@1.0.0 → 1.0.1" in out
+    assert [call["rederive"] for call in enrich_calls] == [True, False, False]  # one re-derivation in all
+
+
+def test_a_passing_rehearsal_stores_nothing_and_the_apply_publishes_what_it_kept(
+    client: TestClient, api_key: str, app, settings: Settings, monkeypatch, enrich_calls: list[dict]
+) -> None:
+    _publish(client, api_key)
+    _as_0_7_table(app)
+    monkeypatch.setattr(cli, "snapshot_not_current", lambda _s: None)
+    storage_before = _tree_of(settings.local_storage_dir)
+    enrich_calls.clear()
+
+    out = _sweep(settings, monkeypatch, "--dry-run", "--compile", "-m", _NAME)
+    assert f"⇧ {_NS}/{_NAME}@1.0.0: would upgrade [" in out and "→ next PATCH · compiled, kept" in out
+    assert "planned only" not in out
+    assert _published_versions(app) == {"1.0.0"}
+    assert _tree_of(settings.local_storage_dir) == storage_before
+    kept = held.find(settings, _NS, _NAME, "1.0.0")
+    assert kept is not None and kept.reason == held.REHEARSED
+    assert kept.stale_reason(installed_snapshot_releases(settings)) is None
+
+    out = _sweep(settings, monkeypatch, "--apply", "-m", _NAME)
+    assert f"✓ {_NS}/{_NAME}@1.0.0 → 1.0.1" in out and "kept" in out
+    assert [call["rederive"] for call in enrich_calls] == [True, False]
+    assert "Resolutions re-derived" in _changelog(app, "1.0.1")
+    assert held.find(settings, _NS, _NAME, "1.0.0") is None
+
+
+def test_compile_is_a_dry_runs_flag(settings: Settings, monkeypatch) -> None:
+    out = _sweep(settings, monkeypatch, "--apply", "--compile", exit_code=2)
+    assert "--compile is a dry run's" in out

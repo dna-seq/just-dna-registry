@@ -28,7 +28,7 @@ import tempfile
 import threading
 import time
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
@@ -244,6 +244,9 @@ class EnrichOutcome:
     #: Whether this run re-derived (`enrich(rederive=True)`, M12): re-asked every recorded subject
     #: instead of filling gaps. Only `registry upgrade` asks for it; see `enrich_spec`.
     rederived: bool = False
+    #: The `variant_key`s this run named for asking again (`enrich_spec(fill=)`, 0.37): an `--online` fill of a
+    #: kept offline re-derivation's snapshot misses. Empty when nothing was named, which is every other run.
+    filled: list[str] = field(default_factory=list)
     #: Under `rederived`, how many re-asked subjects moved, per upstream `DRIFT_CASES` arm (RM394).
     drift: dict[str, int] = field(default_factory=dict)
     #: Under `rederived`, the drift a person may want to read: one line per subject in an arm outside
@@ -1144,8 +1147,24 @@ def rederive_changelog(outcome: EnrichOutcome) -> str:
     return f"\n\nResolutions re-derived ({where}) against the current reference snapshot; {moved}."
 
 
+def fill_changelog(outcome: EnrichOutcome, placed: int) -> str:
+    """The paragraph an `--online` fill adds to the successor's changelog (0.37), from what it asked."""
+    asked = len(outcome.filled)
+    drift = ", ".join(f"{count} {case}" for case, count in sorted(outcome.drift.items()))
+    moved = f" ({drift})" if drift else ""
+    return (
+        f"\n\nSnapshot misses asked again online: {asked} subject(s) the offline re-derivation left unplaced, "
+        f"{placed} placed by live Ensembl{moved}; every other resolution carried as re-derived."
+    )
+
+
 def enrich_spec(
-    spec_dir: Path, settings: Settings, *, action: Any | None = None, rederive: bool = False
+    spec_dir: Path,
+    settings: Settings,
+    *,
+    action: Any | None = None,
+    rederive: bool = False,
+    fill: Collection[str] | None = None,
 ) -> EnrichOutcome:
     """Produce `resolution.csv` in `spec_dir`, ahead of the compile. Never raises on findings.
 
@@ -1166,6 +1185,12 @@ def enrich_spec(
     step 5), and is the sweep's alone: an ordinary publish keeps merge-not-clobber, because the
     `resolution.csv` an author uploads is theirs and a publish is not the place to re-open it. Not a
     setting for the same reason: a setting is one edit away from re-deriving every publish.
+
+    `fill` names `variant_key`s to ask again although `resolution.csv` already records them (upstream's
+    `rederive_subjects`; 0.37). An unplaced subject is recorded too, as a `not_found` row, and merge-not-clobber
+    never re-asks a recorded subject, so an online pass over an offline table leaves every snapshot miss as it was
+    (measured 2026-12-10). `registry upgrade --online` passes the kept table's unplaced subjects here; every
+    other recorded row is carried verbatim.
     """
     from just_dna_registry.services.publish import PublishError
 
@@ -1245,6 +1270,7 @@ def enrich_spec(
             verify_datasets=settings.enrich_verify_datasets,  # unpaced probes; see config
             keep_par_twin=settings.enrich_keep_par_twin,
             rederive=rederive,
+            rederive_subjects=sorted(fill) if fill else None,
             # The local reference FASTA (0.36), on- and offline: it is what makes an offline indel
             # left-align possible and an online sweep stop reading sequence over HTTP.
             sequences=shared_sequences(settings),
@@ -1275,6 +1301,7 @@ def enrich_spec(
         notes=_render_notes(result),
         vrs=result.vrs,
         rederived=rederive,
+        filled=sorted(fill) if fill else [],
         drift=dict(Counter(d.case for d in result.rederived or [])),
         drift_to_read=[str(d) for d in result.rederived or [] if d.case not in QUIET_DRIFT],
     )
