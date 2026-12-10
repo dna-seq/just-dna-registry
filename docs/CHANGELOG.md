@@ -8,6 +8,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 ## [Unreleased]
 
+- The three format pins are capped below 0.11 (`just-dna-format`, `-compiler`, `-enricher` `>=0.10.0,<0.11`). Format
+  0.11 reached PyPI before this release adopts it, and a fresh `registry-client` resolving it is refused by a box
+  on 0.10; 0.38 adopts 0.11 and lifts the cap.
 - `registry upgrade --online` asks live Ensembl about the snapshot misses of a kept re-derivation. On a box with a
   bound reference (0.36) nothing needs the network to re-derive, so `--online` acted on nothing there, and a
   subject the snapshot does not hold (cardio's rs869312410 on production) could never be placed. A re-derivation

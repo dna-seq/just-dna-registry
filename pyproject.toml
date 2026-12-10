@@ -97,7 +97,11 @@ dependencies = [
     # rows) and the new `hla_allele_assignment` verification check, so the server, `registry-client` and
     # the console move together, format first (upstream's INTEGRATION_0_10). It also carries
     # `needs_rederive`, which the sweep reads per derived table.
-    "just-dna-format>=0.10.0",
+    # **Capped below 0.11 in 0.37, the first cap here** (the pm, 2026-12-10): format 0.11 was on PyPI before
+    # this release adopted it, and a 0.x minor is a contract (`version.contract_compatible`), so a fresh
+    # `registry-client` resolving 0.11 is refused by every box this release runs on. 0.38 adopts 0.11 and lifts
+    # the cap on all three pins together.
+    "just-dna-format>=0.10.0,<0.11",
 ]
 
 [project.optional-dependencies]
@@ -149,10 +153,10 @@ dependencies = [
 # `REGISTRY_DEPLOY_EXTRAS="server compat"` for `registry supervise`. Probe, on the box:
 # `uv run python -c "import polars._plr as p; print(p.__name__)"` names `_polars_runtime_compat...` once it is in.
 compat = [
-    "just-dna-compiler[compat]>=0.10.0",  # upstream's own extra since 0.9.0 (INTEGRATION_0_9 § 1.15)
+    "just-dna-compiler[compat]>=0.10.0,<0.11",  # upstream's own extra since 0.9.0 (INTEGRATION_0_9 § 1.15)
 ]
 compiler = [
-    "just-dna-compiler>=0.10.0",  # lockstep with the format floor above
+    "just-dna-compiler>=0.10.0,<0.11",  # lockstep with the format floor and cap above
 ]
 # Everything needed to RUN the registry: FastAPI app, server-side enrich+recompile, storage, admin
 # CLI. `just-dna-enricher` is the only tier permitted to fetch (CONSTITUTION Principle 2); it lives
@@ -420,8 +424,8 @@ server = [
     # local `fasta+file://`, `fasta.write_fasta_index`, `EnsemblResolver(sequences=)`, our S166/S167), which
     # is the reason for this release; the `strchive-validity` producer and the `ipd_imgt_hla` lane our
     # coverage guards read; and the host-wide live-answer store (RM468), on by default.
-    "just-dna-compiler>=0.10.0",  # lockstep with the format floor above
-    "just-dna-enricher>=0.10.0",  # the offline sequence source, see the 0.10.0 note above
+    "just-dna-compiler>=0.10.0,<0.11",  # lockstep with the format floor and cap above
+    "just-dna-enricher>=0.10.0,<0.11",  # the offline sequence source, see the 0.10.0 note above
 ]
 
 [build-system]
