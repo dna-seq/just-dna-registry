@@ -65,8 +65,8 @@ parity item lands before the sweep; 0.38 adopts format 0.11 (liaison's map 734b0
   (production keeps no cardio hold: the 12-07 run was timing only); 6358b78 softened the unmeasured "nothing else
   goes online". Seqrepo reader is thread-safe (per-call file handle, state under a lock); junk ids are 404.
 - **Published 2026-12-10 17:34 UTC** (PyPI files = `dist/` by sha256), tagged v0.37.0 at 0780188, #695 withdrawn as done.
-  Main 0780188 pushed; `dist/` 0.37.0 rebuilt (wheel 0138619f…, sdist 43b47635…). Full suite on main started
-  detached ~18:40 UTC (`/data/just-dna-cache/suite-0.37.0-main.log`, comm `pytmain`). Desk: publish [#695] (post its
+  Main 0780188 pushed; `dist/` 0.37.0 rebuilt (wheel 0138619f…, sdist 43b47635…). Full suite on main: 1052 passed, 1 failed = the environmental Open Targets file (the run was cut at
+  96% by a session restart; the last 31 run separately, all passed). Desk: publish [#695] (post its
   `**Your move:**` with `uv publish dist/just_dna_registry-0.37.0*` once that suite is green; rebuild dist first if
   anything changes), deploy [#696] (default: nothing deploys), #653 withdrawn as superseded. After PyPI: verify files
   against dist by sha256, tag v0.37.0, then on #696's yes deploy polygon then prod, then #676: per box, polygon first,
