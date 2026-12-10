@@ -72,3 +72,6 @@ reports; this file holds the seat's own decisions and the items it owns.
   (20a9b4d, kit #918), watchdog restarted, `watch.issues: started`. An issue on dna-seq/just-dna-registry now wakes
   this seat; answer it as an inbox item would be.
 - reflect after 2026-12-14: classes/base/BASE.md as of v0.1.343
+- **S38** — done in 14e05da, residuals: none. A docs-only patch listed under 0.36.3 (unreleased); just-module-creator's
+  liaison told. Its currency-from-`dbsnp_history` half is upstream's S186, answered there as RM515; nothing of ours
+  is owed until a format floor carries it. Daily line owed at the next day's first turn.
