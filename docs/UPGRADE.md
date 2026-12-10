@@ -7,8 +7,8 @@ No contract change and no dependency floor moves. What changes for the operator 
 re-derive, so through 0.36 `--online` acted on nothing, and a subject the Ensembl snapshot does not hold stayed
 unplaced however the sweep was run (cardio's rs869312410, which refused cardio at the strict compile on
 2026-12-07). From 0.37 a re-derivation kept after a compile refusal has its snapshot misses (`not_found` rows)
-asked again of live Ensembl under `--online`, by name; the rest of the kept table is carried and nothing else goes
-online. The dry run marks such a module `kept online_fill` and says the fill and the compile are not run by it:
+asked again of live Ensembl under `--online`, by name; every other row of the kept table is carried, and the
+module's other passes run as an online publish runs them. The dry run marks such a module `kept online_fill` and says the fill and the compile are not run by it:
 
 ```
 uvx --from 'just-dna-registry[server]==0.37.0' registry upgrade --dry-run --online -m cardio

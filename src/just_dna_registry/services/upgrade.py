@@ -1068,8 +1068,9 @@ def upgrade_version(
         if stale:
             raise UpgradeHeld(f"the kept re-derivation is stale: {stale}", code=HELD_STALE)
         # `--online` over a kept offline re-derivation the compile refused asks live Ensembl about its snapshot
-        # misses (0.37): named, because the enricher never re-asks a recorded `not_found` row. Only these go
-        # online; the rest of the kept table is carried, and the dbSNP check stays at the server's setting,
+        # misses (0.37): named, because the enricher never re-asks a recorded `not_found` row. Only these subjects
+        # are re-asked; every other row of the kept table is carried, the module's other passes run as an online
+        # publish runs them (not measured per host), and the dbSNP check stays at the server's setting,
         # so a fill adds no refusal the offline publish would not have made. A fill the compile still refuses
         # is kept again with what it asked.
         fill = from_held.fill_subjects() if online else []
