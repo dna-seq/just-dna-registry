@@ -8,6 +8,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 ## [Unreleased]
 
+**Client surface:** unchanged. New methods: `RegistryClient.seqrepo_ping()`, `seqrepo_metadata(identifier)`,
+`seqrepo_sequence(identifier, start, end)`.
+
 - The three format pins are capped below 0.11 (`just-dna-format`, `-compiler`, `-enricher` `>=0.10.0,<0.11`). Format
   0.11 reached PyPI before this release adopts it, and a fresh `registry-client` resolving it is refused by a box
   on 0.10; 0.38 adopts 0.11 and lifts the cap.
@@ -28,6 +31,15 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   the `--apply` after it publishes the kept spec without re-deriving it (same staleness rule as a kept refusal: the
   enricher's derivation record and the snapshot releases must not have moved). Plain `--dry-run` stays the cheap
   plan.
+- **A seqrepo service over the bound reference FASTA**: `GET /api/v1/seqrepo/1/ping`, `/metadata/{id}` and
+  `/sequence/{id}`, on seqrepo-rest-service's paths, so vrs-python's `SeqRepoRESTDataProxy` and the enricher's
+  `SequenceProxy` take `seqrepo+https://module-registry.just-dna.life/api/v1/seqrepo` and mint an indel's VRS
+  id with no FASTA of their own. Anonymous, read from the FASTA every enrichment here reads, and `503
+  reference_unavailable` on a box where it does not bind. Ids are `ga4gh:SQ.…`, `refseq:NC_…` or `GRCh38:chr1`;
+  a window is at most 20,000 bases (`422 window_too_large`). A new `sequence` bucket,
+  `REGISTRY_RATE_SEQUENCE_PER_HOUR` (36,000), sized from measured requests per indel: 3 through upstream's
+  minter in a fresh run, 45 at worst through vrs-python's raw `normalize`. Both clients, pointed at a live
+  server, mint the ids the FASTA mints directly (30 of 30 repeat indels on the real NCBI file).
 
 ## [0.36.2] — 2026-12-07
 

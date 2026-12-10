@@ -579,6 +579,16 @@ authoring half of the ecosystem, which was reachable only by whoever had already
 caches, is reachable through here: `GET /caches` says what is held, `POST .../derived` hands back the
 enriched tables, `POST /drafts` runs the drafters, and `/hint/*` answers the lookups.
 
+**Two doors onto the reference FASTA (0.37), and which is which.** `GET /seqrepo/1/{ping,metadata,sequence}`
+(`services/seqrepo.py`) hands out bases, on seqrepo-rest-service's own paths, so a client that mints or
+left-aligns itself (`just-module-creator`, vrs-python) points its seqrepo URI here. `POST .../derived` runs the
+enrichment on the server against the same FASTA and hands back `resolution.csv` with indel `vrs_id`s already
+minted. Both read `enrich.shared_sequences()`'s reader and nothing else: short of `bound` the route is a `503`,
+never a fetch from the public service, and reads go to the reader, never `SequenceProxy.subsequence`, whose
+memo counts entries and belongs to the enrichment. A `404` is decided from upstream's name tables before the file
+is opened, because the reader's own errors can name the path. The window cap and the `sequence` bucket are sized
+from measured requests per indel, and `tests/test_seqrepo.py` measures them again through both clients.
+
 **It is an authoring and publish-time surface, and saying so is what keeps it one.** Annotation at
 install time stays self-contained — a compiled module's parquets carry what a join needs — and if that
 ever stops being true this whole layer has become a runtime dependency for every install, which is not
