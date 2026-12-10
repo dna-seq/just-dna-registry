@@ -1212,8 +1212,12 @@ def rederive_banner(*, online: bool, bound: bool) -> str:
     so "an indel is held" is true only where the reference is not bound; 0.36.0 printed it on every offline
     sweep, including the first one that held nothing.
     """
+    if online and bound:
+        return ("re-derive: snapshot and the local reference; online only for a kept re-derivation's "
+                "snapshot misses")
     if online:
-        return "re-derive: online where a module carries an indel, snapshot only elsewhere"
+        return ("re-derive: online where a module carries an indel, snapshot only elsewhere; "
+                "a kept re-derivation's snapshot misses are asked online")
     if bound:
         return "re-derive: snapshot and the local reference; an indel is placed offline"
     return ("re-derive: snapshot only; a module carrying an indel is held "
@@ -1281,18 +1285,29 @@ def _sweep_one(
         stale = kept.stale_reason(installed_releases)
         if stale:
             return SweepItem(label, HELD, HELD_STALE, f"… held {label}: {HELD_STALE}", [stale])
-        codes = f"{_act_codes(prep, recompile=force)} kept"
+        fill = kept.fill_subjects() if online else []
+        codes = f"{_act_codes(prep, recompile=force)} kept{' online_fill' if fill else ''}"
         described = f"{_describe_upgrade(prep, recompile=force)}; the re-derivation kept by run {kept.run}"
+        if fill:
+            described += (
+                f"; asks live Ensembl again about {len(fill)} subject(s) the snapshot left unplaced "
+                f"({', '.join(fill[:5])}{' …' if len(fill) > 5 else ''}), the rest of the kept table carried"
+            )
         if withhold and (kept.reason != held_store.COMPILE_FAILED or kept.drift_to_read):
             return SweepItem(
                 label, REFUSED, "rederive_drift_needs_reading", f"✗ {label}: rederive_drift_needs_reading",
                 [f"kept by run {kept.run}; --accept-drift -m {name} publishes it", *kept.drift_to_read],
             )
         if not apply:
-            return SweepItem(
-                label, WOULD_UPGRADE, "next_patch", f"⇧ {label}: would publish {codes} → next PATCH", [described],
+            planned = (
+                ["planned only: the online fill and the strict compile after it are not run by a dry run"]
+                if fill else []
             )
-        return _ToPublish(label, ns, name, ver, manifest, prep, codes, described, 0, kept)
+            return SweepItem(
+                label, WOULD_UPGRADE, "next_patch", f"⇧ {label}: would publish {codes} → next PATCH",
+                [described, *planned], online_subjects=len(fill),
+            )
+        return _ToPublish(label, ns, name, ver, manifest, prep, codes, described, len(fill), kept)
     if prep.rederive and snapshot_problem:
         return SweepItem(label, HELD, HELD_SNAPSHOT, f"… held {label}: {HELD_SNAPSHOT}", [snapshot_problem])
     if prep.needs_online and not online:

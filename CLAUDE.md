@@ -169,7 +169,11 @@ a row naming an *older* release is the same staleness after the next switch and 
 condition is in `resolution_needs_rederive`). **Only `registry upgrade` passes `rederive`**: an author's
 uploaded table is theirs, and it is a parameter, never a setting. **The network only where offline cannot
 answer**: a module with an allele that is not a single-base substitution is held without `--online`,
-since offline 0.8 cannot left-align an indel (RM385); that hold is decided at planning, before any request.
+since offline 0.8 cannot left-align an indel (RM385); that hold is decided at planning, before any request. Since 0.36 a
+bound reference answers that offline, so `--online` acts only on a **kept** `compile_failed` re-derivation (0.37):
+its `not_found` rows are named to the enricher (`rederive_subjects`), because merge-not-clobber never re-asks a
+recorded subject, even one recorded as absent (measured: a plain online merge left rs869312410 unplaced). Never
+make `--online` send a whole module online to reach that row: it would re-ask every subject live.
 **Drift is reported, and a hold keeps what it holds (0.31.1)**: by default the module publishes, the arms
 outside `QUIET_DRIFT` counted on its line and listed in the run's log. `--withhold-rederive` refuses it as
 `rederive_drift_needs_reading` but first keeps the re-derived spec (`services/held.py`), and

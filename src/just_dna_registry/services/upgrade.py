@@ -1043,7 +1043,8 @@ def upgrade_version(
     A plan that re-derives (M12) passes `rederive=True` to the publish, which publishes and lists the
     drift worth reading into `drift_out` (0.31.1). `withhold` gates that drift instead, keeping the
     re-derived spec for `--accept-drift` (`services/held.py`); `from_held` publishes such a kept spec, with
-    no re-derivation and no egress, its changelog carrying the held run's paragraph. One that also
+    no re-derivation and no egress, its changelog carrying the held run's paragraph, except that under `online`
+    a kept compile refusal's snapshot misses are asked live first (`HeldRederivation.fill_subjects`, 0.37). One that also
     `needs_online` raises
     `UpgradeHeld` unless `online` permits egress, and then runs that one publish with
     `enrich_offline=False`: the shared clients and their pacing are untouched, and every module that
@@ -1061,13 +1062,25 @@ def upgrade_version(
         stale = from_held.stale_reason(releases)
         if stale:
             raise UpgradeHeld(f"the kept re-derivation is stale: {stale}", code=HELD_STALE)
+        # `--online` over a kept offline re-derivation the compile refused asks live Ensembl about its snapshot
+        # misses (0.37): named, because the enricher never re-asks a recorded `not_found` row. Only these go
+        # online; the rest of the kept table is carried, and the dbSNP check stays at the server's setting,
+        # so a fill adds no refusal the offline publish would not have made. A fill the compile still refuses
+        # is kept again with what it asked.
+        fill = from_held.fill_subjects() if online else []
+        held_settings = settings.model_copy(update={"enrich_offline": False}) if fill else settings
         new_version = _next_free_patch(repo, namespace, name, version)
         new_manifest = publish_version(
-            repo=repo, storage=storage, settings=settings, namespace=namespace, name=name,
+            repo=repo, storage=storage, settings=held_settings, namespace=namespace, name=name,
             version=new_version,
             changelog=(changelog or _upgrade_changelog(prep, version)) + from_held.changelog,
             owner=manifest.owner or namespace, files=from_held.files(),
             allow_test_data=True,  # the identifier is already admitted; see the publish below
+            drift_out=drift_out if fill else None,
+            fill=fill or None,
+            keep_as=version if fill else None,
+            keep_snapshots=releases if fill else None,
+            keep_from=from_held if fill else None,
         )
         if drift_out is not None:
             drift_out.extend(from_held.drift_to_read)

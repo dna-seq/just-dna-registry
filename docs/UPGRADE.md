@@ -1,5 +1,25 @@
 # Contract upgrades & the stale-module procedure
 
+## 0.37 — `--online` on a box with a bound reference (operator note)
+
+No contract change and no dependency floor moves. What changes for the operator is what `registry upgrade
+--online` does on a box whose reference FASTA is bound (whale, since 0.36). There nothing needs the network to
+re-derive, so through 0.36 `--online` acted on nothing, and a subject the Ensembl snapshot does not hold stayed
+unplaced however the sweep was run (cardio's rs869312410, which refused cardio at the strict compile on
+2026-12-07). From 0.37 a re-derivation kept after a compile refusal has its snapshot misses (`not_found` rows)
+asked again of live Ensembl under `--online`, by name; the rest of the kept table is carried and nothing else goes
+online. The dry run marks such a module `kept online_fill` and says the fill and the compile are not run by it:
+
+```
+uvx --from 'just-dna-registry[server]==0.37.0' registry upgrade --dry-run --online -m cardio
+uvx --from 'just-dna-registry[server]==0.37.0' registry upgrade --apply --online -m cardio
+```
+
+Not yet run as written. A fill the compile still refuses is kept again with what it asked, so the next `--online`
+run asks only what got no answer. Without `--online` a kept spec is reused offline, as in 0.36. Pathogenic is not
+helped by a fill: its refusals are ambiguous rsID labels and a withdrawn rsID, which live Ensembl answers no
+differently.
+
 ## 0.36 — upstream 0.10 (operator note — the local reference first, then one sweep per box)
 
 A coordinated cut: all three tiers at 0.10.0, format first. Move the box to 0.36.0 (`registry-client deploy 0.36.0

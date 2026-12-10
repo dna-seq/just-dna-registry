@@ -20,6 +20,7 @@ reverse-engineering a spec (`reverse_module`) with the client supplying the miss
 metadata, then recompiling — same trust guarantee.
 """
 
+import csv
 import io
 import logging
 import shutil
@@ -28,7 +29,7 @@ import tarfile
 import tempfile
 import threading
 import zipfile
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
@@ -64,6 +65,7 @@ from just_dna_registry.services import held
 from just_dna_registry.services.enrich import (
     enrich_spec,
     enricher_available,
+    fill_changelog,
     rederive_changelog,
     unresolved_hint,
 )
@@ -465,6 +467,23 @@ def normalize_spec_layout(spec_dir: Path) -> LayoutPlan:
 # ── Public entry points ───────────────────────────────────────────────────────
 
 
+def _fill_answers(spec_dir: Path, fill: Collection[str]) -> tuple[set[str], int]:
+    """Which of the `fill` subjects the resolution table now records a row for, and how many of them are placed.
+
+    A subject with no row was asked and not answered (unreachable, or every answer rejected): `fill_retry`."""
+    wanted = set(fill)
+    answered: set[str] = set()
+    placed: set[str] = set()
+    for table in sorted(spec_dir.rglob(held.RESOLUTION_TABLE)):
+        for row in csv.DictReader(io.StringIO(table.read_text(encoding="utf-8"))):
+            key = row.get("variant_key") or ""
+            if key in wanted:
+                answered.add(key)
+                if row.get("start"):
+                    placed.add(key)
+    return answered, len(placed)
+
+
 def publish_version(
     *,
     repo: Repository,
@@ -484,14 +503,16 @@ def publish_version(
     hold_as: str | None = None,
     keep_as: str | None = None,
     keep_snapshots: Mapping[str, str | None] | None = None,
+    fill: Collection[str] | None = None,
+    keep_from: held.HeldRederivation | None = None,
 ) -> ModuleManifest:
     """Publish from individually-uploaded spec files.
 
     `gate` is an already-acquired `EnrichmentGate` permit, released here in the worker's own
     `finally` — see `import_archive` for why the release cannot live on the caller's side.
 
-    `rederive`, `drift_out`, `hold_as`, `keep_as` and `keep_snapshots` are `registry upgrade`'s (M12) and no
-    router passes them; see `_finalize`.
+    `rederive`, `drift_out`, `hold_as`, `keep_as`, `keep_snapshots`, `fill` and `keep_from` are `registry
+    upgrade`'s (M12) and no router passes them; see `_finalize`.
     """
     try:
         missing = [f for f in REQUIRED_SPEC_FILES if f not in files]
@@ -513,7 +534,7 @@ def publish_version(
                 version=version, changelog=changelog, owner=owner, published_by=published_by,
                 spec_dir=spec_dir, allow_test_data=allow_test_data,
                 rederive=rederive, drift_out=drift_out, hold_as=hold_as,
-                keep_as=keep_as, keep_snapshots=keep_snapshots,
+                keep_as=keep_as, keep_snapshots=keep_snapshots, fill=fill, keep_from=keep_from,
             )
     finally:
         if gate is not None:
@@ -592,6 +613,8 @@ def _finalize(
     hold_as: str | None = None,
     keep_as: str | None = None,
     keep_snapshots: Mapping[str, str | None] | None = None,
+    fill: Collection[str] | None = None,
+    keep_from: held.HeldRederivation | None = None,
 ) -> ModuleManifest:
     """Validate, enrich, recompile a prepared spec dir, store the version, and index it.
 
@@ -614,6 +637,10 @@ def _finalize(
     `keep_as` (the predecessor's version, 0.33.1) keeps a re-derived spec the strict compile then refuses,
     with the `keep_snapshots` it was derived under, so the retry under a fixed compiler compiles it without
     re-deriving (`services/held.py`, `COMPILE_FAILED`). The refusal is still `compile_failed`.
+
+    `fill` (0.37, `upgrade --online` over `keep_from`, a kept offline re-derivation) names the subjects asked
+    live again (`held.HeldRederivation.fill_subjects`); the rest of the kept table is carried. A fill the strict
+    compile still refuses is kept again under `keep_as`, with what it asked, so no run asks twice for an answer.
     """
     with start_action(
         action_type="publish_finalize", namespace=namespace, name=name, version=version
@@ -686,7 +713,16 @@ def _finalize(
 
         # The network tier, as a separate step ahead of the compile (CONSTITUTION Principle 2).
         # Writes `resolution.csv` into the spec dir; the compiler reads it from there.
-        enriched = enrich_spec(spec_dir, settings, action=action, rederive=rederive)
+        enriched = enrich_spec(spec_dir, settings, action=action, rederive=rederive, fill=fill)
+        answered: set[str] = set()
+        if enriched.filled:
+            answered, placed = _fill_answers(spec_dir, enriched.filled)
+            action.log(message_type="online_fill", asked=enriched.filled, answered=sorted(answered), placed=placed)
+            if enriched.drift_to_read:
+                action.log(message_type="fill_drift_to_read", subjects=enriched.drift_to_read)
+                if drift_out is not None:
+                    drift_out.extend(enriched.drift_to_read)
+            changelog = changelog + fill_changelog(enriched, placed)
         if enriched.rederived:
             if enriched.drift_to_read:
                 action.log(message_type="rederive_drift_to_read", subjects=enriched.drift_to_read)
@@ -787,7 +823,30 @@ def _finalize(
                 if enriched.unresolved or not enriched.ran:
                     errors.append(unresolved_hint(enriched, settings))
                 extra: dict[str, Any] = {}
-                if keep_as is not None and enriched.rederived:
+                if keep_as is not None and enriched.filled:
+                    # The fill asked live Ensembl; keep what it answered, so the next `--online` run asks only
+                    # what is still worth asking (`held.HeldRederivation.fill_subjects`).
+                    run = active_run()
+                    before = keep_from
+                    drift = dict(before.record.get("drift") or {}) if before is not None else {}
+                    for case, count in enriched.drift.items():
+                        drift[case] = drift.get(case, 0) + count
+                    kept = held.hold(
+                        settings, namespace, name, keep_as, spec_dir,
+                        drift=drift,
+                        drift_to_read=[*(before.drift_to_read if before else []), *enriched.drift_to_read],
+                        changelog=(before.changelog if before else "") + fill_changelog(
+                            enriched, _fill_answers(spec_dir, enriched.filled)[1]
+                        ),
+                        offline=enriched.offline,
+                        run=run.path.name if run is not None else None,
+                        reason=held.COMPILE_FAILED, snapshots=keep_snapshots,
+                        filled=sorted(set(before.filled if before else []) | answered),
+                        fill_retry=sorted(set(enriched.filled) - answered),
+                    )
+                    action.log(message_type="kept_on_compile_failed", held=kept.path.name)
+                    extra = {"held": kept.path.name, "held_reason": held.COMPILE_FAILED}
+                elif keep_as is not None and enriched.rederived:
                     # A gate after an expensive step keeps that step's result: an online re-derivation
                     # can be a day and a half of paced requests, and the compiler is what the retry waits
                     # for. The spec dir is as the re-derivation left it; the compile wrote to `out_dir`.

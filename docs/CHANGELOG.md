@@ -6,6 +6,17 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- `registry upgrade --online` asks live Ensembl about the snapshot misses of a kept re-derivation. On a box with a
+  bound reference (0.36) nothing needs the network to re-derive, so `--online` acted on nothing there, and a
+  subject the snapshot does not hold (cardio's rs869312410 on production) could never be placed. A re-derivation
+  the strict compile refused is kept (0.33.1); under `--online` its `not_found` rows are now named to the enricher,
+  which never re-asks a recorded subject otherwise (measured), and every other row is carried. The dbSNP check
+  stays at the server's setting. A fill the compile still refuses is kept again: what it got an answer for is not
+  asked twice, what got none (no reply) is asked again. The dry run marks the module `kept online_fill` and names
+  the fill and the compile as gates it did not run.
+
 ## [0.36.2] — 2026-12-07
 
 **Client surface:** unchanged.
