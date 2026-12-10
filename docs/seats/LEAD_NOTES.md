@@ -62,7 +62,8 @@ parity item lands before the sweep; 0.38 adopts format 0.11 (liaison's map 734b0
 - Advisor-driven follow-ups on 0.37: 0595b54 one `--online` run fills the misses of the re-derivation it just kept
   (production keeps no cardio hold: the 12-07 run was timing only); 6358b78 softened the unmeasured "nothing else
   goes online". Seqrepo reader is thread-safe (per-call file handle, state under a lock); junk ids are 404.
-- Main 0780188 pushed; `dist/` 0.37.0 rebuilt (wheel 0138619f…, sdist 43b47635…). Full suite on main started
+- **Published 2026-12-10 17:34 UTC** (PyPI files = `dist/` by sha256), tagged v0.37.0 at 0780188, #695 withdrawn as done.
+  Main 0780188 pushed; `dist/` 0.37.0 rebuilt (wheel 0138619f…, sdist 43b47635…). Full suite on main started
   detached ~18:40 UTC (`/data/just-dna-cache/suite-0.37.0-main.log`, comm `pytmain`). Desk: publish [#695] (post its
   `**Your move:**` with `uv publish dist/just_dna_registry-0.37.0*` once that suite is green; rebuild dist first if
   anything changes), deploy [#696] (default: nothing deploys), #653 withdrawn as superseded. After PyPI: verify files
