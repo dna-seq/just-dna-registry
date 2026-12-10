@@ -1187,6 +1187,27 @@ regression of this release. **RM467's scoped re-derive is therefore not sized as
 2026-12-10): it was the remedy for a whole-table online re-derive costing hours, and offline the whole table costs
 minutes. It reopens if a catalog module's offline re-derive passes an hour, or an `--online` re-derive becomes routine.
 
+## 0.37 and 0.38 — the sweep's release, then format 0.11 (sized by the pm, 2026-12-10)
+
+**0.37 ships without a format move**, and the one sweep per box runs on it: the person answered desk #676 "1, after
+online gap fix lands", and that fix (dbc090b) is on branch `0.37`. Folding 0.11 in would save each box one sweep
+(one PATCH per module, minutes offline), but would hold a sweep the person released behind a build they did not ask
+for. 0.37 holds what branch `0.37` carries: the `--online` fill of a kept re-derivation's snapshot misses, the SeqRepo
+endpoint, and the dry-run parity item under *Next registry version* (it must land before the sweep it predicts).
+**0.37 caps the three format packages `<0.11`**: a fresh `registry-client` resolves format 0.11 today and both boxes
+refuse it, and a 0.37 that leaves the floors uncapped ships a client its own servers refuse on a fresh install. The
+cap is the `0.x` lockstep written into the pins, and 0.38 lifts it.
+
+**0.38 adopts format 0.11** (the liaison's map, `docs/UPSTREAM_COMPILER.md`, *The next minor: format 0.11*), lockstep
+as at every minor. In scope: C1 the floors; C2 the `dbsnp_history` lane named in `.env.template` and in the readers'
+tuple, its variable exported at boot until upstream RM514 gives `enrich()` the parameter (then passed, never ambient);
+C5 and C6 checked at the cut; and **C3, a declared `True` from `needs_rederive` for a derived table becomes a re-derive
+reason** (`None` stays *cannot say* and keeps the version witness), so RM501's placements and withdrawals and RM502's
+pick reach the tables they correct in 0.38's own sweep rather than at some later one. It converges: the re-derived
+table is written under 0.11, and the next sweep asks `needs_rederive("0.11.0", "0.11.0", …)`. Out of scope: C4,
+`pathogenic@2.0.0`'s rs2152382691 under RM501's `withdrawn` refusal, which is a new authored version from its
+publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), never a sweep edit; the sweep holds it.
+
 ## Next registry version (post-0.11)
 
 - **`upgrade --dry-run` predicts the publish, or says which gates it did not run** (**severity medium, unattended**,
