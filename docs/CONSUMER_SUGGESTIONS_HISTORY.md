@@ -56,8 +56,8 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S35** an edit keeps the owner's highlight, so a verdict change can raise `curated` — shipped in 0.33.0
 - **S36** lane lookup compares a gene key exactly, so a folded or `;`-joined key comes back short — shipped in 0.35.0 (`compares`)
 - **S37** the keyed lane lookup cannot list the `ensembl` lane's records in a GRCh38 window — filed (minor), waits on upstream S168
-- **S38** `hint_variants` docs promised a live pass for misses without saying it needs `offline=false` and a token — docs fixed for 0.36.3
-- **S39** `hint_variant(rsid=…)` sent an unset `start` as `start=` and got `422` — client drops `None` params, 0.36.3
+- **S38** `hint_variants` docs promised a live pass for misses without saying it needs `offline=false` and a token — docs fixed, shipped 0.37.0
+- **S39** `hint_variant(rsid=…)` sent an unset `start` as `start=` and got `422` — client drops `None` params, shipped 0.37.0
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3411,6 +3411,9 @@ service reads the lookup through the enricher and keeps no reader of its own. Th
 format 0.11 adoption the pm placed in 0.38. Once upstream's `lookup` reads the lane, the route gets it with that floor.
 <!-- triaged: 0.36.3 · sha 04a1f9ee5dba -->
 
+**Status — shipped in 0.37.0 (2026-12-10), not 0.36.3.** The lead folded the unreleased 0.36.3 into 0.37.0 at its
+merge, and no 0.36.3 was cut. Read every "0.36.3" above as 0.37.0.
+
 # Field notes from just-module-creator, 2026-12-10 (later)
 
 ## S39 — `RegistryClient.hint_variant` sends an unset `start` as `start=`, so an rsID-only call is refused with 422
@@ -3459,3 +3462,6 @@ The fix is in the client only, so you need 0.36.3 of `just-dna-registry` on your
 is published, passing explicit values is no workaround for an rsID-only call, and your local fallback stays the right
 one. `Client surface:` *unchanged*, since no signature moved.
 <!-- triaged: 0.36.3 · sha 186e94ecc271 -->
+
+**Status — shipped in 0.37.0 (2026-12-10), not 0.36.3.** The lead folded the unreleased 0.36.3 into 0.37.0 at its
+merge, and no 0.36.3 was cut. Read every "0.36.3" above as 0.37.0.

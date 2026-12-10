@@ -76,5 +76,5 @@ reports; this file holds the seat's own decisions and the items it owns.
   liaison told. Its currency-from-`dbsnp_history` half is upstream's S186, answered there as RM515; nothing of ours
   is owed until a format floor carries it. Daily line owed at the next day's first turn.
 - **S39** — done in 6d538d5, residuals: none. A client bug (None query params sent empty), listed under 0.36.3
-  (unreleased); reporter and lead told (the cut is the lead's). The reporter keeps its local fallback until 0.36.3 is
-  on PyPI. Once it is: no second Status owed (the reply already says 0.36.3), only a line to just-module-creator's liaison.
+  (unreleased); reporter and lead told. The lead folded 0.36.3 into 0.37.0 (134dc27, published); a second Status on
+  S38 and S39 says so. The reporter read the fix in 0.37.0's wheel and keeps its fallback until a box serves 0.37.
