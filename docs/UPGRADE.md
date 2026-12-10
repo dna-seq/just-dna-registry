@@ -16,7 +16,13 @@ uvx --from 'just-dna-registry[server]==0.37.0' registry upgrade --apply --online
 ```
 
 Not yet run as written. A fill the compile still refuses is kept again with what it asked, so the next `--online`
-run asks only what got no answer. Without `--online` a kept spec is reused offline, as in 0.36. Pathogenic is not
+run asks only what got no answer.
+
+**The dry run now says what it did not run.** A plain `--dry-run` plans only: each acting module's line ends
+`planned, not run: re-derive, strict compile`. To know what the apply will publish, rehearse it:
+`registry upgrade --dry-run --compile` (add `--online` for the fill) re-derives and compiles, stores nothing, and
+keeps each re-derivation, so the `--apply` after it publishes what was kept and spends nothing twice. Offline that
+costs what the apply's re-derivation would (22 minutes for the three ClinVar-scale modules on whale, 2026-12-07). Without `--online` a kept spec is reused offline, as in 0.36. Pathogenic is not
 helped by a fill: its refusals are ambiguous rsID labels and a withdrawn rsID, which live Ensembl answers no
 differently.
 

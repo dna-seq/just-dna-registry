@@ -383,6 +383,9 @@ def test_the_dry_run_states_how_each_module_re_derives(
     assert f"⇧ {_NS}/{_NAME}@1.0.0: would upgrade [" in out and "rederive_snapshot, no_source_release:" in out
     assert "re-derive 2 recorded subject(s) from the snapshot" not in out
     assert "1 version(s) would upgrade" in out
+    # 0.37: a plan-only line says which gates it did not run, so "would upgrade" is not read as "publishes".
+    assert "→ next PATCH · planned, not run: re-derive, strict compile" in out
+    assert "planned only: no re-derivation and no strict compile ran" in out
     verbose = _sweep(settings, monkeypatch, "--dry-run", "--verbose")
     assert "    " in verbose and "re-derive 2 recorded subject(s) from the snapshot" in verbose
 
@@ -1296,4 +1299,70 @@ def test_the_dry_run_names_the_fill_and_the_gates_it_did_not_run(
     online = _sweep(settings, monkeypatch, "--dry-run", "--online", "--verbose", "-m", _NAME)
     assert f"⇧ {_NS}/{_NAME}@1.0.0: would publish" in online and "kept online_fill" in online
     assert f"asks live Ensembl again about 1 subject(s) the snapshot left unplaced ({key})" in online
-    assert "planned only: the online fill and the strict compile after it are not run by a dry run" in online
+    assert "planned, not run: online fill, strict compile" in online
+
+
+# ── `--dry-run --compile` predicts the publish and keeps what it derived (0.37) ─────────────────────────
+#
+# The pm's done-means: on a catalog with a module the strict compile refuses, the rehearsal reports it refused with
+# the compiler's findings, and the `--apply` after it re-derives nothing for it. A rehearsal that passes is kept
+# too, as `held.REHEARSED`, and the apply publishes that spec.
+
+
+def _published_versions(app) -> set[str]:
+    return {row["version"] for row in app.state.repo.list_all_versions(_NS) if row["name"] == _NAME}
+
+
+def test_the_rehearsal_reports_a_compile_refusal_and_the_apply_re_derives_nothing(
+    client: TestClient, api_key: str, app, settings: Settings, monkeypatch, enrich_calls: list[dict]
+) -> None:
+    _publish(client, api_key)
+    _as_0_7_table(app)
+    broken = _failing_compile(monkeypatch)
+    monkeypatch.setattr(cli, "snapshot_not_current", lambda _s: None)
+    enrich_calls.clear()
+
+    out = _sweep(settings, monkeypatch, "--dry-run", "--compile", "--verbose", "-m", _NAME)
+    assert f"✗ {_NS}/{_NAME}@1.0.0: compile_failed" in out
+    assert "Duplicate (variant, genotype)" in out  # the compiler's own finding, not a sentence of ours
+    assert _published_versions(app) == {"1.0.0"}
+    kept = held.find(settings, _NS, _NAME, "1.0.0")
+    assert kept is not None and kept.reason == held.COMPILE_FAILED
+    assert [call["rederive"] for call in enrich_calls] == [True]
+
+    _sweep(settings, monkeypatch, "--apply", "-m", _NAME)  # still refused, from what was kept
+    assert [call["rederive"] for call in enrich_calls] == [True, False]
+    broken[0] = False
+    out = _sweep(settings, monkeypatch, "--apply", "-m", _NAME)
+    assert f"✓ {_NS}/{_NAME}@1.0.0 → 1.0.1" in out
+    assert [call["rederive"] for call in enrich_calls] == [True, False, False]  # one re-derivation in all
+
+
+def test_a_passing_rehearsal_stores_nothing_and_the_apply_publishes_what_it_kept(
+    client: TestClient, api_key: str, app, settings: Settings, monkeypatch, enrich_calls: list[dict]
+) -> None:
+    _publish(client, api_key)
+    _as_0_7_table(app)
+    monkeypatch.setattr(cli, "snapshot_not_current", lambda _s: None)
+    storage_before = _tree_of(settings.local_storage_dir)
+    enrich_calls.clear()
+
+    out = _sweep(settings, monkeypatch, "--dry-run", "--compile", "-m", _NAME)
+    assert f"⇧ {_NS}/{_NAME}@1.0.0: would upgrade [" in out and "→ next PATCH · compiled, kept" in out
+    assert "planned only" not in out
+    assert _published_versions(app) == {"1.0.0"}
+    assert _tree_of(settings.local_storage_dir) == storage_before
+    kept = held.find(settings, _NS, _NAME, "1.0.0")
+    assert kept is not None and kept.reason == held.REHEARSED
+    assert kept.stale_reason(installed_snapshot_releases(settings)) is None
+
+    out = _sweep(settings, monkeypatch, "--apply", "-m", _NAME)
+    assert f"✓ {_NS}/{_NAME}@1.0.0 → 1.0.1" in out and "kept" in out
+    assert [call["rederive"] for call in enrich_calls] == [True, False]
+    assert "Resolutions re-derived" in _changelog(app, "1.0.1")
+    assert held.find(settings, _NS, _NAME, "1.0.0") is None
+
+
+def test_compile_is_a_dry_runs_flag(settings: Settings, monkeypatch) -> None:
+    out = _sweep(settings, monkeypatch, "--apply", "--compile", exit_code=2)
+    assert "--compile is a dry run's" in out

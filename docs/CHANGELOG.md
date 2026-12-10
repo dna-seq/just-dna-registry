@@ -19,6 +19,15 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   stays at the server's setting. A fill the compile still refuses is kept again: what it got an answer for is not
   asked twice, what got none (no reply) is asked again. The dry run marks the module `kept online_fill` and names
   the fill and the compile as gates it did not run.
+- `registry upgrade --dry-run` says which gates it did not run, and `--dry-run --compile` runs them. A plan-only
+  dry run never re-derives and never runs the strict compile, so on 2026-12-06 it read 24 of 24 clean on
+  production and the re-derivation the next day refused two at compile. Each acting module's line now ends
+  `planned, not run: re-derive, strict compile` (or the gates that apply), and the sweep's last line says so once.
+  `--dry-run --compile` runs the publish path up to and including the strict compile and stores nothing: a
+  refusal is reported with the compiler's findings and kept as a publish's is, a pass is kept as `rehearsed`, and
+  the `--apply` after it publishes the kept spec without re-deriving it (same staleness rule as a kept refusal: the
+  enricher's derivation record and the snapshot releases must not have moved). Plain `--dry-run` stays the cheap
+  plan.
 
 ## [0.36.2] — 2026-12-07
 

@@ -467,6 +467,17 @@ def normalize_spec_layout(spec_dir: Path) -> LayoutPlan:
 # ── Public entry points ───────────────────────────────────────────────────────
 
 
+class Rehearsed(Exception):  # noqa: N818 - an outcome, not an error: the rehearsal passed every gate
+    """`rehearse=True` reached the point where a publish stores: every gate passed, nothing stored (0.37).
+
+    `kept` names the held spec the `--apply` after it will publish, or `None` when nothing was derived to keep."""
+
+    def __init__(self, *, kept: str | None, warnings: int) -> None:
+        super().__init__("rehearsed: every gate passed, nothing stored")
+        self.kept = kept
+        self.warnings = warnings
+
+
 def _fill_answers(spec_dir: Path, fill: Collection[str]) -> tuple[set[str], int]:
     """Which of the `fill` subjects the resolution table now records a row for, and how many of them are placed.
 
@@ -505,14 +516,15 @@ def publish_version(
     keep_snapshots: Mapping[str, str | None] | None = None,
     fill: Collection[str] | None = None,
     keep_from: held.HeldRederivation | None = None,
+    rehearse: bool = False,
 ) -> ModuleManifest:
     """Publish from individually-uploaded spec files.
 
     `gate` is an already-acquired `EnrichmentGate` permit, released here in the worker's own
     `finally` — see `import_archive` for why the release cannot live on the caller's side.
 
-    `rederive`, `drift_out`, `hold_as`, `keep_as`, `keep_snapshots`, `fill` and `keep_from` are `registry
-    upgrade`'s (M12) and no router passes them; see `_finalize`.
+    `rederive`, `drift_out`, `hold_as`, `keep_as`, `keep_snapshots`, `fill`, `keep_from` and `rehearse` are
+    `registry upgrade`'s (M12) and no router passes them; see `_finalize`.
     """
     try:
         missing = [f for f in REQUIRED_SPEC_FILES if f not in files]
@@ -535,6 +547,7 @@ def publish_version(
                 spec_dir=spec_dir, allow_test_data=allow_test_data,
                 rederive=rederive, drift_out=drift_out, hold_as=hold_as,
                 keep_as=keep_as, keep_snapshots=keep_snapshots, fill=fill, keep_from=keep_from,
+                rehearse=rehearse,
             )
     finally:
         if gate is not None:
@@ -615,6 +628,7 @@ def _finalize(
     keep_snapshots: Mapping[str, str | None] | None = None,
     fill: Collection[str] | None = None,
     keep_from: held.HeldRederivation | None = None,
+    rehearse: bool = False,
 ) -> ModuleManifest:
     """Validate, enrich, recompile a prepared spec dir, store the version, and index it.
 
@@ -641,6 +655,11 @@ def _finalize(
     `fill` (0.37, `upgrade --online` over `keep_from`, a kept offline re-derivation) names the subjects asked
     live again (`held.HeldRederivation.fill_subjects`); the rest of the kept table is carried. A fill the strict
     compile still refuses is kept again under `keep_as`, with what it asked, so no run asks twice for an answer.
+
+    `rehearse` (0.37, `upgrade --dry-run --compile`) runs every gate up to and including the strict compile and
+    stores nothing: it raises `Rehearsed` where the publish would store. What it derived (a re-derivation or a
+    fill) is kept under `keep_as` as `held.REHEARSED`, so the `--apply` after it publishes that spec rather than
+    deriving it again; a refusal is kept as a publish's is.
     """
     with start_action(
         action_type="publish_finalize", namespace=namespace, name=name, version=version
@@ -874,6 +893,28 @@ def _finalize(
                     "name_mismatch",
                     errors=[f"module_spec name {manifest.identity.name!r} != path {name!r}"],
                 )
+            if rehearse:
+                kept_name = None
+                if keep_as is not None and (enriched.rederived or enriched.filled):
+                    run = active_run()
+                    before = keep_from
+                    derived = (
+                        fill_changelog(enriched, _fill_answers(spec_dir, enriched.filled)[1])
+                        if enriched.filled else rederive_changelog(enriched)
+                    )
+                    kept = held.hold(
+                        settings, namespace, name, keep_as, spec_dir,
+                        drift=enriched.drift,
+                        drift_to_read=[*(before.drift_to_read if before else []), *enriched.drift_to_read],
+                        changelog=(before.changelog if before else "") + derived,
+                        offline=enriched.offline,
+                        run=run.path.name if run is not None else None,
+                        reason=held.REHEARSED, snapshots=keep_snapshots,
+                        filled=sorted(set(before.filled if before else []) | answered),
+                    )
+                    kept_name = kept.path.name
+                    action.log(message_type="kept_rehearsal", held=kept_name)
+                raise Rehearsed(kept=kept_name, warnings=len(result.warnings))
 
             manifest.identity.namespace = namespace
             manifest.identity.version = version

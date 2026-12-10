@@ -59,6 +59,11 @@ TOOLCHAIN: tuple[str, ...] = ("just-dna-compiler", "just-dna-enricher")
 #: compile refused it (0.33.1), which keeps it for a retry under a newer compiler.
 DRIFT = "rederive_drift_needs_reading"
 COMPILE_FAILED = "compile_failed"
+#: A dry run's rehearsal (`upgrade --dry-run --compile`, 0.37): re-derived and compiled, nothing published, kept
+#: so the `--apply` after it publishes this spec instead of re-deriving it. Stale by `COMPILE_FAILED`'s rule.
+REHEARSED = "rehearsed"
+#: The reasons kept for a compile: the deriving tier and the snapshot releases must still match, the compiler may move.
+COMPILED_KEEPS: frozenset[str] = frozenset({COMPILE_FAILED, REHEARSED})
 #: The deriving tier. Its move makes a held result stale only where its own record says the move reaches a
 #: table the result carries (0.36), or cannot say.
 ENRICHER = "just-dna-enricher"
@@ -117,7 +122,7 @@ class HeldRederivation:
         unchanged, so the hold is stale."""
         recorded = self.record.get("toolchain") or {}
         now = toolchain()
-        packages = DERIVING if self.reason == COMPILE_FAILED else TOOLCHAIN
+        packages = DERIVING if self.reason in COMPILED_KEEPS else TOOLCHAIN
         moved = [
             f"{p} {recorded.get(p)} → {now[p]}"
             for p in packages
@@ -125,7 +130,7 @@ class HeldRederivation:
         ]
         if moved:
             return f"re-derived under another toolchain ({', '.join(moved)}); re-derive it"
-        if self.reason != COMPILE_FAILED:
+        if self.reason not in COMPILED_KEEPS:
             return None
         if snapshots_now is None:
             return "the snapshot releases on this box were not read, so they cannot be shown unchanged; re-derive it"

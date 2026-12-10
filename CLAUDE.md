@@ -865,6 +865,10 @@ running server, and one direction arms a delete endpoint on production data.
   empty. The repair was to the listing, not the endpoint; the counts were right and were the one
   thing telling an author their publish had landed. The docstring now carries the standing
   instruction rather than just the correction, because it is the claim that licenses the endpoint.
+- **A read-only pre-flight must predict the operation it precedes, or say which gates it skipped (0.37).**
+  `registry upgrade --dry-run` plans without re-deriving or compiling and read 24 of 24 clean the day before
+  the compile refused two; every plan-only line now names the gates it did not run, and `--dry-run --compile`
+  runs them and keeps the result (`held.REHEARSED`) so the apply does not pay twice.
 - **A read-only pre-flight must predict the operation it precedes.** `GET /namespaces/{ns}` reported
   `valid: true` for a name the claim then refused (S6). It now carries `requires_allow_test_data` and
   a warning instead — *not* `valid: false`, because the name is genuinely claimable with the flag, and

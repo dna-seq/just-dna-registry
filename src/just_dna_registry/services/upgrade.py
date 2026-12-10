@@ -1026,6 +1026,7 @@ def upgrade_version(
     drift_out: list[str] | None = None,
     withhold: bool = False,
     from_held: HeldRederivation | None = None,
+    rehearse: bool = False,
 ) -> tuple[str, ModuleManifest] | None:
     """Re-publish a version's spec as the next PATCH after migrating it to the current contract.
 
@@ -1044,7 +1045,9 @@ def upgrade_version(
     drift worth reading into `drift_out` (0.31.1). `withhold` gates that drift instead, keeping the
     re-derived spec for `--accept-drift` (`services/held.py`); `from_held` publishes such a kept spec, with
     no re-derivation and no egress, its changelog carrying the held run's paragraph, except that under `online`
-    a kept compile refusal's snapshot misses are asked live first (`HeldRederivation.fill_subjects`, 0.37). One that also
+    a kept compile refusal's snapshot misses are asked live first (`HeldRederivation.fill_subjects`, 0.37).
+    `rehearse` (`--dry-run --compile`, 0.37) runs the same publish to the strict compile and stores nothing,
+    raising `publish.Rehearsed` (or the refusal) and keeping what it derived for the apply. One that also
     `needs_online` raises
     `UpgradeHeld` unless `online` permits egress, and then runs that one publish with
     `enrich_offline=False`: the shared clients and their pacing are untouched, and every module that
@@ -1081,6 +1084,7 @@ def upgrade_version(
             keep_as=version if fill else None,
             keep_snapshots=releases if fill else None,
             keep_from=from_held if fill else None,
+            rehearse=rehearse,
         )
         if drift_out is not None:
             drift_out.extend(from_held.drift_to_read)
@@ -1132,5 +1136,6 @@ def upgrade_version(
         # with the snapshot releases it read, which that retry must still find.
         keep_as=version if prep.rederive else None,
         keep_snapshots=releases if prep.rederive else None,
+        rehearse=rehearse,
     )
     return new_version, new_manifest
