@@ -696,7 +696,8 @@ lock (1.44.2, 1.5.5, 2.3.3).
 
 - **S187** (filed 2026-12-10, for the lead's 648942360): 0.37's seqrepo endpoint (`services/seqrepo.py`) imports the
   private `just_dna_enricher._refseq.GRCH38_ACCESSIONS`; asked for a public name, best beside `REFGET_GRCh38` in
-  `just_dna_format.vrs`. Not blocking. Also open there: **S185** answered as **RM514** (`enrich(dbsnp_history_cache=)`).
+  `just_dna_format.vrs`. Not blocking. Answered (their `9d451d4b`): **RM516**, a minor, the map moving to
+  `just_dna_format.vrs` beside `REFGET_GRCh38`; drop the private import when it ships. Also open there: **S185** answered as **RM514** (`enrich(dbsnp_history_cache=)`).
 
 - **S181, S182** (filed 2026-12-07 at the lead's request 647801325; uncommitted in their inbox): the 0.36 sweep's
   offline re-derivation (enricher 0.10.0, FASTA bound, Ensembl `2026_07_13-vep116.0`) refuses two modules under
