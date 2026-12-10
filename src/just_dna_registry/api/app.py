@@ -29,6 +29,7 @@ from just_dna_registry.api.routers import (
     orgs,
     publish,
     reviews,
+    seqrepo,
     stats,
     upgrade,
 )
@@ -155,6 +156,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(drafts.router, prefix=API_PREFIX)
     app.include_router(hints.router, prefix=API_PREFIX)
     app.include_router(lanes.router, prefix=API_PREFIX)
+    app.include_router(seqrepo.router, prefix=API_PREFIX)
     app.include_router(claims.router, prefix=API_PREFIX)
     app.include_router(upgrade.router, prefix=API_PREFIX)
     app.include_router(modules.router, prefix=API_PREFIX)

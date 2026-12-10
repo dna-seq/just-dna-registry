@@ -471,6 +471,13 @@ class Settings(BaseSettings):
     # Self-service handle renames (0.28). Each one rewrites every manifest the account published,
     # one storage commit per version, so it is priced like a publish rather than like a profile edit.
     rate_rename_per_hour: float = 5
+    # The seqrepo surface (0.37): reference bases from this box's bound FASTA, no egress, each read capped
+    # at `seqrepo.MAX_WINDOW`, so burst control only. Sized from requests per indel, measured against this
+    # route on 2026-12-10 (30 repeat indels): upstream's minter costs 3 per indel in a fresh run (ping,
+    # metadata, one window) and 1.2 per indel over one run (36 for 30); vrs-python's raw `normalize` costs
+    # 18.6 on average and 45 at worst, one read per slice it rolls. 36,000 an hour (10 a second) is an
+    # hour's burst of about 2,000 indels through the chattiest client and 30,000 through upstream's.
+    rate_sequence_per_hour: float = 36_000
 
     # --- The hint proxy -------------------------------------------------------------------------
     # **The anonymous tier is the product, not a consolation prize.** A thin client with no Ensembl

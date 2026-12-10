@@ -3,7 +3,7 @@
 Exhaustive reference for the registry HTTP API (v1). For the design rationale see
 [SPEC.md](SPEC.md); for the reference client see [CLIENT.md](CLIENT.md).
 
-- **Normative for:** registry **0.14.x–0.35.x**, API `v1` (0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
+- **Normative for:** registry **0.14.x–0.37.x**, API `v1` (**0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
   /versions` takes a spec as one compressed `archive` part as well as loose `files`, carrying every
   member, logo included, and a second publish of a version that was indexed while it compiled now
   gets `409 version_exists` instead of a `500`. **0.26 adds no route either**: a `429
@@ -1516,6 +1516,48 @@ allowance). gnomAD's legs need `REGISTRY_HINT_ALLOW_GNOMAD`; `alphagenome expres
 `REGISTRY_PROXY_ALPHAGENOME_MAX_BP`). Errors added: `422 unknown_pass`, `422 expression_needs_interval`,
 `422 expression_interval_too_large`. `GET /caches` gains each lane's `proxied` (`local`, `remote`,
 `unavailable`).
+
+---
+
+### 54–56. `GET /api/v1/seqrepo/1/{ping, metadata/{id}, sequence/{id}}`  *(anonymous, `sequence` bucket, 0.37)*
+
+Reference bases from this box's bound GRCh38 FASTA, on seqrepo-rest-service's paths, so seqrepo's own
+clients use the registry with nothing changed but the URI:
+`seqrepo+https://module-registry.just-dna.life/api/v1/seqrepo` for vrs-python's `create_dataproxy` /
+`SeqRepoRESTDataProxy`, and for the enricher's `SequenceProxy(uri=...)` (`--sequence-uri`). That is how a
+client with no FASTA mints an indel's VRS id or left-aligns it. Upstream's minter reads one window per indel,
+so a run of N indels costs about N requests plus a ping and one metadata read per contig; vrs-python's raw
+`normalize` reads per slice, 19 requests per indel on average and 45 at worst (measured 2026-12-10, 30
+repeat indels). Both mint the same ids through this route as from the FASTA directly.
+
+What is read is the FASTA every enrichment on the box reads (`registry warm-caches --apply` provisions and
+binds it; `GET /caches` does not list it, since it is not a lane). It is served only when every GRCh38
+primary contig binds; otherwise all three routes are `503 reference_unavailable`, never an answer read from
+anywhere else.
+
+- `GET /seqrepo/1/ping` → `200 {"status": "ok", "assembly": "GRCh38", "sequences": 25}`. A seqrepo client
+  pings on construction, so an unbound box fails there.
+- `GET /seqrepo/1/metadata/{id}` → `200 {"length", "aliases"}`. `aliases` lists every name the sequence
+  answers to, `ga4gh:SQ.…` first, then `refseq:NC_…`, `GRCh38:1`, `GRCh38:chr1` (`GRCh38:MT` and
+  `GRCh38:chrM` for the mitochondrion). Any alias, a bare `SQ.…` or a bare `NC_…` is accepted as `{id}`.
+  seqrepo's `alphabet` and `added` are not served: no client reads them, and neither is a fact this box holds
+  without reading a whole contig.
+- `GET /seqrepo/1/sequence/{id}?start=&end=` → `200 text/plain`, uppercase bases over the interbase interval
+  `[start, end)`. An omitted bound is the contig's start or end. **At most 20,000 bases per request**: a whole
+  mitochondrion is servable, a whole nuclear contig is not (`422 window_too_large`). Upstream's mint window is
+  `2 × 1024 + len(ref)` bases, 2,051 at most in the measurement above, and no measured client asked for an
+  unbounded sequence.
+
+Errors: `404 unknown_sequence` (a name that is not a GRCh38 primary; a seqrepo client reads it as
+`KeyError`), `422 invalid_interval`, `422 window_too_large`, `503 reference_unavailable` (no bound
+reference, or the file cannot serve a contig; the sentence never names a path), `429`. The `sequence` bucket
+is per IP (`REGISTRY_RATE_SEQUENCE_PER_HOUR`, 36,000). Client: `RegistryClient.seqrepo_ping()`,
+`seqrepo_metadata(identifier)`, `seqrepo_sequence(identifier, start, end)`.
+
+**Which door for what.** This route hands out bases, for a client that mints or aligns itself.
+`POST .../derived` (29a) runs the enrichment on the server against the same FASTA and hands back
+`resolution.csv`, its indels' `vrs_id` already minted; use it for a whole spec, and this route for alleles a
+client handles on its own.
 
 ---
 
