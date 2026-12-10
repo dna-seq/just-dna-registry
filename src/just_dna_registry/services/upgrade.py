@@ -43,9 +43,11 @@ from pydantic import BaseModel, Field
 from just_dna_registry.config import Settings
 from just_dna_registry.db.repository import Repository
 from just_dna_registry.services.enrich import declared_rederive
-from just_dna_registry.services.held import HeldRederivation
+from just_dna_registry.services.held import COMPILE_FAILED, HeldRederivation
+from just_dna_registry.services.held import find as find_held
 from just_dna_registry.services.publish import (
     _REGISTRY_OWNED_MODULE_KEYS,
+    PublishError,
     publish_version,
 )
 from just_dna_registry.services.rebuild import (
@@ -1066,8 +1068,9 @@ def upgrade_version(
         if stale:
             raise UpgradeHeld(f"the kept re-derivation is stale: {stale}", code=HELD_STALE)
         # `--online` over a kept offline re-derivation the compile refused asks live Ensembl about its snapshot
-        # misses (0.37): named, because the enricher never re-asks a recorded `not_found` row. Only these go
-        # online; the rest of the kept table is carried, and the dbSNP check stays at the server's setting,
+        # misses (0.37): named, because the enricher never re-asks a recorded `not_found` row. Only these subjects
+        # are re-asked; every other row of the kept table is carried, the module's other passes run as an online
+        # publish runs them (not measured per host), and the dbSNP check stays at the server's setting,
         # so a fill adds no refusal the offline publish would not have made. A fill the compile still refuses
         # is kept again with what it asked.
         fill = from_held.fill_subjects() if online else []
@@ -1108,15 +1111,59 @@ def upgrade_version(
         settings = settings.model_copy(update={"enrich_offline": False, "enrich_verify_rsids": True})
 
     new_version = _next_free_patch(repo, namespace, name, version)
-    new_manifest = publish_version(
+    try:
+        new_manifest = _publish_upgrade(
+            repo=repo, storage=storage, settings=settings, namespace=namespace, name=name, version=version,
+            new_version=new_version, changelog=changelog or _upgrade_changelog(prep, version),
+            owner=manifest.owner or namespace, prep=prep,
+            drift_out=drift_out, withhold=withhold, releases=releases, rehearse=rehearse,
+        )
+    except PublishError as exc:
+        # One `--online` run takes both steps (0.37): a re-derivation the compile refused is kept, and its
+        # snapshot misses are asked live at once from what was kept, rather than on the next run. Nothing is
+        # derived twice: the fill publishes the kept spec.
+        kept = (
+            find_held(settings, namespace, name, version)
+            if online and exc.detail == "compile_failed" and exc.extra.get("held_reason") == COMPILE_FAILED
+            else None
+        )
+        if kept is None or not kept.fill_subjects():
+            raise
+        return upgrade_version(
+            repo=repo, storage=storage, settings=settings, namespace=namespace, name=name, version=version,
+            manifest=manifest, changelog=changelog, recompile=recompile, trim=trim, prepared=prep, online=True,
+            drift_out=drift_out, from_held=kept, rehearse=rehearse,
+        )
+    return new_version, new_manifest
+
+
+def _publish_upgrade(
+    *,
+    repo: Repository,
+    storage: StorageBackend,
+    settings: Settings,
+    namespace: str,
+    name: str,
+    version: str,
+    new_version: str,
+    changelog: str,
+    owner: str,
+    prep: VersionUpgradePlan,
+    drift_out: list[str] | None,
+    withhold: bool,
+    releases: dict[str, str | None],
+    rehearse: bool,
+) -> ModuleManifest:
+    """The re-publish `upgrade_version` runs for a plan it re-derives or recompiles (not a kept spec)."""
+    return publish_version(
         repo=repo,
         storage=storage,
         settings=settings,
         namespace=namespace,
         name=name,
         version=new_version,
-        changelog=changelog or _upgrade_changelog(prep, version),
-        owner=manifest.owner or namespace,
+        changelog=changelog,
+        owner=owner,
         files=prep.files,
         # **The prospective test-data guard cannot be about this publish.** It exists so a mistyped
         # namespace cannot spend a version number and a global `content_hash` that only a purge frees
@@ -1138,4 +1185,3 @@ def upgrade_version(
         keep_snapshots=releases if prep.rederive else None,
         rehearse=rehearse,
     )
-    return new_version, new_manifest

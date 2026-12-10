@@ -1133,7 +1133,10 @@ def test_the_sweep_header_says_an_indel_is_held_only_where_it_is() -> None:
 
 def _miss_one(kept: held.HeldRederivation) -> str:
     """Rewrite one placed row of a kept table as the snapshot miss an offline pass records (`not_found`)."""
-    table = next((kept.path / held.SPEC).rglob(RESOLUTION_CSV))
+    return _miss_in(next((kept.path / held.SPEC).rglob(RESOLUTION_CSV)))
+
+
+def _miss_in(table: Path) -> str:
     rows = _rows(table.read_text())
     key = rows[0]["variant_key"]
     missed = {
@@ -1366,3 +1369,37 @@ def test_a_passing_rehearsal_stores_nothing_and_the_apply_publishes_what_it_kept
 def test_compile_is_a_dry_runs_flag(settings: Settings, monkeypatch) -> None:
     out = _sweep(settings, monkeypatch, "--apply", "--compile", exit_code=2)
     assert "--compile is a dry run's" in out
+
+
+def test_one_online_run_re_derives_is_refused_fills_and_publishes(
+    client: TestClient, api_key: str, app, settings: Settings, monkeypatch
+) -> None:
+    """Production has no kept cardio: its offline re-derivation was timed on 2026-12-07, never kept. So the run
+    that re-derives and is refused over a snapshot miss is also the one that asks it live (0.37), from what it
+    just kept, with nothing derived twice; before this the operator had to run `--online` twice."""
+    manifest = _publish(client, api_key)
+    _as_0_7_table(app)
+    broken = _failing_compile(monkeypatch)
+    real = enricher.enrich
+    calls: list[tuple[bool, bool, Any]] = []
+    missed: list[str] = []
+
+    def snapshot_misses_one(spec_dir, **kwargs):
+        calls.append((kwargs["offline"], kwargs["rederive"], kwargs.get("rederive_subjects")))
+        result = real(spec_dir, **{**kwargs, "offline": True})
+        if kwargs["rederive"]:
+            missed.append(_miss_in(next(Path(spec_dir).rglob(RESOLUTION_CSV))))
+        elif kwargs.get("rederive_subjects"):
+            broken[0] = False  # what the fill placed is what the compile needed
+        return result
+
+    monkeypatch.setattr(enricher, "enrich", snapshot_misses_one)
+    result = upgrade_version(
+        repo=app.state.repo, storage=app.state.storage, settings=settings,
+        namespace=_NS, name=_NAME, version="1.0.0", manifest=manifest, online=True,
+    )
+    assert result is not None and result[0] == "1.0.1"
+    assert calls == [(True, True, None), (False, False, missed)]
+    log = _changelog(app, "1.0.1")
+    assert "Resolutions re-derived" in log and "Snapshot misses asked again online: 1 subject(s)" in log
+    assert held.find(settings, _NS, _NAME, "1.0.0") is None

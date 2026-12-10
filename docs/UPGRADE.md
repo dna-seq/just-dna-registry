@@ -7,16 +7,18 @@ No contract change and no dependency floor moves. What changes for the operator 
 re-derive, so through 0.36 `--online` acted on nothing, and a subject the Ensembl snapshot does not hold stayed
 unplaced however the sweep was run (cardio's rs869312410, which refused cardio at the strict compile on
 2026-12-07). From 0.37 a re-derivation kept after a compile refusal has its snapshot misses (`not_found` rows)
-asked again of live Ensembl under `--online`, by name; the rest of the kept table is carried and nothing else goes
-online. The dry run marks such a module `kept online_fill` and says the fill and the compile are not run by it:
+asked again of live Ensembl under `--online`, by name; every other row of the kept table is carried, and the
+module's other passes run as an online publish runs them. The dry run marks such a module `kept online_fill` and says the fill and the compile are not run by it:
 
 ```
 uvx --from 'just-dna-registry[server]==0.37.0' registry upgrade --dry-run --online -m cardio
 uvx --from 'just-dna-registry[server]==0.37.0' registry upgrade --apply --online -m cardio
 ```
 
-Not yet run as written. A fill the compile still refuses is kept again with what it asked, so the next `--online`
-run asks only what got no answer.
+Not yet run as written. One `--online` run takes both steps: where no re-derivation is kept yet (production's
+cardio: its 2026-12-07 re-derivation was timed, not kept), the run re-derives offline, the compile refuses over the
+snapshot miss, and the same run asks it live from what it just kept. A fill the compile still refuses is kept again
+with what it asked, so the next `--online` run asks only what got no answer.
 
 **The dry run now says what it did not run.** A plain `--dry-run` plans only: each acting module's line ends
 `planned, not run: re-derive, strict compile`. To know what the apply will publish, rehearse it:

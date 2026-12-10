@@ -19,8 +19,10 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   subject the snapshot does not hold (cardio's rs869312410 on production) could never be placed. A re-derivation
   the strict compile refused is kept (0.33.1); under `--online` its `not_found` rows are now named to the enricher,
   which never re-asks a recorded subject otherwise (measured), and every other row is carried. The dbSNP check
-  stays at the server's setting. A fill the compile still refuses is kept again: what it got an answer for is not
-  asked twice, what got none (no reply) is asked again. The dry run marks the module `kept online_fill` and names
+  stays at the server's setting. One `--online` run takes both steps: a re-derivation the compile refuses is kept
+  and its snapshot misses are asked at once, from what was kept, with nothing derived twice. A fill the compile
+  still refuses is kept again: what it got an answer for is not asked twice, what got none (no reply) is asked
+  again. The dry run marks the module `kept online_fill` and names
   the fill and the compile as gates it did not run.
 - `registry upgrade --dry-run` says which gates it did not run, and `--dry-run --compile` runs them. A plan-only
   dry run never re-derives and never runs the strict compile, so on 2026-12-06 it read 24 of 24 clean on
