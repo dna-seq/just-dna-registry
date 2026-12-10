@@ -56,13 +56,19 @@ parity item lands before the sweep; 0.38 adopts format 0.11 (liaison's map 734b0
   the bound FASTA; 30/30 indels mint the same vrs_id over HTTP as direct; `sequence` bucket 36,000/h, window 20 kb.
   Private import `just_dna_enricher._refseq` asked of upstream through the liaison (648942360). `/derived` already
   mints indel vrs_ids on a bound box (measured). `.worktrees/0.37-seqrepo` unlocked; branch deletable once merged to main.
-- 088d8d3 stamped 0.37.0; full suite started detached 2026-12-10 ~16:50 UTC (`/data/just-dna-cache/suite-0.37.0.log`,
-  comm `pyt037`). Next: green → merge 0.37 to main, push, build `dist/`, ask the publish on the desk; after PyPI:
-  tag, deploy both boxes (asked), tell `just-module-creator/lead` the URI
-  `seqrepo+https://module-registry.just-dna.life/api/v1/seqrepo` (usable after their `_host_sequences` accepts it);
-  then desk #676 (the person, 2026-12-10: "1 after online gap fix lands"): per box, polygon first,
-  `upgrade --dry-run --compile --online`, then `--apply --online`. Pathogenic still refuses (authored rsID-only rows;
-  a new authored version, out of 0.37).
+- 088d8d3 stamped 0.37.0. First full suite (0.37 branch) 1037 passed, 1 failed the same on 0.36.2: this laptop's
+  corrupted `/data/just-dna-cache/opentargets/data/colocalisations-00006.parquet` (ZSTD), environmental; re-pull after
+  the /data reformat. Merged to main 134dc27 (triage's unreleased 0.36.3, S38/S39, folded into 0.37.0's changelog).
+- Advisor-driven follow-ups on 0.37: 0595b54 one `--online` run fills the misses of the re-derivation it just kept
+  (production keeps no cardio hold: the 12-07 run was timing only); 6358b78 softened the unmeasured "nothing else
+  goes online". Seqrepo reader is thread-safe (per-call file handle, state under a lock); junk ids are 404.
+- Main 0780188 pushed; `dist/` 0.37.0 rebuilt (wheel 0138619f…, sdist 43b47635…). Full suite on main started
+  detached ~18:40 UTC (`/data/just-dna-cache/suite-0.37.0-main.log`, comm `pytmain`). Desk: publish [#695] (post its
+  `**Your move:**` with `uv publish dist/just_dna_registry-0.37.0*` once that suite is green; rebuild dist first if
+  anything changes), deploy [#696] (default: nothing deploys), #653 withdrawn as superseded. After PyPI: verify files
+  against dist by sha256, tag v0.37.0, then on #696's yes deploy polygon then prod, then #676: per box, polygon first,
+  `upgrade --dry-run --compile --online`, then `--apply --online`; tell `just-module-creator/lead` the seqrepo URI.
+  Pathogenic still refuses (authored rsID-only rows; out of 0.37). `.worktrees/0.37` stays locked until the tag.
 
 ## Earlier: 0.36, upstream 0.10 adoption (branch `0.36` merged and tagged v0.36.0; `.worktrees/0.36` unlocked)
 
