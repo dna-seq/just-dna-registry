@@ -224,7 +224,9 @@ def served(request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.M
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", lifespan="on"))
+    # `log_config=None`: uvicorn's default config would reconfigure the process-wide `uvicorn*` loggers,
+    # which `test_logging` and `test_log_file` read after this file in one process.
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None, lifespan="on"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     deadline = time.monotonic() + 30
@@ -306,7 +308,7 @@ def _sized_for(worst: dict[str, int]) -> None:
     ping and the metadata a fresh run adds), and an hour's bucket carries at least 500 indels through the
     chattiest client, vrs-python's raw `normalize`, at the worst cost seen here."""
     assert worst["minter"] <= 3, worst
-    assert worst["raw"] * 500 <= Settings().rate_sequence_per_hour, worst
+    assert worst["raw"] * 500 <= Settings.model_fields["rate_sequence_per_hour"].default, worst
 
 
 def _real_bound() -> bool:

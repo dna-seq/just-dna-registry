@@ -199,6 +199,9 @@ Publish/import `422.error` codes: `missing_spec_files`, `invalid_spec` (carries
 | 51 | GET | `/api/v1/admin/deploy` | site admin | What the box runs, what it ran before, and how the last moves went (0.34) |
 | 52 | POST | `/api/v1/admin/deploy` | site admin | Ask the box's supervisor to move the server to another release (0.34) |
 | 53 | POST | `/api/v1/auth/rotate` | API key | Trade the calling key for a new one; the old one dies at once (0.34.1) |
+| 54 | GET | `/api/v1/seqrepo/1/ping` | — | Whether this box serves reference bases (seqrepo's health check) (0.37) |
+| 55 | GET | `/api/v1/seqrepo/1/metadata/{id}` | — | A GRCh38 primary's length and aliases, seqrepo's shape (0.37) |
+| 56 | GET | `/api/v1/seqrepo/1/sequence/{id}?start=&end=` | — | Reference bases from the bound FASTA, at most 20,000 per request (0.37) |
 
 ---
 
