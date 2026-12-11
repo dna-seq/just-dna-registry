@@ -73,6 +73,10 @@ parity item lands before the sweep; 0.38 adopts format 0.11 (liaison's map 734b0
   `upgrade --dry-run --compile --online`, then `--apply --online`; tell `just-module-creator/lead` the seqrepo URI.
   Pathogenic still refuses (authored rsID-only rows; out of 0.37). `.worktrees/0.37` stays locked until the tag.
 
+## Next after 0.38: format 0.12
+
+Liaison's preview of compiler 0.12 (b733e100, 2026-12-11, 649098256): nothing broke on upstream's side. Our adoption work: a setting for `enrich(dbsnp_history_cache=)` (RM514, three guards fail until it exists); drop the private `just_dna_enricher._refseq` import for `just_dna_format.vrs.REFSEQ_GRCh38` (RM516, equal today); a 0.11 reader refuses the new warning code `rsid_served_without_placement` (RM515). The liaison's map will carry it.
+
 ## Earlier: 0.36, upstream 0.10 adoption (branch `0.36` merged and tagged v0.36.0; `.worktrees/0.36` unlocked)
 
 Built (all on `0.36`, pushed through 85e93d4; the needs_rederive block committed after its tests): floors 0.10.0;
