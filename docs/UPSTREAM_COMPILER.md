@@ -481,6 +481,24 @@ State, 2026-11-04: the lead filed C4, C1 and C2 on `docs/ROADMAP.md` (fcd2589, c
 unattended patches in that order), with the 0.8 map's M2 folded into C4's derivation. C3 was folded into the
 roadmap's older column-release entry, now unattended too (f96eca4).
 
+## Format 0.12: consumer preview (2026-12-11)
+
+Their liaison asked for a run of the `0.12` branch at `b733e100` within 24 h (their 649079585). Probe on whale,
+`/home/seats/liaison-probe-012`: the 0.11 probe with the three packages git-pinned to that commit. Full suite, serial:
+23 failed, 972 passed, 6 errors, against 19 failed on 0.11. Four new failures, none upstream's:
+
+- `test_enrich_service.py::test_every_cache_enrich_takes_is_handed_the_configured_path` (both arms) and
+  `test_lane_readers.py::test_enrich_lanes_are_every_cache_enrich_takes`: `enrich()` takes `dbsnp_history_cache`
+  (RM514), and we have no setting for it and no `dbsnp_history` in `ENRICH_LANES`. Our guards asking for the
+  adoption step; with 0.11's row C2 it is one change: a setting, the lane in `ENRICH_LANES`, `.env.template`.
+- `test_deploy.py::test_a_folder_that_is_not_a_clone_runs_from_pypi_on_the_releases_own_lock`: `KeyError:
+  'just-dna-enricher'`, the probe's git pins having no index entry in the lock. An artefact of the probe.
+
+Also measured: `just_dna_format.vrs.REFSEQ_GRCh38` (RM516) equals `just_dna_enricher._refseq.GRCH38_ACCESSIONS`
+(25 entries), so `services/seqrepo.py:77` switches at the cut. RM515's new warning code
+`rsid_served_without_placement` is in the 0.12 vocabulary; a 0.11 reader refuses it, so 0.12 is again a lockstep.
+Answered "nothing found of yours" (our 649098256).
+
 ## The next minor: format 0.11 (adoption map, 2026-12-10)
 
 **Published 2026-12-10**: all three packages `0.11.0` on PyPI (14:49Z), tag `v0.11.0` (merge `16c0734f`, the cut

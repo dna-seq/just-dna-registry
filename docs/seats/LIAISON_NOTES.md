@@ -199,6 +199,7 @@ reset").
 - **Compiler 0.8.5 on PyPI told to the lead** 2026-11-12, with the re-derive advice for the five modules on pre-0.8
   tables (ledger, "Cut as v0.8.5").
 
+- **0.12 preview answered 2026-12-11** (nothing found of theirs; ledger *Format 0.12: consumer preview*). Probe `/home/seats/liaison-probe-012` on whale, removable with the 010/011 ones once 0.11 adoption lands.
 - **Format 0.11.0 published 2026-12-10**: adoption map in `UPSTREAM_COMPILER.md` (*The next minor: format 0.11*),
   probed on whale (`/home/seats/liaison-probe-011` and `-010`, scratch copies, removable). Handed to the lead. Open:
   RM514 (our S185, `dbsnp_history_cache=`) to watch; pathogenic needs a new authored version (C4).
