@@ -39,7 +39,7 @@ from just_dna_registry.db.schema import connect, init_db
 from just_dna_registry.logging_setup import configure_logging
 from just_dna_registry.pacing import PaceLedger
 from just_dna_registry.ratelimit import default_limiter
-from just_dna_registry.services.enrich import EnrichmentGate, close_lookup_clients
+from just_dna_registry.services.enrich import EnrichmentGate, close_lookup_clients, export_ladder_lanes
 from just_dna_registry.services.hints import observed_intervals
 from just_dna_registry.startup import (
     export_enricher_credentials,
@@ -73,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     report_dotenv()  # which .env was read: the working directory's, or the 0.27 fallback
     warn_obsolete_env()  # a stale .env key that no longer does anything must not pass in silence
     export_enricher_credentials(settings)  # keys, contact email, retry floor -> os.environ
+    export_ladder_lanes(settings)  # the lanes enrich() takes no path for -> their own variables (0.38)
     validate_hf_access(settings)  # exits(1) if hf backend + missing/read-only token; no-op for local
     validate_db_path(settings)  # exits(1) on the 0.9 rename orphan (legacy marketplace.db, no registry.db)
     validate_enrichment_caches(settings)  # warns (or exits) when offline enrichment has no snapshot

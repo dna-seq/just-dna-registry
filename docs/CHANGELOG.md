@@ -20,15 +20,19 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   rsID the Ensembl snapshot lacks (merged or unsupported in dbSNP) from it. `enrich()` takes no path for it until
   upstream's RM514, so a configured `REGISTRY_DBSNP_HISTORY_CACHE` is exported into the lane's own variable before
   each run, never over an operator's own export; unset, the lane resolves under the shared cache base. `GET
-  /caches` and `warm-caches` now tag it `publish` and `proxy: derived`. Provision it with `registry warm-caches
-  --apply --lane dbsnp_history` (about 160 MB); a test fails the day `enrich()` takes the parameter, so the
+  /caches` and `warm-caches` now tag it `publish` and `proxy: derived`. The export happens at boot (`create_app`,
+  the CLI's root callback), never from a worker mid-run. Provision it with `registry warm-caches --apply --lane
+  dbsnp_history` (about 160 MB); `registry upgrade` refuses to re-derive without it, because the enricher only logs
+  its absence and a table re-derived then is final. A test fails the day `enrich()` takes the parameter, so the
   export becomes a passed path.
 - `registry upgrade` re-derives a stored `resolution.csv` when upstream's derivation record declares that the
   table is derived differently since the enricher that wrote it (`declared_derivation`, counted in the rows a
   re-derivation re-asks). A table a 0.10 run wrote names its release on every answered row, so no arm read off the
   table fired, and RM501's placements and withdrawals and RM502's kept ambiguous pick would have reached a module
   only at some later sweep. Only a declared `True` adds it: *cannot say* keeps the version witness, and a table the
-  installed enricher wrote never carries it, so the sweep converges after one re-derivation.
+  installed enricher wrote never carries it, so the sweep converges after one re-derivation (read off the
+  producer `verification.json` records, which a box with enrichment switched off never rewrites). Only
+  `resolution.csv` is asked: `literature.csv`, also declared changed (RM496), is not re-derived by a sweep.
 
 ## [0.37.1] — unreleased
 

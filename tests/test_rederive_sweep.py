@@ -52,6 +52,7 @@ from just_dna_registry.services.upgrade import (
 )
 from just_dna_registry.specfiles import RESOLUTION_CSV
 from just_dna_registry.storage.base import version_key
+from just_dna_registry.version import installed_enricher
 from just_dna_registry.sweep_report import HELD_SNAPSHOT, HELD_STALE
 
 _NS, _NAME = "just-dna-seq", "coronary"
@@ -336,12 +337,40 @@ def test_the_sweep_refuses_to_re_derive_against_anything_but_the_new_snapshot(
     if record is not None:
         (cache / "pull-record.json").write_text(record)
     monkeypatch.setattr(enrich_service, "available_references", lambda _s: {"ensembl": cache})
+    monkeypatch.setattr(enrich_service, "missing_ladder_lane", lambda _s: None)  # its own test below
     answer = snapshot_not_current(settings)
     if refused is None:
         assert answer is None
     else:
         assert answer is not None and refused in answer
         assert "warm-caches --apply" in answer
+
+
+def test_a_re_derivation_without_the_dbsnp_history_lane_is_refused(
+    settings: Settings, tmp_path: Path, monkeypatch
+) -> None:
+    """0.38, the critic's finding: the enricher only logs a missing `dbsnp_history` lane, and the table it then
+    writes is stamped with the installed enricher, so it has converged and RM501 never reaches it. The sweep
+    refuses to re-derive until the lane is there, as it does for an old Ensembl snapshot."""
+    good = tmp_path / "ensembl_variations"
+    good.mkdir()
+    (good / "pull-record.json").write_text('{"repo": "datasets/just-dna-seq/ensembl_variations_split/data", "files": []}')
+    monkeypatch.setattr(enrich_service, "available_references", lambda _s: {"ensembl": good})
+    lane = enrich_service.cache_lanes()["dbsnp_history"]
+    monkeypatch.delenv(lane.env_var, raising=False)
+    empty = tmp_path / "no_history"
+    empty.mkdir()
+    answer = snapshot_not_current(settings.model_copy(update={"dbsnp_history_cache": empty}))
+    assert answer is not None and "dbsnp_history" in answer and "--lane dbsnp_history" in answer
+
+
+    class _Held:  # a lane that resolves: nothing to refuse
+        def resolve(self, _path: Path | None = None) -> Path:
+            return empty
+
+    real = enrich_service.cache_lanes()
+    monkeypatch.setattr(enrich_service, "cache_lanes", lambda: {**real, "dbsnp_history": _Held()})
+    assert snapshot_not_current(settings.model_copy(update={"dbsnp_history_cache": empty})) is None
 
 
 def test_no_snapshot_at_all_refuses(settings: Settings, monkeypatch) -> None:
@@ -771,6 +800,42 @@ def test_the_snapshot_arm_acts_on_the_version_witness_alone() -> None:
     assert reasons_act({REDERIVE_NO_SOURCE_RELEASE: 3}, "0.8.4", "0.8.5") is True  # declared: RM438
     assert reasons_act({REDERIVE_NO_SOURCE_RELEASE: 3}, "0.8.7", "0.8.8") is True  # cannot say: the old rule
     assert reasons_act({REDERIVE_CANNOT_SAY: 3}, "0.7.0", "0.10.0") is False
+
+
+def test_the_plan_carries_a_declared_derivation_and_acts_on_it(
+    client: TestClient, api_key: str, app, monkeypatch
+) -> None:
+    """The wiring: `prepare_version_upgrade` adds the arm for a table an older enricher wrote, and it alone
+    makes the plan re-derive and act. The table is a current one (every answered row names its release), so
+    no table-read arm fires; only the writer is moved back, to the start of a span upstream declares."""
+    import just_dna_registry.services.upgrade as upgrade_service
+
+    manifest = _publish(client, api_key)
+    installed = installed_enricher()
+    rows = _rows(app.state.storage.read_file(version_key(_NS, _NAME, "1.0.0"), RESOLUTION_CSV).decode())
+    assert rows and all(r.get("source_release") for r in rows if r.get("source") != "authored")
+    current = prepare_version_upgrade(app.state.storage, _NS, _NAME, "1.0.0", manifest)
+    assert current is not None and REDERIVE_DECLARED_DERIVATION not in current.rederive_reasons
+
+    older = next(
+        (v for v in ("0.10.0", "0.9.0", "0.8.4") if declared_rederive(v, installed, RESOLUTION_CSV) is True),
+        None,
+    )
+    assert older is not None, f"no span up to {installed} declares a change to resolution.csv"
+    monkeypatch.setattr(upgrade_service, "table_written_by", lambda _doc: older)
+    prep = prepare_version_upgrade(app.state.storage, _NS, _NAME, "1.0.0", manifest)
+    assert prep is not None and prep.rederive_reasons.get(REDERIVE_DECLARED_DERIVATION)
+    assert prep.rederive and prep.rederive_acts
+
+
+def test_every_registry_command_exports_the_ladder_lanes_before_it_runs(settings: Settings, monkeypatch) -> None:
+    """The CLI half of the boot export (0.38): the root callback exports before the command, so a sweep's
+    `--jobs` workers never write `os.environ` themselves."""
+    seen: list[Settings] = []
+    monkeypatch.setattr(cli, "export_ladder_lanes", lambda s: seen.append(s) or {})
+    monkeypatch.setattr(cli, "snapshot_not_current", lambda _s: None)
+    _sweep(settings, monkeypatch, "--dry-run")
+    assert len(seen) == 1 and seen[0].db_path == settings.db_path
 
 
 def test_a_declared_change_to_how_a_table_is_derived_is_a_reason_and_converges() -> None:

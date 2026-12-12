@@ -1201,7 +1201,7 @@ for. 0.37 holds what branch `0.37` carries: the `--online` fill of a kept re-der
 endpoint, and the dry-run parity item under *Next registry version* (it must land before the sweep it predicts).
 **0.37 caps the three format packages `<0.11`**: a fresh `registry-client` resolves format 0.11 today and both boxes
 refuse it, and a 0.37 that leaves the floors uncapped ships a client its own servers refuse on a fresh install. The
-cap is the `0.x` lockstep written into the pins, and 0.38 lifts it.
+cap is the `0.x` lockstep written into the pins, and 0.38 moves it to `<0.12` (below).
 
 **Building** (lead, branch `0.38`, from 2026-12-12; C1, C2, C3 and the operator note committed, tested in a scratch
 copy on whale because october's data disk waits for its replacement; the cut waits for the full suite with lanes).

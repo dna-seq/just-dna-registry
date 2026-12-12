@@ -99,8 +99,8 @@ dependencies = [
     # `needs_rederive`, which the sweep reads per derived table.
     # **Capped below 0.11 in 0.37, the first cap here** (the pm, 2026-12-10): format 0.11 was on PyPI before
     # this release adopted it, and a 0.x minor is a contract (`version.contract_compatible`), so a fresh
-    # `registry-client` resolving 0.11 is refused by every box this release runs on. 0.38 adopts 0.11 and lifts
-    # the cap on all three pins together.
+    # `registry-client` resolving 0.11 is refused by every box this release runs on. 0.38 adopts 0.11 and moves
+    # the cap to `<0.12` on all three pins together (the note below says why it is kept).
     # **0.11.0, all three** (0.38.0), the hard kind: a 0.10 reader refuses 0.11 output through one new
     # warning code (`rsid_ambiguous_one_variant`) and two optional fields on `extra="forbid"` rows
     # (`ResolutionRow.dbsnp_history_release`, `LiteratureRow.supplementary_files`), so the server,

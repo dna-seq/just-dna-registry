@@ -52,7 +52,7 @@ from just_dna_registry.replay import ReplayRefused, replay_upgrade
 from just_dna_registry.services import held as held_store
 from just_dna_registry.services.accounts import RenameRefused, merge_accounts, rename_account
 from just_dna_registry.services.deploy import Point, deploy_root, read_state
-from just_dna_registry.services.enrich import enricher_available, snapshot_not_current
+from just_dna_registry.services.enrich import enricher_available, export_ladder_lanes, snapshot_not_current
 from just_dna_registry.services.namespaces import NamespaceRenameRefused, rename_namespace
 from just_dna_registry.services.pmid_check import verify_pmids
 from just_dna_registry.services.publish import PublishError, Rehearsed
@@ -152,6 +152,8 @@ def main(
     asked_for_help = any(arg in {"--help", "-h"} for arg in ctx.meta.get("argv", []))
     if command is not None and command not in NOT_A_RUN and not asked_for_help:
         settings = get_settings()
+        # Before any command can enrich: `create_app` does the same for `serve` (0.38).
+        export_ladder_lanes(settings)
         argv = " ".join(shlex.quote(arg) for arg in ctx.meta.get("argv", []))
         ctx.with_resource(
             maintenance_run(settings, command, f"registry --mode {settings.mode} {argv}".rstrip())
