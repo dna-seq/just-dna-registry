@@ -6,7 +6,7 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
-## [0.38.0] — unreleased
+## [0.38.0] — 2026-12-12
 
 **Client surface:** unchanged.
 
@@ -18,8 +18,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   outright as 0.37's note said).
 - The `dbsnp_history` lane (format 0.11, upstream RM501) is read by every enrichment here: an offline run places an
   rsID the Ensembl snapshot lacks (merged or unsupported in dbSNP) from it. `enrich()` takes no path for it until
-  upstream's RM514, so a configured `REGISTRY_DBSNP_HISTORY_CACHE` is exported into the lane's own variable before
-  each run, never over an operator's own export; unset, the lane resolves under the shared cache base. `GET
+  upstream's RM514, so a configured `REGISTRY_DBSNP_HISTORY_CACHE` is exported into the lane's own variable at
+  boot, never over an operator's own export; unset, the lane resolves under the shared cache base. `GET
   /caches` and `warm-caches` now tag it `publish` and `proxy: derived`. The export happens at boot (`create_app`,
   the CLI's root callback), never from a worker mid-run. Provision it with `registry warm-caches --apply --lane
   dbsnp_history` (about 160 MB); `registry upgrade` refuses to re-derive without it, because the enricher only logs
@@ -33,11 +33,6 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   installed enricher wrote never carries it, so the sweep converges after one re-derivation (read off the
   producer `verification.json` records, which a box with enrichment switched off never rewrites). Only
   `resolution.csv` is asked: `literature.csv`, also declared changed (RM496), is not re-derived by a sweep.
-
-## [0.37.1] — unreleased
-
-**Client surface:** unchanged.
-
 - A publish stores its variant claims under the commit lock, beside the version's other writes. `registry upgrade
   --apply` publishes on several workers, one database connection each; with the claims stored after the lock, one
   worker's claims transaction held the database while another's catalog write waited out SQLite's 5 s busy
