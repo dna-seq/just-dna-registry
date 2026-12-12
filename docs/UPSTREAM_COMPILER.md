@@ -504,6 +504,10 @@ the `variant_key` descriptions of `FrequencyRow`, `ClinicalAssertionRow` and `Gw
 join to weights, not the key) and one docstring in `frequencies.py`, with a test. No code path moves. **Nothing for
 us**: none of the three models is referenced under `src/`, and `services/claims.py` joins no frequency, assertion or
 GWAS table. The duty run's "used by `services/upgrade.py`" was wrong.
+RM533's warning half (`dc7d73e4`): `draft_pharm_variants`' symbolic-skip warning now names the kind and up to ten
+rsIDs with counts; the same rows are skipped. We call it (`services/drafting.py:200`) and pass its warnings through;
+nothing here or in `tests/` matches the old sentence. **Nothing for us.** RM532 (`7d5d36d8`): a `recover_rsid` note
+only, not called here.
 
 ## The next minor: format 0.11 (adoption map, 2026-12-10)
 
