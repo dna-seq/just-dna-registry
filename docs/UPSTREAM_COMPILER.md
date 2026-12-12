@@ -499,6 +499,12 @@ Also measured: `just_dna_format.vrs.REFSEQ_GRCh38` (RM516) equals `just_dna_enri
 `rsid_served_without_placement` is in the 0.12 vocabulary; a 0.11 reader refuses it, so 0.12 is again a lockstep.
 Answered "nothing found of yours" (our 649098256).
 
+On the branch since (read 2026-12-12, `compiler-next` now on `0.12`): S191 (`46de9455`, merged `260a8614`) rewords
+the `variant_key` descriptions of `FrequencyRow`, `ClinicalAssertionRow` and `GwasEffectRow` (the coordinate is the
+join to weights, not the key) and one docstring in `frequencies.py`, with a test. No code path moves. **Nothing for
+us**: none of the three models is referenced under `src/`, and `services/claims.py` joins no frequency, assertion or
+GWAS table. The duty run's "used by `services/upgrade.py`" was wrong.
+
 ## The next minor: format 0.11 (adoption map, 2026-12-10)
 
 **Published 2026-12-10**: all three packages `0.11.0` on PyPI (14:49Z), tag `v0.11.0` (merge `16c0734f`, the cut
