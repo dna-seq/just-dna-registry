@@ -79,7 +79,8 @@ reports; this file holds the seat's own decisions and the items it owns.
   (unreleased); reporter and lead told. The lead folded 0.36.3 into 0.37.0 (134dc27, published); a second Status on
   S38 and S39 says so. The reporter read the fix in 0.37.0's wheel and keeps its fallback until a box serves 0.37.
 - **Lead's defect 649555816, `database is locked` in the 0.37.0 sweep on the polygon** — fixed in 336fe84
-  (claims stored under `_COMMIT_LOCK`; test fails first with the incident's error), listed as 0.37.1 unreleased.
+  (claims stored under `_COMMIT_LOCK`; test fails first with the incident's error); the lead folded it into 0.38.0
+  (086f70a, publish on desk #736).
   Measured: 3,186 claims store in 0.03 s alone, 15.8 s beside three CPU-bound threads (GIL per row). No silent
   `claims not stored` on the polygon (0 in the log, 0 latest versions unprojected). Done in 336fe84, residuals:
   the lock is per process (a serve-process write beside a `registry` command can still time out), handed to the
