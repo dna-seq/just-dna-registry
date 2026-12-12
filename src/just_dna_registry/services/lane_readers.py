@@ -6,8 +6,9 @@
 opens, were all "not read here", and `drop-caches` removed them without `--force`. The answer is now
 assembled from the tuples the call sites themselves use:
 
-* `publish` — `enrich.ENRICH_LANES`, the `<lane>_cache` arguments `enrich_spec` hands `enrich()`; every
-  publish, `/check` and `POST .../derived` runs it.
+* `publish` — `enrich.ENRICH_LANES`, the `<lane>_cache` arguments `enrich_spec` hands `enrich()`, and
+  `enrich.ENRICH_LADDER_LANES`, which `enrich()` opens by its own ladder (0.38); every publish, `/check` and
+  `POST .../derived` runs it.
 * `check: <group>` — `enrich.LANE_GROUPS`, the `/check` passes beyond enrichment (PGx, ACMG, metrics).
 * `proxy: hints` — `hints.HINT_LANES`; `proxy: drafts` — every `drafting.DRAFT_SOURCES` entry's lanes;
   `proxy: derived` — `ENRICH_LANES` again, since that route is an enrichment.
@@ -20,7 +21,7 @@ same box may run `just-dna-enricher` by hand, which is why `warm-caches --all` s
 
 from just_dna_registry.lane_tags import LOOKUP, PROXY_PREFIX, PUBLISH
 from just_dna_registry.services.drafting import DRAFT_SOURCES
-from just_dna_registry.services.enrich import ENRICH_LANES, LANE_GROUPS, cache_lanes
+from just_dna_registry.services.enrich import ENRICH_LADDER_LANES, ENRICH_LANES, LANE_GROUPS, cache_lanes
 from just_dna_registry.services.hints import HINT_LANES
 from just_dna_registry.services.passes import PASS_LANES
 
@@ -34,11 +35,11 @@ def lane_readers() -> dict[str, tuple[str, ...]]:
         if lane in readers and reader not in readers[lane]:
             readers[lane].append(reader)
 
-    for lane in ENRICH_LANES:
+    for lane in (*ENRICH_LANES, *ENRICH_LADDER_LANES):
         add(lane, PUBLISH)
     for lane, group in LANE_GROUPS.items():
         add(lane, f"check: {group}")
-    for lane in ENRICH_LANES:
+    for lane in (*ENRICH_LANES, *ENRICH_LADDER_LANES):
         add(lane, f"{PROXY_PREFIX}derived")
     for lane in HINT_LANES:
         add(lane, f"{PROXY_PREFIX}hints")

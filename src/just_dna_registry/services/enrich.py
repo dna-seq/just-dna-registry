@@ -130,6 +130,14 @@ REFERENCE_NAMES: tuple[str, ...] = (
 #: ambiently.
 ENRICH_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind", "civic", "clinvar_gkm")
 
+#: The snapshot lanes `enrich()` opens **by its own ladder**, with no `<lane>_cache` parameter to hand it a
+#: path (0.38). `dbsnp_history` (format 0.11, RM501) is read by an offline run for an Ensembl-snapshot miss.
+#: A configured path reaches it as the lane's variable, exported at boot (`export_ladder_lanes`); unset, the
+#: ladder finds it under the shared base, where `warm-caches` puts it. A lane leaves this tuple for
+#: `ENRICH_LANES` when `enrich()` takes its parameter (upstream RM514): a test fails on the day it does,
+#: since passing a path beats exporting one.
+ENRICH_LADDER_LANES: tuple[str, ...] = ("dbsnp_history",)
+
 
 def cache_lanes() -> dict[str, Any]:
     """`{name: CacheLane}` — upstream's registry of every snapshot lane, or `{}` with no enricher.
@@ -494,6 +502,7 @@ def configured_caches(settings: Settings) -> dict[str, Path | None]:
         "pubmind": settings.pubmind_cache,
         "drug_labels": settings.drug_labels_cache,
         "mane": settings.mane_cache,
+        "dbsnp_history": settings.dbsnp_history_cache,
     }
 
 
@@ -942,6 +951,26 @@ def export_lane_locations(settings: Settings) -> dict[str, str]:
     return exported
 
 
+def export_ladder_lanes(settings: Settings) -> dict[str, str]:
+    """Export the configured path of each `ENRICH_LADDER_LANES` lane into the variable its resolver reads,
+    so a run that cannot be handed the path finds it there. Called at boot (`create_app`, the CLI's root
+    callback), never per run: the first run would otherwise write `os.environ` from a threadpool or `--jobs`
+    worker while another thread's resolver reads it. Like `export_lane_locations` and
+    `export_enricher_credentials` it never overwrites an operator's own export, so it is process-wide and
+    first-write-wins, and it sets nothing for an unset path or a lane the installed enricher does not
+    register. Returns what it set."""
+    lanes = cache_lanes()
+    configured = configured_caches(settings)
+    exported: dict[str, str] = {}
+    for name in ENRICH_LADDER_LANES:
+        lane, path = lanes.get(name), configured.get(name)
+        if lane is None or path is None or os.environ.get(lane.env_var):
+            continue
+        os.environ[lane.env_var] = str(path)
+        exported[lane.env_var] = str(path)
+    return exported
+
+
 def vrs_coverage(mint: Any) -> VrsCoverage:
     """Project the enricher's `MintResult` onto the API model. `None` in → nothing claimed.
 
@@ -1100,7 +1129,8 @@ def _render_notes(result: Any) -> list[str]:
 
 
 def snapshot_not_current(settings: Settings) -> str | None:
-    """Why this box's Ensembl snapshot is not the release a re-derivation must read, or `None`.
+    """Why this box's Ensembl snapshot is not the release a re-derivation must read, or a lane it reads
+    is missing (`missing_ladder_lane`, 0.38), or `None`.
 
     Asked once, before `registry upgrade` re-derives anything (M12). Re-deriving against the old
     release reads the old answers back, and every module it re-publishes is a PATCH that has to be
@@ -1128,6 +1158,25 @@ def snapshot_not_current(settings: Settings) -> str | None:
     elsewhere = pulled_from_elsewhere("ensembl", cache)
     if elsewhere is not None:
         return f"the Ensembl snapshot at {cache} was pulled from {elsewhere}, the old release; run `{pull}` first"
+    return missing_ladder_lane(settings)
+
+
+def missing_ladder_lane(settings: Settings) -> str | None:
+    """Why a re-derivation would run without a lane `enrich()` opens by its own ladder, or `None` (0.38).
+
+    Part of `snapshot_not_current`, for the same reason: a re-derivation stamps the installed enricher into
+    `verification.json`, and from then on the table has converged, so one run without `dbsnp_history` (format
+    0.11, RM501) writes the catalog's one 0.11 re-derivation without its placements and withdrawals, and
+    nothing would re-derive it again until a later release declared another change. The enricher only logs
+    the lane's absence, at INFO."""
+    lanes, configured = cache_lanes(), configured_caches(settings)
+    for name in ENRICH_LADDER_LANES:
+        lane = lanes.get(name)
+        if lane is not None and lane.resolve(configured.get(name)) is None:
+            return (
+                f"the {name} snapshot is not provisioned on this box, and a re-derivation run without it is "
+                f"final; run `registry warm-caches --apply --lane {name}` first"
+            )
     return None
 
 
