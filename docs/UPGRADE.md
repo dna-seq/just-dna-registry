@@ -1,5 +1,29 @@
 # Contract upgrades & the stale-module procedure
 
+## 0.38 — format 0.11 (operator note — one new lane, then one sweep per box)
+
+A coordinated cut: all three tiers at 0.11.0, format first. A 0.10 reader refuses 0.11 output, so move both boxes
+before telling anyone a fresh `registry-client` works against them. Move the box to 0.38.0 (`registry-client deploy
+0.38.0 --wait` on a supervised box, the polygon first), then on the box, from the folder `supervise` runs in:
+
+```
+uvx --from 'just-dna-registry[server]==0.38.0' registry warm-caches --apply --lane dbsnp_history
+uvx --from 'just-dna-registry[server]==0.38.0' registry upgrade --dry-run --compile
+uvx --from 'just-dna-registry[server]==0.38.0' registry upgrade --apply
+```
+
+Not yet run as written. The polygon adds `--mode test` after `registry`, and since both instances share one cache
+base on whale, `warm-caches` runs from one of them only. `dbsnp_history` (about 160 MB) is the lane format 0.11
+reads for an rsID the Ensembl snapshot lacks; a plain `--apply` provisions only the resolution pair, so it is named.
+Without it a re-derivation runs, and those rsIDs stay unplaced as under 0.10.
+
+What the sweep should do (to be checked against the dry run): every version compiled under 0.10 republishes one
+PATCH on the contract gap, and every stored `resolution.csv` a 0.10 run wrote is re-derived, offline, because
+upstream declares a change to how that table is derived over 0.10 → 0.11 (`declared_derivation` on the module's
+line). That re-derivation is what carries RM501's placements and withdrawals and RM502's kept pick into the
+catalog. `pathogenic@2.0.0` cites rs2152382691, which 0.11 marks withdrawn and refuses under any mode: it holds,
+and its fix is a new authored version from its publisher (position rows in `variants.csv`), never a sweep edit.
+
 ## 0.37 — `--online` on a box with a bound reference (operator note)
 
 No contract change and no dependency floor moves. What changes for the operator is what `registry upgrade
