@@ -78,9 +78,10 @@ reports; this file holds the seat's own decisions and the items it owns.
 - **S39** — done in 6d538d5, residuals: none. A client bug (None query params sent empty), listed under 0.36.3
   (unreleased); reporter and lead told. The lead folded 0.36.3 into 0.37.0 (134dc27, published); a second Status on
   S38 and S39 says so. The reporter read the fix in 0.37.0's wheel and keeps its fallback until a box serves 0.37.
-- **Lead's defect 649555816, `database is locked` in the 0.37.0 sweep on the polygon** — urgent, patch on main.
-  vo2max failed at `repository.py:1020` (the UPDATE, under `_COMMIT_LOCK`), 12:33:15. Polygon server log empty
-  12:31–12:34, production's dry run started 12:40: the lock holder was another worker's `store_claims`, which runs
-  outside `_COMMIT_LOCK`. Suspect lipidmetabolism (3,186 claims, the largest; its ✓ at 12:33:31, none 12:33:08–31).
-  Next: measure `store_claims` alone vs beside a CPU-bound thread; check for silent `claims not stored`; fix = store
-  claims inside the lock, with a test that fails first. Residual for the lead: the lock is process-wide only.
+- **Lead's defect 649555816, `database is locked` in the 0.37.0 sweep on the polygon** — fixed in 336fe84
+  (claims stored under `_COMMIT_LOCK`; test fails first with the incident's error), listed as 0.37.1 unreleased.
+  Measured: 3,186 claims store in 0.03 s alone, 15.8 s beside three CPU-bound threads (GIL per row). No silent
+  `claims not stored` on the polygon (0 in the log, 0 latest versions unprojected). Done in 336fe84, residuals:
+  the lock is per process (a serve-process write beside a `registry` command can still time out), handed to the
+  lead for the roadmap. Full suite 1052 passed, 1 failed, unrelated: this workstation's Open Targets snapshot has
+  one corrupt file (`colocalisations-00006.parquet`, ZSTD decompression failure), told to the lead.
