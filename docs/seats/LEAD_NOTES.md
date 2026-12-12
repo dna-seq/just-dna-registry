@@ -46,21 +46,27 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now: 0.37.0 deployed and swept (2026-12-12); next 0.38 after the /data swap
+## Now: 0.38 (format 0.11) building on branch `0.38` (2026-12-12)
 
-- 0.37.0 on PyPI and tagged v0.37.0. Both boxes were moved to it over the API on desk #696's "1", test server first, both
-  `deployed`, `/health` ok; prod's `/api/v1/seqrepo/1/ping` answers GRCh38, 25 sequences.
-- #676 sweep done: polygon 47/47 re-published (vo2max on a re-run); prod 23/24 (cancer on a re-run, cardio's
-  rs869312410 filled online); pathogenic refuses (authored rsID-only rows; a new authored version is the fix). Drift
-  listed in the runs' logs on whale (cardio 297, cancer 391 subjects). Both results posted on #676.
-- The two re-runs were transient `database is locked` in `upsert_module` under `--jobs 4`. Triage fixed it as 336fe84
-  (claims stored under `_COMMIT_LOCK`), listed as 0.37.1 unreleased on main. Ships with the next cut; no patch release
-  just for it, because the next sweep is far off and a re-run of the failed module is the workaround.
-- module-creator's lead was told the seqrepo URI (DM 649571362).
-- `.worktrees/0.37` unlocked 2026-12-12 (branch `0.37` merged into main).
-- 0.38 = format 0.11 adoption (liaison's map 734b0e7, pm's ROADMAP "0.37 and 0.38"), lifts the `<0.11` cap, C3 in
-  scope. Not started: it waits for the /data SSD swap, still the old Intenso disk as of 2026-12-12, as do the kit pin
-  move and re-pulling this laptop's caches (`warm-caches --apply`, `--lane clinvar_gkm`, the corrupt opentargets file).
+- 0.37.0 on PyPI, tagged, on both boxes; #676 sweep done (polygon 47/47, prod 23/24, pathogenic refuses: a new
+  authored version is its fix). 0.37.1 (336fe84, claims under `_COMMIT_LOCK`) is unreleased on main and ships with
+  the next cut, no patch release for it alone.
+- **0.38 started unattended 2026-12-12** although /data is still the Intenso (the MSI has no fitting date, RM5 in
+  october-mx): code edits in `.worktrees/0.38` (locked), but **no `uv` on /data**: the lock, sync and every test run
+  happen in a scratch copy on whale, `/home/seats/lead-0.38` (`git archive HEAD | ssh whale-seats tar -x`), with its
+  own lane copy `/home/seats/lead-cache` (17 GB copied from `/data/seats/dna-cache`, never pointed at the servers'
+  cache; dbsnp_history pulled into it by the branch's own `warm-caches --lane dbsnp_history`).
+- Committed and pushed on `0.38`: 6b3d234 (C1 floors `>=0.11.0,<0.12`, C2 `REGISTRY_DBSNP_HISTORY_CACHE` exported
+  into the lane variable before both `enrich()` call sites via `ENRICH_LADDER_LANES`, C3 `declared_derivation`
+  re-derive reason), c0c7518 (UPGRADE 0.38 note, commands unrun), 2dde948 (roadmap state), c951edf (uv.lock: only
+  the three moved). Cap kept at `<0.12` against the roadmap's "lifts": my call, recorded in the changelog; tell the
+  pm.
+- Targeted run without lanes: 159 passed, 23 failed, all on the fixture floor (no Ensembl snapshot); the new tests
+  pass. Full suite with lanes running on whale (`run-full.sh`, log `full.log`). A critic agent reviews the diff.
+- Left for the cut: C5 (re-run cardio's and pathogenic's re-derive on 0.11) and C6 checked; the 0.37.1 section
+  folded into 0.38.0 in the changelog; version stamp; dists built (on whale or after the swap); merge to main; publish
+  asked on the desk with the 0.38 deploy + sweep as the person's moves.
+- Still waiting on the /data swap: the kit pin move (v0.1.355 here), re-pulling this laptop's caches.
 
 ## Next after 0.38: format 0.12
 
