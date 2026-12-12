@@ -27,7 +27,7 @@ the module's line). That re-derivation is what carries RM501's placements and wi
 into the catalog. It is a re-derivation of every rsID-bearing module, not only of the ClinVar three, so expect what
 re-deriving brought before: reported drift (`lost_placement` is new in 0.11) and a possible compile refusal, kept
 for the next run; on a box whose reference is not bound, an indel module holds `needs_online` (both whale boxes
-are bound). `literature.csv`, which upstream also declares changed (RM496), is not re-derived by the sweep. `pathogenic@2.0.0` cites rs2152382691, which 0.11 marks withdrawn and refuses under any mode: it holds,
+are bound). `literature.csv`, which upstream also declares changed (RM496), is not re-derived by the sweep. cardio's SURF1 compile refusals (our S182, part 4) should go here, since 0.11 keeps a recorded ambiguous pick and accepts one variant under two rsIDs with the warning `rsid_ambiguous_one_variant`, which the summary counts under `other`, by its code; if cardio still refuses, that is a finding for upstream. `pathogenic@2.0.0` cites rs2152382691, which 0.11 marks withdrawn and refuses under any mode: it holds,
 and its fix is a new authored version from its publisher (position rows in `variants.csv`), never a sweep edit.
 
 ## 0.37 — `--online` on a box with a bound reference (operator note)
