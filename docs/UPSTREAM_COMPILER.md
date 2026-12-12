@@ -513,6 +513,9 @@ pass no longer labels merged ClinGen rows at layer `gene_metrics`. It reaches us
 (`/derived?passes=gene-metrics` on a spec already carrying dosage rows): **fixed upstream**, nothing to change here;
 it arrives with the patch or cut that carries it. RM535 (`c961ad60`): `hints.inspect_rows` reads blank cells as
 the loader does; we import only `DERIVED_TABLE_MODELS` from `hints`, **nothing for us**.
+Then RM537 (`f2f3404c`, merged `ac889428`): `alleles.event_profile` answers `None` on a symbolic allele instead of
+counting the token's characters. We import only `split_genotype` from `alleles` (`services/upgrade.py:34`),
+**nothing for us**; its residual RM538 (`*` and `.`) likewise. `origin/cut/0.12` exists: the cut is being prepared.
 
 ## The next minor: format 0.11 (adoption map, 2026-12-10)
 
