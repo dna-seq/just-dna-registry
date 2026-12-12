@@ -32,6 +32,7 @@ the changelog and the roadmap.
   `registry-client deploy X --wait` with `REGISTRY_ADMIN_TOKEN_PROD` / `_POLYGON` from `.env` (polygon first).
   Ops on whale from the tree: `uv run --no-sync registry ...` (plain `uv run` syncs away the `server compat` extras;
   whale lacks AVX2). A command against a box beyond a read is the person's unless they allow it.
+- **Reports open with the next action, and a new session never restates the last report** (retro of 2026-12-10, desk #727): the handoff carries it; the first turn says only what changed.
 - **Lessons that keep costing:** read a verification check's `checked_at`/`producer`, never its presence; rehearse
   the whole chain (compile included) before promising an outcome; state per module what a prod command publishes vs
   holds; read the installed symbol before writing a roadmap fact about upstream.

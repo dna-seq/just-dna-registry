@@ -17,3 +17,6 @@
 - 2026-12-06: 0.36.0 cut on upstream 0.10, the reference FASTA and per-table re-derive records; first lead retro filed.
 - 2026-12-07: 0.36.0, 0.36.1 and 0.36.2 published and tagged; the offline re-derive timed on whale (22 min, two modules refuse at compile).
 - 2026-12-08: The failing data disk: every branch pushed, the local Ensembl lane and GRCh38 reference re-pulled and hash-checked.
+- 2026-12-09: Quiet for the lead: /data dropped off the bus mid-afternoon; no commit of the lead's.
+- 2026-12-10: 0.37.0 built, suite-checked, published and tagged: online fill of snapshot misses, dry runs that name skipped gates, the seqrepo route.
+- 2026-12-11: Quiet: the compiler's 0.12 preview went to the liaison (nothing upstream's broke); its three adoption steps noted.
