@@ -230,6 +230,11 @@ class Settings(BaseSettings):
     # RM267; upstream's guide calls it optional). Passed to both enrich() call sites as configured, as
     # every lane `enrich()` takes must be: omitted, the enricher would find one ambiently.
     clinvar_gkm_cache: Path | None = None
+    # dbSNP history (format 0.11, RM501): offline `enrich()` places an rsID the Ensembl snapshot lacks
+    # (merged or unsupported in dbSNP) from it. `enrich()` takes no argument for it before upstream RM514, so
+    # this reaches the run as the lane's own variable, exported before each enrichment
+    # (`enrich.export_ladder_lanes`). `None` follows the lane's ladder under the shared cache base.
+    dbsnp_history_cache: Path | None = None
     constraint_cache: Path | None = None
     # The Open Targets lane (0.30): the caching proxy runs `opentargets enrich` from it. `None` follows the
     # lane's own ladder (`JUST_DNA_OPENTARGETS_CACHE`, the shared cache base), as every unset lane does.

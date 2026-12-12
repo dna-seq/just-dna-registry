@@ -579,6 +579,9 @@ REDERIVE_NO_SOURCE_RELEASE = "no_source_release"
 REDERIVE_OLDER_SNAPSHOT = "older_snapshot_release"
 REDERIVE_DECLARED_CORRECTION = "declared_correction"
 REDERIVE_CANNOT_SAY = "cannot_say"
+#: Upstream's derivation record declares a change to how `resolution.csv` is derived between the enricher
+#: that wrote the stored table and the installed one (0.38; format 0.11's RM501/RM502, the liaison's C3).
+REDERIVE_DECLARED_DERIVATION = "declared_derivation"
 
 #: The authority a `source=cache` row names, to the snapshot lane whose release it would carry.
 _AUTHORITY_LANES: dict[str, str] = {"ensembl": "ensembl", "clinvar": "clinvar"}
@@ -663,6 +666,31 @@ def rederive_reasons(
                 if authored and not authored <= hosted:
                     add(REDERIVE_DECLARED_CORRECTION)
     return reasons
+
+
+def declared_derivation_reason(
+    resolution_csv_text: str, written_by: str | None, installed: str | None
+) -> dict[str, int]:
+    """`{declared_derivation: rows}` when upstream's record declares that `resolution.csv` is derived
+    differently since the enricher that wrote the stored table, else `{}` (0.38).
+
+    The other arms read the table, and a table a 0.10 run wrote names its release on every answered row, so
+    none of them fires on it: RM501's placements and withdrawals and RM502's kept pick would reach a module
+    only at some later sweep that re-derived it for another reason. Upstream states the interval itself
+    (`needs_rederive`, which 0.36 read only to call a table *converged*), so a declared `True` is now a
+    reason too. Three rules keep it one. **Only `True` adds it**: `None` is *cannot say* (an unexamined
+    release, an unknown or backwards span) and leaves the version witness the other arms already follow;
+    `False` adds nothing. **Only a table an older enricher wrote**: the record is asked over
+    `(written_by, installed]`, so a table the installed enricher wrote asks an empty span, and the guard on
+    `written_by_installed` makes convergence a property of this function rather than of upstream's answer
+    for an empty interval. **Counted in rows a re-derivation re-asks** (`source` other than `authored`),
+    the unit every arm uses; a table with none has nothing to re-derive and gets no reason."""
+    if written_by_installed(written_by, installed) is not False:
+        return {}
+    if declared_rederive(written_by, installed, RESOLUTION_CSV) is not True:
+        return {}
+    rows = sum(1 for row in _rows(resolution_csv_text) if (row.get("source") or "").strip() != "authored")
+    return {REDERIVE_DECLARED_DERIVATION: rows} if rows else {}
 
 
 def table_written_by(verification_json: bytes | None) -> str | None:
@@ -882,6 +910,8 @@ def prepare_version_upgrade(
         ) if resolution else {}
     )
     written_by = table_written_by(files.get(VERIFICATION_FILE))
+    if resolution:
+        reasons = {**reasons, **declared_derivation_reason(resolution, written_by, installed_enricher())}
     # The reasons always say *how* an acting re-publish enriches (M12); whether they act *alone* is
     # `reasons_act`.
     rederive = any(code != REDERIVE_CANNOT_SAY for code in reasons)

@@ -101,7 +101,15 @@ dependencies = [
     # this release adopted it, and a 0.x minor is a contract (`version.contract_compatible`), so a fresh
     # `registry-client` resolving 0.11 is refused by every box this release runs on. 0.38 adopts 0.11 and lifts
     # the cap on all three pins together.
-    "just-dna-format>=0.10.0,<0.11",
+    # **0.11.0, all three** (0.38.0), the hard kind: a 0.10 reader refuses 0.11 output through one new
+    # warning code (`rsid_ambiguous_one_variant`) and two optional fields on `extra="forbid"` rows
+    # (`ResolutionRow.dbsnp_history_release`, `LiteratureRow.supplementary_files`), so the server,
+    # `registry-client` and the console move together. It carries RM501 (the `dbsnp_history` lane an offline
+    # `enrich()` reads for an Ensembl-snapshot miss, our S181) and RM502 (a recorded ambiguous rsID pick is
+    # kept, our S182). **The cap moves to `<0.12` rather than going** (the lead, 2026-12-12): its reason is the
+    # lockstep, which every minor renews, and format 0.12 was previewed before this release was cut, so an
+    # uncapped 0.38 client would resolve a minor every box it ships to refuses, the window 0.37 closed.
+    "just-dna-format>=0.11.0,<0.12",
 ]
 
 [project.optional-dependencies]
@@ -153,10 +161,10 @@ dependencies = [
 # `REGISTRY_DEPLOY_EXTRAS="server compat"` for `registry supervise`. Probe, on the box:
 # `uv run python -c "import polars._plr as p; print(p.__name__)"` names `_polars_runtime_compat...` once it is in.
 compat = [
-    "just-dna-compiler[compat]>=0.10.0,<0.11",  # upstream's own extra since 0.9.0 (INTEGRATION_0_9 § 1.15)
+    "just-dna-compiler[compat]>=0.11.0,<0.12",  # upstream's own extra since 0.9.0 (INTEGRATION_0_9 § 1.15)
 ]
 compiler = [
-    "just-dna-compiler>=0.10.0,<0.11",  # lockstep with the format floor and cap above
+    "just-dna-compiler>=0.11.0,<0.12",  # lockstep with the format floor and cap above
 ]
 # Everything needed to RUN the registry: FastAPI app, server-side enrich+recompile, storage, admin
 # CLI. `just-dna-enricher` is the only tier permitted to fetch (CONSTITUTION Principle 2); it lives
@@ -424,8 +432,8 @@ server = [
     # local `fasta+file://`, `fasta.write_fasta_index`, `EnsemblResolver(sequences=)`, our S166/S167), which
     # is the reason for this release; the `strchive-validity` producer and the `ipd_imgt_hla` lane our
     # coverage guards read; and the host-wide live-answer store (RM468), on by default.
-    "just-dna-compiler>=0.10.0,<0.11",  # lockstep with the format floor and cap above
-    "just-dna-enricher>=0.10.0,<0.11",  # the offline sequence source, see the 0.10.0 note above
+    "just-dna-compiler>=0.11.0,<0.12",  # lockstep with the format floor and cap above
+    "just-dna-enricher>=0.11.0,<0.12",  # the offline sequence source, see the 0.10.0 note above
 ]
 
 [build-system]

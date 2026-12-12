@@ -679,8 +679,10 @@ def test_a_sweep_that_publishes_kept_the_catalog_as_it_was_before(
 from just_dna_registry.services.upgrade import (  # noqa: E402 - grouped with the tests that use them
     REDERIVE_CANNOT_SAY,
     REDERIVE_DECLARED_CORRECTION,
+    REDERIVE_DECLARED_DERIVATION,
     REDERIVE_NO_SOURCE_RELEASE,
     REDERIVE_OLDER_SNAPSHOT,
+    declared_derivation_reason,
     rederive_reasons,
 )
 
@@ -769,6 +771,34 @@ def test_the_snapshot_arm_acts_on_the_version_witness_alone() -> None:
     assert reasons_act({REDERIVE_NO_SOURCE_RELEASE: 3}, "0.8.4", "0.8.5") is True  # declared: RM438
     assert reasons_act({REDERIVE_NO_SOURCE_RELEASE: 3}, "0.8.7", "0.8.8") is True  # cannot say: the old rule
     assert reasons_act({REDERIVE_CANNOT_SAY: 3}, "0.7.0", "0.10.0") is False
+
+
+def test_a_declared_change_to_how_a_table_is_derived_is_a_reason_and_converges() -> None:
+    """0.38 (format 0.11, the liaison's C3): a table a 0.10 run wrote names its release on every answered row,
+    so no table-read arm fires, and RM501/RM502 would reach it only at some later sweep. Upstream's record
+    declares the change, so a declared `True` over `(written_by, installed]` is a reason that acts; `None` and
+    `False` add nothing, and a table the installed enricher wrote never carries it. Read off upstream's real
+    records: the three answers are found first, so an emptied record cannot pass this as "nothing declared"."""
+    spans = [("0.8.4", "0.8.5"), ("0.8.9", "0.8.10"), ("0.8.7", "0.8.8"), ("0.10.0", "0.11.0"), ("0.9.0", "0.10.0")]
+    answers = {span: declared_rederive(*span, RESOLUTION_CSV) for span in spans}
+    assert {True, False, None} <= set(answers.values()), answers  # the floor
+    current = _HEAD + f"rs1,rs1,1,10,G,A,cache,ensembl,{_ENS}\nrs2,rs2,1,11,G,A,live,ensembl,{_ENS}\n" + (
+        "rs9,rs9,1,90,C,T,authored,,\n"
+    )
+    assert rederive_reasons(current, None, _INSTALLED) == {}  # nothing on the table says stale
+    for (written, installed), declared in answers.items():
+        got = declared_derivation_reason(current, written, installed)
+        if declared is True:
+            assert got == {REDERIVE_DECLARED_DERIVATION: 2}, (written, installed)  # authored rows excluded
+            assert reasons_act(got, written, installed) is True
+        else:
+            assert got == {}, (written, installed, declared)
+        # Converged: once the installed enricher wrote the table, the span is empty and nothing is added.
+        assert declared_derivation_reason(current, installed, installed) == {}
+    authored_only = _HEAD + "rs9,rs9,1,90,C,T,authored,,\n"
+    declared_span = next(span for span, declared in answers.items() if declared is True)
+    assert declared_derivation_reason(authored_only, *declared_span) == {}  # nothing to re-ask
+    assert declared_derivation_reason(current, None, declared_span[1]) == {}  # writer unknown: cannot say
 
 
 def _held_spec(tmp_path: Path, files: tuple[str, ...]) -> Path:

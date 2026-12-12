@@ -6,6 +6,30 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.38.0] — unreleased
+
+**Client surface:** unchanged.
+
+- Adopts format 0.11 on all three tiers (`just-dna-format`, `-compiler`, `-enricher` `>=0.11.0,<0.12`). A 0.10
+  reader refuses 0.11 output (one new warning code, two optional fields on closed rows), so the server,
+  `registry-client` and the console move together, as at every minor; both boxes move before a fresh client
+  meets them. The cap moves to `<0.12` rather than being lifted: its reason is the lockstep, which every minor
+  renews, and format 0.12 was previewed before this release (the lead's call, 2026-12-12, against lifting it
+  outright as 0.37's note said).
+- The `dbsnp_history` lane (format 0.11, upstream RM501) is read by every enrichment here: an offline run places an
+  rsID the Ensembl snapshot lacks (merged or unsupported in dbSNP) from it. `enrich()` takes no path for it until
+  upstream's RM514, so a configured `REGISTRY_DBSNP_HISTORY_CACHE` is exported into the lane's own variable before
+  each run, never over an operator's own export; unset, the lane resolves under the shared cache base. `GET
+  /caches` and `warm-caches` now tag it `publish` and `proxy: derived`. Provision it with `registry warm-caches
+  --apply --lane dbsnp_history` (about 160 MB); a test fails the day `enrich()` takes the parameter, so the
+  export becomes a passed path.
+- `registry upgrade` re-derives a stored `resolution.csv` when upstream's derivation record declares that the
+  table is derived differently since the enricher that wrote it (`declared_derivation`, counted in the rows a
+  re-derivation re-asks). A table a 0.10 run wrote names its release on every answered row, so no arm read off the
+  table fired, and RM501's placements and withdrawals and RM502's kept ambiguous pick would have reached a module
+  only at some later sweep. Only a declared `True` adds it: *cannot say* keeps the version witness, and a table the
+  installed enricher wrote never carries it, so the sweep converges after one re-derivation.
+
 ## [0.37.1] — unreleased
 
 **Client surface:** unchanged.

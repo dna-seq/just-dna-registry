@@ -130,6 +130,14 @@ REFERENCE_NAMES: tuple[str, ...] = (
 #: ambiently.
 ENRICH_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind", "civic", "clinvar_gkm")
 
+#: The snapshot lanes `enrich()` opens **by its own ladder**, with no `<lane>_cache` parameter to hand it a
+#: path (0.38). `dbsnp_history` (format 0.11, RM501) is read by an offline run for an Ensembl-snapshot miss.
+#: A configured path reaches it as the lane's variable, `export_ladder_lanes` before each run; unset, the
+#: ladder finds it under the shared base, where `warm-caches` puts it. A lane leaves this tuple for
+#: `ENRICH_LANES` when `enrich()` takes its parameter (upstream RM514): a test fails on the day it does,
+#: since passing a path beats exporting one.
+ENRICH_LADDER_LANES: tuple[str, ...] = ("dbsnp_history",)
+
 
 def cache_lanes() -> dict[str, Any]:
     """`{name: CacheLane}` — upstream's registry of every snapshot lane, or `{}` with no enricher.
@@ -494,6 +502,7 @@ def configured_caches(settings: Settings) -> dict[str, Path | None]:
         "pubmind": settings.pubmind_cache,
         "drug_labels": settings.drug_labels_cache,
         "mane": settings.mane_cache,
+        "dbsnp_history": settings.dbsnp_history_cache,
     }
 
 
@@ -942,6 +951,24 @@ def export_lane_locations(settings: Settings) -> dict[str, str]:
     return exported
 
 
+def export_ladder_lanes(settings: Settings) -> dict[str, str]:
+    """Export the configured path of each `ENRICH_LADDER_LANES` lane into the variable its resolver reads,
+    so the run that cannot be handed the path finds it there. Never overwrites an operator's own export,
+    as `export_lane_locations` does not, and sets nothing for an unset path or a lane the installed
+    enricher does not register. The value is fixed per process, so concurrent runs write the same string.
+    Returns what it set."""
+    lanes = cache_lanes()
+    configured = configured_caches(settings)
+    exported: dict[str, str] = {}
+    for name in ENRICH_LADDER_LANES:
+        lane, path = lanes.get(name), configured.get(name)
+        if lane is None or path is None or os.environ.get(lane.env_var):
+            continue
+        os.environ[lane.env_var] = str(path)
+        exported[lane.env_var] = str(path)
+    return exported
+
+
 def vrs_coverage(mint: Any) -> VrsCoverage:
     """Project the enricher's `MintResult` onto the API model. `None` in → nothing claimed.
 
@@ -1207,6 +1234,7 @@ def enrich_spec(
     from just_dna_enricher.enrich import EnrichmentError, enrich
 
     caches = configured_caches(settings)
+    export_ladder_lanes(settings)
     offline = settings.enrich_offline
     refs = available_references(settings)
     if offline and refs["ensembl"] is None and refs["clinvar"] is None:
@@ -1828,6 +1856,7 @@ def _run_enrichment_passes(
     # Only reached online: with `offline=True` the enricher constructs neither a resolver nor a
     # gnomAD client, so there is nothing to share and nothing to pace.
     clients = None if offline else shared_lookup_clients()
+    export_ladder_lanes(settings)  # as in `enrich_spec`: the lanes `enrich()` takes no path for
 
     try:
         result = enrich(

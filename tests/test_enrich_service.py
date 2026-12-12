@@ -244,6 +244,70 @@ def test_every_cache_enrich_takes_is_handed_the_configured_path(
         assert seen[name] == lanes[name.removesuffix("_cache")], name
 
 
+@pytest.mark.parametrize("path", ["publish", "dry_run"])
+def test_a_lane_enrich_takes_no_path_for_reaches_it_as_the_lanes_own_variable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    """0.38: `dbsnp_history` (format 0.11, RM501) is opened by `enrich()`'s own ladder, with no `*_cache`
+    parameter before upstream RM514. Both call sites export the configured path into the lane's variable
+    before the run, so the run reads this deployment's snapshot and not whatever the ladder finds; an
+    operator's own export outranks the setting. The variable is read off upstream's lane, never spelled."""
+    from just_dna_registry.services.enrich import ENRICH_LADDER_LANES
+
+    lanes = cache_lanes()
+    assert ENRICH_LADDER_LANES and set(ENRICH_LADDER_LANES) <= set(lanes)
+    takes = {n.removesuffix("_cache") for n in inspect.signature(_upstream_enrich()).parameters if n.endswith("_cache")}
+    # The day `enrich()` takes the parameter, the lane belongs in `ENRICH_LANES` and is passed, not exported.
+    assert not set(ENRICH_LADDER_LANES) & takes, sorted(set(ENRICH_LADDER_LANES) & takes)
+
+    for name in ENRICH_LADDER_LANES:
+        monkeypatch.delenv(lanes[name].env_var, raising=False)
+    settings = Settings(enrich_offline=True, dbsnp_history_cache=tmp_path / "dbsnp_history")
+    seen_env: dict[str, str | None] = {}
+
+    def capture(_spec_dir: Path, **_kwargs: object) -> None:
+        seen_env.update({name: os.environ.get(lanes[name].env_var) for name in ENRICH_LADDER_LANES})
+        raise _Captured
+
+    _call_site(tmp_path, monkeypatch, path, settings, capture)
+    assert seen_env == {"dbsnp_history": str(tmp_path / "dbsnp_history")}
+
+    # An operator's own export is never overwritten.
+    mine = str(tmp_path / "operators")
+    monkeypatch.setenv(lanes["dbsnp_history"].env_var, mine)
+    _call_site(tmp_path, monkeypatch, path, settings, capture, spec_name="spec2")
+    assert seen_env == {"dbsnp_history": mine}
+
+
+def _upstream_enrich() -> object:
+    from just_dna_enricher.enrich import enrich
+
+    return enrich
+
+
+def _call_site(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str, settings: Settings, stand_in: object,
+    *, spec_name: str = "spec",
+) -> None:
+    """Run one of the two `enrich()` call sites against `stand_in`, which must raise `_Captured`."""
+    import just_dna_enricher.enrich as upstream
+
+    from just_dna_registry.services import enrich as enrich_service
+
+    monkeypatch.setattr(upstream, "enrich", stand_in)
+    spec = tmp_path / spec_name
+    spec.mkdir()
+    with pytest.raises(_Captured):
+        if path == "publish":
+            enrich_service.enrich_spec(spec, settings)
+        else:
+            enrich_service._run_enrichment_passes(
+                settings=settings, spec_dir=spec, offline=True,
+                caches=configured_caches(settings), frequencies=False, literature=False,
+                identifiers=False, acmg=False,
+            )
+
+
 def _enrich_kwargs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str, settings: Settings, *, offline: bool = True
 ) -> dict[str, object]:
