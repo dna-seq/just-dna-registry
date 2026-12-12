@@ -200,7 +200,7 @@ reset").
   tables (ledger, "Cut as v0.8.5").
 
 - **`compiler-next` moved to branch `0.12`** 2026-12-12 (state file line; it still named `0.9`, three minors behind).
-  The shared watcher resolves its branch only when it joins, so the move takes effect at the next watchdog restart
+  Armed on `0.12` (at `4d2e5514`) since the watchdog restarted for kit v0.1.367; the shared watcher resolves its branch only when it joins
   (kit [#1162](https://github.com/winternewt/agent-seat-blueprints/issues/1162): no command re-arms one watcher).
   The 0.12 cut itself is heard by the `compiler` tag watcher regardless.
 - **0.12 preview answered 2026-12-11** (nothing found of theirs; ledger *Format 0.12: consumer preview*). Probe `/home/seats/liaison-probe-012` on whale, removable with the 010/011 ones once 0.11 adoption lands.
