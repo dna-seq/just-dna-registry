@@ -181,10 +181,17 @@ def normalize_module_block(spec_dir: Path) -> list[str]:
 #: downloader's verification is what finds it. The trigger is the ordinary one (S26): a large import
 #: loses its response at the proxy, and the caller retries while the first compile is still running.
 #:
-#: Process-wide rather than per key, because it guards milliseconds-to-seconds of storage and one
-#: SQLite insert, and publishes run at single digits per hour. It is also only process-wide: the
-#: deployment is one process over one SQLite file, and a second replica would need the same
-#: exclusion from the database rather than from here.
+#: Process-wide rather than per key, because it guards milliseconds-to-seconds of storage and the
+#: version's writes, and publishes run at single digits per hour. **Every write a publish makes is
+#: under it, the claims included** (0.37.1). `registry upgrade` publishes on several threads, one
+#: connection each, and SQLite gives a writer five seconds (`busy_timeout`) before `database is locked`.
+#: With the claims stored after the lock, one worker's claims transaction held the database while
+#: another's `ingest_manifest` waited: 3,186 claims take 0.03 s alone and 15.8 s beside three
+#: CPU-bound threads, since `executemany` gives the GIL up on every row (measured 2026-12-12; the
+#: polygon's 0.37.0 sweep lost vo2max that way). Under the lock the other publish waits here, with no
+#: deadline, instead of in SQLite. It is also only process-wide: the deployment is one process over one
+#: SQLite file, so a write from the serving process beside a `registry` command still meets the busy
+#: timeout, and a second replica would need the same exclusion from the database rather than from here.
 _COMMIT_LOCK = threading.Lock()
 _claims_log = logging.getLogger("registry.claims")
 
@@ -959,9 +966,10 @@ def _finalize(
             # file is the readme* now is — so a reindex no longer has to know the convention, and if
             # upstream's `README_CANDIDATES` ladder ever resolves a spelling ours does not, this
             # follows it rather than silently projecting nothing.
-            # The variant-level catalog (0.31), computed before the lock from the bytes about to be stored,
-            # and never a reason to fail the publish: a version whose projection failed is catalogued with
-            # `claims_projector` NULL, which the claim routes report as not projected.
+            # The variant-level catalog (0.31), computed before the lock from the bytes about to be stored
+            # and stored under it, and never a reason to fail the publish: a version whose projection
+            # failed is catalogued with `claims_projector` NULL, which the claim routes report as not
+            # projected.
             try:
                 projection = claims_service.project(stored.get, manifest.genome_build)
             except Exception as exc:  # noqa: BLE001 - any parquet the projector cannot read is one warning
@@ -1005,11 +1013,13 @@ def _finalize(
                         errors=[f"{exc.name} was renamed to {exc.current} while this run compiled; "
                                 f"publish again"],
                     ) from exc
-            if projection is not None:
-                try:
-                    repo.store_claims(version_id, projection, claims_service.PROJECTOR_VERSION)
-                except sqlite3.Error as exc:
-                    _claims_log.warning("%s/%s@%s: claims not stored: %s", namespace, name, version, exc)
+                # Under the lock, because it is a write (0.37.1): outside it, its transaction held the
+                # database while another publish's `ingest_manifest` waited past SQLite's busy timeout.
+                if projection is not None:
+                    try:
+                        repo.store_claims(version_id, projection, claims_service.PROJECTOR_VERSION)
+                    except sqlite3.Error as exc:
+                        _claims_log.warning("%s/%s@%s: claims not stored: %s", namespace, name, version, exc)
             action.add_success_fields(
                 digest=manifest.artifact.digest,
                 content_signature=manifest.content_signature,

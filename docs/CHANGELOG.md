@@ -6,6 +6,18 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.37.1] — unreleased
+
+**Client surface:** unchanged.
+
+- A publish stores its variant claims under the commit lock, beside the version's other writes. `registry upgrade
+  --apply` publishes on several workers, one database connection each; with the claims stored after the lock, one
+  worker's claims transaction held the database while another's catalog write waited out SQLite's 5 s busy
+  timeout and failed with `database is locked`. 3,186 claims take 0.03 s to store alone and 15.8 s beside three
+  CPU-bound threads (measured), and the polygon's 0.37.0 sweep lost one module of 47 that way (vo2max, published by
+  a re-run). A publish now waits for the other one at the lock instead. The lock is per process, so a write from
+  the serving process during a `registry` command can still meet the timeout.
+
 ## [0.37.0] — 2026-12-10
 
 **Client surface:** unchanged. New methods: `RegistryClient.seqrepo_ping()`, `seqrepo_metadata(identifier)`,

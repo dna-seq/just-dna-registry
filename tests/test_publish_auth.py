@@ -2,6 +2,8 @@
 
 import io
 import tarfile
+import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -11,6 +13,9 @@ from just_dna_format.integrity import verify_manifest
 from just_dna_format.manifest import ModuleManifest
 
 from just_dna_registry.api.routers.publish import _publish_http_error
+from just_dna_registry.db.repository import Repository
+from just_dna_registry.db.schema import connect
+from just_dna_registry.services import claims as claims_service
 from just_dna_registry.services.publish import PublishError, publish_version
 from just_dna_registry.storage.base import version_key
 
@@ -279,6 +284,73 @@ def test_a_publish_that_finishes_second_cannot_overwrite_the_version_that_finish
     verify_manifest(module_dir, indexed)
     stored = ModuleManifest.model_validate_json(storage.read_file(key, "manifest.json"))
     assert stored.artifact.digest == indexed.artifact.digest
+
+
+def test_a_publish_waits_for_another_publishs_claims_rather_than_failing_on_the_database_lock(
+    app, client: TestClient, api_key: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The 0.37.0 sweep on the polygon (2026-12-12): four workers, one connection each, and vo2max failed
+    with `database is locked` in `upsert_module`, under `_COMMIT_LOCK`. The write lock was held by another
+    worker's `store_claims`, which ran outside that lock: 3,186 claims take 0.03 s alone and 15.8 s beside
+    three CPU-bound threads, because `executemany` gives the GIL up on every row, so the transaction
+    outlived SQLite's 5 s busy timeout.
+
+    Two publishes of one module on two connections, the second with a short busy timeout. The first is
+    held inside its claims transaction until the second has computed its projection (the last step before
+    the lock), then for longer than that timeout. Outside the lock the second meets the database lock and
+    fails; inside it, the second waits on the lock and publishes."""
+    assert _publish(client, api_key, "just-dna-seq", "coronary", "1.0.0").status_code == 201
+    settings = app.state.settings
+    second_repo = Repository(connect(settings.db_path))
+    second_repo.conn.execute("PRAGMA busy_timeout = 200")
+    second_ready = threading.Event()
+
+    project = claims_service.project
+
+    def project_then_signal(*args: object, **kwargs: object) -> object:
+        projection = project(*args, **kwargs)
+        if threading.current_thread().name == "second":
+            second_ready.set()
+        return projection
+
+    drop = Repository._drop_claims_of_superseded
+
+    def held_inside_the_claims_transaction(self: Repository, version_id: int) -> None:
+        drop(self, version_id)
+        if threading.current_thread().name == "first":
+            assert self.conn.in_transaction, "the hold must be inside the write, or it proves nothing"
+            assert second_ready.wait(120), "the second publish never reached its claims projection"
+            time.sleep(1.0)  # five times the second connection's busy timeout
+
+    monkeypatch.setattr(claims_service, "project", project_then_signal)
+    monkeypatch.setattr(Repository, "_drop_claims_of_superseded", held_inside_the_claims_transaction)
+
+    files = {name: data for _, (name, data, _) in _spec_files("coronary")}
+    outcome: dict[str, object] = {}
+
+    def run(label: str, repo: Repository, version: str) -> None:
+        try:
+            outcome[label] = publish_version(
+                repo=repo, storage=app.state.storage, settings=settings,
+                namespace="just-dna-seq", name="coronary", version=version, changelog=label,
+                owner="antonkulaga", files=files,
+            )
+        except Exception as exc:  # noqa: BLE001 - the failure is the assertion's subject
+            outcome[label] = exc
+
+    first = threading.Thread(target=run, args=("first", app.state.repo, "1.0.1"), name="first")
+    second = threading.Thread(target=run, args=("second", second_repo, "1.0.2"), name="second")
+    first.start()
+    second.start()
+    first.join(300)
+    second.join(300)
+    second_repo.conn.close()
+
+    assert second_ready.is_set()
+    assert isinstance(outcome["first"], ModuleManifest), outcome["first"]
+    assert isinstance(outcome["second"], ModuleManifest), outcome["second"]
+    versions = {r["version"] for r in app.state.repo.list_all_versions("just-dna-seq")}
+    assert {"1.0.0", "1.0.1", "1.0.2"} <= versions
 
 
 
