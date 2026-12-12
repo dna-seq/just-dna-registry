@@ -199,6 +199,10 @@ reset").
 - **Compiler 0.8.5 on PyPI told to the lead** 2026-11-12, with the re-derive advice for the five modules on pre-0.8
   tables (ledger, "Cut as v0.8.5").
 
+- **0.38.0 merged to main 2026-12-12** (`086f70a`, format 0.11; publish on desk #736, deploy and sweep on #737). The
+  lead moved the format cap to `<0.12` rather than lifting it (lockstep; their 649574195, agreed: no concern). So the
+  weekly bump needs no `-P` hold for the three just-dna packages any more: the cap holds them. At the 0.12 cut, tell
+  the lead: RM514 (their C2 test fails when `enrich()` takes `dbsnp_history_cache`, as designed), RM515, RM516.
 - **`compiler-next` moved to branch `0.12`** 2026-12-12 (state file line; it still named `0.9`, three minors behind).
   Armed on `0.12` (at `4d2e5514`) since the watchdog restarted for kit v0.1.367; the shared watcher resolves its branch only when it joins
   (kit [#1162](https://github.com/winternewt/agent-seat-blueprints/issues/1162): no command re-arms one watcher).
