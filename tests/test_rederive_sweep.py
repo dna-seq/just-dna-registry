@@ -52,8 +52,8 @@ from just_dna_registry.services.upgrade import (
 )
 from just_dna_registry.specfiles import RESOLUTION_CSV
 from just_dna_registry.storage.base import version_key
-from just_dna_registry.version import installed_enricher
 from just_dna_registry.sweep_report import HELD_SNAPSHOT, HELD_STALE
+from just_dna_registry.version import installed_enricher
 
 _NS, _NAME = "just-dna-seq", "coronary"
 _YAML = """\
