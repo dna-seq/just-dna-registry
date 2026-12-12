@@ -46,26 +46,24 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now: 0.38 (format 0.11) building on branch `0.38` (2026-12-12)
+## Now: 0.38.0 cut, publish asked on desk #736 (2026-12-12)
 
-- 0.37.0 on PyPI, tagged, on both boxes; #676 sweep done (polygon 47/47, prod 23/24, pathogenic refuses: a new
-  authored version is its fix). 0.37.1 (336fe84, claims under `_COMMIT_LOCK`) is unreleased on main and ships with
-  the next cut, no patch release for it alone.
-- **0.38 started unattended 2026-12-12** although /data is still the Intenso (the MSI has no fitting date, RM5 in
-  october-mx): code edits in `.worktrees/0.38` (locked), but **no `uv` on /data**: the lock, sync and every test run
-  happen in a scratch copy on whale, `/home/seats/lead-0.38` (`git archive HEAD | ssh whale-seats tar -x`), with its
-  own lane copy `/home/seats/lead-cache` (17 GB copied from `/data/seats/dna-cache`, never pointed at the servers'
-  cache; dbsnp_history pulled into it by the branch's own `warm-caches --lane dbsnp_history`).
-- Committed and pushed on `0.38`: 6b3d234 (C1 floors `>=0.11.0,<0.12`, C2 `REGISTRY_DBSNP_HISTORY_CACHE` exported
-  into the lane variable before both `enrich()` call sites via `ENRICH_LADDER_LANES`, C3 `declared_derivation`
-  re-derive reason), c0c7518 (UPGRADE 0.38 note, commands unrun), 2dde948 (roadmap state), c951edf (uv.lock: only
-  the three moved). Cap kept at `<0.12` against the roadmap's "lifts": my call, recorded in the changelog; tell the
-  pm.
-- Targeted run without lanes: 159 passed, 23 failed, all on the fixture floor (no Ensembl snapshot); the new tests
-  pass. Full suite with lanes running on whale (`run-full.sh`, log `full.log`). A critic agent reviews the diff.
-- Left for the cut: C5 (re-run cardio's and pathogenic's re-derive on 0.11) and C6 checked; the 0.37.1 section
-  folded into 0.38.0 in the changelog; version stamp; dists built (on whale or after the swap); merge to main; publish
-  asked on the desk with the 0.38 deploy + sweep as the person's moves.
+- 0.38.0 (format 0.11: floors `>=0.11.0,<0.12`, the `dbsnp_history` lane exported at boot, a declared
+  `needs_rederive` re-derives; 0.37.1's claims-under-lock folded in) stamped c44cbc5, merged to main as 086f70a
+  (main first parent, made with `merge-tree`/`commit-tree` so the shared index was never touched), pushed.
+  Release suite on whale on c44cbc5 (4 shards, no xdist): 1039 passed, 21 skipped, 0 failed. Quick guards and
+  ruff green. `.worktrees/0.38` unlocked.
+- Dists built on whale from `git archive c44cbc5` (`/home/seats/lead-0.38-dist/dist/`), copied to
+  `~/moves/dist-0.38.0/` (off /data): wheel `5cb604be…`, sdist `8451fb83…`.
+- **Desk #736, publish:** `bash ~/moves/run-736.sh` (Your move posted), which hashes, `uv publish`es and polls PyPI's
+  sha256s; it writes `~/moves/736.txt` ending `success! desk #736`. After that, tag `v0.38.0` on the merge 086f70a (v0.37.0 sits on its merge
+  0780188), withdraw #736 as done, and remove the whale scratch copies `/home/seats/lead-0.38`,
+  `lead-0.38b` and `lead-0.38-dist`. Keep `/home/seats/lead-cache` until the deploy is done.
+- **Desk #737, deploy + sweep** (default: nothing deploys): on yes, polygon first. Run `registry-client deploy 0.38.0 --wait`.
+  Then, once, from the polygon's folder: `uvx --from 'just-dna-registry[server]==0.38.0' registry --mode test warm-caches
+  --apply --lane dbsnp_history` (the cache base is shared). Then per box `upgrade --dry-run --compile`, then `--apply`;
+  production only after the polygon reads as expected. Expected on prod: about 23 PATCHes, pathogenic held
+  (rs2152382691 withdrawn), cardio's SURF1 refusals should clear (else upstream).
 - Still waiting on the /data swap: the kit pin move (v0.1.355 here), re-pulling this laptop's caches.
 
 ## Next after 0.38: format 0.12
