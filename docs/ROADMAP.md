@@ -1203,7 +1203,10 @@ endpoint, and the dry-run parity item under *Next registry version* (it must lan
 refuse it, and a 0.37 that leaves the floors uncapped ships a client its own servers refuse on a fresh install. The
 cap is the `0.x` lockstep written into the pins, and 0.38 lifts it.
 
-**0.38 adopts format 0.11** (the liaison's map, `docs/UPSTREAM_COMPILER.md`, *The next minor: format 0.11*), lockstep
+**Building** (lead, branch `0.38`, from 2026-12-12; C1, C2, C3 and the operator note committed, tested in a scratch
+copy on whale because october's data disk waits for its replacement; the cut waits for the full suite with lanes).
+The `<0.11` cap moves to `<0.12` rather than going (the lead's call, 2026-12-12: the lockstep reason renews at every
+minor and format 0.12 was already previewed). **0.38 adopts format 0.11** (the liaison's map, `docs/UPSTREAM_COMPILER.md`, *The next minor: format 0.11*), lockstep
 as at every minor. In scope: C1 the floors; C2 the `dbsnp_history` lane named in `.env.template` and in the readers'
 tuple, its variable exported at boot until upstream RM514 gives `enrich()` the parameter (then passed, never ambient);
 C5 and C6 checked at the cut; and **C3, a declared `True` from `needs_rederive` for a derived table becomes a re-derive
