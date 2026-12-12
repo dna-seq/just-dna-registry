@@ -508,6 +508,11 @@ RM533's warning half (`dc7d73e4`): `draft_pharm_variants`' symbolic-skip warning
 rsIDs with counts; the same rows are skipped. We call it (`services/drafting.py:200`) and pass its warnings through;
 nothing here or in `tests/` matches the old sentence. **Nothing for us.** RM532 (`7d5d36d8`): a `recover_rsid` note
 only, not called here.
+Merged into `0.12` with them (`a049e479`, built on main, uncut): RM534 (`35c6d5d7`), a second gnomAD gene-metrics
+pass no longer labels merged ClinGen rows at layer `gene_metrics`. It reaches us through `services/passes.py:175`
+(`/derived?passes=gene-metrics` on a spec already carrying dosage rows): **fixed upstream**, nothing to change here;
+it arrives with the patch or cut that carries it. RM535 (`c961ad60`): `hints.inspect_rows` reads blank cells as
+the loader does; we import only `DERIVED_TABLE_MODELS` from `hints`, **nothing for us**.
 
 ## The next minor: format 0.11 (adoption map, 2026-12-10)
 
