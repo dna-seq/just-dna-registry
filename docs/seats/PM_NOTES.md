@@ -2,7 +2,7 @@
 
 The pm seat's working state, rewritten to the present before a reset (`docs/seats/PM.md`, "Before a reset").
 
-## Now (2026-12-10)
+## Now (2026-12-12)
 
 First seating done on this machine. SPEC, ROADMAP (from "Next registry version") and UPGRADE read whole.
 
@@ -54,9 +54,13 @@ First seating done on this machine. SPEC, ROADMAP (from "Next registry version")
 - **0.37.0 published** (2026-12-10 17:34Z, `v0.37.0` on 0780188): as sized in ROADMAP "0.37 and 0.38"; that
   section's 0.37 half and the dry-run parity item marked ✅. Servers still on 0.36.0 (read 2026-12-10); deploy is
   the lead's desk #696, the sweep #676, both the person's.
-- **0.38 sized, not started**: format 0.11 on PyPI 2026-12-10 14:49Z; the liaison's map at the cut leaves the sizing
-  as it stands (C1, C2, C3, C5/C6; C4 out). The lead builds it. Upstream RM514 (`enrich()` takes the dbSNP-history
-  cache) and RM518 are upstream's pm's to size. Nothing waits on this seat.
+- **0.37.0 deployed and swept** (2026-12-12, lead 1f113bd): both servers serve it; test 47/47, prod 23/24 re-published,
+  pathogenic refuses (authored rsID-only rows: a new authored version is the fix). PM_STATE, state post and milestone
+  updated.
+- **0.38.0 built and merged** (086f70a, 2026-12-12, suite 1039 passed): as sized, except the lead's call that the
+  format cap moves to `<0.12` rather than lifting (the lockstep renews each minor); agreed (649611719). Publish is
+  desk #736, deploy + sweep #737, both the person's. On PyPI: mark ROADMAP "0.37 and 0.38"'s 0.38 half ✅, PM_STATE,
+  state post, milestone. RM514/515/516 wait for format 0.12.
 - **Next sizing: upstream 0.12, at its cut** (not cut on 2026-12-12). The liaison's preview (b733e100, 2026-12-11)
   found nothing of upstream's; the lead's notes ("Next after 0.38: format 0.12") list what it asks of us: a setting for
   `enrich(dbsnp_history_cache=)` (RM514), `REFSEQ_GRCh38` replacing the private `_refseq` import (RM516), a new warning

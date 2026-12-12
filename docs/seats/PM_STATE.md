@@ -1,8 +1,9 @@
-**just-dna-registry, where it stands** (kept by the pm; updated 2026-12-10)
+**just-dna-registry, where it stands** (kept by the pm; updated 2026-12-12)
 
-0.37.0 is released (2026-12-10): the upgrade dry run now says which checks it skipped and can rehearse the whole publish, and the server hands out reference sequence for minting variant ids. Both servers still serve 0.36.0 on upstream 0.10 (read 2026-12-10); deploying 0.37 and the one upgrade sweep per box wait on the person. Upstream 0.11 is out, and its adoption (0.38) is sized.
+Both servers serve 0.37.0, and its upgrade sweep has run on both: the test server re-published all 47 modules, production 23 of 24. 0.38.0 (upstream 0.11) is built and merged with its suite green; publishing it, then deploying it with one more sweep per box, waits on the person.
 
 **Results**
+- ✅ 0.37.0 deployed on both servers (2026-12-12) and swept once each: test 47 of 47 re-published, production 23 of 24. The one refusal, pathogenic, carries authored rows with only an rsID that the strict compile cannot place; the fix is a new authored version, not the sweep. Two modules needed a re-run after a transient database lock, fixed on main for the next release.
 - ✅ 0.37.0: `registry upgrade --dry-run` names the checks a plan did not run, and `--dry-run --compile` runs them and keeps the result, so the publish after it pays nothing twice; `--online` asks live Ensembl only for what a kept re-derivation could not place offline; a seqrepo-compatible endpoint over the server's reference FASTA lets an authoring tool mint an indel's VRS id with no FASTA of its own. The three format packages are capped below 0.11 until 0.38 adopts it. Client surface unchanged (three new methods).
 - ✅ Re-derivation cost (timed on the server, 2026-12-07, nothing published, zero outbound connections): cardio 3.3 min, cancer 5.2 min, pathogenic 13.4 min. Two of the three refuse at the strict compile over a handful of variants, held and kept by the sweep, and gone upstream.
 - ✅ 0.36.1 and 0.36.2: the sweep's first line says an indel module is held only where it is; a lane lookup comparing genes `by gene_key` now casefolds as upstream's reader does. Client surface unchanged.
@@ -24,8 +25,7 @@
 - ⚠ Upstream won't declare corrections like RM438 in its release records before 0.10 (their RM441, moved from 0.9 on 2026-11-16), so 0.30.1 measures that one directly.
 
 **Next**
-1. Deploy 0.37 (polygon first), then the one upgrade sweep per box: a rehearsal (`--dry-run --compile --online`), then the apply. Both wait on the person.
-2. 0.38 adopts upstream 0.11 (sized): the floors, the new dbSNP-history lane, and a re-derive wherever upstream declares a derived table changed, so 0.11's placement fixes reach published modules in 0.38's own sweep. The lead builds it.
+1. Publish 0.38.0 (desk), then deploy it test server first, provision the new dbSNP-history lane, and run one sweep per box (rehearsal, then apply). All wait on the person. Expected on production: about 23 re-publishes, pathogenic still held.
+2. Upstream 0.12, at its cut: the registry minor that adopts it (the dbSNP-history setting for enrichment, the public reference-sequence constant, a new warning code, and the Ensembl range read, S37). Sized by the pm when it is released.
 3. Scoped re-derive (RM467) is not taken: offline, a whole-table re-derive costs minutes. It reopens if one passes an hour.
-4. Remote lane reads: 0.35's hints read remote lanes through upstream's own reader; moving the lane proxy's remote read onto it is the lead's.
-5. An Ensembl range read (S37) rides in the release that floors upstream at 0.12.
+4. Remote lane reads: moving the lane proxy's remote read onto upstream's own reader is the lead's.
