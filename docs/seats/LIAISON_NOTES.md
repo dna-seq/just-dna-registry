@@ -3,7 +3,7 @@
 The liaison seat's working state, rewritten to the present before a reset (`docs/seats/LIAISON.md`, "Before a
 reset").
 
-## Now (2026-11-04, first seating, on october)
+## Now (2026-12-12; first seating 2026-11-04, on october)
 
 - **Watchers** armed and alive: `compiler` (tags), `compiler-next` (`docs/CHANGELOG.md` on `0.8`), `fastapi` and
   `huggingface-hub` (tags), plus `desk`. Clones outside the repo: `/data/sources/just-dna-compiler`,
@@ -202,11 +202,11 @@ reset").
 - **0.12 preview answered 2026-12-11** (nothing found of theirs; ledger *Format 0.12: consumer preview*). Probe `/home/seats/liaison-probe-012` on whale, removable with the 010/011 ones once 0.11 adoption lands.
 - **Format 0.11.0 published 2026-12-10**: adoption map in `UPSTREAM_COMPILER.md` (*The next minor: format 0.11*),
   probed on whale (`/home/seats/liaison-probe-011` and `-010`, scratch copies, removable). Handed to the lead. Open:
-  RM514 (our S185, `dbsnp_history_cache=`) to watch; pathogenic needs a new authored version (C4).
+  RM514 (our S185, `dbsnp_history_cache=`) and RM516 (S187, `vrs.REFSEQ_GRCh38`) are in the 0.12 branch, measured in the preview; tell the lead when 0.12 is cut; pathogenic needs a new authored version (C4).
 - **Weekly bump of 2026-12-10 deferred** (`waits until` this clone is on the new SSD, after the /data reformat
   the sysadmin plans for 2026-12-11; the lead's notes: pull nothing new into /data until then). A worktree, a
   `.venv` and a 25-minute suite on a disk that returns bit-flipped pages would give a result nobody could trust.
-  Then: check the format floors after 0.36, `bin/wt.sh deps-<date>`, take FastAPI 0.165.1-0.166.0 (all read) and
+  Then: check the format floors after 0.36, `bin/wt.sh deps-<date>`, take FastAPI 0.165.1-0.168.0 (all read) and
   huggingface-hub 2.6.0, duckdb held, and the three just-dna packages held at 0.10 (format 0.11.0 is on PyPI
   since 2026-12-10; its adoption is the lead's coordinated cut, not a bump: `uv lock -P` names every package but those). The chkdsk dropped this clone's index and main ref on 2026-12-09; another
   seat restored both on 2026-12-10 (main = origin/main `a85a61d`, clean). The upstream clones survived.
