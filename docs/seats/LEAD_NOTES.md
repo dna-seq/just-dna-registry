@@ -44,34 +44,21 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now: 0.37 (branch `0.37`, `.worktrees/0.37`, locked; on /data against "nothing new into /data", the person asked for it now)
+## Now: 0.37.0 deployed and swept (2026-12-12); next 0.38 after the /data swap
 
-The person, 2026-12-10: "fix gap nad make sure we can work as vrs_id resolution proxy for module-creator". pm sized
-0.37 (648930099, ROADMAP "0.37 and 0.38" on main ef2bc82): no format move, format pins capped <0.11, the dry-run
-parity item lands before the sweep; 0.38 adopts format 0.11 (liaison's map 734b0e7) with C3.
-- dbc090b `--online` fills a kept compile_failed hold's `not_found` rows (named via `rederive_subjects`; a plain
-  online merge never re-asks them, measured). Cardio rehearsed here on its published spec: offline re-derive 170 s
-  left only rs869312410, fill placed it (X:101398784, authored C/T T/T on GLA), strict compile passed.
-- f079693 format pins `<0.11`.
-- 21621ca dry runs name the gates not run; `--dry-run --compile` rehearses and keeps (`held.REHEARSED`).
-- 095c8f6 merged `0.37-seqrepo` (subagent; e9ed0ca, b307e55): `GET /api/v1/seqrepo/1/{ping,metadata,sequence}` over
-  the bound FASTA; 30/30 indels mint the same vrs_id over HTTP as direct; `sequence` bucket 36,000/h, window 20 kb.
-  Private import `just_dna_enricher._refseq` asked of upstream through the liaison (648942360). `/derived` already
-  mints indel vrs_ids on a bound box (measured). `.worktrees/0.37-seqrepo` unlocked; branch deletable once merged to main.
-- 088d8d3 stamped 0.37.0. First full suite (0.37 branch) 1037 passed, 1 failed the same on 0.36.2: this laptop's
-  corrupted `/data/just-dna-cache/opentargets/data/colocalisations-00006.parquet` (ZSTD), environmental; re-pull after
-  the /data reformat. Merged to main 134dc27 (triage's unreleased 0.36.3, S38/S39, folded into 0.37.0's changelog).
-- Advisor-driven follow-ups on 0.37: 0595b54 one `--online` run fills the misses of the re-derivation it just kept
-  (production keeps no cardio hold: the 12-07 run was timing only); 6358b78 softened the unmeasured "nothing else
-  goes online". Seqrepo reader is thread-safe (per-call file handle, state under a lock); junk ids are 404.
-- **Published 2026-12-10 17:34 UTC** (PyPI files = `dist/` by sha256), tagged v0.37.0 at 0780188, #695 withdrawn as done.
-  Main 0780188 pushed; `dist/` 0.37.0 rebuilt (wheel 0138619f…, sdist 43b47635…). Full suite on main: 1052 passed, 1 failed = the environmental Open Targets file (the run was cut at
-  96% by a session restart; the last 31 run separately, all passed). Desk: publish [#695] (post its
-  `**Your move:**` with `uv publish dist/just_dna_registry-0.37.0*` once that suite is green; rebuild dist first if
-  anything changes), deploy [#696] (default: nothing deploys), #653 withdrawn as superseded. After PyPI: verify files
-  against dist by sha256, tag v0.37.0, then on #696's yes deploy polygon then prod, then #676: per box, polygon first,
-  `upgrade --dry-run --compile --online`, then `--apply --online`; tell `just-module-creator/lead` the seqrepo URI.
-  Pathogenic still refuses (authored rsID-only rows; out of 0.37). `.worktrees/0.37` stays locked until the tag.
+- 0.37.0 on PyPI and tagged v0.37.0. Both boxes were moved to it over the API on desk #696's "1", test server first, both
+  `deployed`, `/health` ok; prod's `/api/v1/seqrepo/1/ping` answers GRCh38, 25 sequences.
+- #676 sweep done: polygon 47/47 re-published (vo2max on a re-run); prod 23/24 (cancer on a re-run, cardio's
+  rs869312410 filled online); pathogenic refuses (authored rsID-only rows; a new authored version is the fix). Drift
+  listed in the runs' logs on whale (cardio 297, cancer 391 subjects). Both results posted on #676.
+- The two re-runs were transient `database is locked` in `upsert_module` under `--jobs 4`. Triage fixed it as 336fe84
+  (claims stored under `_COMMIT_LOCK`), listed as 0.37.1 unreleased on main. Ships with the next cut; no patch release
+  just for it, because the next sweep is far off and a re-run of the failed module is the workaround.
+- module-creator's lead was told the seqrepo URI (DM 649571362).
+- `.worktrees/0.37` unlocked 2026-12-12 (branch `0.37` merged into main).
+- 0.38 = format 0.11 adoption (liaison's map 734b0e7, pm's ROADMAP "0.37 and 0.38"), lifts the `<0.11` cap, C3 in
+  scope. Not started: it waits for the /data SSD swap, still the old Intenso disk as of 2026-12-12, as do the kit pin
+  move and re-pulling this laptop's caches (`warm-caches --apply`, `--lane clinvar_gkm`, the corrupt opentargets file).
 
 ## Next after 0.38: format 0.12
 
