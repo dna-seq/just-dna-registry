@@ -57,6 +57,10 @@ First seating done on this machine. SPEC, ROADMAP (from "Next registry version")
 - **0.38 sized, not started**: format 0.11 on PyPI 2026-12-10 14:49Z; the liaison's map at the cut leaves the sizing
   as it stands (C1, C2, C3, C5/C6; C4 out). The lead builds it. Upstream RM514 (`enrich()` takes the dbSNP-history
   cache) and RM518 are upstream's pm's to size. Nothing waits on this seat.
+- **Next sizing: upstream 0.12, at its cut** (not cut on 2026-12-12). The liaison's preview (b733e100, 2026-12-11)
+  found nothing of upstream's; the lead's notes ("Next after 0.38: format 0.12") list what it asks of us: a setting for
+  `enrich(dbsnp_history_cache=)` (RM514), `REFSEQ_GRCh38` replacing the private `_refseq` import (RM516), a new warning
+  code. S37 (Ensembl range read, RM489) rides in that release too.
 - **S37 placed** (2026-11-30): the ensembl range read rides in the registry release flooring upstream at 0.12,
   where their RM489 (`variants_in_region`, S168) is placed; not in the 0.10 adoption. Track RM489's 0.12 interview.
 - **S36 decided** (1469f92, 8dd726a): lane gene keys compared by upstream's `KEY_COMPARES`, read at the 0.9 floor
