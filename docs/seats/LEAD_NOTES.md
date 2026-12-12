@@ -41,6 +41,7 @@ the changelog and the roadmap.
   words, why and the rejected alternative, in the commit that acts on it. Requests and status questions are no entry.
 - Kit pin: v0.1.355 here, batch at v0.1.357; **waits until the /data SSD swap (2026-12-11)**: a rename-over on the
   failing /data loses its target. Then `move-to-tag.py --root <clone> --take <newest>` and `automode.py --check`.
+- Kit #1187 (pin-behind line while held on purpose) and #1188 (a desk answer re-delivered to each new session) carry #727's two kit items.
 - Kit #1056 filed 2026-12-09: the batch watcher asks for a pin move in a finished worktree (`.worktrees/0.36`); ignore
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
@@ -92,7 +93,6 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
 
 ## Open with the person
 
-- Desk #354 (yank superhuman 2.4.1; default leave) — answered by the 0.36 sweep.
 - Branches held only by worktrees the person must remove: 0.32.1, 0.33, 0.33.1 and older; `git branch -d` once gone.
 
 ## Retro
