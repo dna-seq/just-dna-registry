@@ -730,6 +730,12 @@ lock (1.44.2, 1.5.5, 2.3.3).
 
 ## Outbound
 
+- **S197** (filed 2026-12-13, for the lead's 649718560, desk #687; uncommitted in their inbox): a pulled lane whose
+  files rotted on disk (2026-12-08, five `ensembl_variations` parquets) still reads current, because RM420/RM445
+  compare the record's `release_sha256` with the hub's, never a file's bytes, so `cache pull` repairs nothing. Asked:
+  a per-file verify against the hub tree (LFS sha256, else git blob id), `cannot_say` across a release boundary.
+  Ours meanwhile: `scripts/verify-lane.py` (`7064e2b`), deleted when theirs ships. Their triage told (649718722).
+
 - **S187** (filed 2026-12-10, for the lead's 648942360): 0.37's seqrepo endpoint (`services/seqrepo.py`) imports the
   private `just_dna_enricher._refseq.GRCH38_ACCESSIONS`; asked for a public name, best beside `REFGET_GRCh38` in
   `just_dna_format.vrs`. Not blocking. Answered (their `9d451d4b`): **RM516**, a minor, the map moving to
