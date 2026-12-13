@@ -122,3 +122,9 @@ reports; this file holds the seat's own decisions and the items it owns.
   50k rows in 4.4 s beside 3 busy threads vs minutes with executemany; exact types, unlike `json_each`). Shortens
   the RESERVED hold and the `_COMMIT_LOCK` wait, which the per-process residual of 649555816 needs. `unattended`,
   after 0.38.1 is cut. Scratch measurement: `time_50k.py` modes multi/multi2 (scratchpad, not durable).
+  Built 2026-12-13 in `.worktrees/triage-multirow-claims` (branch triage/multirow-claims), commit 9f7159a:
+  `repository._insert_rows` (chunk = SQLite variable limit // columns) for claims, aliases, pgs and the three
+  ingest side tables; test counts INSERTs per table (old 4,369, new 3) and reads values back with types;
+  20k claims beside 3 busy threads 131 s → 0.53 s on the production snapshot; changelog `[0.38.2] — unreleased`.
+  Next: full suite (serial, ~25 min, log `suite-9f7159a.log` in the worktree); green → push to main as a
+  fast-forward, tell the lead 0.38.2 is ready to cut, unlock and remove the worktree.
