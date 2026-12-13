@@ -48,8 +48,13 @@ def start(host: str | None, log: str, cwd: str | None, command: list[str]) -> in
     q = shlex.quote
     body = f'{shlex.join(command)}; echo "EXIT $?"'
     script = (
-        (f"cd {q(cwd)} && " if cwd else "")
-        + f"setsid nohup sh -c {q(body)} >> {q(log)} 2>&1 < /dev/null & pid=$!; "
+        # The whole group is redirected and `exec`s, so the backgrounded pid is the run itself (its start time
+        # checked by `wait` and `stop`) and nothing left holds ssh's output open: with the redirection on
+        # `setsid` alone, the subshell that forked it kept ssh's stdout and `start` hung until its timeout
+        # (2026-12-13, the polygon's 0.38 dry run, which started regardless).
+        "( "
+        + (f"cd {q(cwd)} && " if cwd else "")
+        + f"exec setsid nohup sh -c {q(body)} ) >> {q(log)} 2>&1 < /dev/null & pid=$!; "
         + f'sleep 1; echo "$pid $({start_time("$pid")})" > {q(log + ".pid")}; cat {q(log + ".pid")}'
     )
     done = sh(host, script)
