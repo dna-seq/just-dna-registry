@@ -1187,7 +1187,7 @@ regression of this release. **RM467's scoped re-derive is therefore not sized as
 2026-12-10): it was the remedy for a whole-table online re-derive costing hours, and offline the whole table costs
 minutes. It reopens if a catalog module's offline re-derive passes an hour, or an `--online` re-derive becomes routine.
 
-## 0.37 and 0.38 — the sweep's release, then format 0.11 (sized by the pm, 2026-12-10)
+## 0.37 and 0.38 — the sweep's release, then format 0.11 (sized by the pm, 2026-12-10) ✅
 
 ✅ **0.37.0 published 2026-12-10** (`v0.37.0` on 0780188): as sized, the `--online` fill of a kept re-derivation's
 snapshot misses, the SeqRepo endpoint, the dry-run parity item and the `<0.11` cap, plus S38/S39 folded in from
@@ -1203,8 +1203,10 @@ endpoint, and the dry-run parity item under *Next registry version* (it must lan
 refuse it, and a 0.37 that leaves the floors uncapped ships a client its own servers refuse on a fresh install. The
 cap is the `0.x` lockstep written into the pins, and 0.38 moves it to `<0.12` (below).
 
-**Building** (lead, branch `0.38`, from 2026-12-12; C1, C2, C3 and the operator note committed, tested in a scratch
-copy on whale because october's data disk waits for its replacement; the cut waits for the full suite with lanes).
+✅ **0.38.0 published 2026-12-13** (`v0.38.0` on 086f70a): as sized below, C1, C2, C3 and the operator note, with
+0.37.1's claims-under-lock folded in. Both boxes deployed and swept the same day (desk #737): test 51 of 51
+re-published, production 23 of 24, pathogenic held as forecast (C4), cardio's refusals cleared. 0.38.1 (a read-side
+lock fix) and the pending 0.38.2 (multi-row claim inserts) are triage's patches, not scope.
 The `<0.11` cap moves to `<0.12` rather than going (the lead's call, 2026-12-12: the lockstep reason renews at every
 minor and format 0.12 was already previewed). **0.38 adopts format 0.11** (the liaison's map, `docs/UPSTREAM_COMPILER.md`, *The next minor: format 0.11*), lockstep
 as at every minor. In scope: C1 the floors; C2 the `dbsnp_history` lane named in `.env.template` and in the readers'
@@ -1217,6 +1219,20 @@ table is written under 0.11, and the next sweep asks `needs_rederive("0.11.0", "
 publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), never a sweep edit; the sweep holds it.
 
 ## Next registry version (post-0.11)
+
+- **A sweep's revert survives the re-runs that finish it** (**severity medium, unattended**, owner: lead or triage,
+  on main as a patch; reported by the lead 2026-12-13, 649757636, the second time; **sized by the pm 2026-12-14: a
+  patch, no client surface**). The person's practice is one catalog-wide `upgrade --apply` per box, last in order, so
+  it stays revertible under `REGISTRY_RUN_KEEP=2`. A module that fails on a transient error is then re-run alone, and
+  each re-run is a revertible run of its own: two of them pushed 0.38.0's production sweep out of the kept pair and
+  pruned it, so the one run the practice exists to keep revertible was the one lost. Raising the count is no fix: any
+  N fails at N re-runs, and the operator cannot see the horizon move. The more complete behaviour: `plan_prune` keeps
+  whole every revertible run from the newest catalog-wide `upgrade --apply` onward, beside the newest N, so revert
+  still goes newest first through the re-runs into the sweep and nothing kept is stranded. Catalog-wide is a fact the
+  run records about itself (a field `upgrade` writes when no module was selected, rather than re-parsing the
+  `invocation` string), never a flag the operator has to remember. Done means: a test
+  runs a catalog-wide apply, then three single-module re-runs, with keep 2, and `revert-run` walks all four back to
+  the byte; the next catalog-wide apply releases the older sweep to the ordinary count.
 
 - ✅ **`upgrade --dry-run` predicts the publish, or says which gates it did not run** (**shipped in 0.37.0, published
   2026-12-10**, 21621ca; **severity medium, unattended**, owner: lead; filed by the lead from its 2026-12-07 retro, 648878852; **sized by the pm 2026-12-10: the next
