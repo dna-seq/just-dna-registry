@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""The release tail around the person's PyPI publish step (desk #685).
+"""The release tail around the PyPI publish step (desk #685), and the publish itself (the person's grant,
+2026-12-13: "You now get a grant to auto-publish registry pakage to pypi. Use UV_PUBLISH_TOKEN from pypirc").
 
     python3 scripts/release-tail.py pre 0.38.0
+    python3 scripts/release-tail.py publish 0.38.0 --dist ~/moves/dist-0.38.0 --commit 086f70a [--push]
     python3 scripts/release-tail.py post 0.38.0 --dist ~/moves/dist-0.38.0 --commit 086f70a [--push]
 
 `pre` runs before a publish is asked of the person: it reads PyPI's status page and says whether uploads look
@@ -9,7 +11,11 @@ paused or degraded (2026-12-07: PyPI had paused uploads and the person found out
 whether the version is already on PyPI. Exit 0: ask the publish; 3: PyPI reports trouble, wait; 4: the status page
 could not be read, so nothing is known; 5: the version is already published.
 
-`post` runs after the person published: it compares PyPI's files for the version with the built ones by name and
+`publish` runs `pre`, uploads the dists with `uv publish`, waits for PyPI to serve them, then runs `post`. The token
+is the `UV_PUBLISH_TOKEN=` line of `~/.pypirc`, or its `[pypi]` `password` (or `UV_PUBLISH_TOKEN` when exported), handed to `uv`
+in its environment and never printed. Exit codes are `pre`'s and `post`'s; 2: no token; 7: the upload failed.
+
+`post` runs after the publish: it compares PyPI's files for the version with the built ones by name and
 sha256, and only when they are equal sets the annotated tag `vX.Y.Z` on the merge commit (as v0.37.0 sits on its
 merge) and, with --push, pushes it. Exit 0: tagged; 6: PyPI's files differ from the dists or are not all there yet,
 nothing tagged. It prints the desk lines to post; it posts nothing itself.
@@ -21,10 +27,13 @@ disk where `uv` must not write).
 from __future__ import annotations
 
 import argparse
+import configparser
 import hashlib
 import json
+import os
 import subprocess
 import sys
+import time
 import tomllib
 import urllib.error
 import urllib.request
@@ -166,6 +175,63 @@ def post(version: str, dist: Path, commit: str, push: bool) -> int:
     return 0
 
 
+def publish_token(pypirc: Path) -> str | None:
+    """The token uv publishes with: an exported UV_PUBLISH_TOKEN, else the pypirc's. The person's pypirc holds a
+    `UV_PUBLISH_TOKEN=...` line (2026-12-13); a classic one holds `[pypi]` with `password`. Nothing read from the file
+    is ever put in a message: configparser's own errors quote the offending line, which is the token itself (it
+    leaked once that way, 2026-12-13), so they are caught and answered with None."""
+    if os.environ.get("UV_PUBLISH_TOKEN"):
+        return os.environ["UV_PUBLISH_TOKEN"]
+    try:
+        text = pypirc.read_text()
+    except OSError:
+        return None
+    for line in text.splitlines():
+        key, sep, value = line.strip().removeprefix("export ").partition("=")
+        if sep and key.strip() == "UV_PUBLISH_TOKEN":
+            return value.strip().strip("'\"") or None
+    config = configparser.ConfigParser(interpolation=None)
+    try:
+        config.read_string(text)
+    except configparser.Error:
+        return None
+    return config.get("pypi", "password", fallback=None) or None
+
+
+def publish(version: str, dist: Path, commit: str, push: bool, pypirc: Path) -> int:
+    name = project_name()
+    built = built_files(dist, name, version)
+    if not built:
+        print(f"no {name} {version} files in {dist}")
+        return 6
+    state = pre(version)
+    if state == 5:
+        return post(version, dist, commit, push)
+    if state != 0:
+        return state
+    token = publish_token(pypirc)
+    if token is None:
+        print(
+            f"no token: UV_PUBLISH_TOKEN is not exported and {pypirc} has no UV_PUBLISH_TOKEN line or [pypi] password; nothing uploaded"
+        )
+        return 2
+    files = [str(dist / fname) for fname in built]
+    upload = subprocess.run(
+        ["uv", "publish", "--check-url", "https://pypi.org/simple/", *files],
+        cwd=dist,
+        env={**os.environ, "UV_PUBLISH_TOKEN": token},
+    )
+    if upload.returncode != 0:
+        print(f"uv publish exited {upload.returncode}")
+        return 7
+    for _ in range(18):
+        served = published_files(name, version)
+        if served is not None and set(built) <= set(served):
+            break
+        time.sleep(10)
+    return post(version, dist, commit, push)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="The release tail around the PyPI publish step (desk #685).")
     sub = parser.add_subparsers(dest="step", required=True)
@@ -180,9 +246,19 @@ def main() -> int:
     )
     p_post.add_argument("--commit", required=True, help="the merge commit the tag goes on")
     p_post.add_argument("--push", action="store_true", help="push the tag to origin")
+    p_pub = sub.add_parser("publish", help="pre, upload with the pypirc's token, then post")
+    p_pub.add_argument("version")
+    p_pub.add_argument(
+        "--dist", type=Path, required=True, help="the folder holding the built wheel and sdist"
+    )
+    p_pub.add_argument("--commit", required=True, help="the merge commit the tag goes on")
+    p_pub.add_argument("--push", action="store_true", help="push the tag to origin")
+    p_pub.add_argument("--pypirc", type=Path, default=Path("~/.pypirc"), help="where the token is read")
     args = parser.parse_args()
     if args.step == "pre":
         return pre(args.version)
+    if args.step == "publish":
+        return publish(args.version, args.dist.expanduser(), args.commit, args.push, args.pypirc.expanduser())
     return post(args.version, args.dist.expanduser(), args.commit, args.push)
 
 
