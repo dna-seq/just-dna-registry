@@ -738,6 +738,8 @@ lock (1.44.2, 1.5.5, 2.3.3).
   **Answered** (their `97d2b618`, 649719403): **RM541**, a minor, proposed: `cache verify` against the lane's manifest
   sha256 (offline) or the hub's LFS sha256, `--repair` moving differing files aside. Correction to our report: RM505's
   remedy (remove the file, then `cache pull --only <lane>`) refetches just that file, measured; the gap is detection.
+  **Placed in 0.13** by their pm (`3dea09cd`, read 2026-12-13): `cache verify` its own command, `cache pull`
+  unchanged, `--repair` only moves aside. Our script stays until 0.13 is cut and adopted.
 
 - **S187** (filed 2026-12-10, for the lead's 648942360): 0.37's seqrepo endpoint (`services/seqrepo.py`) imports the
   private `just_dna_enricher._refseq.GRCH38_ACCESSIONS`; asked for a public name, best beside `REFGET_GRCh38` in
@@ -764,6 +766,8 @@ lock (1.44.2, 1.5.5, 2.3.3).
   author's file, not the sweep's. Re-keying `rs869312410` to `rs868923658` is the module's fix whatever ships.
   Their ask answered (648338532): the stored `9:133351945:T:TA` row is `rs782061187`, source `clinvar`, no
   `source_release`.
+  **Shipped** in format 0.11.0 (RM501 and RM502 parts 1-4, CHANGELOG of `v0.11.0`), adopted by registry 0.38.0 and
+  swept on both boxes (lead's notes, 2026-12-12): pathogenic still held on its retired rsID, the author's fix (C4).
   **Shipped in 0.11.0** (2026-12-10): RM501 and RM502 parts 1 to 4; adoption in *The next minor: format 0.11*.
 
 - **0.9 pre-cut try** (2026-11-19, their ask 641755221; reported 641766434): full suite against all three tiers

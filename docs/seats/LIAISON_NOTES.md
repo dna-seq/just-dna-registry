@@ -184,7 +184,7 @@ reset").
   detail; whale logs `/home/seats/liaison-rederive-all.log`, script `/home/seats/liaison_rederive_all.py` (ours).
   **Answered 2026-12-08**: RM501 (minor) and RM502 (patch); RM502 part 4 decided for 0.11 (strict accepts one
   variant under two rsIDs, with a warning). Their ask (the stored row's source) answered 648338532; lead told.
-  Open: whichever of RM501/RM502 ships first, then a re-run of the two modules.
+  Done in format 0.11.0 (both shipped), adopted in registry 0.38.0 and swept; residual: pathogenic's retired rsID (C4).
 - **RM459 residual for our lead** (647806551): `services/lanes._folded` lowercases where upstream's `gene_key`
   casefolds; differs on non-ASCII symbols only. Handed to the lead.
   Probe worktree `.worktrees/probe-upstream-0.10-992e85b1` unlocked, for the person to remove.
@@ -200,7 +200,7 @@ reset").
   tables (ledger, "Cut as v0.8.5").
 
 - **S197 → RM541** (2026-12-13, desk #687, the lead's 649718560): a per-file `cache verify` of a pulled lane, a
-  minor upstream, proposed. At its landing tell the lead: `scripts/verify-lane.py` goes. Lead told (649783100).
+  minor upstream, placed in their 0.13 (`3dea09cd`). At its landing tell the lead: `scripts/verify-lane.py` goes. Lead told (649783100).
 - **0.38.0 merged to main 2026-12-12** (`086f70a`, format 0.11; publish on desk #736, deploy and sweep on #737). The
   lead moved the format cap to `<0.12` rather than lifting it (lockstep; their 649574195, agreed: no concern). So the
   weekly bump needs no `-P` hold for the three just-dna packages any more: the cap holds them. At the 0.12 cut, tell
