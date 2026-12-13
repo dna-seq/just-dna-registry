@@ -66,8 +66,8 @@ the changelog and the roadmap.
 - **Publish grant, 2026-12-13** (852700f, priming): the lead publishes just-dna-registry with
   `scripts/release-tail.py publish X --dist D --commit M --push` (4d4476c), the token read from `~/.pypirc` in code.
   The first read leaked the token into this session (a configparser error quoted it); the person was told, rotating
-  is theirs, and they chose no rotation for now (desk #759). Masking the local transcript copies is `~/moves/run-759.sh`, theirs to run
-  (the classifier refused it to the seat; kit #1242).
+  is theirs: after it also went out in a `/bug` report they will rotate (desk #759), no scrubbing. When they say
+  it is done: check `~/.pypirc` has the `UV_PUBLISH_TOKEN=` line by its key name only (`sed 's/=.*//'`).
 - Desk #685/#686/#687 closed on their defaults and were built 2026-12-13. `scripts/release-tail.py` (`pre` before a
   publish ask, `post` after). `scripts/detached-run.py` (start/wait/stop: use it for every long run on whale instead
   of a hand-written waiter). `scripts/verify-lane.py` (a pulled lane against the hub's checksums: run it after the
