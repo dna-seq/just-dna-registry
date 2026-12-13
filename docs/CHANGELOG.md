@@ -6,6 +6,17 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.38.1] — unreleased
+
+**Client surface:** unchanged.
+
+- A read beside a large publish no longer fails with `database is locked`. 0.38.0's production sweep lost 2 of 24
+  modules that way, at the planner's `version_exists`: a worker storing cancer's or cardio's claims (~50k rows)
+  outgrew SQLite's page cache, spilled it, and so held the exclusive lock until commit, and a sweep's busy threads
+  stretch that write past the 5 s busy timeout. Every connection now keeps a transaction's pages in memory until it
+  commits (`cache_spill = OFF`), so a reader waits only for the commit. The catalog stays in rollback-journal mode:
+  WAL would also need `restore-backup`, which copies a file over the live catalog, to learn about the `-wal` file.
+
 ## [0.38.0] — 2026-12-12
 
 **Client surface:** unchanged.

@@ -2,12 +2,14 @@
 from its own parquets, kept for each module's latest version only, never failing a publish."""
 
 import io
+import sqlite3
 
 import polars as pl
 from fastapi.testclient import TestClient
 from test_handle_rename import _publish, _user
 
 from just_dna_registry.db.repository import Repository
+from just_dna_registry.db.schema import connect
 from just_dna_registry.services import claims
 
 
@@ -284,3 +286,47 @@ def test_the_sdk_quotes_a_gene_symbol_into_the_path(client: TestClient, repo: Re
     sdk = RegistryClient("http://testserver", transport=sdk_transport(client), check_version=False)
     for symbol in ("CYP2C19", "HLA?A", "C4#B", "TWO WORDS"):
         assert sdk.gene_claims(symbol)["gene"] == symbol, symbol
+
+
+def test_a_reader_is_not_shut_out_while_a_large_projection_is_written(
+    client: TestClient, repo: Repository, monkeypatch
+) -> None:
+    """A sweep plans on one connection while a worker stores a large module's claims on another (0.38.0's
+    production sweep: cancer's and cardio's ~50k subjects). A transaction that outgrows SQLite's page cache
+    spills it and holds the exclusive lock until commit, so a read beside it waits out the busy timeout."""
+    key = _user(repo, "antonkulaga", namespace="just-dna-seq")
+    _publish(client, key, "just-dna-seq", "coronary", "1.0.0")
+    version_id = repo.conn.execute("SELECT id FROM versions").fetchone()[0]
+    db_file = repo.conn.execute("PRAGMA database_list").fetchone()["file"]
+    rows = 50_000  # the size of the modules that failed; far past the default 2 MB cache
+    projection = claims.Projection(
+        claims=[
+            claims.Claim(kind="variant", variant_key=f"1:{i}:A:G", rsid=f"rs{i}", genome_build="GRCh38",
+                         genotype="A/G", effect_allele="G", direction="risk", gene="APOE")
+            for i in range(rows)
+        ],
+        aliases=[(f"rs{i}", f"1:{i}:A:G", "GRCh38") for i in range(rows)],
+    )
+    reader = Repository(connect(db_file))
+    reader.conn.execute("PRAGMA busy_timeout = 100")
+    seen: list[object] = []
+    drop = Repository._drop_claims_of_superseded
+
+    def read_mid_write(self: Repository, vid: int) -> None:
+        # Every row is written and the transaction is still open: the moment the planner's read failed.
+        assert self.conn.in_transaction
+        try:
+            seen.append(reader.version_exists("just-dna-seq", "coronary", "1.0.0"))
+        except sqlite3.OperationalError as exc:
+            seen.append(exc)
+        drop(self, vid)
+
+    monkeypatch.setattr(Repository, "_drop_claims_of_superseded", read_mid_write)
+    try:
+        repo.store_claims(version_id, projection, claims.PROJECTOR_VERSION)
+    finally:
+        reader.conn.close()
+    assert seen == [True], seen
+    assert repo.conn.execute(
+        "SELECT count(*) FROM version_claims WHERE version_id = ?", (version_id,)
+    ).fetchone()[0] == len(projection.claims)

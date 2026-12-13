@@ -216,6 +216,12 @@ def connect(db_path: Path) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 5000")  # wait out brief write contention (threadpool publishes)
+    # Never spill a transaction's pages to the file before it commits (0.38.1). In rollback-journal mode a
+    # writer holding RESERVED leaves readers alone, but one whose dirty pages outgrow the cache (2 MB by
+    # default) spills them and holds EXCLUSIVE until commit: a large module's claims (~50k rows) then shut out
+    # every read on another connection for the rest of a write that a busy sweep stretches past the timeout
+    # (0.38.0's production sweep). Unspilled, readers wait only for the commit itself; the cost is memory.
+    conn.execute("PRAGMA cache_spill = OFF")
     return conn
 
 
