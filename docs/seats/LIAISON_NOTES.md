@@ -199,6 +199,8 @@ reset").
 - **Compiler 0.8.5 on PyPI told to the lead** 2026-11-12, with the re-derive advice for the five modules on pre-0.8
   tables (ledger, "Cut as v0.8.5").
 
+- **S197 → RM541** (2026-12-13, desk #687, the lead's 649718560): a per-file `cache verify` of a pulled lane, a
+  minor upstream, proposed. At its landing tell the lead: `scripts/verify-lane.py` goes. Lead told (649783100).
 - **0.38.0 merged to main 2026-12-12** (`086f70a`, format 0.11; publish on desk #736, deploy and sweep on #737). The
   lead moved the format cap to `<0.12` rather than lifting it (lockstep; their 649574195, agreed: no concern). So the
   weekly bump needs no `-P` hold for the three just-dna packages any more: the cap holds them. At the 0.12 cut, tell
