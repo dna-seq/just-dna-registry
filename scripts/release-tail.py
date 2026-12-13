@@ -41,7 +41,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STATUS_URL = "https://status.python.org/api/v2/summary.json"
-PYPI_JSON = "https://pypi.org/pypi/{name}/{version}/json"
+# The simple index, never the per-version JSON (`/pypi/NAME/VERSION/json`): PyPI's CDN keeps the 404 that `pre` reads
+# there before the upload, and served it for minutes after one (0.38.1, 2026-12-13: the wait ran out, `post` refused,
+# while the simple index already listed both files). An upload purges the project's simple page.
+PYPI_SIMPLE = "https://pypi.org/simple/{name}/"
+SIMPLE_JSON = "application/vnd.pypi.simple.v1+json"
 # What an upload goes through on PyPI's status page: the PyPI group and its file hosts. A component is matched by
 # name, never by statuspage's group id, which is an internal key the page may renumber.
 UPLOAD_PATH = ("PyPI", "pypi.org", "files.pythonhosted.org")
@@ -52,9 +56,9 @@ def project_name() -> str:
         return str(tomllib.load(fh)["project"]["name"])
 
 
-def fetch_json(url: str) -> dict | None:
+def fetch_json(url: str, accept: str = "application/json") -> dict | None:
     """The parsed body, or None on a 404; any other failure raises."""
-    request = urllib.request.Request(url, headers={"User-Agent": "release-tail"})
+    request = urllib.request.Request(url, headers={"User-Agent": "release-tail", "Accept": accept})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.load(response)
@@ -91,17 +95,27 @@ def pypi_trouble(summary: dict) -> list[str]:
 
 def published_files(name: str, version: str) -> dict[str, str] | None:
     """filename -> sha256 of what PyPI serves for the version, None when the version is not there."""
-    body = fetch_json(PYPI_JSON.format(name=name, version=version))
+    body = fetch_json(PYPI_SIMPLE.format(name=name), accept=SIMPLE_JSON)
     if body is None:
         return None
-    return {f["filename"]: f["digests"]["sha256"] for f in body.get("urls", [])}
+    files = {
+        f["filename"]: f["hashes"]["sha256"]
+        for f in body.get("files", [])
+        if is_release_file(f["filename"], name, version)
+    }
+    return files or None
+
+
+def is_release_file(filename: str, name: str, version: str) -> bool:
+    """A wheel or the sdist of exactly this version (0.38.1 is not 0.38.10)."""
+    stem = f"{name.replace('-', '_')}-{version}"
+    return filename.startswith(stem + "-") or filename == stem + ".tar.gz"
 
 
 def built_files(dist: Path, name: str, version: str) -> dict[str, str]:
-    stem = f"{name.replace('-', '_')}-{version}"
     found = {}
     for path in sorted(dist.iterdir()):
-        if path.name.startswith(stem + "-") or path.name == stem + ".tar.gz":
+        if is_release_file(path.name, name, version):
             found[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
     return found
 
