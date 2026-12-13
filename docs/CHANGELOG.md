@@ -14,7 +14,10 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   failed that way at a plain read while cardio stored its claims (115k claims, 184k aliases): the transaction
   outgrew SQLite's page cache, spilled it, and so held the exclusive lock until commit, and a sweep's busy threads
   stretch that write past the 5 s busy timeout. The sweep's other such failure (lactose_tolerance, at
-  `version_exists`) came while only small modules were writing, and its cause is not found yet. Every connection now keeps a transaction's pages in memory until it
+  `version_exists`) was the same spill, from a module that is not large: risk_impulsivity_snps was storing 1,422
+  claims and 2,060 aliases, and against a catalog already holding cardio's rows, writes of about a thousand claims
+  dirty enough scattered index pages to spill (measured on the sweep's own snapshot; a first version of this entry
+  said its cause was not found). Every connection now keeps a transaction's pages in memory until it
   commits (`cache_spill = OFF`), so a reader waits only for the commit. The catalog stays in rollback-journal mode:
   WAL would also need `restore-backup`, which copies a file over the live catalog, to learn about the `-wal` file.
 

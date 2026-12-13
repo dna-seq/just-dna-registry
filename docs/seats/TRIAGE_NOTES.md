@@ -112,6 +112,12 @@ reports; this file holds the seat's own decisions and the items it owns.
   `cache_spill = OFF`. Locked only without it → same spill, 0.38.1 covers it, and 42a88cf's changelog line
   ("not lactose_tolerance's") is wrong. Readable both ways → a commit's fsync on whale's HDD RAID (ext4,
   dirty_ratio 20 of 62 GB) is the suspect, and the fix is on the read side.
+  **Done 2026-12-13, residuals: none.** Measured on the 18:18 run snapshot (SQLite 3.46.1, the probe
+  replays `store_claims` for a version's own rows, no commit, then reads from a busy_timeout-0 connection):
+  without the pragma risk_impulsivity (1,422/2,060), big_five (990/1,421), longevitymap and pharmgkb lock the
+  reader out; cognitive (96/137) and hfe (8/98) do not; with `cache_spill = OFF` every one reads. So lactose was
+  the same spill and 0.38.1 covers it; the changelog sentence corrected on main. The "2k rows, no spill" in
+  649756888 above was measured on a small catalog and does not hold on production's.
 - **T-multirow** — claims and aliases insert as prebuilt multi-row VALUES (2000 rows per statement, bound params:
   50k rows in 4.4 s beside 3 busy threads vs minutes with executemany; exact types, unlike `json_each`). Shortens
   the RESERVED hold and the `_COMMIT_LOCK` wait, which the per-process residual of 649555816 needs. `unattended`,
