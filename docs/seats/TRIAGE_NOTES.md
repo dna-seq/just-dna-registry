@@ -92,6 +92,15 @@ reports; this file holds the seat's own decisions and the items it owns.
   0.24 s of a 0.32 s write; 2k rows, no spill: 0 s even through a 48 s convoyed write). Fix in 47d6090
   (`cache_spill = OFF` in `connect()`, test fails first). Not WAL (restore_backup copies over the live file); not
   `json_each` (22 of 300k floats differ on whale's SQLite 3.46). Explains cancer (cardio 115k claims + 184k aliases
-  writing, ✓ 30 s after). **Open:** lactose_tolerance failed 17:46:45 with only small modules writing; holder
-  unknown. Follow-up to file: claims insert as prebuilt multi-row VALUES (2000 rows per statement: 50k rows in 4.4 s
-  beside 3 busy threads vs minutes), shortening the RESERVED hold that the per-process residual needs.
+  writing, ✓ 30 s after). With the fix, 50k rows beside 3 busy threads: a 252 s write shuts a reader out ≤ 0.01 s.
+  Done in 47d6090 (pushed 42a88cf, 2026-12-13; lead told 0.38.1 is ready to cut, msg 649771347), residuals:
+  T-lock-open, T-multirow. Full suite 1057 passed; 3 dbsnp_history failures were a stale venv (enricher not
+  synced to 0.11.0 mid-run), green on re-run.
+- **T-lock-open** — lactose_tolerance's `database is locked` (0.38.0 prod sweep, 17:46:45, `_next_free_patch`)
+  came with only small modules writing; holder unknown. `unattended`. Next step: read whale's run.log around
+  17:46:40 for any write that could hold the lock (held-spec store, maintenance journal, a serve request), and
+  check whether the claims write of a small module can still spill (alias tables) under the 0.38.1 pragma.
+- **T-multirow** — claims and aliases insert as prebuilt multi-row VALUES (2000 rows per statement, bound params:
+  50k rows in 4.4 s beside 3 busy threads vs minutes with executemany; exact types, unlike `json_each`). Shortens
+  the RESERVED hold and the `_COMMIT_LOCK` wait, which the per-process residual of 649555816 needs. `unattended`,
+  after 0.38.1 is cut. Scratch measurement: `time_50k.py` modes multi/multi2 (scratchpad, not durable).
