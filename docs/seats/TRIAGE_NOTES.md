@@ -126,5 +126,7 @@ reports; this file holds the seat's own decisions and the items it owns.
   `repository._insert_rows` (chunk = SQLite variable limit // columns) for claims, aliases, pgs and the three
   ingest side tables; test counts INSERTs per table (old 4,369, new 3) and reads values back with types;
   20k claims beside 3 busy threads 131 s → 0.53 s on the production snapshot; changelog `[0.38.2] — unreleased`.
-  Next: full suite (serial, ~25 min, log `suite-9f7159a.log` in the worktree); green → push to main as a
-  fast-forward, tell the lead 0.38.2 is ready to cut, unlock and remove the worktree.
+  **Done in dc6c0c8 (pushed 2026-12-13), residuals: none.** Full suite on 9f7159a: 1052 passed, 10 skipped
+  (serial, 67 min; no xdist in this tree). Cherry-picked onto main as dc6c0c8; lead told 0.38.2 is ready to cut.
+  Worktree removed; the local branch `triage/multirow-claims` stays (git calls it unmerged: its change is
+  dc6c0c8 by cherry-pick).
