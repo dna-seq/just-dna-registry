@@ -66,9 +66,12 @@ For this seat: commit and push `main` and an open minor or adoption branch, as a
 `origin` once `-d` succeeded; review and merge pull requests; a version tag `vX.Y.Z` matching a release on the
 package index, cut and pushed without asking; a tag the kit's tools need (their claim tags). Use it without asking.
 
-Releases, the person, 2026-11-03: "pypi stays human gated. Package prep (dist building etc) is in lead". So this
-seat prepares a cut whole (the version, the floors, the changelog, the dists built and checked) and hands it to
-the person, who publishes; the tag follows the publish, cut by this seat without asking.
+Releases, the person, 2026-11-03: "pypi stays human gated. Package prep (dist building etc) is in lead"; amended
+2026-12-13, in this seat's chat: "You now get a grant to auto-publish registry pakage to pypi. Use UV_PUBLISH_TOKEN
+from pypirc". So this seat prepares a cut whole (the version, the floors, the changelog, the dists built and
+checked) and publishes it itself, `just-dna-registry` only, with the token in `~/.pypirc` read by the code that
+uploads and never into the conversation (`scripts/release-tail.py publish`); the tag follows the publish, cut by
+this seat without asking. Agreed.
 
 **What is published, read from the index, never remembered.** Before you remind the person to publish, or say a
 version is out or not, read `kit-run.sh drivers/pypi/versions.py` in the clone: each package's published
@@ -80,7 +83,7 @@ published, yanked or gone; on a publish it runs the sweep below.
 seat writes what the operator needs in the release (`docs/UPGRADE.md`'s procedure, the commands), and runs
 nothing against either instance beyond a read (`/health`, `/api/v1/version`).
 
-Not covered, so the person's: publishing to the package index; deploying; a force push, rewriting pushed
+Not covered, so the person's: publishing any other package to the package index; deploying; a force push, rewriting pushed
 history, force-deleting an unmerged branch, a push to another remote.
 
 ## Before a reset
