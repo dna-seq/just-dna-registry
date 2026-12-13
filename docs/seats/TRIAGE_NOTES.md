@@ -100,6 +100,18 @@ reports; this file holds the seat's own decisions and the items it owns.
   came with only small modules writing; holder unknown. `unattended`. Next step: read whale's run.log around
   17:46:40 for any write that could hold the lock (held-spec store, maintenance journal, a serve request), and
   check whether the claims write of a small module can still spill (alias tables) under the 0.38.1 pragma.
+  Read 2026-12-13 ~21:00: the server made no DB request 17:45-17:47 (`data/logs/registry.log`: only `/health`),
+  so the holder was inside the sweep. Lactose was a `from_held` publish: `is_latest_version` read fine, the next
+  read (`_next_free_patch`) waited 5 s and failed at 17:46:45.18. Stored-file mtimes (`store_module`, under
+  `_COMMIT_LOCK`): cognitive_intelligence 17:46:05, **risk_impulsivity_snps 17:46:16.4-17.6**, hfe 17:46:46.76.
+  So risk_impulsivity (1,422 claims + 2,060 aliases, plus its predecessor's rows deleted) was writing claims
+  from 17:46:17 with nothing ending it before 17:46:45; the ✓ lines' times are the main thread draining
+  futures, not completion. Rows alone do not rule spill out: spill counts dirty pages, and the index pages of
+  a 300k-alias catalog are scattered. Next: on the 18:18 run snapshot, store risk-sized claims on a plain
+  connection (no commit) and read `version_exists` from another with busy_timeout 0, with and without
+  `cache_spill = OFF`. Locked only without it → same spill, 0.38.1 covers it, and 42a88cf's changelog line
+  ("not lactose_tolerance's") is wrong. Readable both ways → a commit's fsync on whale's HDD RAID (ext4,
+  dirty_ratio 20 of 62 GB) is the suspect, and the fix is on the read side.
 - **T-multirow** — claims and aliases insert as prebuilt multi-row VALUES (2000 rows per statement, bound params:
   50k rows in 4.4 s beside 3 busy threads vs minutes with executemany; exact types, unlike `json_each`). Shortens
   the RESERVED hold and the `_COMMIT_LOCK` wait, which the per-process residual of 649555816 needs. `unattended`,
