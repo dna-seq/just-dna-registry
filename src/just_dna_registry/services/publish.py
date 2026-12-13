@@ -188,7 +188,8 @@ def normalize_module_block(spec_dir: Path) -> list[str]:
 #: With the claims stored after the lock, one worker's claims transaction held the database while
 #: another's `ingest_manifest` waited: 3,186 claims take 0.03 s alone and 15.8 s beside three
 #: CPU-bound threads, since `executemany` gives the GIL up on every row (measured 2026-12-12; the
-#: polygon's 0.37.0 sweep lost vo2max that way). Under the lock the other publish waits here, with no
+#: polygon's 0.37.0 sweep lost vo2max that way; since 0.38.2 the rows go in multi-row statements,
+#: `repository._insert_rows`, which shortens the hold but does not remove the need). Under the lock the other publish waits here, with no
 #: deadline, instead of in SQLite. It is also only process-wide: the deployment is one process over one
 #: SQLite file, so a write from the serving process beside a `registry` command still meets the busy
 #: timeout, and a second replica would need the same exclusion from the database rather than from here.

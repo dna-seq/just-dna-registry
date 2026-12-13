@@ -330,3 +330,59 @@ def test_a_reader_is_not_shut_out_while_a_large_projection_is_written(
     assert repo.conn.execute(
         "SELECT count(*) FROM version_claims WHERE version_id = ?", (version_id,)
     ).fetchone()[0] == len(projection.claims)
+
+
+def test_claims_go_in_as_few_statements_as_the_parameter_limit_allows_and_read_back_exactly(
+    client: TestClient, repo: Repository
+) -> None:
+    """One statement per row gives the GIL up per row, which beside a sweep's busy threads stretched a large
+    module's claims write to minutes (0.38.2). The rows go in multi-row statements instead, bound as before,
+    so every value reads back with the type it was given."""
+    key = _user(repo, "antonkulaga", namespace="just-dna-seq")
+    _publish(client, key, "just-dna-seq", "coronary", "1.0.0")
+    version_id = repo.conn.execute("SELECT id FROM versions").fetchone()[0]
+    per_claim = repo.conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) // 15
+    rows = 2 * per_claim + 1  # three statements' worth, the last one short
+    projection = claims.Projection(
+        claims=[
+            claims.Claim(kind="variant", variant_key=f"1:{i}:A:G", rsid=f"rs{i}", genome_build="GRCh38",
+                         genotype="A/G", effect_allele="G", direction="risk" if i % 2 else None,
+                         weight=i / 7 if i % 3 else None, gene="APOE")
+            for i in range(rows)
+        ],
+        aliases=[(f"rs{i}", f"1:{i}:A:G", "GRCh38" if i % 2 else None) for i in range(rows)],
+        pgs=[("PGS000001", "EFO_0000001"), ("PGS000002", None)],
+    )
+    inserts: dict[str, int] = {}
+
+    def trace(sql: str) -> None:
+        if sql.startswith("INSERT INTO "):
+            table = sql.split()[2].split("(")[0]
+            inserts[table] = inserts.get(table, 0) + 1
+
+    repo.conn.set_trace_callback(trace)
+    try:
+        repo.store_claims(version_id, projection, claims.PROJECTOR_VERSION)
+    finally:
+        repo.conn.set_trace_callback(None)
+    per_alias = repo.conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) // 4
+    assert inserts == {
+        "version_claims": -(-rows // per_claim),
+        "claim_aliases": -(-rows // per_alias),
+        "version_pgs": 1,
+    }, inserts
+
+    stored = repo.conn.execute(
+        "SELECT variant_key, rsid, direction, weight, typeof(weight) FROM version_claims WHERE version_id = ?",
+        (version_id,),
+    ).fetchall()
+    assert sorted(tuple(r) for r in stored) == sorted(
+        (x.variant_key, x.rsid, x.direction, x.weight, "null" if x.weight is None else "real")
+        for x in projection.claims
+    )
+    assert {tuple(r) for r in repo.conn.execute(
+        "SELECT alias, variant_key, genome_build FROM claim_aliases WHERE version_id = ?", (version_id,)
+    )} == set(projection.aliases)
+    assert {tuple(r) for r in repo.conn.execute(
+        "SELECT pgs_id, trait_efo_id FROM version_pgs WHERE version_id = ?", (version_id,)
+    )} == set(projection.pgs)

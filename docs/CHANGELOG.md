@@ -6,6 +6,18 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.38.2] — unreleased
+
+**Client surface:** unchanged.
+
+- A publish stores its claims, aliases and side-table rows in multi-row statements, as many rows each as
+  SQLite's parameter limit allows, instead of one statement per row. The sqlite3 module gives up the GIL at
+  every statement it steps, so beside a sweep's busy workers each row waited for a thread switch: 20,000 claims
+  took 131 s with three CPU-bound threads running and take 0.5 s now (measured on a copy of production's
+  catalog). That write holds SQLite's write lock throughout, and the serving process meets it with a 5 s busy
+  timeout of its own, which `_COMMIT_LOCK` cannot cover. The values are still bound, so each is stored with the
+  type it had.
+
 ## [0.38.1] — 2026-12-13
 
 **Client surface:** unchanged.

@@ -87,6 +87,30 @@ OUTSIDE_REVIEWER = (
 CURATING_REVIEW = f"r.highlighted = 1 AND r.verdict = 'verified' AND {OUTSIDE_REVIEWER}"
 
 
+_CLAIM_COLUMNS = (
+    "version_id", "kind", "variant_key", "rsid", "genome_build", "genotype", "effect_allele", "direction",
+    "direction_source", "weight", "trait_efo_id", "clin_sig", "stat_significance", "gene", "haplotype",
+)
+
+
+def _insert_rows(conn: sqlite3.Connection, table: str, columns: tuple[str, ...], rows: list[tuple]) -> None:
+    """Insert `rows` as multi-row `VALUES` statements, each as many rows as SQLite's parameter limit allows.
+
+    Not `executemany` (0.38.2): it steps the statement once per row, and the sqlite3 module gives up the GIL
+    around every step, so beside a sweep's CPU-bound workers each row waits out a thread switch, and a large
+    module's claims transaction holds the write lock for minutes, past the busy timeout of a writer in
+    another process (the serving one). The values are still bound parameters, so each is stored with the
+    type `executemany` gave it."""
+    if not rows:
+        return
+    per = max(1, conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) // len(columns))
+    one = "(" + ",".join("?" * len(columns)) + ")"
+    head = f"INSERT INTO {table}({', '.join(columns)}) VALUES "
+    for start in range(0, len(rows), per):
+        chunk = rows[start:start + per]
+        conn.execute(head + ",".join([one] * len(chunk)), [v for row in chunk for v in row])
+
+
 class Repository:
     """Thin repository around a SQLite connection."""
 
@@ -1095,16 +1119,12 @@ class Repository:
             ),
         )
         version_id = int(cur.lastrowid)
-        self.conn.executemany(
-            "INSERT INTO version_genes(version_id, gene) VALUES (?, ?)",
-            [(version_id, g) for g in manifest.stats.genes],
-        )
-        self.conn.executemany(
-            "INSERT INTO version_categories(version_id, category) VALUES (?, ?)",
-            [(version_id, c) for c in manifest.stats.categories],
-        )
-        self.conn.executemany(
-            "INSERT INTO version_clin_sig(version_id, tier, variants) VALUES (?, ?, ?)",
+        _insert_rows(self.conn, "version_genes", ("version_id", "gene"),
+                     [(version_id, g) for g in manifest.stats.genes])
+        _insert_rows(self.conn, "version_categories", ("version_id", "category"),
+                     [(version_id, c) for c in manifest.stats.categories])
+        _insert_rows(
+            self.conn, "version_clin_sig", ("version_id", "tier", "variants"),
             [(version_id, tier, n) for tier, n in sorted(manifest.stats.clin_sig_variant_counts.items())],
         )
         self.conn.commit()
@@ -1120,10 +1140,8 @@ class Repository:
             c.execute("DELETE FROM version_claims WHERE version_id = ?", (version_id,))
             c.execute("DELETE FROM claim_aliases WHERE version_id = ?", (version_id,))
             c.execute("DELETE FROM version_pgs WHERE version_id = ?", (version_id,))
-            c.executemany(
-                "INSERT INTO version_claims(version_id, kind, variant_key, rsid, genome_build, genotype, "
-                "effect_allele, direction, direction_source, weight, trait_efo_id, clin_sig, "
-                "stat_significance, gene, haplotype) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            _insert_rows(
+                c, "version_claims", _CLAIM_COLUMNS,
                 [
                     (version_id, x.kind, x.variant_key, x.rsid, x.genome_build, x.genotype, x.effect_allele,
                      x.direction, x.direction_source, x.weight, x.trait_efo_id, x.clin_sig,
@@ -1131,12 +1149,12 @@ class Repository:
                     for x in projection.claims
                 ],
             )
-            c.executemany(
-                "INSERT INTO claim_aliases(version_id, alias, variant_key, genome_build) VALUES (?,?,?,?)",
+            _insert_rows(
+                c, "claim_aliases", ("version_id", "alias", "variant_key", "genome_build"),
                 [(version_id, *a) for a in projection.aliases],
             )
-            c.executemany(
-                "INSERT INTO version_pgs(version_id, pgs_id, trait_efo_id) VALUES (?,?,?)",
+            _insert_rows(
+                c, "version_pgs", ("version_id", "pgs_id", "trait_efo_id"),
                 [(version_id, *p) for p in projection.pgs],
             )
             c.execute("UPDATE versions SET claims_projector = ? WHERE id = ?", (projector, version_id))
