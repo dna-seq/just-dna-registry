@@ -58,11 +58,18 @@ the changelog and the roadmap.
 - **Published 2026-12-13** (desk #736 withdrawn as done; run 2 with the token, run 1 had no credential):
   PyPI's files match the dists byte for byte, `v0.38.0` tagged on 086f70a and pushed. Whale scratch copies
   `lead-0.38`, `lead-0.38b`, `lead-0.38-dist` removed; `lead-cache` stays until the deploy is done.
-- **Desk #737, deploy + sweep** (default: nothing deploys): on yes, polygon first. Run `registry-client deploy 0.38.0 --wait`.
-  Then, once, from the polygon's folder: `uvx --from 'just-dna-registry[server]==0.38.0' registry --mode test warm-caches
-  --apply --lane dbsnp_history` (the cache base is shared). Then per box `upgrade --dry-run --compile`, then `--apply`;
-  production only after the polygon reads as expected. Expected on prod: about 23 PATCHes, pathogenic held
-  (rs2152382691 withdrawn), cardio's SURF1 refusals should clear (else upstream).
+- **Desk #737 answered 2026-12-13** ("Update the server (both)", relayed). Polygon: deployed 16:02 UTC; `warm-caches
+  --apply --lane dbsnp_history` from its folder (shared cache base: `dbsnp_history` pulled, `mitomap_miss` rebuilt
+  under 0.11, old build kept as `.pre-0.11.0`); `upgrade --dry-run --compile --online` 23.5 min, 51/51 compiled and
+  kept; `--apply --online` 10.5 min, 51/51 re-published (174 → 225 versions). Production: deployed 16:42 UTC, dry
+  run started 16:44 (log `/home/seats/upgrade-dry-prod-0.38.log`), then `--apply --online`. Expected: about 23
+  PATCHes, pathogenic held (rs2152382691 withdrawn), cardio's SURF1 refusals cleared (else upstream). After it: post
+  both results on #737, remove `/home/seats/lead-cache`. 0.37's times for comparison: polygon 9.5 + 9.3 min, prod
+  72 + 46 min (+ a 5.7 min re-run).
+- **Publish grant, 2026-12-13** (852700f, priming): the lead publishes just-dna-registry with
+  `scripts/release-tail.py publish X --dist D --commit M --push` (4d4476c), the token read from `~/.pypirc` in code.
+  The first read leaked the token into this session (a configparser error quoted it); the person was told, rotating
+  is theirs; masking the local transcript copies was refused by the classifier and left to the person's approval.
 - Desk #685/#686/#687 closed on their defaults and were built 2026-12-13. `scripts/release-tail.py` (`pre` before a
   publish ask, `post` after). `scripts/detached-run.py` (start/wait/stop: use it for every long run on whale instead
   of a hand-written waiter). `scripts/verify-lane.py` (a pulled lane against the hub's checksums: run it after the
