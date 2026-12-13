@@ -46,7 +46,7 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now: 0.38.0 cut, publish asked on desk #736 (2026-12-12)
+## Now: 0.38.0 on PyPI and tagged; deploy asked on desk #737 (2026-12-13)
 
 - 0.38.0 (format 0.11: floors `>=0.11.0,<0.12`, the `dbsnp_history` lane exported at boot, a declared
   `needs_rederive` re-derives; 0.37.1's claims-under-lock folded in) stamped c44cbc5, merged to main as 086f70a
@@ -55,19 +55,14 @@ the changelog and the roadmap.
   ruff green. `.worktrees/0.38` unlocked.
 - Dists built on whale from `git archive c44cbc5` (`/home/seats/lead-0.38-dist/dist/`), copied to
   `~/moves/dist-0.38.0/` (off /data): wheel `5cb604be…`, sdist `8451fb83…`.
-- **Desk #736, publish:** `bash ~/moves/run-736.sh` (Your move posted), which hashes, `uv publish`es and polls PyPI's
-  sha256s; it writes `~/moves/736.txt` ending `success! desk #736`. After that, tag `v0.38.0` on the merge 086f70a (v0.37.0 sits on its merge
-  0780188), withdraw #736 as done, and remove the whale scratch copies `/home/seats/lead-0.38`,
-  `lead-0.38b` and `lead-0.38-dist`. Keep `/home/seats/lead-cache` until the deploy is done.
+- **Published 2026-12-13** (desk #736 withdrawn as done; run 2 with the token, run 1 had no credential):
+  PyPI's files match the dists byte for byte, `v0.38.0` tagged on 086f70a and pushed. Whale scratch copies
+  `lead-0.38`, `lead-0.38b`, `lead-0.38-dist` removed; `lead-cache` stays until the deploy is done.
 - **Desk #737, deploy + sweep** (default: nothing deploys): on yes, polygon first. Run `registry-client deploy 0.38.0 --wait`.
   Then, once, from the polygon's folder: `uvx --from 'just-dna-registry[server]==0.38.0' registry --mode test warm-caches
   --apply --lane dbsnp_history` (the cache base is shared). Then per box `upgrade --dry-run --compile`, then `--apply`;
   production only after the polygon reads as expected. Expected on prod: about 23 PATCHes, pathogenic held
   (rs2152382691 withdrawn), cardio's SURF1 refusals should clear (else upstream).
-- 2026-12-13: the first run of `run-736.sh` uploaded nothing (no PyPI credential: no keyring, no exported
-  `UV_PUBLISH_TOKEN`; log `~/moves/736-run1.txt`). The script now asks for the token silently and passes
-  `--check-url`; a new Your move is on #736. A waiter watches `~/moves/736.txt`. After success:
-  `python3 scripts/release-tail.py post 0.38.0 --dist ~/moves/dist-0.38.0 --commit 086f70a --push`.
 - Desk #685/#686/#687 closed on their defaults and were built 2026-12-13. `scripts/release-tail.py` (`pre` before a
   publish ask, `post` after). `scripts/detached-run.py` (start/wait/stop: use it for every long run on whale instead
   of a hand-written waiter). `scripts/verify-lane.py` (a pulled lane against the hub's checksums: run it after the
