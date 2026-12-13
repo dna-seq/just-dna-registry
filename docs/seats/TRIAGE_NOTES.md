@@ -86,3 +86,9 @@ reports; this file holds the seat's own decisions and the items it owns.
   the lock is per process (a serve-process write beside a `registry` command can still time out), handed to the
   lead for the roadmap. Full suite 1052 passed, 1 failed, unrelated: this workstation's Open Targets snapshot has
   one corrupt file (`colocalisations-00006.parquet`, ZSTD decompression failure), told to the lead.
+- **Lead's defect 649756888, `database is locked` at a read in 0.38.0's production sweep** — urgent, patch on main.
+  2 of 24 failed in `_next_free_patch` → `version_exists`. Measured: a large claims transaction spills SQLite's
+  page cache and then holds EXCLUSIVE to commit, so readers on other connections are shut out (50k rows, alone:
+  0.24 s of a 0.32 s write; 2k rows, no spill: 0 s even through a 48 s convoyed write). Candidate fix: no spill on
+  the writer (`cache_spill`), measuring now. Not WAL (restore_backup copies over the live file); not `json_each`
+  (22 of 300k floats differ on whale's SQLite 3.46).
