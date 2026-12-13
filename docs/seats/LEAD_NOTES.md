@@ -46,7 +46,19 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now: 0.38.0 published, deployed on both boxes and swept (2026-12-13)
+## Now: 0.38.1 published, deploy asked on desk #762 (2026-12-13)
+
+- 0.38.1 = triage's lock fix 47d6090 (`cache_spill = OFF`; lactose_tolerance's failure still open, triage's item,
+  with the multi-row VALUES insert). Cut 1479427 (version, `uv lock` on whale, changelog date), pushed. Built on whale
+  (`/home/seats/lead-0.38.1`, removed after), test_claims 15 passed on the compat polars runtime (`uv sync --group dev
+  --extra server --extra compat`: whale lacks AVX2, a plain sync dies with SIGILL), ruff green. Triage's full suite on
+  main: 1057 passed. Published by this seat (`release-tail.py publish`, the first under the grant): wheel `fae01611…`,
+  sdist `15925434…` = PyPI, `v0.38.1` tagged on 1479427 and pushed. The publish's wait ran out on the CDN's cached
+  404 of the per-version JSON; fixed d89dac5 (reads the simple index).
+- **Deploy asked on desk #762** (default: nothing deploys). On yes: polygon then production, `/health` 0.38.1 each;
+  no sweep needed (no format move).
+
+## Earlier: 0.38.0 published, deployed on both boxes and swept (2026-12-13)
 
 - 0.38.0 (format 0.11: floors `>=0.11.0,<0.12`, the `dbsnp_history` lane exported at boot, a declared
   `needs_rederive` re-derives; 0.37.1's claims-under-lock folded in) stamped c44cbc5, merged to main as 086f70a
