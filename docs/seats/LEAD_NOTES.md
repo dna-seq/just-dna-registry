@@ -71,7 +71,7 @@ the changelog and the roadmap.
 - Desk #685/#686/#687 closed on their defaults and were built 2026-12-13. `scripts/release-tail.py` (`pre` before a
   publish ask, `post` after). `scripts/detached-run.py` (start/wait/stop: use it for every long run on whale instead
   of a hand-written waiter). `scripts/verify-lane.py` (a pulled lane against the hub's checksums: run it after the
-  /data re-pull). Upstream's own verify was asked of the liaison (649718560): delete the script when it ships.
+  /data re-pull). Upstream's own verify is filed upstream as S197 by the liaison: delete the script when it ships.
 - Kit #1233 filed: `commit --only` drops `--chmod=+x` here (core.fileMode false). Commit a new script by path,
   then `git update-index --chmod=+x` and a plain commit once `git diff --cached --name-only` holds only it.
 - Still waiting on the /data swap: the kit pin move (v0.1.355 here), re-pulling this laptop's caches.
