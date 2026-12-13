@@ -735,6 +735,9 @@ lock (1.44.2, 1.5.5, 2.3.3).
   compare the record's `release_sha256` with the hub's, never a file's bytes, so `cache pull` repairs nothing. Asked:
   a per-file verify against the hub tree (LFS sha256, else git blob id), `cannot_say` across a release boundary.
   Ours meanwhile: `scripts/verify-lane.py` (`7064e2b`), deleted when theirs ships. Their triage told (649718722).
+  **Answered** (their `97d2b618`, 649719403): **RM541**, a minor, proposed: `cache verify` against the lane's manifest
+  sha256 (offline) or the hub's LFS sha256, `--repair` moving differing files aside. Correction to our report: RM505's
+  remedy (remove the file, then `cache pull --only <lane>`) refetches just that file, measured; the gap is detection.
 
 - **S187** (filed 2026-12-10, for the lead's 648942360): 0.37's seqrepo endpoint (`services/seqrepo.py`) imports the
   private `just_dna_enricher._refseq.GRCH38_ACCESSIONS`; asked for a public name, best beside `REFGET_GRCh38` in
