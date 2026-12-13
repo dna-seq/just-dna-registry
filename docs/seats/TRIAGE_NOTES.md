@@ -89,6 +89,9 @@ reports; this file holds the seat's own decisions and the items it owns.
 - **Lead's defect 649756888, `database is locked` at a read in 0.38.0's production sweep** — urgent, patch on main.
   2 of 24 failed in `_next_free_patch` → `version_exists`. Measured: a large claims transaction spills SQLite's
   page cache and then holds EXCLUSIVE to commit, so readers on other connections are shut out (50k rows, alone:
-  0.24 s of a 0.32 s write; 2k rows, no spill: 0 s even through a 48 s convoyed write). Candidate fix: no spill on
-  the writer (`cache_spill`), measuring now. Not WAL (restore_backup copies over the live file); not `json_each`
-  (22 of 300k floats differ on whale's SQLite 3.46).
+  0.24 s of a 0.32 s write; 2k rows, no spill: 0 s even through a 48 s convoyed write). Fix in 47d6090
+  (`cache_spill = OFF` in `connect()`, test fails first). Not WAL (restore_backup copies over the live file); not
+  `json_each` (22 of 300k floats differ on whale's SQLite 3.46). Explains cancer (cardio 115k claims + 184k aliases
+  writing, ✓ 30 s after). **Open:** lactose_tolerance failed 17:46:45 with only small modules writing; holder
+  unknown. Follow-up to file: claims insert as prebuilt multi-row VALUES (2000 rows per statement: 50k rows in 4.4 s
+  beside 3 busy threads vs minutes), shortening the RESERVED hold that the per-process residual needs.
