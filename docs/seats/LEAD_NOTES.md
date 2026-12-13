@@ -46,17 +46,18 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now: 0.38.1 published, deploy asked on desk #762 (2026-12-13)
+## Now: 0.38.2 published, deploy asked on desk #762 (2026-12-14)
 
-- 0.38.1 = triage's lock fix 47d6090 (`cache_spill = OFF`; lactose_tolerance's failure still open, triage's item,
-  with the multi-row VALUES insert). Cut 1479427 (version, `uv lock` on whale, changelog date), pushed. Built on whale
-  (`/home/seats/lead-0.38.1`, removed after), test_claims 15 passed on the compat polars runtime (`uv sync --group dev
-  --extra server --extra compat`: whale lacks AVX2, a plain sync dies with SIGILL), ruff green. Triage's full suite on
-  main: 1057 passed. Published by this seat (`release-tail.py publish`, the first under the grant): wheel `fae01611…`,
-  sdist `15925434…` = PyPI, `v0.38.1` tagged on 1479427 and pushed. The publish's wait ran out on the CDN's cached
-  404 of the per-version JSON; fixed d89dac5 (reads the simple index).
-- **Deploy asked on desk #762** (default: nothing deploys). On yes: polygon then production, `/health` 0.38.1 each;
-  no sweep needed (no format move).
+- 0.38.1 (2026-12-13) = triage's 47d6090 (`cache_spill = OFF`), which covers both of 0.38.0's production lock
+  failures (cancer and lactose_tolerance, triage 16c6861). Cut 1479427, the first publish under the grant; its wait
+  ran out on the CDN's cached 404 of the per-version JSON, fixed d89dac5 (reads the simple index).
+- 0.38.2 (2026-12-14) = triage's dc6c0c8 (claims and side tables as multi-row statements: 20k claims beside busy
+  threads 131 s → 0.5 s). Cut 7584331, `uv lock` on whale; built on whale (scratch removed), test_claims 16 passed,
+  ruff green, triage's full suite 1052 passed. `release-tail.py publish` ran end to end: wheel `43230ba4…`, sdist
+  `c22d5882…` = PyPI, `v0.38.2` tagged and pushed.
+- Whale tests need `uv sync --group dev --extra server --extra compat` (no AVX2: a plain sync dies with SIGILL).
+- **Deploy asked on desk #762** (revised to 0.38.2; default: nothing deploys). On yes: polygon then production,
+  `/health` 0.38.2 each; no sweep needed (no format move).
 
 ## Earlier: 0.38.0 published, deployed on both boxes and swept (2026-12-13)
 
