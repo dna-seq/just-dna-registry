@@ -64,6 +64,16 @@ the changelog and the roadmap.
   --apply --lane dbsnp_history` (the cache base is shared). Then per box `upgrade --dry-run --compile`, then `--apply`;
   production only after the polygon reads as expected. Expected on prod: about 23 PATCHes, pathogenic held
   (rs2152382691 withdrawn), cardio's SURF1 refusals should clear (else upstream).
+- 2026-12-13: the first run of `run-736.sh` uploaded nothing (no PyPI credential: no keyring, no exported
+  `UV_PUBLISH_TOKEN`; log `~/moves/736-run1.txt`). The script now asks for the token silently and passes
+  `--check-url`; a new Your move is on #736. A waiter watches `~/moves/736.txt`. After success:
+  `python3 scripts/release-tail.py post 0.38.0 --dist ~/moves/dist-0.38.0 --commit 086f70a --push`.
+- Desk #685/#686/#687 closed on their defaults and were built 2026-12-13. `scripts/release-tail.py` (`pre` before a
+  publish ask, `post` after). `scripts/detached-run.py` (start/wait/stop: use it for every long run on whale instead
+  of a hand-written waiter). `scripts/verify-lane.py` (a pulled lane against the hub's checksums: run it after the
+  /data re-pull). Upstream's own verify was asked of the liaison (649718560): delete the script when it ships.
+- Kit #1233 filed: `commit --only` drops `--chmod=+x` here (core.fileMode false). Commit a new script by path,
+  then `git update-index --chmod=+x` and a plain commit once `git diff --cached --name-only` holds only it.
 - Still waiting on the /data swap: the kit pin move (v0.1.355 here), re-pulling this laptop's caches.
 
 ## Next after 0.38: format 0.12
