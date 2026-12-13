@@ -2,7 +2,7 @@
 
 The pm seat's working state, rewritten to the present before a reset (`docs/seats/PM.md`, "Before a reset").
 
-## Now (2026-12-12)
+## Now (2026-12-14)
 
 First seating done on this machine. SPEC, ROADMAP (from "Next registry version") and UPGRADE read whole.
 
@@ -57,10 +57,11 @@ First seating done on this machine. SPEC, ROADMAP (from "Next registry version")
 - **0.37.0 deployed and swept** (2026-12-12, lead 1f113bd): both servers serve it; test 47/47, prod 23/24 re-published,
   pathogenic refuses (authored rsID-only rows: a new authored version is the fix). PM_STATE, state post and milestone
   updated.
-- **0.38.0 built and merged** (086f70a, 2026-12-12, suite 1039 passed): as sized, except the lead's call that the
-  format cap moves to `<0.12` rather than lifting (the lockstep renews each minor); agreed (649611719). Publish is
-  desk #736, deploy + sweep #737, both the person's. On PyPI: mark ROADMAP "0.37 and 0.38"'s 0.38 half ✅, PM_STATE,
-  state post, milestone. RM514/515/516 wait for format 0.12.
+- **0.38.0 published** (2026-12-13, `v0.38.0` on 086f70a), deployed and swept (desk #737): test 51/51, prod 23/24,
+  pathogenic held. ROADMAP "0.37 and 0.38" marked ✅ (8cdcff2); PM_STATE, state post, milestone done. Cap `<0.12`
+  is the lead's call, agreed. 0.38.1 published (deploy desk #762); 0.38.2 (triage dc6c0c8) ready to cut.
+- **Sized 2026-12-14: a sweep's revert survives its re-runs** (ROADMAP *Next registry version*, first item): a patch,
+  `plan_prune` keeps every run from the newest catalog-wide apply onward. Told the lead.
 - **Next sizing: upstream 0.12, at its cut** (not cut on 2026-12-12). The liaison's preview (b733e100, 2026-12-11)
   found nothing of upstream's; the lead's notes ("Next after 0.38: format 0.12") list what it asks of us: a setting for
   `enrich(dbsnp_history_cache=)` (RM514), `REFSEQ_GRCh38` replacing the private `_refseq` import (RM516), a new warning
