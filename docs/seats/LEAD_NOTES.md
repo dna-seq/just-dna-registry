@@ -46,7 +46,7 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now: 0.38.0 on PyPI and tagged; deploy asked on desk #737 (2026-12-13)
+## Now: 0.38.0 published, deployed on both boxes and swept (2026-12-13)
 
 - 0.38.0 (format 0.11: floors `>=0.11.0,<0.12`, the `dbsnp_history` lane exported at boot, a declared
   `needs_rederive` re-derives; 0.37.1's claims-under-lock folded in) stamped c44cbc5, merged to main as 086f70a
@@ -58,18 +58,16 @@ the changelog and the roadmap.
 - **Published 2026-12-13** (desk #736 withdrawn as done; run 2 with the token, run 1 had no credential):
   PyPI's files match the dists byte for byte, `v0.38.0` tagged on 086f70a and pushed. Whale scratch copies
   `lead-0.38`, `lead-0.38b`, `lead-0.38-dist` removed; `lead-cache` stays until the deploy is done.
-- **Desk #737 answered 2026-12-13** ("Update the server (both)", relayed). Polygon: deployed 16:02 UTC; `warm-caches
-  --apply --lane dbsnp_history` from its folder (shared cache base: `dbsnp_history` pulled, `mitomap_miss` rebuilt
-  under 0.11, old build kept as `.pre-0.11.0`); `upgrade --dry-run --compile --online` 23.5 min, 51/51 compiled and
-  kept; `--apply --online` 10.5 min, 51/51 re-published (174 → 225 versions). Production: deployed 16:42 UTC, dry
-  run started 16:44 (log `/home/seats/upgrade-dry-prod-0.38.log`), then `--apply --online`. Expected: about 23
-  PATCHes, pathogenic held (rs2152382691 withdrawn), cardio's SURF1 refusals cleared (else upstream). After it: post
-  both results on #737, remove `/home/seats/lead-cache`. 0.37's times for comparison: polygon 9.5 + 9.3 min, prod
-  72 + 46 min (+ a 5.7 min re-run).
+- **0.38.0 deployed and swept, 2026-12-13** (desk #737, results posted). Polygon: 51/51 re-published (dry 23.5 min,
+  apply 10.5). Prod: 23/24 (dry 59.5 min, apply 35 min + a 7 min `-j 1` re-run of lactose_tolerance and cancer,
+  which hit `database is locked` at a read, `_next_free_patch`); pathogenic held (retired rsID; author's fix); cardio
+  cleared. Lock handed to triage (649756888: busy_timeout 5 s in rollback-journal mode, WAL or longer). The re-runs
+  pruned the main run's revert (RUN_KEEP=2), told the pm as a possible roadmap item. `/home/seats/lead-cache` removed.
 - **Publish grant, 2026-12-13** (852700f, priming): the lead publishes just-dna-registry with
   `scripts/release-tail.py publish X --dist D --commit M --push` (4d4476c), the token read from `~/.pypirc` in code.
   The first read leaked the token into this session (a configparser error quoted it); the person was told, rotating
-  is theirs; masking the local transcript copies was refused by the classifier and left to the person's approval.
+  is theirs, and they chose no rotation for now (desk #759). Masking the local transcript copies is `~/moves/run-759.sh`, theirs to run
+  (the classifier refused it to the seat; kit #1242).
 - Desk #685/#686/#687 closed on their defaults and were built 2026-12-13. `scripts/release-tail.py` (`pre` before a
   publish ask, `post` after). `scripts/detached-run.py` (start/wait/stop: use it for every long run on whale instead
   of a hand-written waiter). `scripts/verify-lane.py` (a pulled lane against the hub's checksums: run it after the
