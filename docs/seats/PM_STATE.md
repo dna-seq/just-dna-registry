@@ -27,7 +27,7 @@ Both servers serve 0.38.0 on upstream 0.11, and its upgrade sweep has run on bot
 - ⚠ Upstream won't declare corrections like RM438 in its release records before 0.10 (their RM441, moved from 0.9 on 2026-11-16), so 0.30.1 measures that one directly.
 
 **Next**
-1. Deploy 0.38.1 (the person, desk). 0.38.2, faster claim writes so a large module holds the database lock for under a second instead of minutes, is ready on main to cut (the lead).
+1. Deploy 0.38.2 (the person, desk): it carries 0.38.1's lock fix and faster claim writes, so a large module holds the database lock for under a second instead of minutes. Both published.
 2. A sweep stays revertible through the single-module re-runs that finish it: sized as a patch (the lead or triage). Twice now, re-runs pushed the sweep out of the two runs kept for revert.
 3. Upstream 0.12, at its cut: the registry minor that adopts it (the dbSNP-history setting for enrichment, the public reference-sequence constant, a new warning code, and the Ensembl range read, S37). Sized by the pm when it is released.
 4. Scoped re-derive (RM467) is not taken: offline, a whole-table re-derive costs minutes. It reopens if one passes an hour.

@@ -59,7 +59,7 @@ First seating done on this machine. SPEC, ROADMAP (from "Next registry version")
   updated.
 - **0.38.0 published** (2026-12-13, `v0.38.0` on 086f70a), deployed and swept (desk #737): test 51/51, prod 23/24,
   pathogenic held. ROADMAP "0.37 and 0.38" marked ✅ (8cdcff2); PM_STATE, state post, milestone done. Cap `<0.12`
-  is the lead's call, agreed. 0.38.1 published (deploy desk #762); 0.38.2 (triage dc6c0c8) ready to cut.
+  is the lead's call, agreed. 0.38.1 and 0.38.2 published (`v0.38.2` on 7584331); their deploy is desk #762, the person's. When a box serves 0.38.2: PM_STATE Next item 1, re-keep the state post.
 - **Sized 2026-12-14: a sweep's revert survives its re-runs** (ROADMAP *Next registry version*, first item): a patch,
   `plan_prune` keeps every run from the newest catalog-wide apply onward. Told the lead.
 - **Next sizing: upstream 0.12, at its cut** (not cut on 2026-12-12). The liaison's preview (b733e100, 2026-12-11)
