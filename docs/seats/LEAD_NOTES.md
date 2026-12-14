@@ -60,8 +60,12 @@ the changelog and the roadmap.
   sized item). Full suite on whale (`/home/seats/lead-0.38.3`, `./run-full.sh`, 4 shards, log `full.log`); on
   green: bump + `uv lock` on whale, build, `release-tail.py publish`, revise desk #762 to 0.38.3, tell the pm.
   `.worktrees/prune-sweep` unlocked (branch merged).
-- **Deploy asked on desk #762** (revised to 0.38.2; default: nothing deploys). On yes: polygon then production,
-  `/health` 0.38.2 each; no sweep needed (no format move).
+- **0.38.2 deployed to both boxes 2026-12-14** (`/health` 0.38.2 each) under the person's new rule (D1, ca7b80c:
+  patches deploy with no ask; minors a desk item due 02:59 CET, default deploy + sweep at 03:00). #684 answered with
+  it, #762 withdrawn (its answerless close: the front's Undo racing the mover, the secretary files it).
+- Anton's just-dna-seq prod key had been the account's own key, rotated 2026-11-26 20:17 UTC (desk #313). A second
+  key on the account minted 2026-12-14 into `~/moves/anton-just-dna-seq-prod-key.txt` (600, never printed); the
+  person sends it.
 
 ## Earlier: 0.38.0 published, deployed on both boxes and swept (2026-12-13)
 
