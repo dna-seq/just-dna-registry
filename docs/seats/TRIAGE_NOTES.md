@@ -130,3 +130,8 @@ reports; this file holds the seat's own decisions and the items it owns.
   (serial, 67 min; no xdist in this tree). Cherry-picked onto main as dc6c0c8; lead told 0.38.2 is ready to cut.
   Worktree removed; the local branch `triage/multirow-claims` stays (git calls it unmerged: its change is
   dc6c0c8 by cherry-pick).
+
+- **Local-only backup** (the person, 2026-12-14): `~/.local/state/agent-seat-blueprints/just-dna-registry-triage/backup.sh`
+  pushes this seat's scratchpad and handoffs to the private overlay, branch `just-dna-registry/triage/local`
+  (first push 9e1de66). Its scratchpad and handoff paths name session d84c05ab; after a `/clear` gives a new
+  session id, edit both lines. Run it again after any scratch work worth keeping.
