@@ -20,3 +20,5 @@
 - 2026-12-09: Quiet for the lead: /data dropped off the bus mid-afternoon; no commit of the lead's.
 - 2026-12-10: 0.37.0 built, suite-checked, published and tagged: online fill of snapshot misses, dry runs that name skipped gates, the seqrepo route.
 - 2026-12-11: Quiet: the compiler's 0.12 preview went to the liaison (nothing upstream's broke); its three adoption steps noted.
+- 2026-12-12: 0.38.0 cut for format 0.11 (floors, the dbsnp_history lane, a declared re-derive acts); its suite on whale passed.
+- 2026-12-13: 0.38.0 published by the person, then by grant the lead publishes; both servers deployed and swept; the sweep's lock failures handed to triage, cut as 0.38.1.
