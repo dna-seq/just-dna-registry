@@ -46,7 +46,7 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now: 0.38.2 published, deploy asked on desk #762 (2026-12-14)
+## Now: 0.38.3 published and on both boxes (2026-12-14)
 
 - 0.38.1 (2026-12-13) = triage's 47d6090 (`cache_spill = OFF`), which covers both of 0.38.0's production lock
   failures (cancer and lactose_tolerance, triage 16c6861). Cut 1479427, the first publish under the grant; its wait
@@ -56,10 +56,11 @@ the changelog and the roadmap.
   ruff green, triage's full suite 1052 passed. `release-tail.py publish` ran end to end: wheel `43230ba4…`, sdist
   `c22d5882…` = PyPI, `v0.38.2` tagged and pushed.
 - Whale tests need `uv sync --group dev --extra server --extra compat` (no AVX2: a plain sync dies with SIGILL).
-- 0.38.3 under way: the prune keeps a catalog-wide sweep's revert chain (a68608a, merged 9030403, pushed; pm's
-  sized item). Full suite on whale (`/home/seats/lead-0.38.3`, `./run-full.sh`, 4 shards, log `full.log`); on
-  green: bump + `uv lock` on whale, build, `release-tail.py publish`, revise desk #762 to 0.38.3, tell the pm.
-  `.worktrees/prune-sweep` unlocked (branch merged).
+- **0.38.3 published and deployed 2026-12-14**: the prune keeps a catalog-wide sweep's revert chain (a68608a). Cut
+  a336c86, wheel `ebeaa910…`, sdist `1562929c…` = PyPI, `v0.38.3` tagged; both boxes `/health` 0.38.3. Suite: the 4
+  shards failed 31 only for want of a cache (fresh clone, no `JUST_DNA_PIPELINES_CACHE_DIR`); those four files
+  passed 118/118 with `JUST_DNA_PIPELINES_CACHE_DIR=/data/seats/lead-cache` (a real copy of the box cache, 50 GB,
+  kept for the next suite). `.worktrees/prune-sweep` unlocked.
 - **0.38.2 deployed to both boxes 2026-12-14** (`/health` 0.38.2 each) under the person's new rule (D1, ca7b80c:
   patches deploy with no ask; minors a desk item due 02:59 CET, default deploy + sweep at 03:00). #684 answered with
   it, #762 withdrawn (its answerless close: the front's Undo racing the mover, the secretary files it).
