@@ -64,9 +64,10 @@ Unattended since 2026-12-13 06:00Z (D90): desk in line, no pm question open (rea
 - **0.38.3 published and deployed with 0.38.2** (2026-12-14, `v0.38.3` on a336c86; both servers serve 0.38.3, read
   2026-12-14): the sweep-revert patch sized that day; its ROADMAP item marked ✅, PM_STATE and the state post re-kept.
   Patches deploy ungated now (lead priming ca7b80c).
-- **Local-only work** (the person, 2026-12-14, via agents-kit/pm 649813804): this seat keeps none here (no
-  `just-dna-registry/pm` state folder, empty scratchpad, read 2026-12-14); a survey, when one exists, goes to a
-  private remote at once.
+- **Local-only work** (the person, 2026-12-14, via the bosun's handoff): the pm's handoffs live only in
+  `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
+  overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
+  each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
 - **Next sizing: upstream 0.12, at its cut** (`waits until` 0.12.0 is on PyPI and the liaison's map is in
   `docs/UPSTREAM_COMPILER.md`). Read 2026-12-14 00:10Z: built on upstream's `cut/0.12` (RM537/538/540 merged), PyPI
   still 0.11.0, publish is upstream's person's. The liaison's preview (b733e100, 2026-12-11)
