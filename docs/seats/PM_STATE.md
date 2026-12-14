@@ -1,10 +1,11 @@
 **just-dna-registry, where it stands** (kept by the pm; updated 2026-12-14)
 
-Both servers serve 0.38.0 on upstream 0.11, and its upgrade sweep has run on both: the test server re-published all 51 modules, production 23 of 24. 0.38.1, a fix for a database lock the sweep hit, is published and waits on the person to deploy.
+Both servers serve 0.38.3 on upstream 0.11, and 0.38.0's upgrade sweep has run on both: the test server re-published all 51 modules, production 23 of 24. The next registry minor adopts upstream 0.12 once it is released.
 
 **Results**
+- ✅ 0.38.3 and 0.38.2, deployed on both servers 2026-12-14: a catalog-wide sweep stays revertible through the single-module re-runs that finish it, and a large module's claims write holds the database lock for under a second instead of minutes (with 0.38.1's lock fix). Client surface unchanged.
 - ✅ 0.38.0 (upstream 0.11 on all three tiers), published, deployed and swept on 2026-12-13: test 51 of 51 re-published, production 23 of 24. Where upstream declares that a correction changed a derived table, the sweep now re-derives it, so 0.11's placement fixes reached the published modules in this one sweep; cardio's earlier refusals cleared. Pathogenic stays held, as forecast: it names a retired rsID and needs a new authored version. Client surface unchanged.
-- ✅ 0.38.1: a sweep's read no longer fails on a database lock held by a concurrent publish. Deploy waits on the person.
+- ✅ 0.38.1: a sweep's read no longer fails on a database lock held by a concurrent publish.
 - ✅ 0.37.0 deployed on both servers (2026-12-12) and swept once each: test 47 of 47 re-published, production 23 of 24. The one refusal, pathogenic, carries authored rows with only an rsID that the strict compile cannot place; the fix is a new authored version, not the sweep. Two modules needed a re-run after a transient database lock, fixed on main for the next release.
 - ✅ 0.37.0: `registry upgrade --dry-run` names the checks a plan did not run, and `--dry-run --compile` runs them and keeps the result, so the publish after it pays nothing twice; `--online` asks live Ensembl only for what a kept re-derivation could not place offline; a seqrepo-compatible endpoint over the server's reference FASTA lets an authoring tool mint an indel's VRS id with no FASTA of its own. The three format packages are capped below 0.11 until 0.38 adopts it. Client surface unchanged (three new methods).
 - ✅ Re-derivation cost (timed on the server, 2026-12-07, nothing published, zero outbound connections): cardio 3.3 min, cancer 5.2 min, pathogenic 13.4 min. Two of the three refuse at the strict compile over a handful of variants, held and kept by the sweep, and gone upstream.
@@ -27,7 +28,5 @@ Both servers serve 0.38.0 on upstream 0.11, and its upgrade sweep has run on bot
 - ⚠ Upstream won't declare corrections like RM438 in its release records before 0.10 (their RM441, moved from 0.9 on 2026-11-16), so 0.30.1 measures that one directly.
 
 **Next**
-1. Deploy 0.38.2 (the person, desk): it carries 0.38.1's lock fix and faster claim writes, so a large module holds the database lock for under a second instead of minutes. Both published.
-2. A sweep stays revertible through the single-module re-runs that finish it: sized as a patch (the lead or triage). Twice now, re-runs pushed the sweep out of the two runs kept for revert.
-3. Upstream 0.12, at its cut: the registry minor that adopts it (the dbSNP-history setting for enrichment, the public reference-sequence constant, a new warning code, and the Ensembl range read, S37). Sized by the pm when it is released.
-4. Scoped re-derive (RM467) is not taken: offline, a whole-table re-derive costs minutes. It reopens if one passes an hour.
+1. Upstream 0.12, at its release: the registry minor that adopts it (the dbSNP-history setting for enrichment, the public reference-sequence constant, a new warning code, and the Ensembl range read, S37). Sized by the pm once it is released.
+2. Scoped re-derive (RM467) is not taken: offline, a whole-table re-derive costs minutes. It reopens if one passes an hour.

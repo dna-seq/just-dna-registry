@@ -1220,7 +1220,8 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
 
 ## Next registry version (post-0.11)
 
-- **A sweep's revert survives the re-runs that finish it** (**severity medium, unattended**, owner: lead or triage,
+- ✅ **A sweep's revert survives the re-runs that finish it** (**shipped in 0.38.3, published and deployed to both
+  servers 2026-12-14**, a336c86; **severity medium, unattended**, owner: lead or triage,
   on main as a patch; reported by the lead 2026-12-13, 649757636, the second time; **sized by the pm 2026-12-14: a
   patch, no client surface**). The person's practice is one catalog-wide `upgrade --apply` per box, last in order, so
   it stays revertible under `REGISTRY_RUN_KEEP=2`. A module that fails on a transient error is then re-run alone, and

@@ -60,12 +60,16 @@ Unattended since 2026-12-13 06:00Z (D90): desk in line, no pm question open (rea
   updated.
 - **0.38.0 published** (2026-12-13, `v0.38.0` on 086f70a), deployed and swept (desk #737): test 51/51, prod 23/24,
   pathogenic held. ROADMAP "0.37 and 0.38" marked ✅ (8cdcff2); PM_STATE, state post, milestone done. Cap `<0.12`
-  is the lead's call, agreed. 0.38.1 and 0.38.2 published (`v0.38.2` on 7584331); their deploy is desk #762, the person's. When a box serves 0.38.2: PM_STATE Next item 1, re-keep the state post.
-- **Sized 2026-12-14: a sweep's revert survives its re-runs** (ROADMAP *Next registry version*, first item): a patch,
-  `plan_prune` keeps every run from the newest catalog-wide apply onward. Told the lead.
+  is the lead's call, agreed.
+- **0.38.3 published and deployed with 0.38.2** (2026-12-14, `v0.38.3` on a336c86; both servers serve 0.38.3, read
+  2026-12-14): the sweep-revert patch sized that day; its ROADMAP item marked ✅, PM_STATE and the state post re-kept.
+  Patches deploy ungated now (lead priming ca7b80c).
+- **Local-only work** (the person, 2026-12-14, via agents-kit/pm 649813804): this seat keeps none here (no
+  `just-dna-registry/pm` state folder, empty scratchpad, read 2026-12-14); a survey, when one exists, goes to a
+  private remote at once.
 - **Next sizing: upstream 0.12, at its cut** (`waits until` 0.12.0 is on PyPI and the liaison's map is in
   `docs/UPSTREAM_COMPILER.md`). Read 2026-12-14 00:10Z: built on upstream's `cut/0.12` (RM537/538/540 merged), PyPI
-  still 0.11.0, publish is upstream's person's; both servers on registry 0.38.0. The liaison's preview (b733e100, 2026-12-11)
+  still 0.11.0, publish is upstream's person's. The liaison's preview (b733e100, 2026-12-11)
   found nothing of upstream's; the lead's notes ("Next after 0.38: format 0.12") list what it asks of us: a setting for
   `enrich(dbsnp_history_cache=)` (RM514), `REFSEQ_GRCh38` replacing the private `_refseq` import (RM516), a new warning
   code. S37 (Ensembl range read, RM489) rides in that release too.
