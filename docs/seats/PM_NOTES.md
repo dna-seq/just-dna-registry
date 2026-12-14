@@ -5,6 +5,7 @@ The pm seat's working state, rewritten to the present before a reset (`docs/seat
 ## Now (2026-12-14)
 
 First seating done on this machine. SPEC, ROADMAP (from "Next registry version") and UPGRADE read whole.
+Unattended since 2026-12-13 06:00Z (D90): desk in line, no pm question open (read 2026-12-14); daily posted 649797977.
 
 - **0.28 published** (2026-11-06, desk #215; tagged `v0.28.0`): the whole bundle as sized, format 0.8 adopted.
   The maintainer kept it whole when the lead proposed a lean cut (2026-11-06, "Keep full 0.28"). Heading
@@ -62,7 +63,9 @@ First seating done on this machine. SPEC, ROADMAP (from "Next registry version")
   is the lead's call, agreed. 0.38.1 and 0.38.2 published (`v0.38.2` on 7584331); their deploy is desk #762, the person's. When a box serves 0.38.2: PM_STATE Next item 1, re-keep the state post.
 - **Sized 2026-12-14: a sweep's revert survives its re-runs** (ROADMAP *Next registry version*, first item): a patch,
   `plan_prune` keeps every run from the newest catalog-wide apply onward. Told the lead.
-- **Next sizing: upstream 0.12, at its cut** (not cut on 2026-12-12). The liaison's preview (b733e100, 2026-12-11)
+- **Next sizing: upstream 0.12, at its cut** (`waits until` 0.12.0 is on PyPI and the liaison's map is in
+  `docs/UPSTREAM_COMPILER.md`). Read 2026-12-14 00:10Z: built on upstream's `cut/0.12` (RM537/538/540 merged), PyPI
+  still 0.11.0, publish is upstream's person's; both servers on registry 0.38.0. The liaison's preview (b733e100, 2026-12-11)
   found nothing of upstream's; the lead's notes ("Next after 0.38: format 0.12") list what it asks of us: a setting for
   `enrich(dbsnp_history_cache=)` (RM514), `REFSEQ_GRCh38` replacing the private `_refseq` import (RM516), a new warning
   code. S37 (Ensembl range read, RM489) rides in that release too.
@@ -82,7 +85,7 @@ First seating done on this machine. SPEC, ROADMAP (from "Next registry version")
 - **Strategy** (`docs/STRATEGY.md`): who it serves first (installers) and what it will not become are settled;
   nothing open.
 - **Dream triaged** (2026-10-18 dream, `docs/DREAMS.md` §7, 89092ff): the row catalog plus a gene-level facet to
-  the lead (637623436, after 0.28, so now due for 0.29's sizing); nine ideas on `docs/TO_RESEARCH.md`.
+  the lead (637623436); the row catalog shipped as 0.31's variant-level catalog; nine ideas on `docs/TO_RESEARCH.md`.
 - **Push works**; commits go by path, `git commit --only -- <paths>` (base, kit #286), after a race on
   2026-11-05 put a pm roadmap paragraph inside the liaison's 7e88e7d.
 - **Kit pin and auto-mode rules are the lead's** since 183d3b1 (2026-11-22, `duties = "pin-mover automode-rules"`, the
