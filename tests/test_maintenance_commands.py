@@ -584,6 +584,24 @@ def test_a_revert_is_refused_when_the_state_moved_since_the_run(
 # ── Pruning, through the CLI (0.28.2) ────────────────────────────────────────────────────────────────
 
 
+def test_only_an_unselective_upgrade_apply_records_itself_catalog_wide(box: Box) -> None:
+    """What the prune anchors on is written by the run, so it is checked through the real command."""
+    seen = {}
+    for label, argv in (
+        ("one module", ["upgrade", "--apply", "--force", "-n", NS, "-m", MOD]),
+        ("limited", ["upgrade", "--apply", "--force", "--limit", "1"]),
+        ("catalog-wide", ["upgrade", "--apply", "--force"]),
+    ):
+        result = _invoke(argv)
+        assert result.exit_code == 0, result.output
+        seen[label] = _record(_newest_run(box)).get(maintenance.CATALOG_WIDE)
+    assert seen == {"one module": None, "limited": None, "catalog-wide": True}
+
+    listing = _invoke(["prune-runs"])
+    assert listing.exit_code == 0, listing.output
+    assert f"since the catalog-wide sweep {_newest_run(box).name}" in listing.output
+
+
 def test_prune_runs_lists_then_prunes_and_a_pruned_run_refuses_to_revert(
     box: Box, monkeypatch: pytest.MonkeyPatch
 ) -> None:

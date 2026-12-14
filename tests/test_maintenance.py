@@ -17,6 +17,7 @@ import pytest
 
 from just_dna_registry.config import Settings
 from just_dna_registry.maintenance import (
+    CATALOG_WIDE,
     SNAPSHOT_FILE,
     RevertRefused,
     Run,
@@ -373,6 +374,74 @@ def test_the_newest_replays_keep_their_scratch_tree(tmp_path: Path) -> None:
     apply_prune(settings, plan)
     assert not (replays[0].path / "replay").exists() and (replays[0].path / "run.log").is_file()
     assert all((r.path / "replay" / "catalog.db").is_file() for r in replays[1:])
+
+
+def _changing_run(
+    settings: Settings, store: LocalStorage, tag: str, *, sweep: bool = False
+) -> tuple[Run, str | None, dict[str, bytes]]:
+    """One run storing a file and a row, marked catalog-wide when `sweep`; with the state before it."""
+    before = (db_digest(settings.db_path), _tree(store.root) if store.root.is_dir() else {})
+    with maintenance_run(settings, "upgrade", f"registry upgrade --apply {tag}") as run:
+        if sweep:
+            run.extra[CATALOG_WIDE] = True
+        journaled(store).store_module(f"ns/{tag}/1.0.1", {"manifest.json": tag.encode() * 100})
+        _write(settings, f"INSERT INTO t VALUES ('{tag}', '{tag}')")
+    return (run, *before)
+
+
+def test_a_sweeps_re_runs_never_push_it_out_and_revert_walks_back_through_all_of_them(tmp_path: Path) -> None:
+    """One catalog-wide apply, then three single-module re-runs, under the default keep of two.
+
+    On the count alone the second re-run pruned the sweep (0.38.0's production sweep lost its revert that
+    way). The sweep and every run after it stay whole, and the revert walks all four back to the byte.
+    """
+    settings = _settings(tmp_path)
+    assert settings.run_keep == 2
+    store = LocalStorage(settings.local_storage_dir)
+    _changing_run(settings, store, "before")  # an older ordinary run: the count still prunes it
+    made = [_changing_run(settings, store, "sweep", sweep=True)]
+    made += [_changing_run(settings, store, f"rerun{i}") for i in range(3)]
+    runs = [run for run, _, _ in made]
+
+    assert read_record(runs[0].path)[CATALOG_WIDE] is True
+    assert not any(read_record(r.path).get(CATALOG_WIDE) for r in runs[1:])
+    oldest = list_runs(settings)[0]
+    assert read_record(oldest).get("pruned"), "an ordinary run older than the sweep is still pruned"
+    for run in runs:
+        assert not read_record(run.path).get("pruned") and (run.path / SNAPSHOT_FILE).is_file(), run.id
+    plan = plan_prune(settings, 2)
+    assert plan.sweep == runs[0].id and plan.prune == []
+
+    for run in reversed(runs):
+        revert_run(settings, run.id, store)
+    _, db_before_sweep, tree_before_sweep = made[0]
+    assert db_digest(settings.db_path) == db_before_sweep
+    assert _tree(store.root) == tree_before_sweep
+
+
+def test_the_next_sweep_releases_the_older_one_to_the_count(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    store = LocalStorage(settings.local_storage_dir)
+    first = [_changing_run(settings, store, "sweep1", sweep=True)[0]]
+    first += [_changing_run(settings, store, f"rerun{i}")[0] for i in range(3)]
+    second = _changing_run(settings, store, "sweep2", sweep=True)[0]
+
+    assert plan_prune(settings, 2).sweep == second.id
+    # The second sweep and the newest re-run of the first are the count's two; the rest go.
+    assert all(read_record(r.path).get("pruned") for r in first[:3])
+    assert not read_record(first[3].path).get("pruned") and not read_record(second.path).get("pruned")
+
+
+def test_a_reverted_sweep_anchors_nothing(tmp_path: Path) -> None:
+    settings = _settings(tmp_path).model_copy(update={"run_keep": 0})  # no auto-prune: the plan is the test
+    store = LocalStorage(settings.local_storage_dir)
+    sweep = _changing_run(settings, store, "sweep", sweep=True)[0]
+    revert_run(settings, sweep.id, store)
+    reruns = [_changing_run(settings, store, f"rerun{i}")[0] for i in range(3)]
+    plan = plan_prune(settings, 2)
+    assert plan.sweep is None
+    assert {name for name, _ in plan.prune} >= {reruns[0].id}
+    assert set(plan.whole) == {reruns[1].id, reruns[2].id}
 
 
 def test_the_run_that_is_ending_is_never_pruned_by_its_own_end(tmp_path: Path) -> None:

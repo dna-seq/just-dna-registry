@@ -896,7 +896,9 @@ running server, and one direction arms a delete endpoint on production data.
   changing one to the byte, DB and storage tree both, so a new command without a row fails. **Runs
   are pruned** (0.28.2): every run ends with `plan_prune` per `REGISTRY_RUN_KEEP` (default 2, `0` off),
   keeping the newest N revertible runs and the newest N replays whole and leaving every other run its
-  `run.log` and `run.json`, marked `pruned`, which `revert_run` refuses by name. `prune-runs` is the
+  `run.log` and `run.json`, marked `pruned`, which `revert_run` refuses by name. Every revertible run from the
+  newest catalog-wide `upgrade --apply` onward stays whole too (0.38.3): the run records `catalog_wide` about
+  itself, because a count alone lost 0.38.0's production sweep to two single-module re-runs. `prune-runs` is the
   second `NOT_A_RUN`: a run of it would copy the catalog to delete catalog copies. Hard
   delete stays CLI-only and production still mounts no delete. `registry backup` stays for a
   snapshot outside any command, and its index still only counts up. **A snapshot lane is not the

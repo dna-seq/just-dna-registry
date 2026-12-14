@@ -29,6 +29,7 @@ from just_dna_registry.db.repository import HandleReserved, Repository
 from just_dna_registry.db.schema import connect, init_db
 from just_dna_registry.logging_setup import uvicorn_log_config
 from just_dna_registry.maintenance import (
+    CATALOG_WIDE,
     LOG_FILE,
     NOT_A_RUN,
     RevertRefused,
@@ -1147,6 +1148,9 @@ def upgrade(
         raise typer.BadParameter("--compile is a dry run's: --apply compiles already")
     settings = get_settings()
     namespace = _current_namespace(settings, namespace)
+    if apply and namespace is None and module is None and not limit and (run := active_run()) is not None:
+        # The prune keeps this run, and every run after it, revertible until the next such sweep.
+        run.extra[CATALOG_WIDE] = True
     conn = connect(settings.db_path)
     init_db(conn)
     result = _upgrade_sweep(
@@ -1763,12 +1767,15 @@ def prune_runs_command(
     Keeps the newest revertible runs whole, and the newest `replay-upgrade` scratch trees; every other run
     loses its catalog snapshot, journal, `storage/` and `replay/` and keeps `run.log` and `run.json`,
     marked `pruned`, so `revert-run` refuses it by name. Revert goes newest first, so pruning the older
-    runs never strands one that could still be reverted. The same prune runs at the end of every command
+    runs never strands one that could still be reverted. Every revertible run since the newest
+    catalog-wide `upgrade --apply` is kept whole too, so its re-runs never push the sweep out. The same prune runs at the end of every command
     (`REGISTRY_RUN_KEEP`); this is for room now. Not a run itself: it would copy the catalog in order to
     delete catalog copies."""
     settings = get_settings()
     keep = keep or settings.run_keep or 2
     plan = plan_prune(settings, keep)
+    if plan.sweep is not None:
+        typer.echo(f"keeping whole every revertible run since the catalog-wide sweep {plan.sweep}")
     if not plan.prune:
         typer.echo(f"nothing to prune (keeping the newest {keep} revertible run(s) and replay(s) whole)")
         return

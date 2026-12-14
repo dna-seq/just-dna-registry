@@ -27,7 +27,10 @@ A run that changed nothing and succeeded is deleted at the end, except for the c
 **Runs are pruned** (0.28.2): at the end of every run, per `REGISTRY_RUN_KEEP` (default 2, `0` off),
 and by `registry prune-runs`. The newest N revertible runs and the newest N replays stay whole; every
 other run keeps `run.log` and `run.json` (marked `pruned`) and loses its snapshot, journal, `storage/`
-and `replay/`, and `revert_run` refuses it by name (`plan_prune`).
+and `replay/`, and `revert_run` refuses it by name (`plan_prune`). So does every revertible run from the
+newest catalog-wide `upgrade --apply` onward (0.38.3, `CATALOG_WIDE`): the modules a sweep failed on
+transiently are re-run one at a time, and on a count alone those re-runs pruned the sweep itself, the one
+run the practice of one sweep per box exists to keep revertible.
 
 `revert_run` undoes the journal in reverse and puts the snapshot back, then reads both back. It
 reverts the newest changing run only, and refuses when the DB or a journaled file moved since the run
@@ -63,6 +66,9 @@ from just_dna_registry.storage.base import StorageBackend
 
 RUN_DIRNAME = "runs"
 RUN_FILE = "run.json"
+#: A field of `run.json`, true for an `upgrade --apply` that selected no namespace, module or limit: the
+#: run records it about itself, so the prune never re-parses an invocation string.
+CATALOG_WIDE = "catalog_wide"
 LOG_FILE = "run.log"
 SNAPSHOT_FILE = "db.sqlite.gz"
 #: The raw snapshot 0.28.1 wrote. Read, never written: runs on a box from before 0.28.2 still revert.
@@ -643,6 +649,8 @@ class PrunePlan:
     keep: int
     whole: list[str]
     prune: list[tuple[str, int]]
+    #: The newest catalog-wide sweep while it is revertible: every revertible run from it onward is whole.
+    sweep: str | None = None
 
     @property
     def freed(self) -> int:
@@ -656,6 +664,11 @@ def plan_prune(settings: Settings, keep: int, *, exclude: str | None = None) -> 
     could still be reverted. A replay's scratch tree is kept on the same count because people open it,
     and a run with nothing to revert would otherwise be emptied by the very next command. `exclude` is
     the run that is ending, never pruned by its own end.
+
+    Every revertible run from the newest catalog-wide sweep onward is kept whole too, the sweep with it,
+    so a revert can still walk back through the re-runs that finished it and into the sweep: any count
+    alone fails at that many re-runs. Only the newest sweep anchors, and only while it is revertible, so
+    the next sweep releases the older one to the count.
     """
     if keep < 1:
         raise ValueError("keep must be at least 1; REGISTRY_RUN_KEEP=0 turns the automatic prune off")
@@ -664,13 +677,17 @@ def plan_prune(settings: Settings, keep: int, *, exclude: str | None = None) -> 
     newest_first = sorted(records, reverse=True)
     kept_revertible = [n for n in newest_first if revertible(records[n])][:keep]
     kept_replays = [n for n in newest_first if (root / n / REPLAY_DIR).is_dir()][:keep]
-    whole = set(kept_revertible) | set(kept_replays) | ({exclude} if exclude else set())
+    sweep = next((n for n in newest_first if records[n].get(CATALOG_WIDE)), None)
+    if sweep is not None and not revertible(records[sweep]):
+        sweep = None
+    since_sweep = [n for n in newest_first if sweep is not None and n >= sweep and revertible(records[n])]
+    whole = set(kept_revertible) | set(kept_replays) | set(since_sweep) | ({exclude} if exclude else set())
     prune = [
         (name, sum(disk_usage(p) for p in found))
         for name in sorted(records)
         if name not in whole and (found := _prunable(root / name))
     ]
-    return PrunePlan(keep=keep, whole=sorted(whole & records.keys()), prune=prune)
+    return PrunePlan(keep=keep, whole=sorted(whole & records.keys()), prune=prune, sweep=sweep)
 
 
 def apply_prune(settings: Settings, plan: PrunePlan) -> int:
