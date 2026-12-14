@@ -79,11 +79,19 @@ versions and the repository's own beside the newest. Never ask for a version alr
 2026-11-12: a seat reminded them to publish versions out a week already). The watcher `pypi` says each version
 published, yanked or gone; on a publish it runs the sweep below.
 
-**Deploying is the person's** (2026-11-04): the live instance and the polygon are upgraded by hand, by them. This
-seat writes what the operator needs in the release (`docs/UPGRADE.md`'s procedure, the commands), and runs
-nothing against either instance beyond a read (`/health`, `/api/v1/version`).
+**Deploying** (the person, 2026-12-14, in this seat's chat, replacing 2026-11-04's "deploying is the person's"):
+"New rules: on deploying. Patches - deploy without any gating at all. Minors: desk item with tomorrow 2:59 AM
+deadline, default - deploy + upgrade at 3:00 AM; This shape to keep upgrade maintenance at nighttime.
+Non-blocking." So:
+- **a patch** this seat deploys to both boxes once PyPI serves it, polygon first, `/health` read on each, with no
+  ask and no desk item;
+- **a minor** gets a non-blocking desk item, deadline 02:59 CET the night after it is filed, default: at 03:00 CET
+  this seat deploys both boxes and runs the release's catalog sweep (`docs/UPGRADE.md`), so upgrade maintenance
+  runs at night;
+- **a major** stays the person's.
+This seat still writes what an operator needs in the release (`docs/UPGRADE.md`'s procedure, the commands). Agreed.
 
-Not covered, so the person's: publishing any other package to the package index; deploying; a force push, rewriting pushed
+Not covered, so the person's: publishing any other package to the package index; deploying a major; a force push, rewriting pushed
 history, force-deleting an unmerged branch, a push to another remote.
 
 ## Before a reset
