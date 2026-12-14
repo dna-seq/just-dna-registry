@@ -14,7 +14,7 @@ the changelog and the roadmap.
 - **Minor releases are the lead's call** (desk #321, 2026-11-15); only a major asks. Publishing and deploying stay
   the person's; the lead tags `vX.Y.Z` after PyPI shows it and checks PyPI's files against `dist/`.
 - **Worktrees** under `.worktrees/<name>` (locked while in use, unlocked when merged). Tests in a worktree:
-  `JUST_DNA_PIPELINES_CACHE_DIR=/data/just-dna-cache nice -n 18 uv run --no-sync pytest -p no:cacheprovider --basetemp=/data/just-dna-cache/pytest-<tag>`
+  `JUST_DNA_PIPELINES_CACHE_DIR=/just-dna-cache nice -n 18 uv run --no-sync pytest -p no:cacheprovider --basetemp=/just-dna-cache/pytest-<tag>`
   (the `.env` lives only in the main checkout; `/tmp` is a small tmpfs). Full suite ~70 min serial, run detached; no
   xdist in dev deps.
 - **Release prep, quick guards first** (desk #610, default 2026-12-09): at every cut run
@@ -46,19 +46,21 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## In flight: the cache moves off /data (the person, 2026-12-14)
+## Done: the cache moved off /data (the person, 2026-12-14)
 
 "For just-dna-cache we have on data, recreate one (full) in /just-dna-cache (msi disk) and repoint to it. Compare
 if recreated one matches old one then (using prewarm etc)". "prewarm"/"full" are just-module-creator's words: full =
-every enricher lane. Built 2026-12-14 with `JUST_DNA_PIPELINES_CACHE_DIR=/just-dna-cache registry warm-caches --all
---use non_commercial --source acmg=<just-dna-format/assets/acmg_sf_v3.3.xlsx> --pin mane=1.5 --apply` (pins and
-sources read off the old lanes' release.json): 50 GB, all 20 lanes + the FASTA; acmg needed a second run with
-`uv run --no-sync --with openpyxl` (to file: `--source acmg` fails on our install, openpyxl is the enricher's [dev]
-extra). No `ensembl_rsid_index`, as in the old one. Not recreated (not lanes; downloaded on first use by their
-tools): just-vcf, t2t-1kgp, reference, prs-reference-panel, manifests, models, zenodo, giab, liftover, ncbi_*.
-Next: hub-checksum verify of the 14 pulled lanes and the old-vs-new file comparison (scratchpad scripts), then
-repoint `JUST_DNA_PIPELINES_CACHE_DIR` in the ten sibling `.env`s (copy each off /data first), then these notes'
-`--basetemp=/data/just-dna-cache/...` lines.
+every enricher lane. Built with `JUST_DNA_PIPELINES_CACHE_DIR=/just-dna-cache registry warm-caches --all --use
+non_commercial --source acmg=<just-dna-format/assets/acmg_sf_v3.3.xlsx> --pin mane=1.5 --apply` (pins and sources off
+the old lanes' release.json): 50 GB, 20 lanes + the FASTA; acmg needed `uv run --no-sync --with openpyxl` (to file:
+`--source acmg` fails on our install, openpyxl is the enricher's [dev] extra). No `ensembl_rsid_index`, as before.
+Verified: 13 pulled lanes = hub sha256 (`scripts/verify-lane.py`); old vs new: pulled lanes byte-identical; mane,
+pubmind, acmg same rows (metadata only); pharmvar +NAT2*76 and CYP1A2 rows revised (PharmVar's own data moved since
+2026-09). Old-only: clinvar's raw `clinvar_GRCh38.vcf.gz`, `ensembl_variations.duckdb`, ~100 GB of non-lane dirs
+(just-vcf, t2t-1kgp, reference, prs-reference-panel, manifests, models, zenodo, giab, ...), re-downloaded on first
+use by their tools. `JUST_DNA_PIPELINES_CACHE_DIR` repointed in compiler (= format), lite, lite.wt-baseline,
+registry, module-creator `.env`s, in place; backups `~/.local/state/env-backup-2026-12-14/`. /data/just-dna-cache
+left as it was (the person's to remove).
 
 ## Now: 0.38.3 published and on both boxes (2026-12-14)
 
