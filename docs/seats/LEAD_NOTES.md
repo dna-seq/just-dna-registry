@@ -56,6 +56,10 @@ the changelog and the roadmap.
   ruff green, triage's full suite 1052 passed. `release-tail.py publish` ran end to end: wheel `43230ba4…`, sdist
   `c22d5882…` = PyPI, `v0.38.2` tagged and pushed.
 - Whale tests need `uv sync --group dev --extra server --extra compat` (no AVX2: a plain sync dies with SIGILL).
+- 0.38.3 under way: the prune keeps a catalog-wide sweep's revert chain (a68608a, merged 9030403, pushed; pm's
+  sized item). Full suite on whale (`/home/seats/lead-0.38.3`, `./run-full.sh`, 4 shards, log `full.log`); on
+  green: bump + `uv lock` on whale, build, `release-tail.py publish`, revise desk #762 to 0.38.3, tell the pm.
+  `.worktrees/prune-sweep` unlocked (branch merged).
 - **Deploy asked on desk #762** (revised to 0.38.2; default: nothing deploys). On yes: polygon then production,
   `/health` 0.38.2 each; no sweep needed (no format move).
 
