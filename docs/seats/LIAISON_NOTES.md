@@ -3,7 +3,7 @@
 The liaison seat's working state, rewritten to the present before a reset (`docs/seats/LIAISON.md`, "Before a
 reset").
 
-## Now (2026-12-12; first seating 2026-11-04, on october)
+## Now (2026-12-14; first seating 2026-11-04, on october)
 
 - **Watchers** armed and alive: `compiler` (tags), `compiler-next` (`docs/CHANGELOG.md` on `0.8`), `fastapi` and
   `huggingface-hub` (tags), plus `desk`. Clones outside the repo: `/data/sources/just-dna-compiler`,
@@ -213,13 +213,16 @@ reset").
 - **Format 0.11.0 published 2026-12-10**: adoption map in `UPSTREAM_COMPILER.md` (*The next minor: format 0.11*),
   probed on whale (`/home/seats/liaison-probe-011` and `-010`, scratch copies, removable). Handed to the lead. Open:
   RM514 (our S185, `dbsnp_history_cache=`) and RM516 (S187, `vrs.REFSEQ_GRCh38`) are in the 0.12 branch, measured in the preview; tell the lead when 0.12 is cut; pathogenic needs a new authored version (C4).
-- **Weekly bump of 2026-12-10 deferred** (`waits until` this clone is on the new SSD, after the /data reformat
-  the sysadmin plans for 2026-12-11; the lead's notes: pull nothing new into /data until then). A worktree, a
-  `.venv` and a 25-minute suite on a disk that returns bit-flipped pages would give a result nobody could trust.
-  Then: check the format floors after 0.36, `bin/wt.sh deps-<date>`, take FastAPI 0.165.1-0.168.0 (all read) and
-  huggingface-hub 2.6.0, duckdb held, and the three just-dna packages held at 0.10 (format 0.11.0 is on PyPI
-  since 2026-12-10; its adoption is the lead's coordinated cut, not a bump: `uv lock -P` names every package but those). The chkdsk dropped this clone's index and main ref on 2026-12-09; another
-  seat restored both on 2026-12-10 (main = origin/main `a85a61d`, clean). The upstream clones survived.
+- **Weekly bump of 2026-12-10, run on whale 2026-12-14** (unattended since 03:52Z, D90). It had waited for october's
+  /data to leave the failing disk; it had not by 04:10Z (`findmnt /data` still `/dev/sda1 ntfs3`, `found.000/001`
+  present), so the lock and the suite run on whale instead, in a clone of my own: `~/liaison-deps-2026-12-14` (branch
+  `deps-2026-12-14`, https origin, cannot push; the lock comes back to a `bin/wt.sh` worktree here, sha256 compared),
+  shards `~/liaison-deps-shard-{0..3}.log`, script `~/liaison-shards.sh`. Fourteen moves (fastapi 0.168.0,
+  huggingface-hub 2.7.0, uvicorn 0.56.0, pydantic-settings 2.16.4, cryptography 51.0.1, ruff 0.17.7, eliot 1.19.0
+  which drops orjson, seven small); duckdb 2.0.1 held by `-P` (still `deps/majors-2026-11-05`); the format trio is
+  capped `<0.12` and at 0.11.0, the newest. Ruff and the quick guards green. Asked bosun whether the swap happened
+  (649832303). A later bump runs here again once
+  `lsblk -no MODEL /dev/$(lsblk -no PKNAME $(findmnt -no SOURCE /data))` no longer prints `Intenso SSD SATAIII` (run 04:30Z).
 
 - **Local-only files go to a remote** (the person, 2026-12-14, in the corrections file): this seat's are on the
   private overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/liaison/local` (`e2852a8`), from
