@@ -221,6 +221,11 @@ reset").
   since 2026-12-10; its adoption is the lead's coordinated cut, not a bump: `uv lock -P` names every package but those). The chkdsk dropped this clone's index and main ref on 2026-12-09; another
   seat restored both on 2026-12-10 (main = origin/main `a85a61d`, clean). The upstream clones survived.
 
+- **Local-only files go to a remote** (the person, 2026-12-14, in the corrections file): this seat's are on the
+  private overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/liaison/local` (`e2852a8`), from
+  `~/.local/state/agent-seat-blueprints/just-dna-registry-liaison/` (a git repo; copy new keepers in, commit, push).
+  The shared `liaison/` state folder is pushed by the other liaisons' `backup.sh`. Bosun told (649815690).
+
 ## Backlog, in order
 
 1. ~~An audit of the registry's past filings upstream~~: done 2026-11-07, in `UPSTREAM_COMPILER.md` Outbound (no new
