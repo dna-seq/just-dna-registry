@@ -5,7 +5,7 @@ The pm seat's working state, rewritten to the present before a reset (`docs/seat
 ## Now (2026-12-14)
 
 First seating done on this machine. SPEC, ROADMAP (from "Next registry version") and UPGRADE read whole.
-Unattended since 2026-12-13 06:00Z (D90): desk in line, no pm question open (read 2026-12-14); daily posted 649797977.
+Unattended again 2026-12-14 21:56Z (D90): desk in line, no pm question open (read 21:57Z); daily posted 649797977.
 
 - **0.28 published** (2026-11-06, desk #215; tagged `v0.28.0`): the whole bundle as sized, format 0.8 adopted.
   The maintainer kept it whole when the lead proposed a lean cut (2026-11-06, "Keep full 0.28"). Heading
@@ -69,8 +69,8 @@ Unattended since 2026-12-13 06:00Z (D90): desk in line, no pm question open (rea
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
 - **Next sizing: upstream 0.12, at its cut** (`waits until` 0.12.0 is on PyPI and the liaison's map is in
-  `docs/UPSTREAM_COMPILER.md`). Read 2026-12-14 00:10Z: built on upstream's `cut/0.12` (RM537/538/540 merged), PyPI
-  still 0.11.0, publish is upstream's person's. The liaison's preview (b733e100, 2026-12-11)
+  `docs/UPSTREAM_COMPILER.md`). Read 2026-12-14 21:58Z: `cut/0.12` still uncut (RM547 landed on it, residual RM549; their pm lists RM551–RM554
+  after a power-down), PyPI still 0.11.0, publish is upstream's person's. The liaison's preview (b733e100, 2026-12-11)
   found nothing of upstream's; the lead's notes ("Next after 0.38: format 0.12") list what it asks of us: a setting for
   `enrich(dbsnp_history_cache=)` (RM514), `REFSEQ_GRCh38` replacing the private `_refseq` import (RM516), a new warning
   code. S37 (Ensembl range read, RM489) rides in that release too.
