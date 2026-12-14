@@ -331,7 +331,9 @@ files it wrote, under `runs/<id>/` beside the DB (since 0.28.2 the catalog copy 
 prior bytes are gzipped; a 0.28.1 run's raw copies still revert). Every run ends by pruning older ones
 (`REGISTRY_RUN_KEEP`, default 2: the newest two revertible runs and the newest two replays stay whole, the
 rest keep only `run.log` and `run.json`), so revert a run before two newer changing commands follow it,
-or set `REGISTRY_RUN_KEEP` higher for the sweep. `registry prune-runs` frees room by hand; `list-runs`
+or set `REGISTRY_RUN_KEEP` higher for the sweep. Since 0.38.3 a catalog-wide `upgrade --apply` (no `-n`, `-m`
+or `--limit`) and every revertible run after it stay whole until the next such sweep, so the re-runs that finish
+a sweep no longer push it out. `registry prune-runs` frees room by hand; `list-runs`
 shows each run's size. The path is printed first and last. Read the drift each re-derived module
 published with out of `run.log`; `registry revert-run <id>` undoes an `--apply`, stored files
 included (stop the server first). On 0.28.0, `tee` the output and `registry backup` by hand.

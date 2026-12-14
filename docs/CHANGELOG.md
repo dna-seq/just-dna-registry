@@ -6,6 +6,20 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.38.3] — unreleased
+
+**Client surface:** unchanged.
+
+- A catalog-wide sweep stays revertible through the re-runs that finish it. Every run ends by pruning older
+  ones to the newest `REGISTRY_RUN_KEEP` revertible runs (default 2), and a module that failed the sweep on a
+  transient error is re-run alone, each re-run a revertible run of its own: in 0.38.0's production sweep two such
+  re-runs pruned the sweep itself, the one run the practice of one sweep per box exists to keep revertible. An
+  `upgrade --apply` that selects no namespace, module or limit now records `catalog_wide` in its `run.json`, and
+  the prune keeps whole every revertible run from the newest such sweep onward, so `revert-run` walks back through
+  the re-runs into the sweep. The next catalog-wide sweep releases the older one to the ordinary count, and a
+  reverted sweep holds nothing. `prune-runs` names the sweep it is keeping. A sweep run before 0.38.3 recorded
+  nothing and is pruned on the count, as before.
+
 ## [0.38.2] — 2026-12-14
 
 **Client surface:** unchanged.
