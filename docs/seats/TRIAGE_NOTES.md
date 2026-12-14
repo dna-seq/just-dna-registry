@@ -129,7 +129,8 @@ reports; this file holds the seat's own decisions and the items it owns.
   **Done in dc6c0c8 (pushed 2026-12-13), residuals: none.** Full suite on 9f7159a: 1052 passed, 10 skipped
   (serial, 67 min; no xdist in this tree). Cherry-picked onto main as dc6c0c8; lead told 0.38.2 is ready to cut.
   Worktree removed; the local branch `triage/multirow-claims` stays (git calls it unmerged: its change is
-  dc6c0c8 by cherry-pick).
+  dc6c0c8 by cherry-pick). Not a desk item: the person's corrections put a `-D` on `/seats-cleanup`'s list, never a
+  question (2026-11-26).
 
 - **Local-only backup** (the person, 2026-12-14): `~/.local/state/agent-seat-blueprints/just-dna-registry-triage/backup.sh`
   pushes this seat's scratchpad and handoffs to the private overlay, branch `just-dna-registry/triage/local`
