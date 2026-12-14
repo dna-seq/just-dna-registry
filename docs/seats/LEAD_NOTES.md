@@ -46,6 +46,20 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
+## In flight: the cache moves off /data (the person, 2026-12-14)
+
+"For just-dna-cache we have on data, recreate one (full) in /just-dna-cache (msi disk) and repoint to it. Compare
+if recreated one matches old one then (using prewarm etc)". "prewarm"/"full" are just-module-creator's words: full =
+every enricher lane. Built 2026-12-14 with `JUST_DNA_PIPELINES_CACHE_DIR=/just-dna-cache registry warm-caches --all
+--use non_commercial --source acmg=<just-dna-format/assets/acmg_sf_v3.3.xlsx> --pin mane=1.5 --apply` (pins and
+sources read off the old lanes' release.json): 50 GB, all 20 lanes + the FASTA; acmg needed a second run with
+`uv run --no-sync --with openpyxl` (to file: `--source acmg` fails on our install, openpyxl is the enricher's [dev]
+extra). No `ensembl_rsid_index`, as in the old one. Not recreated (not lanes; downloaded on first use by their
+tools): just-vcf, t2t-1kgp, reference, prs-reference-panel, manifests, models, zenodo, giab, liftover, ncbi_*.
+Next: hub-checksum verify of the 14 pulled lanes and the old-vs-new file comparison (scratchpad scripts), then
+repoint `JUST_DNA_PIPELINES_CACHE_DIR` in the ten sibling `.env`s (copy each off /data first), then these notes'
+`--basetemp=/data/just-dna-cache/...` lines.
+
 ## Now: 0.38.3 published and on both boxes (2026-12-14)
 
 - 0.38.1 (2026-12-13) = triage's 47d6090 (`cache_spill = OFF`), which covers both of 0.38.0's production lock
