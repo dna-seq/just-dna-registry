@@ -217,7 +217,10 @@ reset").
   /data to leave the failing disk; it had not by 04:10Z (`findmnt /data` still `/dev/sda1 ntfs3`, `found.000/001`
   present), so the lock and the suite run on whale instead, in a clone of my own: `~/liaison-deps-2026-12-14` (branch
   `deps-2026-12-14`, https origin, cannot push; the lock comes back to a `bin/wt.sh` worktree here, sha256 compared),
-  shards `~/liaison-deps-shard-{0..3}.log`, script `~/liaison-shards.sh`. Fourteen moves (fastapi 0.168.0,
+  second run since 2026-12-15 in `~/liaison-deps-run2/` (`N.log`, `N.rc`), script `~/liaison-shards2.sh`. **The first
+  run (2026-12-14: 25 failed, 6 errors) judged nothing**: it set no cache, and the sweep, replay and caches tests need
+  a provisioned Ensembl lane. Run with `JUST_DNA_PIPELINES_CACHE_DIR=~/liaison-cache`, a real copy of the box's lanes
+  (never `/data/seats/dna-cache`, which the servers read); remove the copy, the clone and the run folder when done. Fourteen moves (fastapi 0.168.0,
   huggingface-hub 2.7.0, uvicorn 0.56.0, pydantic-settings 2.16.4, cryptography 51.0.1, ruff 0.17.7, eliot 1.19.0
   which drops orjson, seven small); duckdb 2.0.1 held by `-P` (still `deps/majors-2026-11-05`); the format trio is
   capped `<0.12` and at 0.11.0, the newest. Ruff and the quick guards green. Asked bosun whether the swap happened
