@@ -150,12 +150,18 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
   namespace); namespace antonkulaga is owned by account `sheep`. Applied 2026-12-15 19:0x CET: account antonkulaga
   created (key in `~/moves/antonkulaga-prod-key.txt`, 600, whoami checked), both owners of just-dna-seq. The second
   just-dna-seq key from 2026-12-14 still works; retiring it is the person's call.
-- **Prod write lock stuck since 2026-12-15 17:38 UTC (fix to build, patch):** `increment_search_hits` commit raised
-  `database is locked` while ops CLI runs read the DB (`maintenance.db_digest` iterdump holds a shared lock for
-  seconds), and nothing rolls back, so the serve connection keeps PENDING + the journal; every later write fails.
-  Fix: roll back on a failed commit (all `self.conn.commit()` sites), and make the run digest not block the server.
-  Restarted 2026-12-15 17:59 UTC on the person's permission; lock cleared. Repo auto-mode rule 1 (docs/AUTOMODE.md,
-  767bfa8) covers box ops; its `--approve` + `--apply` were refused to the seat, so they are the person's to run.
+- **0.38.4 in flight** (`.worktrees/0.38.4`, branch 0.38.4, 923caea): the ops-command lock fix, triage's S41 + S42, the
+  deps bump (on main, 9c996c4). Full suite started on whale 2026-12-15 ~20:10 UTC: log `~/lead-run-0384.log`, shards
+  `~/lead-run-0384/N.log`, script `~/suite-0384.sh`, clone `~/lead-0.38.3` (branch r0384), cache copy `~/lead-cache`.
+  Green: merge 0.38.4 to main, build dists on whale from `git archive`, `release-tail.py publish`, deploy polygon then
+  production, remove `~/lead-cache` and `~/lead-run-0384`, unlock the worktree, tell triage.
+- The lock, corrected: on 2026-12-15 17:38 UTC one search answered 500 and other connections (our ops commands) were
+  shut out until 17:59. The server's own next write would have cleared it and no other write was attempted, so the
+  restart was not strictly needed (first reported as "every write fails", wrong). Until 0.38.4 is deployed, an ops
+  command on a box can still 500 a search: run none on production.
+- Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
+- Repo auto-mode rule 1 (docs/AUTOMODE.md, 767bfa8) covers box ops; its `--approve` + `--apply` were refused to the
+  seat, so they are the person's to run (desk #833, a Your move).
 - Kit pin: still v0.1.355 in this clone; waits for the /data swap (`findmnt /data` showed the Intenso disk 2026-12-14).
 - Branches held only by worktrees the person must remove: 0.34 to 0.38 (older ones deleted 2026-12-14); `git branch -d` once gone.
 
