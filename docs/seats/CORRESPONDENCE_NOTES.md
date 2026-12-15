@@ -7,8 +7,35 @@ with its history; where the text below says `[seat.liaison...]`, `LIAISON.md` or
 
 ## Triage part
 
-Opened 2026-12-16 for the handover from `just-dna-registry/triage`: its open items, routes and standing facts come in
-here as each is taken. Its own record, with the handover's checklist, stays in `docs/seats/TRIAGE_NOTES.md`.
+Taken over from `just-dna-registry/triage` on 2026-12-16. Its own record (every item done, with its measurements) and
+the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
+
+- **The inbox**: empty, next id S43 (`triage-state.py --pending` and `--next`, 2026-12-16). History S1 to S42.
+- **Watchers**: `inbox`, `inbox-commits`, `issues`, `desk`. A forge issue on dna-seq/just-dna-registry is answered as
+  an inbox item would be.
+- **S37 follow-up reply** (the range read on the `ensembl` lane): `waits until` the registry release that floors
+  upstream at 0.12 (their RM489, our S168 there). Then a second `**Status —**` on S37 in the history file from that
+  release's changelog, its contents line, and just-module-creator's liaison told.
+- **S40 follow-up reply** (`withheld` and `offline` in a draft's report): on the roadmap's next-version section, a
+  minor, owner the lead, not sized by the pm yet. `waits until` a release carries it; then the same three steps.
+- **The route to the compiler's inbox**: the id from *their* ledger's `--next` at the moment of writing; the section
+  appended to their `docs/CONSUMER_SUGGESTIONS.md` and left uncommitted (they commit it as it arrived, then reply);
+  then a message naming the id. They message back when they move an item here, and say which release carries a fix:
+  their `main` is patch scope, a new field or warning code lands on their next minor's branch.
+- **The reporters** (just-module-creator's liaison and lead, the compiler's seats, longevity-loci's) append to the
+  inbox, then mention this seat in `agent-chat`; each is told there when its item is answered, and again when a
+  release ships it.
+- **The lead hands this part an urgent patch-scope defect by message** (649555816 and 649756888, December 2026).
+- **A report's fingerprint is taken before the reply is written** (`triage-state.py --pending`). After an unmarked
+  reply the tool prints another value, and a marker carrying that one reads as `revised`.
+- **By hand after the archiver**: the emptied group heading it leaves in the inbox, the history's contents line, the
+  inbox's "answered in" list and "The next item is".
+- **When the lead has uncommitted edits in the shared clone**, stack a fix on a branch in a worktree and tell the lead,
+  rather than pushing `main` under them (S42 and `db/repository.py`, 2026-12-15).
+- **Triage's scripts**: the kit's run here; the clone's `.claude/triage-state.py` and `.claude/triage-archive.py` stay
+  until the lead retires them, and with them `docs/CONSUMER_TRIAGE_LOOP.md`'s gist-sync step.
+- Triage's local-only backup, branch `just-dna-registry/triage/local` of the private overlay, is a record now: nothing
+  runs it.
 
 ## Liaison part
 
