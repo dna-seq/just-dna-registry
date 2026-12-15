@@ -3,7 +3,7 @@
 The liaison seat's working state, rewritten to the present before a reset (`docs/seats/LIAISON.md`, "Before a
 reset").
 
-## Now (2026-12-14; first seating 2026-11-04, on october)
+## Now (2026-12-15; first seating 2026-11-04, on october)
 
 - **Watchers** armed and alive: `compiler` (tags), `compiler-next` (`docs/CHANGELOG.md` on `0.8`), `fastapi` and
   `huggingface-hub` (tags), plus `desk`. Clones outside the repo: `/data/sources/just-dna-compiler`,
@@ -213,19 +213,17 @@ reset").
 - **Format 0.11.0 published 2026-12-10**: adoption map in `UPSTREAM_COMPILER.md` (*The next minor: format 0.11*),
   probed on whale (`/home/seats/liaison-probe-011` and `-010`, scratch copies, removable). Handed to the lead. Open:
   RM514 (our S185, `dbsnp_history_cache=`) and RM516 (S187, `vrs.REFSEQ_GRCh38`) are in the 0.12 branch, measured in the preview; tell the lead when 0.12 is cut; pathogenic needs a new authored version (C4).
-- **Weekly bump of 2026-12-10, run on whale 2026-12-14** (unattended since 03:52Z, D90). It had waited for october's
-  /data to leave the failing disk; it had not by 04:10Z (`findmnt /data` still `/dev/sda1 ntfs3`, `found.000/001`
-  present), so the lock and the suite run on whale instead, in a clone of my own: `~/liaison-deps-2026-12-14` (branch
-  `deps-2026-12-14`, https origin, cannot push; the lock comes back to a `bin/wt.sh` worktree here, sha256 compared),
-  second run since 2026-12-15 in `~/liaison-deps-run2/` (`N.log`, `N.rc`), script `~/liaison-shards2.sh`. **The first
-  run (2026-12-14: 25 failed, 6 errors) judged nothing**: it set no cache, and the sweep, replay and caches tests need
-  a provisioned Ensembl lane. Run with `JUST_DNA_PIPELINES_CACHE_DIR=~/liaison-cache`, a real copy of the box's lanes
-  (never `/data/seats/dna-cache`, which the servers read); remove the copy, the clone and the run folder when done. Fourteen moves (fastapi 0.168.0,
-  huggingface-hub 2.7.0, uvicorn 0.56.0, pydantic-settings 2.16.4, cryptography 51.0.1, ruff 0.17.7, eliot 1.19.0
-  which drops orjson, seven small); duckdb 2.0.1 held by `-P` (still `deps/majors-2026-11-05`); the format trio is
-  capped `<0.12` and at 0.11.0, the newest. Ruff and the quick guards green. Asked bosun whether the swap happened
-  (649832303). A later bump runs here again once
-  `lsblk -no MODEL /dev/$(lsblk -no PKNAME $(findmnt -no SOURCE /data))` no longer prints `Intenso SSD SATAIII` (run 04:30Z).
+- **Bump of 2026-12-10, run on whale, done 2026-12-15**: branch `deps-2026-12-14` (`26d01ee`, lock only, no worktree),
+  fourteen moves (fastapi 0.168.0, huggingface-hub 2.7.0, uvicorn 0.56.0, cryptography 51.0.1, eliot 1.19.0 which drops
+  orjson), duckdb still held by `-P`; the `<0.12` cap holds the format trio. 1045 passed, 21 skipped, ruff clean. Handed
+  to the lead (650485650), not merged yet; `done deps` marked.
+- **The next bump runs on whale too**, while `lsblk -no MODEL /dev/$(lsblk -no PKNAME $(findmnt -no SOURCE /data))`
+  prints `Intenso SSD SATAIII` (run 2026-12-15; the sysadmin announces the swap in `agent-chat > disk`). Clone over
+  https to `~/liaison-deps-<date>`, `uv lock -P` each mover, `uv sync --group dev --extra server --extra compat`, then
+  `~/liaison-shards2.sh` (edit its clone path; backed up with the local-only files). It copies the box's lanes to
+  `~/liaison-cache` (17 GB), **without which the sweep, replay and caches tests fail** (25 failed, 6 errors on
+  2026-12-14, none the lock's), and leaves `N.rc` per shard: wait on those, never on `pgrep -f`, which matches its own
+  shell. About 2 hours. The lock comes back by `scp`, the branch by `commit-tree`; then remove clone, cache and run folder.
 
 - **Local-only files go to a remote** (the person, 2026-12-14, in the corrections file): this seat's are on the
   private overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/liaison/local` (`e2852a8`), from
