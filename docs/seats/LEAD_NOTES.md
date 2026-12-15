@@ -147,14 +147,14 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
 
 - Desk #785 (S3): Anton's own production account vs the second just-dna-seq key; default keep as is.
 - Kit pin: still v0.1.355 in this clone; waits for the /data swap (`findmnt /data` showed the Intenso disk 2026-12-14).
-- Branches held only by worktrees the person must remove: 0.32.1, 0.33, 0.33.1 and older; `git branch -d` once gone.
+- Branches held only by worktrees the person must remove: 0.34 to 0.38 (older ones deleted 2026-12-14); `git branch -d` once gone.
 
 ## Retro
 
 Third lead retro 2026-12-14 over 2026-12-13: epic #792; #793 (`release-tail.py cut X` + `deploy X`, whale extras and
 test cache built in) and #794 (each server sweep appends box, command, minutes, counts to a table in these notes),
-both process, go ahead after 2026-12-17 unless refused, then `unattended`; #728 (test that scripts are 100755) carried
-under #792, goes ahead after 2026-12-15. #685-#687 built, #684 settled by D1. Reflections filed as kit #1266, #1267.
+both process, go ahead after 2026-12-17 unless refused, then `unattended`; #728 (test that scripts are 100755) built
+2026-12-15 on its default, `tests/test_script_modes.py`. #685-#687 built, #684 settled by D1. Reflections filed as kit #1266, #1267.
 
 Second lead retro 2026-12-10 over 2026-12-07/08: epic #683; #684 (habit: does a deploy yes cover later patches; default nothing changes), #685-#687 (release-tail script, detached-run helper, `scripts/verify-lane.py` + ask upstream through the liaison; each goes ahead after 2026-12-13 unless refused). Dry-run parity sent to the pm (roadmap topic, 2026-12-10). Kit #1070 (a seat with no clone cannot read its inbox). Habit from it: acknowledge an important notice meant for another seat at first read.
 
