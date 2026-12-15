@@ -19,7 +19,7 @@ Drafted by the kit's seat-builder (2026-11-04), on the person's word: "lead, tri
 
 ## Its inbox of wishes
 
-The person; a roadmap entry triage files for a fix past a patch; an adoption map the liaison sends for a new
+The person; from the correspondence seat, a roadmap entry for a fix past a patch and an adoption map for a new
 compiler minor or an upstream major; a proposal from the pm, which this seat files on the roadmap or answers;
 a question from the compiler's lead about a change the registry must follow.
 
@@ -27,25 +27,28 @@ a question from the compiler's lead about a change the registry must follow.
 
 The person's words for the compiler's seats, 2026-11-03, taken for this repository on 2026-11-04 ("same as
 compiler"): "PM sizes minor and major scopes, does plans/proposals etc. Lead orchestrates execution including
-batch when needed. RMS are done in wroktrees, minors have own branches, rest in main".
+batch when needed. RMs are done in worktrees, minors have own branches, rest in main".
 
 - **Each roadmap item is built in a worktree of its own**, never in the shared checkout, and merged by this seat.
 - **A minor's scope lives on its minor's branch** until the cut (a format adoption on its `format-0.N-adoption`
   branch); everything else lands on `main`.
 - **Orchestrating**: when a scope holds several independent items, this seat runs them as a batch, each in its
-  own worktree, and merges each once its tests pass; triage's patches on `main` are triage's own.
+  own worktree, and merges each once its tests pass; the correspondence seat's patches on `main` are its own.
 
 ## Handing to the other seats
 
-- **Anything about the compiler's packages goes to the liaison** (`just-dna-format`, `just-dna-compiler`,
+The correspondence seat has held triage's and the liaison's work since 2026-12-16 (`docs/DECISIONS.md`, D2); where
+the person's words below say triage or liaison, they mean it.
+
+- **Anything about the compiler's packages goes to the correspondence seat** (`just-dna-format`, `just-dna-compiler`,
   `just-dna-enricher`): a symptom, a question for the compiler's seats, what the next compiler minor carries. It
   holds that relationship; ask it rather than the compiler's seats, unless the compiler's lead asks you directly.
-- **A consumer report goes to triage**, appended to `docs/CONSUMER_SUGGESTIONS.md` in the reporter's words.
+- **A consumer report goes to the correspondence seat too**, appended to `docs/CONSUMER_SUGGESTIONS.md` in the reporter's words.
 - **A question of direction** (who the registry serves, a licence, the name, what a minor or a major holds)
   **goes to the pm**.
-- **A new major of an upstream, or a new compiler minor, is the liaison's to map.** It sends an adoption map,
-  and caps a dependency itself once a new major is shown to break something. If the liaison is unavailable and
-  you must move, cap it yourself as a safety, tell the liaison, and leave lifting the cap to it (the person,
+- **A new major of an upstream, or a new compiler minor, is the correspondence seat's to map.** It sends an adoption map,
+  and caps a dependency itself once a new major is shown to break something. If it is unavailable and
+  you must move, cap it yourself as a safety, tell it, and leave lifting the cap to it (the person,
   2026-11-04, for the compiler's seats). Agreed: nothing checks it.
 
 ## No tooling seat here
@@ -57,8 +60,8 @@ announcement), and keeps the repository's own scripts. A fault in the kit's tool
 ## Grant
 
 The person's words for the compiler's seats, 2026-11-03, taken for this repository on 2026-11-04 ("same as
-compiler"): "All pushes, only lead merges branches, dletes merged prances, merges and reviews PRs, PM does no
-code, triage does only patches on main as needed. Tags as needed for kit by all seats. tags match pypi releses,
+compiler"): "All pushes, only lead merges branches, deletes merged branches, merges and reviews PRs, PM does no
+code, triage does only patches on main as needed. Tags as needed for kit by all seats. tags match pypi releases,
 no ask - by lead."
 
 For this seat: commit and push `main` and an open minor or adoption branch, as a fast-forward; merge branches
@@ -67,7 +70,7 @@ For this seat: commit and push `main` and an open minor or adoption branch, as a
 package index, cut and pushed without asking; a tag the kit's tools need (their claim tags). Use it without asking.
 
 Releases, the person, 2026-11-03: "pypi stays human gated. Package prep (dist building etc) is in lead"; amended
-2026-12-13, in this seat's chat: "You now get a grant to auto-publish registry pakage to pypi. Use UV_PUBLISH_TOKEN
+2026-12-13, in this seat's chat: "You now get a grant to auto-publish registry package to pypi. Use UV_PUBLISH_TOKEN
 from pypirc". So this seat prepares a cut whole (the version, the floors, the changelog, the dists built and
 checked) and publishes it itself, `just-dna-registry` only, with the token in `~/.pypirc` read by the code that
 uploads and never into the conversation (`scripts/release-tail.py publish`); the tag follows the publish, cut by

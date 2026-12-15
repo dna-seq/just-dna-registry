@@ -155,9 +155,7 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
 - **0.38.5 started** (`.worktrees/0.38.5`, branch 0.38.5, locked): 60200d1 `deploy --wait` rides out the proxy's
   502 (production's move crashed the client while it deployed). Patch; cut when more lands or after 2026-12-17.
   The worktree uses main's `.venv` by symlink: run its tests with `PYTHONPATH=$PWD/src`, or they test main's code.
-- Seats, 2026-12-16 (752078d, 7e689f8): the liaison is renamed just-dna-registry/correspondence and takes triage in;
-  triage stays until its handover. Unattended, once triage has retired: LEAD.md still says liaison and triage (lines
-  22, 36, 40-48, 61), and my `wake_from` names triage; change both by the skill `change-priming`.
+- Seats, 2026-12-16: correspondence holds triage's and the liaison's work (D2); LEAD.md and CLAUDE.md name it.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
 - Repo auto-mode rule 1 (docs/AUTOMODE.md, 767bfa8) covers box ops; its `--approve` + `--apply` were refused to the
   seat, so they are the person's to run (desk #833, a Your move).
