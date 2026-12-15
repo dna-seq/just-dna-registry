@@ -5,7 +5,7 @@ The pm seat's working state, rewritten to the present before a reset (`docs/seat
 ## Now (2026-12-14)
 
 First seating done on this machine. SPEC, ROADMAP (from "Next registry version") and UPGRADE read whole.
-Unattended again 2026-12-14 21:56Z (D90): desk in line, no pm question open (read 21:57Z); daily posted 649797977.
+Unattended again 2026-12-15 ~21:00Z (D90): desk in line, no pm question open (read 2026-12-15); daily for 12-15 posted 650459153.
 
 - **0.28 published** (2026-11-06, desk #215; tagged `v0.28.0`): the whole bundle as sized, format 0.8 adopted.
   The maintainer kept it whole when the lead proposed a lean cut (2026-11-06, "Keep full 0.28"). Heading
