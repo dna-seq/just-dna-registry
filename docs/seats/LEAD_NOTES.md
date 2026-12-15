@@ -145,7 +145,14 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
 
 ## Open with the person
 
-- Desk #785 (S3): Anton's own production account vs the second just-dna-seq key; default keep as is.
+- Desk #785: the person decided 2026-12-15 in chat: winternewt and antonkulaga both owners of just-dna-seq ("If no
+  winternewt, create it"). On prod: just-dna-seq is a user account owning its namespace; winternewt exists (owns its
+  namespace); namespace antonkulaga is owned by account `sheep`. Not applied yet: prod's DB is stuck (below).
+- **Prod write lock stuck since 2026-12-15 17:38 UTC (fix to build, patch):** `increment_search_hits` commit raised
+  `database is locked` while ops CLI runs read the DB (`maintenance.db_digest` iterdump holds a shared lock for
+  seconds), and nothing rolls back, so the serve connection keeps PENDING + the journal; every later write fails.
+  Fix: roll back on a failed commit (all `self.conn.commit()` sites), and make the run digest not block the server.
+  Needs `systemctl --user restart registry-production` on whale (auto mode refused it; asked the person).
 - Kit pin: still v0.1.355 in this clone; waits for the /data swap (`findmnt /data` showed the Intenso disk 2026-12-14).
 - Branches held only by worktrees the person must remove: 0.34 to 0.38 (older ones deleted 2026-12-14); `git branch -d` once gone.
 
