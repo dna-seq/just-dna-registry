@@ -148,8 +148,11 @@ reports; this file holds the seat's own decisions and the items it owns.
   test-mode test failed on the old code. Next: the twelve affected test files (log `s42-tests.log` in the
   scratchpad), then land after S41 with its line under `[0.38.4]`, answer both in the inbox, archive, tell the lead,
   who runs the full suite on whale (650485906).
-  Both are stacked with the changelog on `triage/land-0.38.4` (`.worktrees/triage-land`, locked), ready to push to main
-  once s41-suite.log and s42-tests.log are green (the lead told, 650496918).
+  **State, 2026-12-15 ~21:50 CET:** S42's twelve files pass (345, exit 0). The lead merged `triage/land-0.38.4`
+  (14091d4) into branch `0.38.4` (923caea), runs its full suite on whale, then merges, publishes and deploys
+  (650499499), so this seat pushes neither fix. My own S41 suite was stopped about 77% through with no failure, since
+  whale runs the same tests. Next, once 0.38.4 is on main: answer and archive S41 and S42, tell just-module-creator,
+  unlock and remove `.worktrees/triage-{s41,s42,land}`.
 
 - **Local-only backup** (the person, 2026-12-14): `~/.local/state/agent-seat-blueprints/just-dna-registry-triage/backup.sh`
   pushes this seat's scratchpad and handoffs to the private overlay, branch `just-dna-registry/triage/local`
