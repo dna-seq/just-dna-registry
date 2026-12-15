@@ -26,7 +26,7 @@ from fastapi.testclient import TestClient
 from sdk_transport import sdk_transport
 
 from just_dna_registry.api.app import create_app
-from just_dna_registry.client import RegistryClient, RegistryError, pack_spec
+from just_dna_registry.client import RegistryClient, RegistryError, gather_spec_files, pack_spec
 from just_dna_registry.config import Settings
 from just_dna_registry.services.publish import PublishError, reject_unsafe_relpath
 
@@ -359,3 +359,43 @@ def test_the_bounds_do_not_reject_a_normal_publish(tmp_path: Path) -> None:
         headers=_AUTH,
     )
     assert resp.status_code == 201, resp.text
+
+
+# ── What a publish keeps of an upload (S41) ───────────────────────────────────
+
+
+def test_a_publish_stores_only_what_a_rebuild_or_the_manifest_can_name(tmp_path: Path) -> None:
+    """A stray file in an upload is compiled beside (the compiler tolerates unknown files) and never stored.
+
+    Through 0.38.3 the carry loop stored every non-parquet upload, so each version kept bytes that no
+    route serves (`/files` answers only what the manifest attests) and no rebuild reads
+    (`RECOGNIZED_SPEC_FILES`): just-module-creator's `published.json` receipt, twelve of them on
+    production. The anchors are a recognized table and an attested log, so an empty storage tree
+    cannot pass the absence half.
+    """
+    client = _app(tmp_path, compile_strict=False)
+    resp = client.post(
+        "/api/v1/modules/just-dna-seq/coronary/versions",
+        data={"version": "1.0.0"},
+        files=_parts(
+            ("published.json", b'{"receipt": true}'),
+            ("notes/scratch.txt", b"author's scratch"),
+            ("logs/author.log", b"authored\n"),
+        ),
+        headers=_AUTH,
+    )
+    assert resp.status_code == 201, resp.text
+    manifest = resp.json()
+    attested_logs = {e["name"] for e in manifest["logs"]}
+    stored = {p.relative_to(tmp_path / "a").as_posix() for p in (tmp_path / "a").rglob("*") if p.is_file()}
+    names = {s.split("/1.0.0/", 1)[1] for s in stored if "/1.0.0/" in s}
+    assert {"module_spec.yaml", "variants.csv", "studies.csv", "manifest.json"} <= names
+    assert "logs/author.log" in attested_logs and "logs/author.log" in names
+    assert "published.json" not in names
+    assert "notes/scratch.txt" not in names
+
+
+def test_the_client_does_not_upload_a_publish_receipt(tmp_path: Path) -> None:
+    """just-module-creator writes `published.json` beside the spec after each publish; it is not a spec file."""
+    spec = _spec_on_disk(tmp_path, ("published.json", b"{}"))
+    assert {name for name, _ in gather_spec_files(spec)} == {"module_spec.yaml", "variants.csv", "studies.csv"}

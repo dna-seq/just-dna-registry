@@ -72,6 +72,7 @@ from just_dna_registry.services.enrich import (
 from just_dna_registry.services.ingest import ingest_manifest, now_iso
 from just_dna_registry.specfiles import (
     README_FILE,
+    RECOGNIZED_SPEC_FILES,
     REQUIRED_SPEC_FILES,
     SPEC_YAML,
     LayoutPlan,
@@ -85,6 +86,21 @@ from just_dna_registry.testdata import (
     override_hint,
     test_data_refusal,
 )
+
+
+def kept_spec_names(manifest: ModuleManifest) -> frozenset[str]:
+    """The uploaded spec files a publish stores beside its artifact: a rebuild's roster and the manifest's names.
+
+    `RECOGNIZED_SPEC_FILES` is what `revalidate`/`upgrade` rebuild a spec from, and the attested entries
+    (`inputs`, `derived`, `logs`, `logo`, `readme`) are what `/files` serves. A file outside both is
+    neither served nor ever read again, so storing it only keeps bytes the publisher may not have meant
+    to send (S41). The compile itself still sees the whole upload, unknown files included: the
+    compiler tolerates them as a contract (upstream S16), and this decides storage only.
+    """
+    attested = [*manifest.inputs, *manifest.derived, *manifest.logs]
+    attested += [entry for entry in (manifest.logo, manifest.readme) if entry is not None]
+    return frozenset(RECOGNIZED_SPEC_FILES) | {entry.name for entry in attested}
+
 
 _REVERSE_MARKER: str = "weights.parquet"  # a legacy compiled module has this but no spec
 
@@ -735,7 +751,7 @@ def _finalize(
         # `manifest.content_signature`.
         _reject_duplicate_content(
             repo, spec_dir, namespace, name, action,
-            scope_account=published_by if duplicate_scope_account(settings) else None,
+            scope_account=duplicate_scope_account(settings, published_by),
         )
 
         # The network tier, as a separate step ahead of the compile (CONSTITUTION Principle 2).
@@ -941,10 +957,16 @@ def _finalize(
                 )
             write_manifest(manifest, out_dir / "manifest.json")
 
-            # Carry spec inputs (yaml/csv/md/logo) into the module dir; skip parquets (the
-            # recompiled ones in out_dir are authoritative) and anything compile produced (logs).
+            # Carry spec inputs into the module dir: what a rebuild reads (`RECOGNIZED_SPEC_FILES`)
+            # and what the manifest attests by name, nothing else. Parquets are skipped because the
+            # recompiled ones in out_dir are authoritative, and a file compile already wrote (a log)
+            # is not overwritten. Through 0.38.3 every other upload was stored too (S41: a publisher's
+            # `published.json` receipt), bytes no route serves and no rebuild reads.
+            kept = kept_spec_names(manifest)
             for src in spec_dir.rglob("*"):
                 if not src.is_file() or src.suffix == ".parquet":
+                    continue
+                if src.relative_to(spec_dir).as_posix() not in kept:
                     continue
                 dest = out_dir / src.relative_to(spec_dir).as_posix()
                 if not dest.exists():
@@ -1061,11 +1083,7 @@ def _reject_duplicate_content(
     string collide with itself and 409 every publish during the migration window.
     """
     signature = content_signature(spec_dir)
-    elsewhere = [
-        r for r in repo.find_versions_by_content(signature)
-        if (r["namespace"], r["name"]) != (namespace, name)
-        and (scope_account is None or r["published_by"] == scope_account)
-    ]
+    elsewhere = repo.refusing_duplicates(signature, namespace, name, scope_account=scope_account)
     if elsewhere:
         where = ", ".join(f"{r['namespace']}/{r['name']}@{r['version']}" for r in elsewhere)
         action.log(message_type="duplicate_content", signature=signature, published_as=where)

@@ -4,6 +4,7 @@ models. Everything is a projection of `manifest.json`, so ingest rebuilds rows f
 """
 
 import json
+import logging
 import sqlite3
 from typing import Any
 
@@ -12,6 +13,8 @@ from just_dna_format.manifest import ModuleManifest
 
 from just_dna_registry.db.facets import version_facets
 from just_dna_registry.permissions import higher_role
+
+_log = logging.getLogger("registry.catalog")
 
 _SORT_SQL: dict[str, str] = {
     "downloads": "m.downloads DESC, m.name ASC",
@@ -982,14 +985,28 @@ class Repository:
         """
         if not content_hash:
             return []
-        # `published_by` rides along for the polygon's within-account dedup scope (0.12): the caller
-        # filters on it, so selecting it here keeps that decision out of SQL and in one Python place.
+        # `published_by` rides along for the polygon's within-account dedup scope (0.12), which
+        # `refusing_duplicates` filters on: that keeps the decision out of SQL and in one Python place.
         return self.conn.execute(
             "SELECT m.namespace, m.name, v.version, v.yanked, v.published_by FROM versions v "
             "JOIN modules m ON m.id = v.module_id WHERE v.content_hash = ? AND v.content_hash != '' "
             "ORDER BY m.namespace, m.name, v.version",
             (content_hash,),
         ).fetchall()
+
+    def refusing_duplicates(
+        self, content_hash: str, namespace: str, name: str, *, scope_account: int | None
+    ) -> list[sqlite3.Row]:
+        """The versions a publish of this data to `(namespace, name)` is refused over, `409 duplicate_content`.
+
+        One rule for the gate and for the dry runs that predict it (S10, S42). A later version of the same
+        module with unchanged data is allowed, and `scope_account` narrows the rest to one publisher where
+        the instance does (`testdata.duplicate_scope_account`)."""
+        return [
+            r for r in self.find_versions_by_content(content_hash)
+            if (r["namespace"], r["name"]) != (namespace, name)
+            and (scope_account is None or r["published_by"] == scope_account)
+        ]
 
     def get_manifest_json(
         self, namespace: str, name: str, version: str
@@ -1312,38 +1329,48 @@ class Repository:
         self.conn.commit()
         return cur.rowcount > 0
 
+    def _count(self, sql: str, params: tuple[Any, ...] | list[int]) -> None:
+        """Bump a popularity counter, or log that it was not bumped when another process holds the database.
+
+        These run inside reads (a search, a detail view, a download), and a read must not fail over a counter
+        (0.38.4: a search answered 500 beside an ops command)."""
+        try:
+            self.conn.execute(sql, params)
+            self.conn.commit()
+        except sqlite3.OperationalError as exc:
+            if exc.sqlite_errorcode & 0xFF not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                raise
+            self.conn.rollback()
+            _log.warning("counter not bumped, the database is in use: %s", sql.split(" WHERE ")[0])
+
     def increment_downloads(self, namespace: str, name: str) -> None:
-        self.conn.execute(
+        self._count(
             "UPDATE modules SET downloads = downloads + 1 WHERE namespace = ? AND name = ?",
             (namespace, name),
         )
-        self.conn.commit()
 
     def increment_version_downloads(self, namespace: str, name: str, version: str) -> None:
-        self.conn.execute(
+        self._count(
             "UPDATE versions SET downloads = downloads + 1 WHERE version = ? AND module_id = "
             "(SELECT id FROM modules WHERE namespace = ? AND name = ?)",
             (version, namespace, name),
         )
-        self.conn.commit()
 
     def increment_views(self, namespace: str, name: str) -> None:
-        self.conn.execute(
+        self._count(
             "UPDATE modules SET views = views + 1 WHERE namespace = ? AND name = ?",
             (namespace, name),
         )
-        self.conn.commit()
 
     def increment_search_hits(self, module_ids: list[int]) -> None:
         """Bump `search_hits` for every module that appeared in a search result page (one write)."""
         if not module_ids:
             return
         placeholders = ",".join("?" * len(module_ids))
-        self.conn.execute(
+        self._count(
             f"UPDATE modules SET search_hits = search_hits + 1 WHERE id IN ({placeholders})",
             module_ids,
         )
-        self.conn.commit()
 
     # ── Stars (GitHub-style favourites; `module_stars` is truth, `modules.stars` a cache) ─────
 

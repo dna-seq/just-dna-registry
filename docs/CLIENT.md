@@ -542,7 +542,9 @@ Its dedup half reads **`published_elsewhere`** (0.16) — the versions built fro
 a *different* `(namespace, name)`, which is what publish refuses. `published_as` still lists every
 match including your own earlier versions, and the CLI prints the two differently: `✗` for a
 refusal, `·` for "identical data already in this module". Before 0.16 a republish of your own
-unchanged data was predicted as a refusal it then was not (S10).
+unchanged data was predicted as a refusal it then was not (S10). On a test instance, where publish counts
+only your own account's versions, so does `published_elsewhere` since 0.38.4 (S42); another account's copy
+prints as `·`, "allowed on this instance and refused on production".
 
 **`check`** adds what only the network tier can see: an authored reference allele against the actual
 genome, `clin_sig` against ClinVar, rsIDs dbSNP has merged away, GA4GH allele-identity coverage, and

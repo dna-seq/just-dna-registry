@@ -1188,10 +1188,19 @@ def validate(
     if report.published_elsewhere:
         where = ", ".join(f"{v.namespace}/{v.name}@{v.version}" for v in report.published_elsewhere)
         typer.secho(f"  ✗ identical data already published as: {where}", fg=typer.colors.RED)
-    same_module = [v for v in report.published_as if v not in report.published_elsewhere]
+    allowed = [v for v in report.published_as if v not in report.published_elsewhere]
+    same_module = [v for v in allowed if (v.namespace, v.name) == (namespace, name)]
     if same_module:
         where = ", ".join(f"{v.namespace}/{v.name}@{v.version}" for v in same_module)
         typer.secho(f"  · identical data already in this module: {where}", fg=typer.colors.YELLOW)
+    # A test instance refuses over your own account's versions only (S42), so another's is no refusal here.
+    others = [v for v in allowed if v not in same_module]
+    if others:
+        where = ", ".join(f"{v.namespace}/{v.name}@{v.version}" for v in others)
+        typer.secho(
+            f"  · identical data under another name, allowed on this instance and refused on production: {where}",
+            fg=typer.colors.YELLOW,
+        )
     # The server's own verdict, not a fourth local copy of the three gates it composes: this exit
     # code is a claim about what publish will do, so it has to come from the side that decides.
     if report.would_publish_module_level:
