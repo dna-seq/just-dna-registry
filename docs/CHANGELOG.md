@@ -6,6 +6,22 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.38.4] — unreleased
+
+**Client surface:** unchanged.
+
+- A publish stores only the uploaded files something can use again (S41). The carry step put every
+  non-parquet upload into the version's storage, so a file that is not part of the spec stayed there: no route
+  serves it (`/files` answers what the manifest attests) and no `revalidate` or `upgrade` rebuild reads it.
+  Production held twelve of just-module-creator's `published.json` receipts this way, each version keeping the
+  receipt of the one before it. Now a publish stores what a rebuild reads (`RECOGNIZED_SPEC_FILES`) and what the
+  manifest names (inputs, derived tables, logs, logo, readme). The compile still sees the whole upload, so a
+  spec that compiled before compiles the same. Already stored files are left where they are.
+- `gather_spec_files`, behind every spec upload of the client, no longer sends a `published.json` receipt.
+  It stays a short deny-list rather than an allow-list of spec files: an allow-list would be the client
+  install's own copy of the spec roster, and a server on a newer format could then compile without a table an
+  older client left out.
+
 ## [0.38.3] — 2026-12-14
 
 **Client surface:** unchanged.
