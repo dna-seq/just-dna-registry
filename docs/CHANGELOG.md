@@ -6,6 +6,13 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- `registry-client deploy X --wait` follows a move through the restart behind a proxy. While the server restarts,
+  HAProxy answers 502 (or 503, 504) rather than refusing the connection, and the wait stopped on the first such
+  answer with `RegistryError: HTTP 502`, though the move it followed went on and deployed (production's 0.38.4
+  move, 2026-12-15). Those three now mean "still moving"; any other error still ends the wait.
+
 ## [0.38.4] — 2026-12-15
 
 **Client surface:** unchanged.

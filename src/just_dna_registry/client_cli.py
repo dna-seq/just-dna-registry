@@ -323,6 +323,10 @@ def _deploy_line(record: dict) -> str:
     return line
 
 
+# What a reverse proxy answers while the server behind it restarts; `deploy --wait` waits through them.
+PROXY_DOWN_STATUSES = frozenset({502, 503, 504})
+
+
 @app.command("deploy")
 def deploy_command(
     version: str | None = typer.Argument(
@@ -371,6 +375,12 @@ def deploy_command(
                 state = c.deploy_status()
             except httpx.TransportError:
                 continue  # the server is down while it moves
+            except RegistryError as exc:
+                # Behind a proxy the down server is the proxy's 502/503/504, not a refused connection
+                # (0.38.5: production's 0.38.4 move crashed here while the move itself succeeded).
+                if exc.status_code in PROXY_DOWN_STATUSES:
+                    continue
+                raise
             last = state.get("last")
             if last and last.get("id") == record["id"] and last.get("outcome"):
                 break
