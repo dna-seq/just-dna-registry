@@ -1,9 +1,18 @@
-# Liaison — notes
+# Correspondence — notes
 
-The liaison seat's working state, rewritten to the present before a reset (`docs/seats/LIAISON.md`, "Before a
-reset").
+The correspondence seat's working state, rewritten to the present before a reset (`docs/seats/CORRESPONDENCE.md`,
+"Before a reset"), a section per part. Merged 2026-12-16 (the kit's D318): this file was `LIAISON_NOTES.md`, renamed
+with its history; where the text below says `[seat.liaison...]`, `LIAISON.md` or `--seat liaison`, read
+`correspondence`.
 
-## Now (2026-12-15; first seating 2026-11-04, on october)
+## Triage part
+
+Opened 2026-12-16 for the handover from `just-dna-registry/triage`: its open items, routes and standing facts come in
+here as each is taken. Its own record, with the handover's checklist, stays in `docs/seats/TRIAGE_NOTES.md`.
+
+## Liaison part
+
+### Now (2026-12-15; first seating 2026-11-04, on october)
 
 - **Watchers** armed and alive: `compiler` (tags), `compiler-next` (`docs/CHANGELOG.md` on `0.8`), `fastapi` and
   `huggingface-hub` (tags), plus `desk`. Clones outside the repo: `/data/sources/just-dna-compiler`,
@@ -230,7 +239,7 @@ reset").
   `~/.local/state/agent-seat-blueprints/just-dna-registry-liaison/` (a git repo; copy new keepers in, commit, push).
   The shared `liaison/` state folder is pushed by the other liaisons' `backup.sh`. Bosun told (649815690).
 
-## Backlog, in order
+### Backlog, in order
 
 1. ~~An audit of the registry's past filings upstream~~: done 2026-11-07, in `UPSTREAM_COMPILER.md` Outbound (no new
    lever beyond C5 and C6).

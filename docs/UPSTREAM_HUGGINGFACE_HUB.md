@@ -2,9 +2,9 @@
 
 `huggingface/huggingface_hub`, the storage backend modules are published to (CLAUDE.md, "HuggingFace / fsspec
 access"; the `server` extra). Releases are tags `vX.Y.Z`; notes on the GitHub releases page. A busy upstream,
-watched by its tags only: `[seat.liaison.watch.huggingface-hub]`, from a clone outside the repository at
-`/data/sources/huggingface_hub` (its line in the liaison state file). Kept by the liaison seat
-(`docs/seats/LIAISON.md`).
+watched by its tags only: `[seat.correspondence.watch.huggingface-hub]`, from a clone outside the repository at
+`/data/sources/huggingface_hub` (its line in the liaison state file). Kept by the correspondence seat
+(`docs/seats/CORRESPONDENCE.md`).
 
 ## Read mark
 

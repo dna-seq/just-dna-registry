@@ -68,13 +68,34 @@ cmd = "sh kit:bin/py.sh kit:drivers/github/watch-issues.py --origin"
 pool = "~/.config/agent-seat-blueprints/zulip/pool"
 
 [seat.correspondence]
+# The repository's outside talk both ways (docs/seats/CORRESPONDENCE.md): the consumers' inbox (the kit's triage role)
+# and what the code stands on (the kit's liaison role), composed by the kit's correspondence role in its library shape
+# (the kit's D157, D318; merged 2026-12-16 from the liaison seat, renamed, and the triage seat).
+# Down: the consumers' notes in docs/CONSUMER_SUGGESTIONS.md, a reply in the document, a patch on main, a roadmap
+# entry for the rest. The compiler's seats relay an item that belongs here.
+# Up: what the registry stands on and does not own: the compiler's three packages first, read release by release and
+# talked through with the compiler's seats; then the libraries under the server.
 # its role, kept when the seat was renamed from liaison (D165, D181)
 role = "liaison"
-roles = "liaison"
-# What the registry stands on and does not own (docs/seats/LIAISON.md): the compiler's three packages first,
-# read release by release and talked through with the compiler's seats; then the libraries under the server.
-# The compiler's liaison, lead and triage reach it directly.
-wake_from = "just-dna-registry/lead just-dna-registry/triage just-dna-registry/pm just-dna-compiler/liaison just-dna-compiler/lead just-dna-compiler/triage */liaison just-dna-registry/correspondence */upstream-liaison */secretary"
+roles = "correspondence"
+# The kit's correspondence preset gains upstream-read after v0.1.384; named here until this clone's pin passes it.
+duties = "upstream-read"
+# just-dna-registry/triage stays until it has retired: its handover comes by direct message.
+wake_from = "just-dna-registry/lead just-dna-registry/triage just-dna-registry/pm just-dna-compiler/lead just-dna-compiler/triage just-dna-compiler/liaison longevity-loci/liaison longevity-loci/triage */liaison */upstream-liaison */correspondence */secretary"
+
+# One line when docs/CONSUMER_SUGGESTIONS.md differs from HEAD and has settled, said once per state; paused
+# off the remote's default branch. A consumer writes its item there uncommitted, from its own session.
+[seat.correspondence.watch.inbox]
+cmd = "sh kit:drivers/git/watch-file.sh docs/CONSUMER_SUGGESTIONS.md"
+
+# One line when a commit to the inbox lands on origin's main that this clone's main does not hold: an item
+# pushed from elsewhere, which the file watcher cannot see.
+[seat.correspondence.watch.inbox-commits]
+cmd = "sh kit:drivers/git/watch-remote.sh --path docs/CONSUMER_SUGGESTIONS.md"
+
+# New and changed issues on the forge, each said once (the kit's issues watcher).
+[seat.correspondence.watch.issues]
+cmd = "sh kit:bin/py.sh kit:drivers/github/watch-issues.py --origin"
 
 [seat.correspondence.watch.desk]
 cmd = "sh kit:bin/py.sh kit:classes/desk/watch-answers.py just-dna-registry correspondence"
@@ -83,7 +104,7 @@ cmd = "sh kit:bin/py.sh kit:classes/desk/watch-answers.py just-dna-registry corr
 # for its clone and branch. The compiler first: each release by its tags, and the coming minor's changelog on its
 # branch (just-dna-compiler-next's line names the branch; move it to 0.9 when 0.8 is cut).
 # Each line of these four is read first by the duty run upstream-read (the kit's D220; LIAISON.md, "Duty:
-# upstream-read"), against the files docs/seats/LIAISON.md declares for each upstream.
+# upstream-read"), against the files docs/seats/CORRESPONDENCE.md declares for each upstream.
 [seat.correspondence.watch.compiler]
 cmd = "sh kit:classes/liaison/watch-upstream.sh just-dna-compiler --tags"
 duty = "upstream-read"
