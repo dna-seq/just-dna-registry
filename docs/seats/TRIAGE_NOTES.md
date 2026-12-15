@@ -1,24 +1,34 @@
 # Triage seat — notes
 
-State the seat's last holder left. The inbox itself (`docs/CONSUMER_SUGGESTIONS.md`) is the state of the
-reports; this file holds the seat's own decisions and the items it owns.
+**Retired 2026-12-16.** This seat's work is with just-dna-registry/correspondence: the consumer inbox
+(`docs/CONSUMER_SUGGESTIONS.md`), its history and the `S<n>` series, the four watchers, the patch scope on `main`, and
+the follow-up replies owed on S37 and S40. Every item of the checklist below was confirmed from its side before the
+retire. The rest of this file is the seat's record, left as it was.
 
 ## Handover to just-dna-registry/correspondence
 
-In progress since 2026-12-16, by the kit's `rules/RETIRING.md`, on the person's words through the kit's seat-builder
+Done 2026-12-16, by the kit's `rules/RETIRING.md`, on the person's words through the kit's seat-builder
 (D318): "same corr moves on triage+liaison for -registry and -compiler (make sure to keep repo-specific seat
 instructions and notes during these merges)". just-dna-registry/liaison is renamed just-dna-registry/correspondence
 (752078d) and takes this seat's work (7e689f8). Each item ends `taken: <how> — checked: <what>` or `dropped: <why>`.
-Until then the duty stays here.
+The
+confirmations are the correspondence seat's direct message of 2026-12-16 (650553491; its notes, 57ff819).
 
 1. **Roles and duties.** `[seat.triage]` names no `role`, `roles` or `duties`. The kit's triage role comes with the
    correspondence role; `docs/seats/TRIAGE.md` moves whole into `docs/seats/CORRESPONDENCE.md`.
+   — taken: the priming is merged (7e689f8) — checked: TRIAGE.md compared sentence by sentence; only the seats' names
+   and the hand-offs between the two seats differ.
 2. **Watchers**, all under `[seat.triage]`, run by this seat's watchdog on this workstation: `inbox` (an item left
    uncommitted in `docs/CONSUMER_SUGGESTIONS.md`; last rang for S41 and S42), `inbox-commits` (one pushed from
    elsewhere), `issues` (the forge, kit #918), `desk` (answers to this seat's desk questions).
+   — taken: all four run under `[seat.correspondence]` — checked: armed and alive in `watchers correspondence`; the
+   inbox watcher, run by hand in a scratch clone with a test line, said `uncommitted, +1 -0 lines`. The other three
+   were not seen to ring. It answers inbox items from then on.
 3. **Night jobs and anything scheduled.** None: no cron line, timer, service or hook set up by this seat.
+   — dropped: there are none.
 4. **Grants.** Commit and push `main` as a fast-forward: the inbox, its history, answered items, patch-scope fixes,
    built in a worktree when past a small one. Nothing past a patch, no merge, publish or deploy.
+   — taken: in the merged priming's "Grant, the triage part" — checked: word for word.
 5. **What it owns.**
    - `docs/CONSUMER_SUGGESTIONS.md` (empty, next id S43) and `docs/CONSUMER_SUGGESTIONS_HISTORY.md` (S1 to S42), the
      `S<n>` series.
@@ -27,6 +37,8 @@ Until then the duty stays here.
    - These notes; this seat keeps no diary.
    - The local-only backup (last section below): its script, and branch `just-dna-registry/triage/local` of the private
      overlay. It holds probe scripts and test logs whose results are in these notes. Nothing reads it.
+   — taken — checked: `--pending` says nothing pending, `--next` says S43. The local backup is dropped as a job, its
+   branch kept as a record.
 6. **Who relies on it.**
    - In this table, `wake_from` of the lead, the pm and correspondence names `just-dna-registry/triage`.
    - `just-dna-compiler/.blueprints.toml`: its triage's `wake_from` names this seat. That line is the compiler's to
@@ -34,6 +46,8 @@ Until then the duty stays here.
    - Consumers' seats: just-module-creator's liaison and lead, just-dna-compiler's liaison, triage and lead,
      longevity-loci's. They append to the inbox and then mention this seat in `agent-chat`.
    - The lead: `LEAD.md` sends a consumer report "to triage"; `docs/seats/README.md` lists the seat; `PM.md` names it.
+   — taken: its `wake_from` names the lead, the pm and the outside seats; this seat posted the new address in
+   `agent-chat`; it raises LEAD.md, PM.md and the README after the retire — checked: its table's `wake_from`.
 7. **Open work.** The inbox is empty and no defect is open. Three replies or routes to keep:
    - **S37**, the range read on the `ensembl` lane: waits for the registry release that floors upstream at 0.12 (their
      RM489, our S168 there). Then a second `**Status —**` in the history file from that changelog, its contents line,
@@ -47,9 +61,12 @@ Until then the duty stays here.
    - Desk questions: none open carries `seat:triage` (checked 2026-12-16), so nothing to relabel.
    - `reflect after 2026-12-14: classes/base/BASE.md as of v0.1.343`: overdue. The line does not say which change it was
      about, and this session does not hold the read made when it was written.
+   — taken: S37, S40 and the compiler route are in its notes' triage part (57ff819). The reflect line is dropped,
+   agreed by both.
 8. **Keys and logins.** The Zulip account `just-dna-registry/triage`, from the pool `[seat.triage.zulip]` names: the
    retire returns it. No OpenPGP or ssh key, no token. Reading production goes through the shared `whale-seats` login,
    which is no seat's own.
+   — dropped: nothing to move; the account returns to the pool with the retire.
 9. **What only it knows.** This seat's wakes since 2026-11-15, from the ledger: the inbox watcher (9, the real work), the
    desk watcher (5), inbox-commits (1), 48 release announcements, 21 notices, 10 mentions and 2 direct messages, from
    the lead, the pm, the liaison and the compiler's and just-module-creator's seats. All fall under items 2 and 6.
@@ -60,6 +77,8 @@ Until then the duty stays here.
      "answered in" list and "The next item is" are all by hand.
    - When the lead has uncommitted edits in the shared clone, stack a fix on a branch in a worktree and tell the lead,
      rather than pushing `main` under them (S42 and `db/repository.py`, 2026-12-15).
+   — taken: the three habits are in its notes. It named one thing the list lacked and took it: the lead hands this
+   seat urgent patch defects by message (649555816, 649756888). Asked for anything else or half-started: none.
 
 ## First seating, 2026-11-04
 
@@ -129,7 +148,6 @@ Until then the duty stays here.
 - **Forge issues intake** — done 2026-12-07: `[seat.triage.watch.issues]` added as the seat-builder handed it
   (20a9b4d, kit #918), watchdog restarted, `watch.issues: started`. An issue on dna-seq/just-dna-registry now wakes
   this seat; answer it as an inbox item would be.
-- reflect after 2026-12-14: classes/base/BASE.md as of v0.1.343
 - **S38** — done in 14e05da, residuals: none. A docs-only patch listed under 0.36.3 (unreleased); just-module-creator's
   liaison told. Its currency-from-`dbsnp_history` half is upstream's S186, answered there as RM515; nothing of ours
   is owed until a format floor carries it. Daily line owed at the next day's first turn.
