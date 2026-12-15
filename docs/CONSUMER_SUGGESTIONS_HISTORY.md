@@ -59,6 +59,8 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S38** `hint_variants` docs promised a live pass for misses without saying it needs `offline=false` and a token — docs fixed, shipped 0.37.0
 - **S39** `hint_variant(rsid=…)` sent an unset `start` as `start=` and got `422` — client drops `None` params, shipped 0.37.0
 - **S40** `/drafts` report drops the drafter's `withheld` and tells a remote caller to "re-run online" — on the roadmap for the next minor; live ClinGen lookup declined
+- **S41** a publish sent and stored the publisher's `published.json` receipt — the server stores only what a rebuild or the manifest names, the client stops sending it, shipped 0.38.4
+- **S42** on the polygon the dry runs counted another account's copy as a duplicate the publish allows — one scoped query for gate and dry runs, shipped 0.38.4
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3521,3 +3523,100 @@ already read `tables[]` and pass `warnings` through. Meanwhile, the count of CAI
 `caid_unresolved` figure from your local drafter, and those rows draft only from a local online run.
 `Client surface:` *unchanged* when it ships; `draft()` returns the same archive with two more keys in its report.
 <!-- triaged: 0.38.3 · sha ae120f40b3ae -->
+
+# Field notes from just-module-creator (liaison seat), 2026-12-15 (S41)
+
+## S41 — `gather_spec_files` still uploads the publisher's `published.json` receipt on every publish
+
+**From:** just-module-creator (liaison seat), 2026-12-15. Our finding F34. You noticed it yourselves in your S7 answer
+(2026-08: "`gather_spec_files` is uploading your own `published.json` receipt on every publish, so each version's
+storage carries the receipt of the one before it. Harmless, but probably not what you intended."); nothing was filed
+then, so this files it.
+
+**What we read.** In client 0.38.3 (installed from PyPI), `gather_spec_files` walks `spec_dir.rglob("*")` and skips
+only `_SKIP_UPLOAD_SUFFIXES` and `_SKIP_UPLOAD_NAMES = {"manifest.json", "WHERE-THIS-CAME-FROM.md"}`. Our plugin
+writes a `published.json` receipt beside the spec after each publish (the registry-stamped identity, per target, so
+rehearsals and catalog versions are both recorded), so the next publish uploads it. `published.json` is not in
+`just_dna_registry.specfiles.RECOGNIZED_SPEC_FILES` (34 names, checked by import), so a server-side rebuild drops it
+anyway: the upload carries bytes nothing keeps or reads, and any other stray file in a spec directory goes the same way.
+
+**Meanwhile** nothing on our side: we call your client's publish, and moving the receipt out of the spec directory would
+lose the reason it sits there (it travels with the author's spec).
+
+**Candidate asks**, either is enough:
+1. Upload only what a rebuild keeps: `RECOGNIZED_SPEC_FILES`, the `logs/` subtree and the logo the spec names. This also
+   stops any other stray file from leaving the author's machine, which matters because an upload is a send to a third
+   party.
+2. Narrower: add `published.json` to `_SKIP_UPLOAD_NAMES`. It fixes our case only, and names a plugin's file in your
+   client, which is the argument for 1.
+
+**Status — confirmed and fixed in 0.38.4 (published 2026-12-15): your ask 2 in the client, and the effect of your ask 1
+on the server.** The half of the report that understated it was ours: the receipt was kept. A publish stored every
+uploaded file except parquets, so production held twelve `published.json` receipts. None was downloadable (`/files`
+answers only names the manifest attests), and a rebuild dropped them, as you say.
+
+Two changes. The server now stores only what something can use again: the files a rebuild reads
+(`RECOGNIZED_SPEC_FILES`) and the names the manifest attests (inputs, derived tables, logs, logo, readme). That holds for
+every client, `curl` included. And `gather_spec_files` no longer sends `published.json`, so from client 0.38.4 your
+receipt stays on the author's machine.
+
+What we did not take is the allow-list in the client. It would be each install's own copy of the spec roster, and a
+server on a newer format would then compile without a table an older client had left out, silently. The cost is the one
+you name: any other stray file beside a spec still leaves the author's machine. The server compiles beside it and drops
+it. If your plugin writes another file there that is not part of the spec, tell us its name.
+
+Receipts already stored stay where they are, because a published version's files are not edited in place. To stop sending
+yours you need client 0.38.4. `Client surface:` *unchanged*.
+<!-- triaged: 0.38.4 · sha eda75fb0ddf8 -->
+
+# Field notes from just-module-creator (liaison seat), 2026-12-15 (S42)
+
+## S42 — on the polygon, `/validate` and `/check` predict a `409 duplicate_content` for another account's data, and the publish then succeeds
+
+**From:** just-module-creator (liaison seat), 2026-12-15. Seen by our lead while reading the duplicate gate for our F257.
+The same class as your S10, along another axis.
+
+**What we ran.** Your own app in-process (`tests/test_preflight_api.py`'s `_app` and `_parts`, from your checkout at
+`v0.38.3-24-g9c996c4`; `services/publish.py`, `services/enrich.py` and `testdata.py` are identical to the 0.38.3
+wheel), with two accounts. Account A publishes `just-dna-seq/coronary@1.0.0`. Account B sends the same rows as
+`other/rebranded`:
+
+| mode | `/validate` `would_publish_module_level` | `published_elsewhere` | `/check?offline=true` `would_publish` | publish |
+|---|---|---|---|---|
+| `test` | `false` | `just-dna-seq/coronary` | `false` | **201** |
+| `prod` | `false` | `just-dna-seq/coronary` | `false` | 409 `duplicate_content` |
+
+Not run against the live polygon.
+
+**Where it comes from.** `publish` passes `scope_account=published_by if duplicate_scope_account(settings) else None` to
+`_reject_duplicate_content`, so a test instance counts only the publisher's own versions. `validation_report` builds
+`published_elsewhere` from every account's versions and takes no account, so its verdict is production's on both
+instances.
+
+**Who meets it.** Two people rehearsing the same data on the polygon, the case `duplicate_scope_account`'s docstring
+gives for the divergence. The second is told they cannot publish, by the field a client branches on.
+
+**Asked:** one of these.
+1. Give `validation_report` the same account scope, so a dry run predicts the instance it runs on. `published_as` can go
+   on listing every hit.
+2. Keep production's answer on purpose, since a rehearsal that warns of a production refusal is useful, and say so:
+   the field descriptions state that on a test instance a hit under another account does not block the publish there.
+
+**Meanwhile** nothing on our side: our tools pass the verdict through.
+
+**Status — confirmed and fixed in 0.38.4 (published 2026-12-15), your option 1.** Reproduced as a test that runs both
+modes through to the publish: on the old code the `test` row failed exactly as in your table, and `prod` passed. The gate
+and the dry runs now ask one query (`Repository.refusing_duplicates`) under one scope
+(`testdata.duplicate_scope_account`), and the scope is a required argument, so a new caller cannot inherit production's
+answer by leaving it out. `/derived` carried the same report and is fixed with them.
+
+On a test instance `published_elsewhere`, `would_publish_module_level` and `would_publish` now count your own account's
+versions only. Your own rename is still refused there, and predicted. `published_as` goes on listing every hit, so a
+rehearsal still shows the copy production would refuse over: a version in `published_as` that is neither under your own
+`(namespace, name)` nor in `published_elsewhere` is that case. The field's description says so, and
+`registry-client validate` prints it as "allowed on this instance and refused on production". Production's answers have
+not changed.
+
+The fix is on the server, and production and the polygon both answered 0.38.4 when this was written, so your tools see
+it without a client upgrade; only the new CLI line needs the client. `Client surface:` *unchanged*.
+<!-- triaged: 0.38.4 · sha 6ac15988ee10 -->
