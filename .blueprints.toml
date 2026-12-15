@@ -6,7 +6,7 @@ id = "just-dna-registry"
 # The person's own coding sessions here (docs/seats/LEAD.md): the plan, the build, the releases. Triage hands
 # it a fix past a patch; the liaison, an adoption map for a new compiler minor or an upstream major; the pm, a
 # proposal. The compiler's lead may ask it about a change the registry must follow.
-wake_from = "just-dna-registry/triage just-dna-registry/liaison just-dna-registry/pm just-dna-compiler/lead */secretary"
+wake_from = "just-dna-registry/triage just-dna-registry/correspondence just-dna-registry/pm just-dna-compiler/lead */secretary"
 # The kit pin is this seat's (no tooling seat here), so only it wakes on a kit release; after a move it runs
 # bin/automode.py --check, and --apply on stale entries (the kit's seat-builder, 2026-11-22, D148/D181).
 duties = "pin-mover automode-rules"
@@ -26,7 +26,7 @@ pool = "~/.config/agent-seat-blueprints/zulip/pool"
 [seat.pm]
 # The steer above the code (docs/seats/PM.md): who the registry serves, licensing, the name, the research
 # list; it sizes each minor and major and writes its plan. It proposes to the lead and writes no code.
-wake_from = "just-dna-registry/lead just-dna-registry/triage just-dna-registry/liaison just-dna-compiler/pm */secretary"
+wake_from = "just-dna-registry/lead just-dna-registry/triage just-dna-registry/correspondence just-dna-compiler/pm */secretary"
 
 [seat.pm.watch.desk]
 cmd = "sh kit:bin/py.sh kit:classes/desk/watch-answers.py just-dna-registry pm"
@@ -45,7 +45,7 @@ prefix = "S"
 [seat.triage]
 # Answers the consumers (docs/seats/TRIAGE.md): their notes in docs/CONSUMER_SUGGESTIONS.md, a reply in the
 # document, a patch on main, a roadmap entry for the rest. The compiler's triage relays an item that belongs here.
-wake_from = "just-dna-registry/lead just-dna-registry/liaison just-dna-registry/pm just-dna-compiler/triage longevity-loci/liaison longevity-loci/triage */secretary"
+wake_from = "just-dna-registry/lead just-dna-registry/correspondence just-dna-registry/pm just-dna-compiler/triage longevity-loci/liaison longevity-loci/triage */secretary"
 
 # One line when docs/CONSUMER_SUGGESTIONS.md differs from HEAD and has settled, said once per state; paused
 # off the remote's default branch. A consumer writes its item there uncommitted, from its own session.
@@ -67,34 +67,37 @@ cmd = "sh kit:bin/py.sh kit:drivers/github/watch-issues.py --origin"
 [seat.triage.zulip]
 pool = "~/.config/agent-seat-blueprints/zulip/pool"
 
-[seat.liaison]
+[seat.correspondence]
+# its role, kept when the seat was renamed from liaison (D165, D181)
+role = "liaison"
+roles = "liaison"
 # What the registry stands on and does not own (docs/seats/LIAISON.md): the compiler's three packages first,
 # read release by release and talked through with the compiler's seats; then the libraries under the server.
 # The compiler's liaison, lead and triage reach it directly.
-wake_from = "just-dna-registry/lead just-dna-registry/triage just-dna-registry/pm just-dna-compiler/liaison just-dna-compiler/lead just-dna-compiler/triage */liaison */upstream-liaison */secretary"
+wake_from = "just-dna-registry/lead just-dna-registry/triage just-dna-registry/pm just-dna-compiler/liaison just-dna-compiler/lead just-dna-compiler/triage */liaison just-dna-registry/correspondence */upstream-liaison */secretary"
 
-[seat.liaison.watch.desk]
-cmd = "sh kit:bin/py.sh kit:classes/desk/watch-answers.py just-dna-registry liaison"
+[seat.correspondence.watch.desk]
+cmd = "sh kit:bin/py.sh kit:classes/desk/watch-answers.py just-dna-registry correspondence"
 
 # The upstreams' watchers (kit classes/liaison/watch-upstream.sh), each reading its line in the liaison state file
 # for its clone and branch. The compiler first: each release by its tags, and the coming minor's changelog on its
 # branch (just-dna-compiler-next's line names the branch; move it to 0.9 when 0.8 is cut).
 # Each line of these four is read first by the duty run upstream-read (the kit's D220; LIAISON.md, "Duty:
 # upstream-read"), against the files docs/seats/LIAISON.md declares for each upstream.
-[seat.liaison.watch.compiler]
+[seat.correspondence.watch.compiler]
 cmd = "sh kit:classes/liaison/watch-upstream.sh just-dna-compiler --tags"
 duty = "upstream-read"
 
-[seat.liaison.watch.compiler-next]
+[seat.correspondence.watch.compiler-next]
 cmd = "sh kit:classes/liaison/watch-upstream.sh just-dna-compiler-next --path docs/CHANGELOG.md"
 duty = "upstream-read"
 
 # The libraries under the server: busy upstreams, tags only.
-[seat.liaison.watch.fastapi]
+[seat.correspondence.watch.fastapi]
 cmd = "sh kit:classes/liaison/watch-upstream.sh fastapi --tags"
 duty = "upstream-read"
 
-[seat.liaison.watch.huggingface-hub]
+[seat.correspondence.watch.huggingface-hub]
 cmd = "sh kit:classes/liaison/watch-upstream.sh huggingface-hub --tags"
 duty = "upstream-read"
 
@@ -104,15 +107,15 @@ duty = "upstream-read"
 # it ran on each of these three too (the sweep ran three times on 0.8.6, exit 0).
 # No duty run here: for an index line the run gathers no notes and always answers unknown, which wakes the seat as
 # a counted malfunction (upstream-context.py, "pypi"); the same publish reaches a duty run through the tag watcher.
-[seat.liaison.watch.upstream-index]
+[seat.correspondence.watch.upstream-index]
 cmd = "python3 kit:drivers/pypi/watch-pypi.py just-dna-format just-dna-compiler just-dna-enricher"
 
 # The weekly dependency bump (the kit's liaison role, "The dependency bump"): said due once a week while the
 # person is away, on this seat's own day.
-[seat.liaison.watch.nightly]
+[seat.correspondence.watch.nightly]
 cmd = "sh kit:bin/py.sh kit:classes/base/nightly.py deps"
 
-[seat.liaison.zulip]
+[seat.correspondence.zulip]
 pool = "~/.config/agent-seat-blueprints/zulip/pool"
 
 # On a version published, the merged temporary branches deleted (the kit's L137); unmerged ones are listed
