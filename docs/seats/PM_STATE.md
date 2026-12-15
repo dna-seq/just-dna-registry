@@ -1,8 +1,9 @@
-**just-dna-registry, where it stands** (kept by the pm; updated 2026-12-14)
+**just-dna-registry, where it stands** (kept by the pm; updated 2026-12-16)
 
-Both servers serve 0.38.3 on upstream 0.11, and 0.38.0's upgrade sweep has run on both: the test server re-published all 51 modules, production 23 of 24. The next registry minor adopts upstream 0.12 once it is released.
+Both servers serve 0.38.4 on upstream 0.11, and 0.38.0's upgrade sweep has run on both: the test server re-published all 51 modules, production 23 of 24. The next registry minor adopts upstream 0.12 once it is released.
 
 **Results**
+- ✅ 0.38.4, deployed on both servers 2026-12-15: a maintenance command run beside the server no longer makes a read fail or leaves the catalog locked (a production search had answered 500 that day); a publish stores only the uploaded files a rebuild or the manifest can use (S41); on the test server the dry runs count duplicates as its publish does (S42). Client surface unchanged.
 - ✅ 0.38.3 and 0.38.2, deployed on both servers 2026-12-14: a catalog-wide sweep stays revertible through the single-module re-runs that finish it, and a large module's claims write holds the database lock for under a second instead of minutes (with 0.38.1's lock fix). Client surface unchanged.
 - ✅ 0.38.0 (upstream 0.11 on all three tiers), published, deployed and swept on 2026-12-13: test 51 of 51 re-published, production 23 of 24. Where upstream declares that a correction changed a derived table, the sweep now re-derives it, so 0.11's placement fixes reached the published modules in this one sweep; cardio's earlier refusals cleared. Pathogenic stays held, as forecast: it names a retired rsID and needs a new authored version. Client surface unchanged.
 - ✅ 0.38.1: a sweep's read no longer fails on a database lock held by a concurrent publish.

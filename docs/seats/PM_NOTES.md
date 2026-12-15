@@ -2,7 +2,7 @@
 
 The pm seat's working state, rewritten to the present before a reset (`docs/seats/PM.md`, "Before a reset").
 
-## Now (2026-12-14)
+## Now (2026-12-16)
 
 First seating done on this machine. SPEC, ROADMAP (from "Next registry version") and UPGRADE read whole.
 Unattended again 2026-12-15 ~21:00Z (D90): desk in line, no pm question open (read 2026-12-15); daily for 12-15 posted 650459153.
@@ -64,6 +64,11 @@ Unattended again 2026-12-15 ~21:00Z (D90): desk in line, no pm question open (re
 - **0.38.3 published and deployed with 0.38.2** (2026-12-14, `v0.38.3` on a336c86; both servers serve 0.38.3, read
   2026-12-14): the sweep-revert patch sized that day; its ROADMAP item marked ✅, PM_STATE and the state post re-kept.
   Patches deploy ungated now (lead priming ca7b80c).
+- **0.38.4 published and deployed** (2026-12-15 22:06Z, `v0.38.4`; both servers serve it, read 2026-12-16): the lead's
+  patch (ops commands beside the server, S41, S42), no ROADMAP item to mark; PM_STATE, state post, milestone done. The
+  lead has started 0.38.5.
+- **The liaison seat is `just-dna-registry/correspondence`** since 2026-12-16 (752078d, 7e689f8), and triage retires
+  into it; "the liaison" in these notes means that seat. Its priming is `docs/seats/CORRESPONDENCE.md`.
 - **Local-only work** (the person, 2026-12-14, via the bosun's handoff): the pm's handoffs live only in
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
