@@ -17,6 +17,12 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   receipt of the one before it. Now a publish stores what a rebuild reads (`RECOGNIZED_SPEC_FILES`) and what the
   manifest names (inputs, derived tables, logs, logo, readme). The compile still sees the whole upload, so a
   spec that compiled before compiles the same. Already stored files are left where they are.
+- On a test instance `/validate`, `/check` and `/derived` count duplicates the way the publish there does (S42).
+  The polygon's publish refuses `409 duplicate_content` over your own account's versions only, while the dry runs
+  counted everyone's, so the second of two people rehearsing the same data read `would_publish: false` and then
+  published with a `201`. Gate and dry runs now ask one query under one scope. `published_as` still lists another
+  account's copy, since production would refuse over it, and `registry-client validate` says so. Production's
+  answers do not change.
 - `gather_spec_files`, behind every spec upload of the client, no longer sends a `published.json` receipt.
   It stays a short deny-list rather than an allow-list of spec files: an allow-list would be the client
   install's own copy of the spec roster, and a server on a newer format could then compile without a table an
