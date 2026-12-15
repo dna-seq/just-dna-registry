@@ -52,8 +52,8 @@ the changelog and the roadmap.
 if recreated one matches old one then (using prewarm etc)". "prewarm"/"full" are just-module-creator's words: full =
 every enricher lane. Built with `JUST_DNA_PIPELINES_CACHE_DIR=/just-dna-cache registry warm-caches --all --use
 non_commercial --source acmg=<just-dna-format/assets/acmg_sf_v3.3.xlsx> --pin mane=1.5 --apply` (pins and sources off
-the old lanes' release.json): 50 GB, 20 lanes + the FASTA; acmg needed `uv run --no-sync --with openpyxl` (to file:
-`--source acmg` fails on our install, openpyxl is the enricher's [dev] extra). No `ensembl_rsid_index`, as before.
+the old lanes' release.json): 50 GB, 20 lanes + the FASTA; acmg needed `uv run --no-sync --with openpyxl` (not a gap:
+`--source acmg` needs the enricher's [dev] build extra by design, CHANGELOG 0.24; `--checks --apply` fetches the built list). No `ensembl_rsid_index`, as before.
 Verified: 13 pulled lanes = hub sha256 (`scripts/verify-lane.py`); old vs new: pulled lanes byte-identical; mane,
 pubmind, acmg same rows (metadata only); pharmvar +NAT2*76 and CYP1A2 rows revised (PharmVar's own data moved since
 2026-09). Old-only: clinvar's raw `clinvar_GRCh38.vcf.gz`, `ensembl_variations.duckdb`, ~100 GB of non-lane dirs
