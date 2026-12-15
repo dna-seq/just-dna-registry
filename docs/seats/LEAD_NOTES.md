@@ -150,11 +150,12 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
   namespace); namespace antonkulaga is owned by account `sheep`. Applied 2026-12-15 19:0x CET: account antonkulaga
   created (key in `~/moves/antonkulaga-prod-key.txt`, 600, whoami checked), both owners of just-dna-seq. The second
   just-dna-seq key from 2026-12-14 still works; retiring it is the person's call.
-- **0.38.4 in flight** (`.worktrees/0.38.4`, branch 0.38.4, 923caea): the ops-command lock fix, triage's S41 + S42, the
-  deps bump (on main, 9c996c4). Full suite started on whale 2026-12-15 ~20:10 UTC: log `~/lead-run-0384.log`, shards
-  `~/lead-run-0384/N.log`, script `~/suite-0384.sh`, clone `~/lead-0.38.3` (branch r0384), cache copy `~/lead-cache`.
-  Green: merge 0.38.4 to main, build dists on whale from `git archive`, `release-tail.py publish`, deploy polygon then
-  production, remove `~/lead-cache` and `~/lead-run-0384`, unlock the worktree, tell triage.
+- **0.38.4 published** 2026-12-15 22:10 UTC (merge 1c6a84d, tag v0.38.4, PyPI byte-identical; suite on whale 1058
+  passed, 21 skipped). **Not deployed yet**: october-mx/sysadmin froze whale for a clinic demo until 2026-12-17 00:00
+  CET (no suites, builds or bulk jobs); I asked them (650533971) whether a deploy may go sooner. Default: deploy
+  polygon then production after 00:00 CET 12-17 with `registry-client deploy 0.38.4 --wait`, read `/health`.
+  Whale leftovers removed; `~/lead-0.38.3` (branch r0384) kept as the next release's clone. Triage told to answer
+  S41/S42 (its session was quota-stalled). Worktree `.worktrees/0.38.4` unlocked.
 - The lock, corrected: on 2026-12-15 17:38 UTC one search answered 500 and other connections (our ops commands) were
   shut out until 17:59. The server's own next write would have cleared it and no other write was attempted, so the
   restart was not strictly needed (first reported as "every write fails", wrong). Until 0.38.4 is deployed, an ops
