@@ -208,11 +208,28 @@ CREATE INDEX IF NOT EXISTS idx_namespace_aliases_target ON namespace_aliases(tar
 """
 
 
+class Connection(sqlite3.Connection):
+    """A connection whose failed commit leaves nothing behind (0.38.4).
+
+    SQLite keeps a transaction open when its COMMIT meets a reader past `busy_timeout`, and goes on holding
+    PENDING, which refuses every read and write on every *other* connection until this one commits again. On the
+    serving process that was whenever the next counted request came, and that commit also landed the write its
+    own caller had been told failed.
+    """
+
+    def commit(self) -> None:
+        try:
+            super().commit()
+        except sqlite3.OperationalError:
+            self.rollback()
+            raise
+
+
 def connect(db_path: Path) -> sqlite3.Connection:
     """Open a SQLite connection with row access by name and foreign keys enabled."""
     db_path = Path(db_path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path, check_same_thread=False)
+    conn = sqlite3.connect(db_path, check_same_thread=False, factory=Connection)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 5000")  # wait out brief write contention (threadpool publishes)

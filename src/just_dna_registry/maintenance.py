@@ -51,6 +51,7 @@ import shutil
 import sqlite3
 import sys
 import threading
+import time
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from dataclasses import dataclass, field
@@ -89,6 +90,9 @@ ALWAYS_LOG: frozenset[str] = frozenset({
     "merge-accounts", "rename-account", "warm-caches", "drop-caches", "revert-run",
 })
 
+#: How long a copy of the catalog waits for another connection's lock before the command fails.
+BACKUP_WAIT_SECONDS = 30.0
+
 #: Commands that are not maintenance runs. `serve` runs the API until stopped; its writes are
 #: requests, each answered by the request's own rules, and a run around it would snapshot once and
 #: then call a day of traffic "the command's change".
@@ -109,8 +113,9 @@ def run_root(settings: Settings) -> Path:
 def db_digest(path: Path) -> str | None:
     """sha256 over the DB's logical dump, or `None` when there is no DB. The oracle for "as it was".
 
-    A gzipped snapshot (`*.gz`) is read through a temporary copy, so the same oracle compares a run's
-    compressed snapshot with the live catalog.
+    Always read through a temporary copy: a gzipped snapshot (`*.gz`) has to be, and the live catalog is so
+    that the server beside it is held off for a file copy, not for the dump. The dump is one long read (many
+    seconds on production's catalog), and a writer's commit waits `busy_timeout` for readers (0.38.4).
     """
     path = Path(path)
     if not path.is_file():
@@ -129,14 +134,14 @@ def db_digest(path: Path) -> str | None:
 
 @contextmanager
 def _plain_db(path: Path) -> Iterator[Path]:
-    """`path` as a sqlite file: itself when raw, a temporary gunzipped copy beside it when `*.gz`."""
-    if path.suffix != ".gz":
-        yield path
-        return
+    """A temporary private copy of `path` beside it: gunzipped when `*.gz`, by sqlite's backup when raw."""
     plain = path.with_name(f".{path.stem}.{_stamp(precise=True)}.tmp")
     try:
-        with gzip.open(path, "rb") as packed, plain.open("wb") as out:
-            shutil.copyfileobj(packed, out)
+        if path.suffix == ".gz":
+            with gzip.open(path, "rb") as packed, plain.open("wb") as out:
+                shutil.copyfileobj(packed, out)
+        else:
+            _backup_db(path, plain)
         yield plain
     finally:
         plain.unlink(missing_ok=True)
@@ -160,6 +165,26 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _backup_db(source: Path, plain: Path) -> None:
+    """Copy a catalog to the new file `plain` through sqlite's backup API: consistent under a live writer.
+
+    Left alone the backup retries a locked source for ever, so one held past `BACKUP_WAIT_SECONDS` raises.
+    """
+    deadline = time.monotonic() + BACKUP_WAIT_SECONDS
+
+    def give_up(status: int, _remaining: int, _total: int) -> None:
+        if status in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED) and time.monotonic() > deadline:
+            raise sqlite3.OperationalError(f"database is locked: {source} stayed locked while it was copied")
+
+    src = sqlite3.connect(f"file:{source}?mode=ro", uri=True)
+    out = sqlite3.connect(plain)
+    try:
+        src.backup(out, progress=give_up)
+    finally:
+        out.close()
+        src.close()
+
+
 def _copy_db(source: Path, dest: Path) -> None:
     """Snapshot a catalog to `dest`, gzipped.
 
@@ -169,13 +194,7 @@ def _copy_db(source: Path, dest: Path) -> None:
     """
     dest.parent.mkdir(parents=True, exist_ok=True)
     plain = dest.with_name(f".{dest.name}.tmp")
-    src = sqlite3.connect(f"file:{source}?mode=ro", uri=True)
-    out = sqlite3.connect(plain)
-    try:
-        src.backup(out)
-    finally:
-        out.close()
-        src.close()
+    _backup_db(source, plain)
     try:
         with plain.open("rb") as raw, gzip.open(dest, "wb", compresslevel=6) as packed:
             shutil.copyfileobj(raw, packed)

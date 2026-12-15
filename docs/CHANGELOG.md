@@ -10,6 +10,15 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 **Client surface:** unchanged.
 
+- An ops command beside the server no longer makes it fail a read or wedges the database. Every `registry`
+  command digests the catalog before and after itself, and that was one long read of the live file: on 2026-12-15
+  a search on production waited out its five seconds to count its hits, answered 500, and left its transaction
+  open, which refused every other connection (ops commands included) until the server's next write. The digest now
+  reads a private copy, so the server is held off for a file copy only; a commit that fails is rolled back, so
+  nothing stays locked and a write reported as failed cannot land later; and the popularity counters (views,
+  search hits, downloads) log a missed count instead of failing the read they count. A command needs free space
+  for one uncompressed copy of the catalog beside it while it digests, and one that finds the catalog locked by
+  another connection for 30 s fails rather than waiting for ever.
 - A publish stores only the uploaded files something can use again (S41). The carry step put every
   non-parquet upload into the version's storage, so a file that is not part of the spec stayed there: no route
   serves it (`/files` answers what the manifest attests) and no `revalidate` or `upgrade` rebuild reads it.
