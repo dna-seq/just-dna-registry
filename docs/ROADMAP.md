@@ -1220,6 +1220,22 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
 
 ## Next registry version (post-0.11)
 
+- **A draft's report carries the drafter's `withheld`, and says the run consulted no live source** (proposed by
+  S40, just-module-creator, 2026-12-15; **severity low, unattended**, owner: lead; filed by triage, not sized by the
+  pm yet). `services/drafting._pack` passes `warnings` through and never reads `withheld`, though the CIViC,
+  PubMind, STRchive and MITOMAP results carry one (MITOMAP also `withheld_brackets`); a remote CIViC draft of VHL
+  held back 138 CAID-only rows that the report names only inside upstream's sentence, whose remedy ("re-run online")
+  the remote caller cannot take. Two pieces, one minor: (1) `withheld` in `draft-report.json` as the drafter returns
+  it, keyed by upstream's reason vocabulary, `null` for a drafter that keeps no such account (ClinVar, ClinPGx, CPIC),
+  and printed by `registry-client draft`; (2) `offline: true` in the report, and, when a withheld reason upstream
+  documents as "not consulted" (`caid_unresolved`, `anchor_base_unreadable` today) is nonzero, a fixed `next_step`
+  sentence sending the caller to a local online run. Read by member, never by the warning's wording. **Declined**:
+  consulting the ClinGen Allele Registry from `/drafts`: the drafter builds its own `ClingenAlleleClient` and
+  `LookupClients.CLIENT_FIELDS` has no field for it, so it would egress unpaced per request (the reason CPIC drafts
+  offline here). Done means: a CIViC draft test returning a real `CivicDraftResult` with a nonzero `caid_unresolved`
+  shows the count under `withheld` and the sentence in `next_step`, and a ClinVar draft shows `withheld: null`.
+  Sizing: **minor** (new response fields). `Client surface:` unchanged.
+
 - ✅ **A sweep's revert survives the re-runs that finish it** (**shipped in 0.38.3, published and deployed to both
   servers 2026-12-14**, a336c86; **severity medium, unattended**, owner: lead or triage,
   on main as a patch; reported by the lead 2026-12-13, 649757636, the second time; **sized by the pm 2026-12-14: a
