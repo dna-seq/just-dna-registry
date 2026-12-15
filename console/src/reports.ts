@@ -50,7 +50,7 @@ export function validationView(report: ValidationReport, title = "Validation"): 
         ? h("span", { class: "mono", title: signature }, shortHash(signature, 28), h("button", { class: "small", style: "margin-left:6px", onclick: () => copyText(signature) }, "copy"))
         : h("span", { class: "faint" }, "not computed")],
       ["already published as", refList(report.published_as)],
-      ["same data published elsewhere", report.published_elsewhere.length
+      ["same data blocking a publish here", report.published_elsewhere.length
         ? h("span", {}, refList(report.published_elsewhere), " ", badge("bad", "409 duplicate_content on publish"))
         : h("span", { class: "faint" }, "none")],
       ["would publish (module level)", yesNo(report.would_publish_module_level)],

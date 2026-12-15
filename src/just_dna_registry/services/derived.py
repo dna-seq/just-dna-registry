@@ -46,6 +46,7 @@ from just_dna_registry.specfiles import (
     DERIVED_NOTE_FILE,
     DERIVED_REPORT_FILE,
 )
+from just_dna_registry.testdata import duplicate_scope_account
 
 _COLLISION_NOTE = f"""# The derived tables for this spec
 
@@ -112,6 +113,7 @@ def build_derived_tree(
     uploads: dict[str, bytes],
     namespace: str,
     name: str,
+    publisher: int,
     client_format: str | None = None,
     gate: Any = None,
     passes: list[str] | None = None,
@@ -149,6 +151,7 @@ def build_derived_tree(
             # judgement the enrichment tier is about to make anyway.
             validation = validation_report(
                 spec_dir, repo, namespace, name, strict=False,
+                scope_account=duplicate_scope_account(settings, publisher),
                 ba1_threshold=settings.ba1_threshold,
                 normalized=normalization.info,
                 extra_warnings=normalization.warnings,

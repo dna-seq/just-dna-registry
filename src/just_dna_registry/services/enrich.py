@@ -63,6 +63,7 @@ from just_dna_registry.models.api import (
     VrsCoverage,
 )
 from just_dna_registry.services.reference import reference_state
+from just_dna_registry.testdata import duplicate_scope_account
 from just_dna_registry.version import VersionInfo, installed_enricher, schema_gap_advisory
 
 logger = logging.getLogger("registry.enrich")
@@ -1529,6 +1530,7 @@ def validation_report(
     name: str,
     strict: bool,
     *,
+    scope_account: int | None,
     ba1_threshold: float,
     normalized: list[str] | None = None,
     extra_warnings: list[str] | None = None,
@@ -1551,6 +1553,10 @@ def validation_report(
     pre-flight computed the same lookup without the carve-out, so it answered `would_publish
     {_module_level}: false` for a publish that then succeeded: a false negative, on the commonest
     second-pass shape there is, in the one field the docs tell a CI job to branch on.
+
+    **`scope_account` is the gate's other half** (S42): the account whose versions count as duplicates on
+    this instance, or `None` for everyone's. It is required, so a new caller has to ask
+    `testdata.duplicate_scope_account` rather than inherit production's answer on a test instance.
 
     `client_format` is what the caller advertised in `X-Format-Version`, and it is used for **one**
     thing: deciding whether to attach `format_advisory`. It never reaches `validate_spec` and never
@@ -1580,10 +1586,15 @@ def validation_report(
     ]
     # Listed *and* separated, rather than filtered out of `published_as`. "This data is already
     # published as 1.0.0" is worth knowing on a review pass — it is how an author confirms they
-    # changed nothing — while only the hits under another `(namespace, name)` are what publish
-    # refuses. One list answers "where does this data exist", the other "what stops me".
+    # changed nothing — while only what the gate refuses over stops one, so that list is the gate's own
+    # query. One list answers "where does this data exist", the other "what stops me".
     published_elsewhere = [
-        v for v in published_as if (v.namespace, v.name) != (namespace, name)
+        VersionRef(namespace=r["namespace"], name=r["name"], version=r["version"],
+                   yanked=bool(r["yanked"]))
+        for r in (
+            repo.refusing_duplicates(signature, namespace, name, scope_account=scope_account)
+            if signature else []
+        )
     ]
     stats = result.stats or {}
     return ValidationReport(
@@ -1627,6 +1638,7 @@ def dry_run(
     uploads: Mapping[str, bytes],
     namespace: str,
     name: str,
+    publisher: int,
     strict: bool,
     offline: bool,
     frequencies: bool = False,
@@ -1663,7 +1675,7 @@ def dry_run(
                 dest.write_bytes(data)
             return _dry_run_inner(
                 settings=settings, repo=repo, spec_dir=spec_dir,
-                namespace=namespace, name=name, strict=strict,
+                namespace=namespace, name=name, publisher=publisher, strict=strict,
                 offline=offline, frequencies=frequencies, literature=literature,
                 identifiers=identifiers, acmg=acmg, pgx=pgx, declared_use=declared_use,
                 client_format=client_format, started=started,
@@ -1680,6 +1692,7 @@ def _dry_run_inner(
     spec_dir: Path,
     namespace: str,
     name: str,
+    publisher: int,
     strict: bool,
     offline: bool,
     frequencies: bool,
@@ -1694,6 +1707,7 @@ def _dry_run_inner(
     from just_dna_registry.services.publish import PublishError, normalize_spec
 
     normalization = normalize_spec(spec_dir)
+    scope_account = duplicate_scope_account(settings, publisher)
     # **The gate is modeless, and the grading happens after enrichment — the same two steps, in the
     # same order, as `publish_version`.** A dry run that grades where the publish does not is not a
     # rehearsal, which is S6's rule about this pair of endpoints.
@@ -1707,6 +1721,7 @@ def _dry_run_inner(
     # modeless with the reason written beside it — and this is that reasoning arriving here.
     gate = validation_report(
         spec_dir, repo, namespace, name, False,
+        scope_account=scope_account,
         ba1_threshold=settings.ba1_threshold,
         normalized=normalization.info, extra_warnings=normalization.warnings,
         client_format=client_format,
@@ -1720,6 +1735,7 @@ def _dry_run_inner(
         return CheckReport(
             validation=gate if not strict else validation_report(
                 spec_dir, repo, namespace, name, True,
+                scope_account=scope_account,
                 ba1_threshold=settings.ba1_threshold,
                 normalized=normalization.info, extra_warnings=normalization.warnings,
                 client_format=client_format,
@@ -1783,6 +1799,7 @@ def _dry_run_inner(
     if strict:
         graded = validation_report(
             spec_dir, repo, namespace, name, True,
+            scope_account=scope_account,
             ba1_threshold=settings.ba1_threshold,
             normalized=normalization.info, extra_warnings=normalization.warnings,
             client_format=client_format,

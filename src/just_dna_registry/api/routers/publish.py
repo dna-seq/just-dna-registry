@@ -52,6 +52,7 @@ from just_dna_registry.services import passes as passes_service
 from just_dna_registry.services import publish as publish_service
 from just_dna_registry.specfiles import REQUIRED_SPEC_FILES
 from just_dna_registry.storage.base import StorageBackend, version_key
+from just_dna_registry.testdata import duplicate_scope_account
 from just_dna_registry.version import VersionInfo, schema_gap_advisory
 
 router = APIRouter(prefix="/modules", tags=["publish"])
@@ -453,7 +454,7 @@ async def validate_spec_endpoint(
     try:
         uploads = await _preflight_uploads(files, archive, settings)
         return await run_in_threadpool(
-            _validate_worker, repo, settings, uploads, namespace, name, strict, client_format
+            _validate_worker, repo, settings, uploads, namespace, name, account.id, strict, client_format
         )
     except publish_service.PublishError as exc:
         raise _publish_http_error(exc, client_format) from exc
@@ -461,16 +462,16 @@ async def validate_spec_endpoint(
 
 def _validate_worker(
     repo: Repository, settings: Settings, uploads: dict[str, bytes],
-    namespace: str, name: str, strict: bool, client_format: str | None = None,
+    namespace: str, name: str, publisher: int, strict: bool, client_format: str | None = None,
 ) -> ValidationReport:
-    """`namespace` reaches the dedup pre-check here so it can carve out the same module the way the
-    publish gate does (S10) — it took the path's namespace not being threaded down for the two to
-    disagree."""
+    """`namespace` and `publisher` reach the dedup pre-check here so it carves out the same module (S10) and
+    counts the same accounts (S42) as the publish gate. The two disagreed each time one was not threaded down."""
     with tempfile.TemporaryDirectory() as tmp:
         spec_dir = _preflight_spec_dir(uploads, tmp)
         normalization = publish_service.normalize_spec(spec_dir)
         return enrich_service.validation_report(
             spec_dir, repo, namespace, name, strict,
+            scope_account=duplicate_scope_account(settings, publisher),
             ba1_threshold=settings.ba1_threshold,
             normalized=normalization.info, extra_warnings=normalization.warnings,
             client_format=client_format,
@@ -591,7 +592,7 @@ async def check_spec(
                 run_in_threadpool(
                     enrich_service.dry_run,
                     settings=settings, repo=repo, uploads=uploads,
-                    namespace=namespace, name=name, strict=strict,
+                    namespace=namespace, name=name, publisher=account.id, strict=strict,
                     offline=offline, frequencies=frequencies, literature=literature,
                     identifiers=identifiers, acmg=acmg, pgx=pgx,
                     declared_use=declared_use or settings.declared_use,
@@ -733,7 +734,7 @@ async def derived_tables(
                 run_in_threadpool(
                     derived_service.build_derived_tree,
                     settings=settings, repo=repo, uploads=uploads,
-                    namespace=namespace, name=name,
+                    namespace=namespace, name=name, publisher=account.id,
                     client_format=client_format, gate=gate, passes=passes, offline=offline,
                     interval=interval,
                 ),

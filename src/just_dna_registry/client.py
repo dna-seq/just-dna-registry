@@ -60,8 +60,13 @@ _log = logging.getLogger("registry.client")
 # Spec inputs a publisher uploads; compiled outputs are produced server-side, never uploaded.
 # `WHERE-THIS-CAME-FROM.md` is this client's own note to a reader, written by `download(layout=
 # "split")` — uploading it back would publish our explanation as if the author had written it.
+# `published.json` is just-module-creator's receipt of the last publish, kept beside the spec (S41):
+# a record of a publish, never an input to one. This is a deny-list on purpose: an allow-list here
+# would be this install's copy of the spec roster, and a newer server reading a table an older
+# client left out would compile a different module than the author has. What is stored is decided
+# on the server (`services/publish.kept_spec_names`).
 _SKIP_UPLOAD_SUFFIXES: frozenset[str] = frozenset({".parquet"})
-_SKIP_UPLOAD_NAMES: frozenset[str] = frozenset({"manifest.json", "WHERE-THIS-CAME-FROM.md"})
+_SKIP_UPLOAD_NAMES: frozenset[str] = frozenset({"manifest.json", "WHERE-THIS-CAME-FROM.md", "published.json"})
 
 
 _ARCHIVE_SUFFIXES: tuple[str, ...] = (".tar.gz", ".tgz", ".zip")
@@ -138,8 +143,10 @@ _NOTHING_SENT: tuple[type[Exception], ...] = (
 def gather_spec_files(spec_dir: Path) -> list[tuple[str, bytes]]:
     """Collect uploadable spec files (yaml/csv/md/logo + any logs), as (relative-name, bytes).
 
-    Excludes compiled parquets and manifest.json — the server recompiles. Preserves the `logs/`
-    subtree so per-role logs keep their paths.
+    Excludes compiled parquets and manifest.json (the server recompiles), this client's own
+    `WHERE-THIS-CAME-FROM.md` and a publish receipt (`published.json`). Preserves the `logs/`
+    subtree so per-role logs keep their paths. Any other file is sent: the server compiles beside it
+    and stores only what a rebuild or the manifest names.
     """
     spec_dir = Path(spec_dir)
     out: list[tuple[str, bytes]] = []
