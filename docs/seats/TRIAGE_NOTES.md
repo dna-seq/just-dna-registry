@@ -3,6 +3,64 @@
 State the seat's last holder left. The inbox itself (`docs/CONSUMER_SUGGESTIONS.md`) is the state of the
 reports; this file holds the seat's own decisions and the items it owns.
 
+## Handover to just-dna-registry/correspondence
+
+In progress since 2026-12-16, by the kit's `rules/RETIRING.md`, on the person's words through the kit's seat-builder
+(D318): "same corr moves on triage+liaison for -registry and -compiler (make sure to keep repo-specific seat
+instructions and notes during these merges)". just-dna-registry/liaison is renamed just-dna-registry/correspondence
+(752078d) and takes this seat's work (7e689f8). Each item ends `taken: <how> — checked: <what>` or `dropped: <why>`.
+Until then the duty stays here.
+
+1. **Roles and duties.** `[seat.triage]` names no `role`, `roles` or `duties`. The kit's triage role comes with the
+   correspondence role; `docs/seats/TRIAGE.md` moves whole into `docs/seats/CORRESPONDENCE.md`.
+2. **Watchers**, all under `[seat.triage]`, run by this seat's watchdog on this workstation: `inbox` (an item left
+   uncommitted in `docs/CONSUMER_SUGGESTIONS.md`; last rang for S41 and S42), `inbox-commits` (one pushed from
+   elsewhere), `issues` (the forge, kit #918), `desk` (answers to this seat's desk questions).
+3. **Night jobs and anything scheduled.** None: no cron line, timer, service or hook set up by this seat.
+4. **Grants.** Commit and push `main` as a fast-forward: the inbox, its history, answered items, patch-scope fixes,
+   built in a worktree when past a small one. Nothing past a patch, no merge, publish or deploy.
+5. **What it owns.**
+   - `docs/CONSUMER_SUGGESTIONS.md` (empty, next id S43) and `docs/CONSUMER_SUGGESTIONS_HISTORY.md` (S1 to S42), the
+     `S<n>` series.
+   - `docs/CONSUMER_TRIAGE_LOOP.md`, this repository's part of the runbook, and the two scripts in `.claude/` until the
+     lead retires them.
+   - These notes; this seat keeps no diary.
+   - The local-only backup (last section below): its script, and branch `just-dna-registry/triage/local` of the private
+     overlay. It holds probe scripts and test logs whose results are in these notes. Nothing reads it.
+6. **Who relies on it.**
+   - In this table, `wake_from` of the lead, the pm and correspondence names `just-dna-registry/triage`.
+   - `just-dna-compiler/.blueprints.toml`: its triage's `wake_from` names this seat. That line is the compiler's to
+     change, and its own two seats merge the same way.
+   - Consumers' seats: just-module-creator's liaison and lead, just-dna-compiler's liaison, triage and lead,
+     longevity-loci's. They append to the inbox and then mention this seat in `agent-chat`.
+   - The lead: `LEAD.md` sends a consumer report "to triage"; `docs/seats/README.md` lists the seat; `PM.md` names it.
+7. **Open work.** The inbox is empty and no defect is open. Three replies or routes to keep:
+   - **S37**, the range read on the `ensembl` lane: waits for the registry release that floors upstream at 0.12 (their
+     RM489, our S168 there). Then a second `**Status —**` in the history file from that changelog, its contents line,
+     and just-module-creator's liaison told.
+   - **S40**, `withheld` and `offline` in a draft's report: on the roadmap's next-version section, a minor, owner the
+     lead, not sized by the pm yet. The same three steps once a release carries it.
+   - **The route to the compiler** ("Handout state" 3 below): take the id from their ledger's `--next` at the moment
+     of writing, append to their `docs/CONSUMER_SUGGESTIONS.md`, leave it uncommitted, message them the id.
+   - Closed, named in the builder's handoff: S41 and S42 shipped in 0.38.4 and are answered (943a91f); the lead's defect
+     649756888 is done (47d6090, shipped in 0.38.1).
+   - Desk questions: none open carries `seat:triage` (checked 2026-12-16), so nothing to relabel.
+   - `reflect after 2026-12-14: classes/base/BASE.md as of v0.1.343`: overdue. The line does not say which change it was
+     about, and this session does not hold the read made when it was written.
+8. **Keys and logins.** The Zulip account `just-dna-registry/triage`, from the pool `[seat.triage.zulip]` names: the
+   retire returns it. No OpenPGP or ssh key, no token. Reading production goes through the shared `whale-seats` login,
+   which is no seat's own.
+9. **What only it knows.** This seat's wakes since 2026-11-15, from the ledger: the inbox watcher (9, the real work), the
+   desk watcher (5), inbox-commits (1), 48 release announcements, 21 notices, 10 mentions and 2 direct messages, from
+   the lead, the pm, the liaison and the compiler's and just-module-creator's seats. All fall under items 2 and 6.
+   Three habits no list names:
+   - A report's fingerprint is taken before the reply is written (`triage-state.py --pending`). After an unmarked reply
+     the tool prints another value, and a marker carrying that one reads as `revised`.
+   - The archiver leaves an emptied group heading behind in the inbox, and the history's contents line, the inbox's
+     "answered in" list and "The next item is" are all by hand.
+   - When the lead has uncommitted edits in the shared clone, stack a fix on a branch in a worktree and tell the lead,
+     rather than pushing `main` under them (S42 and `db/repository.py`, 2026-12-15).
+
 ## First seating, 2026-11-04
 
 ### The repository's own triage machinery, against the kit's
@@ -132,27 +190,13 @@ reports; this file holds the seat's own decisions and the items it owns.
   dc6c0c8 by cherry-pick). Not a desk item: the person's corrections put a `-D` on `/seats-cleanup`'s list, never a
   question (2026-11-26).
 
-- **T-s41** — S41 (just-module-creator, 2026-12-15): a publish stored every non-parquet upload, so the plugin's
-  `published.json` receipt sat in each version's storage (12 on production, unserved: `/files` answers attested
-  names only). Patch, `urgent`, built in `.worktrees/triage-s41` (branch triage/s41-upload-strays, locked), e924db4:
-  `publish.kept_spec_names` (RECOGNIZED_SPEC_FILES + attested inputs/derived/logs/logo/readme) decides storage, the
-  client deny-lists `published.json` (an allow-list there would be the client's copy of the roster); both tests
-  failed on the old code. Changelog `[0.38.4] — unreleased`. Next: full suite (started 2026-12-15 ~19:15 CET,
-  log in the scratchpad `s41-suite.log`), then cherry-pick to main, push, answer S41 in the inbox, archive, tell
-  the lead 0.38.4 is ready.
-
-- **T-s42** — S42 (just-module-creator, 2026-12-15): on a test instance `/validate`, `/check` and `/derived` counted
-  every account's versions as duplicates, the publish gate only the publisher's own. Patch, `urgent`, built in
-  `.worktrees/triage-s42` (branch triage/s42-dry-run-scope, locked), a6fdea1: `repo.refusing_duplicates` asked by gate
-  and dry runs, scope from `testdata.duplicate_scope_account(settings, publisher)`; CLI and console wording. The
-  test-mode test failed on the old code. Next: the twelve affected test files (log `s42-tests.log` in the
-  scratchpad), then land after S41 with its line under `[0.38.4]`, answer both in the inbox, archive, tell the lead,
-  who runs the full suite on whale (650485906).
-  **State, 2026-12-15 ~21:50 CET:** S42's twelve files pass (345, exit 0). The lead merged `triage/land-0.38.4`
-  (14091d4) into branch `0.38.4` (923caea), runs its full suite on whale, then merges, publishes and deploys
-  (650499499), so this seat pushes neither fix. My own S41 suite was stopped about 77% through with no failure, since
-  whale runs the same tests. Next, once 0.38.4 is on main: answer and archive S41 and S42, tell just-module-creator,
-  unlock and remove `.worktrees/triage-{s41,s42,land}`.
+- **T-s41** and **T-s42** — done in 1c6a84d (the lead's merge of 14091d4), shipped in 0.38.4, residuals: none.
+  S41: `publish.kept_spec_names` (`RECOGNIZED_SPEC_FILES` plus the manifest's names) decides what a publish stores, and
+  the client deny-lists `published.json`; an allow-list in the client would be each install's own copy of the roster.
+  Twelve receipts already on production stay. S42: `repo.refusing_duplicates` is asked by the gate and the dry runs,
+  scoped by `testdata.duplicate_scope_account(settings, publisher)`. Both tests failed on the old code; the full suite
+  ran on whale (1058 passed). Answered and archived in 943a91f, the reporter told. Worktrees
+  `.worktrees/triage-{land,s41,s42}` are clean and unlocked.
 
 - **Local-only backup** (the person, 2026-12-14): `~/.local/state/agent-seat-blueprints/just-dna-registry-triage/backup.sh`
   pushes this seat's scratchpad and handoffs to the private overlay, branch `just-dna-registry/triage/local`
