@@ -262,7 +262,9 @@ its `409 duplicate_content` claim. Align the client, or ask the operator to upgr
 `info` is what the server rewrote and accepted. `published_as` lists **every** version already built
 from identical data, including earlier versions of this same module; `published_elsewhere` (0.16) is
 the subset under a *different* `(namespace, name)`, which is the one publish refuses with
-`409 duplicate_content`. Rate bucket `validate` (60/h).
+`409 duplicate_content`. On a test instance publish counts only your own account's versions, and since
+0.38.4 so does this list (S42): another account's copy is in `published_as` alone, and production would
+refuse over it. Rate bucket `validate` (60/h).
 
 **The two lists exist because a review pass is not a duplicate.** A version that changes no data —
 one `authorship` entry appended, nothing else — has the same `content_signature` as its predecessor,

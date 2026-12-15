@@ -982,14 +982,28 @@ class Repository:
         """
         if not content_hash:
             return []
-        # `published_by` rides along for the polygon's within-account dedup scope (0.12): the caller
-        # filters on it, so selecting it here keeps that decision out of SQL and in one Python place.
+        # `published_by` rides along for the polygon's within-account dedup scope (0.12), which
+        # `refusing_duplicates` filters on: that keeps the decision out of SQL and in one Python place.
         return self.conn.execute(
             "SELECT m.namespace, m.name, v.version, v.yanked, v.published_by FROM versions v "
             "JOIN modules m ON m.id = v.module_id WHERE v.content_hash = ? AND v.content_hash != '' "
             "ORDER BY m.namespace, m.name, v.version",
             (content_hash,),
         ).fetchall()
+
+    def refusing_duplicates(
+        self, content_hash: str, namespace: str, name: str, *, scope_account: int | None
+    ) -> list[sqlite3.Row]:
+        """The versions a publish of this data to `(namespace, name)` is refused over, `409 duplicate_content`.
+
+        One rule for the gate and for the dry runs that predict it (S10, S42). A later version of the same
+        module with unchanged data is allowed, and `scope_account` narrows the rest to one publisher where
+        the instance does (`testdata.duplicate_scope_account`)."""
+        return [
+            r for r in self.find_versions_by_content(content_hash)
+            if (r["namespace"], r["name"]) != (namespace, name)
+            and (scope_account is None or r["published_by"] == scope_account)
+        ]
 
     def get_manifest_json(
         self, namespace: str, name: str, version: str

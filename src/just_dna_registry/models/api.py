@@ -975,7 +975,9 @@ class ValidationReport(BaseModel):
             "The subset of `published_as` under a *different* `(namespace, name)` — what publish "
             "actually refuses with `409 duplicate_content` (0.16). A later version of the same "
             "module with unchanged data is allowed by the gate, which is what a review pass is: an "
-            "`authorship` entry added, no data touched."
+            "`authorship` entry added, no data touched. On a test instance the gate counts only your "
+            "own account's versions, and so does this list (0.38.4): another account's copy is then in "
+            "`published_as` alone, and production would refuse over it."
         ),
     )
     would_publish_module_level: bool = Field(

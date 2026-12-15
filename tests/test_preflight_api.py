@@ -32,8 +32,12 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sdk_transport import sdk_transport
+from typer.testing import CliRunner
 
+from just_dna_registry import client_cli
 from just_dna_registry.api.app import create_app
+from just_dna_registry.client import RegistryClient
 from just_dna_registry.config import Settings
 
 _AUTH = {"Authorization": "Bearer mk_live_testkey"}
@@ -343,6 +347,94 @@ def test_the_review_pass_carve_out_holds_for_check_too(tmp_path: Path) -> None:
     assert [v["name"] for v in other["validation"]["published_elsewhere"]] == ["coronary"]
     assert other["validation"]["would_publish_module_level"] is False
     assert other["would_publish"] is False
+
+
+@pytest.mark.parametrize(("mode", "refused"), [("test", False), ("prod", True)])
+def test_the_dry_runs_scope_duplicates_to_the_publisher_where_the_gate_does(
+    tmp_path: Path, mode: str, refused: bool
+) -> None:
+    """S42: on a test instance the gate counts only the publisher's own versions; the dry runs counted everyone's.
+
+    Two accounts rehearsing one dataset on the polygon: the second was told `would_publish: false` and
+    then published with a `201`. Driven to the publish on both modes, because the property is that the
+    prediction and the gate agree, and production must go on refusing. `published_as` lists the other
+    account's version either way: production would refuse on it, and a rehearsal should show that.
+    """
+    client = _app(tmp_path, compile_strict=False, mode=mode)
+    repo = client.app.state.repo
+    second = repo.create_account("second")
+    repo.add_namespace("other", second)
+    repo.add_api_key("mk_live_second", second)
+    auth = {"Authorization": "Bearer mk_live_second"}
+    assert client.post(
+        "/api/v1/modules/just-dna-seq/coronary/versions",
+        data={"version": "1.0.0"}, files=_parts(), headers=_AUTH,
+    ).status_code == 201
+
+    files = _parts(yaml=_YAML.replace("name: coronary", "name: rebranded"))
+    validated = client.post("/api/v1/modules/other/rebranded/validate", files=files, headers=auth).json()
+    checked = client.post(
+        "/api/v1/modules/other/rebranded/check", params={"offline": True}, files=files, headers=auth,
+    ).json()
+    for report in (validated, checked["validation"]):
+        assert [v["namespace"] for v in report["published_as"]] == ["just-dna-seq"]
+        assert [v["namespace"] for v in report["published_elsewhere"]] == (["just-dna-seq"] if refused else [])
+        assert report["would_publish_module_level"] is not refused
+    assert checked["would_publish"] is not refused
+
+    published = client.post(
+        "/api/v1/modules/other/rebranded/versions", data={"version": "1.0.0"}, files=files, headers=auth,
+    )
+    assert published.status_code == (409 if refused else 201), published.text
+
+
+def test_a_test_instance_still_predicts_the_refusal_of_your_own_rename(tmp_path: Path) -> None:
+    """The other half of the scope: within one account the polygon's gate refuses, and the dry run says so."""
+    client = _app(tmp_path, compile_strict=False, mode="test")
+    assert client.post(
+        "/api/v1/modules/just-dna-seq/coronary/versions",
+        data={"version": "1.0.0"}, files=_parts(), headers=_AUTH,
+    ).status_code == 201
+    files = _parts(yaml=_YAML.replace("name: coronary", "name: rebranded"))
+    body = client.post("/api/v1/modules/just-dna-seq/rebranded/validate", files=files, headers=_AUTH).json()
+    assert [v["name"] for v in body["published_elsewhere"]] == ["coronary"]
+    assert body["would_publish_module_level"] is False
+    assert client.post(
+        "/api/v1/modules/just-dna-seq/rebranded/versions",
+        data={"version": "1.0.0"}, files=files, headers=_AUTH,
+    ).status_code == 409
+
+
+def test_the_cli_does_not_call_another_accounts_module_your_own(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """S42's renderer half: a hit the test instance allows is neither a refusal nor "already in this module"."""
+    client = _app(tmp_path, compile_strict=False, mode="test")
+    repo = client.app.state.repo
+    second = repo.create_account("second")
+    repo.add_namespace("other", second)
+    repo.add_api_key("mk_live_second", second)
+    assert client.post(
+        "/api/v1/modules/just-dna-seq/coronary/versions",
+        data={"version": "1.0.0"}, files=_parts(), headers=_AUTH,
+    ).status_code == 201
+    spec = tmp_path / "spec"
+    spec.mkdir()
+    (spec / "module_spec.yaml").write_text(_YAML.replace("name: coronary", "name: rebranded"))
+    (spec / "variants.csv").write_text(_VARIANTS)
+    (spec / "studies.csv").write_text(_STUDIES)
+    monkeypatch.setattr(
+        client_cli, "_client",
+        lambda url, token, **_k: RegistryClient(
+            "http://t", token="mk_live_second", transport=sdk_transport(client)
+        ),
+    )
+    result = CliRunner().invoke(client_cli.app, ["validate", "other", "rebranded", str(spec)])
+    assert result.exit_code == 0, result.output
+    assert "just-dna-seq/coronary@1.0.0" in result.output
+    assert "refused on production" in result.output
+    assert "already in this module" not in result.output
+    assert "already published as" not in result.output
 
 
 def _strict_errors(spec: Path) -> list[str]:

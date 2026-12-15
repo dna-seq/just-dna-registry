@@ -89,8 +89,11 @@ def test_data_refusal(namespace: str, name: str, settings: Settings) -> str | No
     return None
 
 
-def duplicate_scope_account(settings: Settings) -> bool:
-    """Whether `duplicate_content` should only consider versions published by the *same* account.
+def duplicate_scope_account(settings: Settings, publisher: int | None) -> int | None:
+    """The account `duplicate_content` is scoped to, or `None` for every account's versions.
+
+    Both the publish gate and the dry runs that predict it take their scope from here (S42): through 0.38.3
+    only the gate did, so on the polygon `/validate` and `/check` refused what the publish then accepted.
 
     Production says no: identical data under a second `(namespace, name)` is a re-list whoever owns it,
     and that is the whole point of a name-independent signature.
@@ -104,4 +107,4 @@ def duplicate_scope_account(settings: Settings) -> bool:
     prove a *cross-account* duplicate would be refused in production. That case is covered by the
     `409 duplicate_content` unit tests rather than by the polygon.
     """
-    return settings.is_test_instance
+    return publisher if settings.is_test_instance else None

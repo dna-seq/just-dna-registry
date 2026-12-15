@@ -751,7 +751,7 @@ def _finalize(
         # `manifest.content_signature`.
         _reject_duplicate_content(
             repo, spec_dir, namespace, name, action,
-            scope_account=published_by if duplicate_scope_account(settings) else None,
+            scope_account=duplicate_scope_account(settings, published_by),
         )
 
         # The network tier, as a separate step ahead of the compile (CONSTITUTION Principle 2).
@@ -1083,11 +1083,7 @@ def _reject_duplicate_content(
     string collide with itself and 409 every publish during the migration window.
     """
     signature = content_signature(spec_dir)
-    elsewhere = [
-        r for r in repo.find_versions_by_content(signature)
-        if (r["namespace"], r["name"]) != (namespace, name)
-        and (scope_account is None or r["published_by"] == scope_account)
-    ]
+    elsewhere = repo.refusing_duplicates(signature, namespace, name, scope_account=scope_account)
     if elsewhere:
         where = ", ".join(f"{r['namespace']}/{r['name']}@{r['version']}" for r in elsewhere)
         action.log(message_type="duplicate_content", signature=signature, published_as=where)
