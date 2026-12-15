@@ -9,7 +9,7 @@ settings), or --path for one lane. Every file the lane's pull record lists (else
 hashed and compared with the hub's head: an LFS file by its sha256, any other by its git blob id. It exists
 because a disk that returns flipped bits reads as a present, well-labelled lane (2026-12-08: five
 ensembl_variations parquets on october), and nothing upstream verifies a pull yet. When upstream's enricher
-ships a verify of its own (asked through the liaison seat), this script goes.
+ships a verify of its own (asked through the correspondence seat), this script goes.
 
 A mismatch against a hub whose `release.json` differs from the local one may be a newer release rather than
 damage, and is said so. Exit 0: every file equal; 1: a file differs or is missing; 2: nothing to check.

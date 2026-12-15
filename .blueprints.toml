@@ -3,10 +3,10 @@
 id = "just-dna-registry"
 
 [seat.lead]
-# The person's own coding sessions here (docs/seats/LEAD.md): the plan, the build, the releases. Triage hands
-# it a fix past a patch; the liaison, an adoption map for a new compiler minor or an upstream major; the pm, a
-# proposal. The compiler's lead may ask it about a change the registry must follow.
-wake_from = "just-dna-registry/triage just-dna-registry/correspondence just-dna-registry/pm just-dna-compiler/lead */secretary"
+# The person's own coding sessions here (docs/seats/LEAD.md): the plan, the build, the releases. The
+# correspondence seat hands it a fix past a patch, and an adoption map for a new compiler minor or an upstream
+# major; the pm, a proposal. The compiler's lead may ask it about a change the registry must follow.
+wake_from = "just-dna-registry/correspondence just-dna-registry/pm just-dna-compiler/lead */secretary"
 # The kit pin is this seat's (no tooling seat here), so only it wakes on a kit release; after a move it runs
 # bin/automode.py --check, and --apply on stale entries (the kit's seat-builder, 2026-11-22, D148/D181).
 duties = "pin-mover automode-rules"
@@ -26,7 +26,7 @@ pool = "~/.config/agent-seat-blueprints/zulip/pool"
 [seat.pm]
 # The steer above the code (docs/seats/PM.md): who the registry serves, licensing, the name, the research
 # list; it sizes each minor and major and writes its plan. It proposes to the lead and writes no code.
-wake_from = "just-dna-registry/lead just-dna-registry/triage just-dna-registry/correspondence just-dna-compiler/pm */secretary"
+wake_from = "just-dna-registry/lead just-dna-registry/correspondence just-dna-compiler/pm */secretary"
 
 [seat.pm.watch.desk]
 cmd = "sh kit:bin/py.sh kit:classes/desk/watch-answers.py just-dna-registry pm"
@@ -42,31 +42,6 @@ inbox = "docs/CONSUMER_SUGGESTIONS.md"
 history = "docs/CONSUMER_SUGGESTIONS_HISTORY.md"
 prefix = "S"
 
-[seat.triage]
-# Answers the consumers (docs/seats/TRIAGE.md): their notes in docs/CONSUMER_SUGGESTIONS.md, a reply in the
-# document, a patch on main, a roadmap entry for the rest. The compiler's triage relays an item that belongs here.
-wake_from = "just-dna-registry/lead just-dna-registry/correspondence just-dna-registry/pm just-dna-compiler/triage longevity-loci/liaison longevity-loci/triage */secretary"
-
-# One line when docs/CONSUMER_SUGGESTIONS.md differs from HEAD and has settled, said once per state; paused
-# off the remote's default branch. A consumer writes its item there uncommitted, from its own session.
-[seat.triage.watch.inbox]
-cmd = "sh kit:drivers/git/watch-file.sh docs/CONSUMER_SUGGESTIONS.md"
-
-# One line when a commit to the inbox lands on origin's main that this clone's main does not hold: an item
-# pushed from elsewhere, which the file watcher cannot see.
-[seat.triage.watch.inbox-commits]
-cmd = "sh kit:drivers/git/watch-remote.sh --path docs/CONSUMER_SUGGESTIONS.md"
-
-[seat.triage.watch.desk]
-cmd = "sh kit:bin/py.sh kit:classes/desk/watch-answers.py just-dna-registry triage"
-
-# New and changed issues on the forge, each said once (the kit's issues watcher).
-[seat.triage.watch.issues]
-cmd = "sh kit:bin/py.sh kit:drivers/github/watch-issues.py --origin"
-
-[seat.triage.zulip]
-pool = "~/.config/agent-seat-blueprints/zulip/pool"
-
 [seat.correspondence]
 # The repository's outside talk both ways (docs/seats/CORRESPONDENCE.md): the consumers' inbox (the kit's triage role)
 # and what the code stands on (the kit's liaison role), composed by the kit's correspondence role in its library shape
@@ -80,8 +55,8 @@ role = "liaison"
 roles = "correspondence"
 # The kit's correspondence preset gains upstream-read after v0.1.384; named here until this clone's pin passes it.
 duties = "upstream-read"
-# just-dna-registry/triage stays until it has retired: its handover comes by direct message.
-wake_from = "just-dna-registry/lead just-dna-registry/triage just-dna-registry/pm just-dna-compiler/lead just-dna-compiler/triage just-dna-compiler/liaison longevity-loci/liaison longevity-loci/triage */liaison */upstream-liaison */correspondence */secretary"
+# The compiler's triage and liaison names stay until its own merge into one correspondence seat is done.
+wake_from = "just-dna-registry/lead just-dna-registry/pm just-dna-compiler/lead just-dna-compiler/triage just-dna-compiler/liaison longevity-loci/liaison longevity-loci/triage */liaison */upstream-liaison */correspondence */secretary"
 
 # One line when docs/CONSUMER_SUGGESTIONS.md differs from HEAD and has settled, said once per state; paused
 # off the remote's default branch. A consumer writes its item there uncommitted, from its own session.
