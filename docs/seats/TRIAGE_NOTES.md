@@ -132,6 +132,15 @@ reports; this file holds the seat's own decisions and the items it owns.
   dc6c0c8 by cherry-pick). Not a desk item: the person's corrections put a `-D` on `/seats-cleanup`'s list, never a
   question (2026-11-26).
 
+- **T-s41** — S41 (just-module-creator, 2026-12-15): a publish stored every non-parquet upload, so the plugin's
+  `published.json` receipt sat in each version's storage (12 on production, unserved: `/files` answers attested
+  names only). Patch, `urgent`, built in `.worktrees/triage-s41` (branch triage/s41-upload-strays, locked), e924db4:
+  `publish.kept_spec_names` (RECOGNIZED_SPEC_FILES + attested inputs/derived/logs/logo/readme) decides storage, the
+  client deny-lists `published.json` (an allow-list there would be the client's copy of the roster); both tests
+  failed on the old code. Changelog `[0.38.4] — unreleased`. Next: full suite (started 2026-12-15 ~19:15 CET,
+  log in the scratchpad `s41-suite.log`), then cherry-pick to main, push, answer S41 in the inbox, archive, tell
+  the lead 0.38.4 is ready.
+
 - **Local-only backup** (the person, 2026-12-14): `~/.local/state/agent-seat-blueprints/just-dna-registry-triage/backup.sh`
   pushes this seat's scratchpad and handoffs to the private overlay, branch `just-dna-registry/triage/local`
   (first push 9e1de66). Its scratchpad and handoff paths name session d84c05ab; after a `/clear` gives a new
