@@ -216,7 +216,7 @@ reset").
 - **Bump of 2026-12-10, run on whale, done 2026-12-15**: branch `deps-2026-12-14` (`26d01ee`, lock only, no worktree),
   fourteen moves (fastapi 0.168.0, huggingface-hub 2.7.0, uvicorn 0.56.0, cryptography 51.0.1, eliot 1.19.0 which drops
   orjson), duckdb still held by `-P`; the `<0.12` cap holds the format trio. 1045 passed, 21 skipped, ruff clean. Handed
-  to the lead (650485650), not merged yet; `done deps` marked.
+  to the lead, merged as `9c996c4`, shipping in 0.38.4; `done deps` marked.
 - **The next bump runs on whale too**, while `lsblk -no MODEL /dev/$(lsblk -no PKNAME $(findmnt -no SOURCE /data))`
   prints `Intenso SSD SATAIII` (run 2026-12-15; the sysadmin announces the swap in `agent-chat > disk`). Clone over
   https to `~/liaison-deps-<date>`, `uv lock -P` each mover, `uv sync --group dev --extra server --extra compat`, then
