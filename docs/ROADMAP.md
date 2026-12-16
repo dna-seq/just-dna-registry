@@ -1220,7 +1220,7 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
 
 ## Next registry version (post-0.11)
 
-- **A draft's report carries the drafter's `withheld`, and says the run consulted no live source** (proposed by
+- ✅ **A draft's report carries the drafter's `withheld`, and says the run consulted no live source** (**built on branch 0.39, 2026-12-16**; proposed by
   S40, just-module-creator, 2026-12-15; **severity low, unattended**, owner: lead; filed by triage; **sized by the pm
   2026-12-16: a minor, in the release that adopts upstream 0.12, see the end of this item**). `services/drafting._pack` passes `warnings` through and never reads `withheld`, though the CIViC,
   PubMind, STRchive and MITOMAP results carry one (MITOMAP also `withheld_brackets`); a remote CIViC draft of VHL

@@ -1502,12 +1502,15 @@ def _echo_draft(report: dict, *, dry_run: bool) -> None:
                     f"      differs on {name}: authored {pair.get('authored')!r} vs source "
                     f"{pair.get('source')!r} (left unchanged)"
                 )
+    for key, label in (("withheld", "held back"), ("withheld_brackets", "rated in a bracket the drafter does not map")):
+        for reason, count in sorted((report.get(key) or {}).items()):
+            if count:
+                typer.secho(f"  {label}: {count} {reason}", fg=typer.colors.YELLOW)
     for warning in report.get("warnings", []):
         typer.secho(f"  ! {warning}", fg=typer.colors.YELLOW)
 
     if dry_run or report.get("dry_run"):
         typer.secho("dry run — nothing was written", fg=typer.colors.YELLOW)
-        return
     typer.secho(report.get("next_step", ""), fg=typer.colors.CYAN)
 
 

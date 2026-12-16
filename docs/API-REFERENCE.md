@@ -592,6 +592,10 @@ drafter would make the box a free panel generator whose licence acceptance belon
   draft into one that already carries drafted rows, the `already_present` and `differs` counts are
   how you see it. `?dry_run=true` reports and writes nothing — and says so in `next_step`, because a
   dry run's empty `needs_curation` means "nothing was written", not "nothing is owed".
+- **The report counts what the drafter held back** (0.39). `withheld` is upstream's own account, reason to count, its
+  zeros measured; `null` is a drafter that keeps none (ClinVar, ClinPGx, CPIC), and MITOMAP adds `withheld_brackets`.
+  `offline` is always `true`: no live registry is asked. Where CIViC rows were held back for that reason alone
+  (`caid_unresolved`), `next_step` also says how to try them from your own machine.
 - **Snapshot-only by construction.** `download=False` and `offline=True` are forced, so the route
   makes no outbound request, takes no enrichment permit, and cannot be slowed by a running `/check`.
   A lane this deployment lacks is **`503 snapshot_unavailable`** naming the lane, its route and the

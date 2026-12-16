@@ -445,6 +445,11 @@ class DraftArchive:
     report: dict[str, Any]
 
 
+#: The one withheld reason a caller here can act on: the row's only identity is a ClinGen id and nobody asked the
+#: registry. `anchor_base_unreadable` is not its twin: it is counted after the registry answered, so never here.
+NOT_CONSULTED = "caid_unresolved"
+
+
 def _pack(
     spec_dir: Path,
     source: DraftSource,
@@ -474,6 +479,10 @@ def _pack(
         and TEMPLATE_PLACEHOLDER in (spec_dir / table["csv"]).read_text(errors="ignore")
     })
 
+    # What the drafter found and would not write, by upstream's own reason. `None` is a drafter that keeps no such
+    # account (ClinVar, ClinPGx, CPIC), which is not the same as one that withheld nothing: that one sends zeros.
+    withheld = getattr(result, "withheld", None)
+
     report = {
         "source": source.name,
         "declared_use": request.declared_use,
@@ -486,6 +495,9 @@ def _pack(
         # without it a draft from a half-provisioned box is indistinguishable from one that found
         # nothing, which is the `would publish` over an outage a tier up.
         "lanes_read": sorted(snapshots),
+        # Every drafter runs snapshot-only here, whatever the source: no live registry was asked.
+        "offline": True,
+        "withheld": None if withheld is None else dict(withheld),
         "warnings": list(getattr(result, "warnings", [])),
         "normalized": list(info),
         "normalization_warnings": list(warnings),
@@ -517,6 +529,17 @@ def _pack(
             )
         ),
     }
+    # MITOMAP's second account, beside the first and never in it: how much of what it lacks is undocumented, not
+    # why a row was not written.
+    brackets = getattr(result, "withheld_brackets", None)
+    if brackets is not None:
+        report["withheld_brackets"] = dict(brackets)
+    if (withheld or {}).get(NOT_CONSULTED):
+        report["next_step"] += (
+            f" {withheld[NOT_CONSULTED]} more row(s) were held back because this server asks no live registry when it "
+            f"drafts: they can be placed only through the ClinGen Allele Registry. Run "
+            f"`just-dna-enricher draft-panel --source {source.name}` on your own machine, online, to try them."
+        )
 
     members: list[tuple[str, bytes]] = []
     if not request.dry_run:
