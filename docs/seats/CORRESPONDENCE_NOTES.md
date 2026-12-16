@@ -16,7 +16,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   priorities etc. Prios are as follows. No WA = blocking. Fires in code/real life sample/run recorded > from code
   audit > synthetic data audit scenario edges". Before anything reaches the desk or an upstream, two fresh readers
   try to kill the draft, one from the upstream's docs, one from all its open and closed issues: the kit's
-  `classes/liaison/REPORTS.md`, not on the kit's trunk yet (checked 2026-12-16 at ab60e3c0); it comes with the pin.
+  `classes/liaison/REPORTS.md`, on the kit's trunk since 2026-12-16; our pin brings it later, so read it there.
   Until the desk can reopen a question closed on its default, file it again naming the old one. Both parts follow it.
 - **The inbox**: empty, next id S43 (`triage-state.py --pending` and `--next`, 2026-12-16). History S1 to S42.
 - **Watchers**: `inbox`, `inbox-commits`, `issues`, `desk`. A forge issue on dna-seq/just-dna-registry is answered as
@@ -46,6 +46,17 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   runs it.
 
 ## Liaison part
+
+### Open now (2026-12-16)
+
+- **0.12 adoption map** done (`UPSTREAM_COMPILER.md`, "The next minor: format 0.12", D1 to D14), read at `f98c7a87`, lead and
+  pm told (650685921). **Next, mine**: the full suite on the cut, on whale, from 2026-12-17 00:00 CET; re-read only the
+  delta if they re-cut. `waits until` 0.12.0 is on PyPI: tell the lead and the pm, then RM514 to RM516 as below.
+- **The pm owes a call on D3** (a bound score's terms: the author uploads them, or we size the fill). **The lead has** D14
+  (`offline=True` on the shared reader, can land before 0.12) and the upload-limit memory note (650686011: pathogenic's
+  20 MB archive validates at 6.8 GB).
+- **S213 to S215** filed upstream, unanswered.
+- **The weekly bump** is due from Thursday 2026-12-17, on whale, by the recipe below; it picks up fastapi 0.168.1.
 
 ### Now (2026-12-15; first seating 2026-11-04, on october)
 
