@@ -1737,7 +1737,9 @@ created_at, updated_at`. Version-scoped; `highlighted` is set by the namespace o
 ### CardStats
 `variant_count, study_count, gene_count, genes: string[], categories: string[], clinvar_count,
 pathogenic_count, benign_count, clin_sig_variant_counts`. In cards `genes` is truncated to 3; in
-detail/manifest it's the full list. `clin_sig_variant_counts` (0.28) is every ClinVar tier with its
+detail/manifest it's the full list. `clinvar_count`, `pathogenic_count` and `benign_count` count authored
+`variants.csv` **rows**, not variants, and the last two include `likely_pathogenic` and `likely_benign`.
+`clin_sig_variant_counts` (0.28) is every ClinVar tier with its
 distinct-variant count, zeros included, or `null` for a version compiled before 0.8 (the manifest spells
 that `{}`: not counted, never zero of each).
 

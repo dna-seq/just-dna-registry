@@ -5,7 +5,7 @@ catalog's card/detail/version shapes, projected from stored manifests.
 
 import re
 
-from just_dna_format.manifest import ModuleManifest
+from just_dna_format.manifest import ModuleManifest, Stats
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -17,9 +17,11 @@ class CardStats(BaseModel):
     gene_count: int = 0
     genes: list[str] = Field(default_factory=list)
     categories: list[str] = Field(default_factory=list)
-    clinvar_count: int = 0
-    pathogenic_count: int = 0
-    benign_count: int = 0
+    # Upstream's own words for what each count is over (rows, not variants; both tiers of a pair), read off
+    # its model so the two cannot drift: the bare names were misread as variant counts (upstream S123, RM299).
+    clinvar_count: int = Field(default=0, description=Stats.model_fields["clinvar_count"].description)
+    pathogenic_count: int = Field(default=0, description=Stats.model_fields["pathogenic_count"].description)
+    benign_count: int = Field(default=0, description=Stats.model_fields["benign_count"].description)
     clin_sig_variant_counts: dict[str, int] | None = Field(
         default=None,
         description="Distinct variants per ClinVar tier in the current version's authored "

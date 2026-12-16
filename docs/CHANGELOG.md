@@ -8,6 +8,11 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 ## [Unreleased]
 
+**Client surface:** unchanged.
+
+- The API schema says what a card's `clinvar_count`, `pathogenic_count` and `benign_count` count: authored
+  `variants.csv` **rows**, not variants, with `likely_pathogenic` under pathogenic and `likely_benign` under benign.
+  The text is format's own description, read from its model. No value changes.
 - `registry-client deploy X --wait` follows a move through the restart behind a proxy. While the server restarts,
   HAProxy answers 502 (or 503, 504) rather than refusing the connection, and the wait stopped on the first such
   answer with `RegistryError: HTTP 502`, though the move it followed went on and deployed (production's 0.38.4

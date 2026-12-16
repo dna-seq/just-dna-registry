@@ -125,6 +125,18 @@ def test_detail_card_surfaces_logo_and_stats(client: TestClient, api_key: str) -
     assert card["stats"]["pathogenic_count"] == 1
 
 
+def test_the_schema_says_the_clinvar_counts_are_rows(client: TestClient) -> None:
+    """The three names read as variant counts and are row counts; a reader of the schema is told so (C19).
+
+    Upstream owns the sentence, so only the two facts a reader gets wrong are asserted, not the wording around them.
+    """
+    stats = client.get("/openapi.json").json()["components"]["schemas"]["CardStats"]["properties"]
+    for name in ("clinvar_count", "pathogenic_count", "benign_count"):
+        assert "rows" in stats[name]["description"].lower(), name
+    assert "likely_pathogenic" in stats["pathogenic_count"]["description"]
+    assert "likely_benign" in stats["benign_count"]["description"]
+
+
 def test_tarball_includes_logo(client: TestClient, api_key: str) -> None:
     import io
     import tarfile

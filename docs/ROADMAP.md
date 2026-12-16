@@ -1728,10 +1728,8 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   unprovisioned box, so the question is whether it runs snapshot-only (free) or not at all. Two hours once
   weighed.
 
-- **The ClinVar counts on `stats` say what they count** (**severity low, unattended**: its gate is met, the
-  descriptions are in format 0.11.0, the installed floor, read at its tag 2026-12-16; owner: lead; the liaison's **C19**). `models/api.py`'s `pathogenic_count`, `clinvar_count` and `benign_count`
-  carry no description in the OpenAPI schema, the misreading behind S123. Take upstream's descriptions once their
-  patch is tagged. Sizing: **patch**. Fifteen minutes.
+- ✅ **The ClinVar counts on `stats` say what they count** (**in 0.38.5**; the liaison's **C19**): `clinvar_count`,
+  `pathogenic_count` and `benign_count` carry upstream's descriptions in the OpenAPI schema, read off its model.
 
 - ~~**Serve manifests compressed**~~ (the liaison's **C14**, upstream RM138: `carried` makes a manifest 1.84×
   raw, 1.06× gzipped). **Canceled: already true, 2026-11-04.** `api/app.py` adds no GZip middleware, but both
