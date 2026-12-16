@@ -158,6 +158,9 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
   merge, publish, deploy both boxes.
   The worktree uses main's `.venv` by symlink: run its tests with `PYTHONPATH=$PWD/src`, or they test main's code.
 - Seats, 2026-12-16: correspondence holds triage's and the liaison's work (D2); LEAD.md and CLAUDE.md name it.
+- Upload limit 100 MiB (the person, 2026-12-16): default in 0.38.5; the polygon already runs it by
+  `REGISTRY_MAX_UPLOAD_BYTES=104857600` in its `.env` (line 252), tested at 60/99/101 MiB. Production: same line and a
+  restart once the person names the moment (their clinic demo is today), else it comes with 0.38.5's deploy.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
 - Repo auto-mode rule 1 (docs/AUTOMODE.md, 767bfa8) covers box ops; its `--approve` + `--apply` were refused to the
   seat, so they are the person's to run (desk #833, a Your move).
