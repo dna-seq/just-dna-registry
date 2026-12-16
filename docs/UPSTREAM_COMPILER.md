@@ -547,7 +547,7 @@ placements included, silently. 0.11 does the same, so it blocks nothing; take th
 
 **Filed upstream 2026-12-16**, after two fresh readers (one over their docs, one over their trackers): **S213** (D3: their
 RM378, a code on refusals, has its unpark condition met; that both modes refuse is their recorded decision, so we did not
-ask for a warning), **S214** (D4: no size limit), **S215** (the pm's: `ClinVarDraftResult` carries no `withheld` counts). **Answered the same day** (Outbound): S213's phrase is contract in 0.12.0, so validate → enrich → validate is possible for D3 now.
+ask for a warning), **S214** (D4: no size limit), **S215** (the pm's: `ClinVarDraftResult` carries no `withheld` counts). **Answered the same day** (Outbound): S213's phrase is contract in 0.12.0, so validate → enrich → validate is possible for D3 now. **D3 kept for 0.39** by the pm (`0430ba5`): the author uploads; the fill is a roadmap item of its own.
 
 ## Format 0.12: consumer preview (2026-12-11)
 
@@ -797,6 +797,26 @@ lock (1.44.2, 1.5.5, 2.3.3).
 | `shared_lookup_clients()` eager construction | nothing (C2) | C2 built | 2026-11-04 |
 
 ## Outbound
+
+### Still open upstream
+
+Every RM number below checked against the headings of their `ROADMAP.md` and `ROADMAP_HISTORY.md` at `origin/main`
+(`6226f120`, 2026-12-16): these seven are ours and open, the rest shipped or were declined. The
+rank is the kit's (`classes/liaison/REPORTS.md`, D319): 1 no workaround, 2 fires in our code or a real run, 3 found by
+reading code, 4 made-up data only; a request has none. A bug leaves this table when it no longer fires on the current
+release, never by silence. No report waits unposted, here or for fastapi and huggingface-hub.
+
+| Ours | Theirs | Rank | Last seen firing | Their state | Ours meanwhile, and next |
+|---|---|---|---|---|---|
+| S197 | RM541 | 2 | 2026-12-13, their `main`, a flipped byte; on our disk 2026-12-08 | a minor, 0.13 | `scripts/verify-lane.py`; when 0.13 is adopted the script goes |
+| S133 | RM402 | 2 | 2026-11-06, the 0.28 sweep on 0.8.0 | a patch, waits on a re-measure after RM401, which shipped | **not re-tested since**: count the live asks for RM382-rejected rsIDs on the current enricher |
+| S214 | RM574 | 3 | 2026-12-16, `f98c7a87` | the even minor after 0.12 | the author uploads a bound score's terms (D3); tell the pm when it ships |
+| S129, S213 | RM378 | request | | the even minor after 0.12 | match the published phrases |
+| S215 | RM575 | request | | a minor, 0.13 | S40's draft report reads no ClinVar count until then |
+| S131 | RM396 | request | | parked; unparks when we need a second client's pace | read `pgs._REQUEST_INTERVAL` |
+| S133 | RM405 | request | | parked | none needed |
+
+### Each filing
 
 - **S213, S214, S215** (filed 2026-12-16 from the 0.12 map, read at `f98c7a87`; uncommitted in their inbox, their
   correspondence seat told): see the map, *Filed upstream*. All low; none blocks the 0.12 adoption.

@@ -49,17 +49,18 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 
 ### Open now (2026-12-16)
 
-- **0.12 adoption map** done (`UPSTREAM_COMPILER.md`, "The next minor: format 0.12", D1 to D14), read at `f98c7a87`, lead and
-  pm told (650685921). **Next, mine**: the full suite on the cut, on whale, from 2026-12-17 00:00 CET; re-read only the
-  delta if they re-cut. `waits until` 0.12.0 is on PyPI: tell the lead and the pm, then RM514 to RM516 as below.
-- **0.39 is sized** on the map (ROADMAP, "0.39"; 650695588), waiting on 0.12.0 at PyPI. D3 decided: the author uploads a
-  bound score's terms. It reopens on an author's request or on S213 and S214, so tell the pm when those are answered. D14 is in
-  the lead's 0.38.5 branch (650688102). The upload-limit memory note (650686011) is on the lead's roadmap: one large
-  validation at a time, measured on whale after midnight (650688156).
-- **S213 to S215 answered** 2026-12-16 (ledger Outbound): RM378 and RM574 in their even minor after 0.12, RM575 in
-  0.13. Our pm told D3 reopens (650698045). Their edits sat uncommitted in their clone; the compiler pm took them for
-  mine, told it is their correspondence seat's (650697977).
-- **The weekly bump** is due from Thursday 2026-12-17, on whale, by the recipe below; it picks up fastapi 0.168.1.
+- **0.12 adoption map** done (`UPSTREAM_COMPILER.md`, "The next minor: format 0.12", D1 to D14), read at `f98c7a87`. No
+  package source moved from there to their `origin/main` `6226f120` (2026-12-16 21:00 CET), so it stands. Re-read only
+  the delta if they re-cut. `waits until` 0.12.0 is on PyPI (0.11.0 on 2026-12-16): tell the lead and the pm, then
+  RM514 to RM516 as below.
+- **On whale tonight, after the lead's 0.38.5 suite and memory measurement** (theirs start 00:02 CET or earlier, about
+  2 hours), one after the other: (1) the full suite on the 0.12 cut; (2) the weekly bump, by the recipe below, which
+  picks up fastapi 0.168.1. Hand the bump to the lead, who is cutting 0.38.5. October is off from Fri 2026-12-18 08:20
+  CET: everything pushed by 08:15.
+- **0.39 is sized**, waiting on 0.12.0 at PyPI. D3 was reopened and kept (`0430ba5`): the author uploads a bound score's
+  terms; the fill is its own roadmap item, waiting on an author or a published module that binds a score.
+- **S213 to S215 answered** 2026-12-16. What is still open upstream is the table at the top of the ledger's Outbound.
+- **Unattended, mine**: re-measure S133/RM402 on the current enricher (that table), so it is filed again or closed.
 
 ### Now (2026-12-15; first seating 2026-11-04, on october)
 
