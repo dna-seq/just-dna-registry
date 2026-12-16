@@ -52,7 +52,8 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **0.12 adoption map** done (`UPSTREAM_COMPILER.md`, "The next minor: format 0.12", D1 to D14), read at `f98c7a87`, lead and
   pm told (650685921). **Next, mine**: the full suite on the cut, on whale, from 2026-12-17 00:00 CET; re-read only the
   delta if they re-cut. `waits until` 0.12.0 is on PyPI: tell the lead and the pm, then RM514 to RM516 as below.
-- **The pm owes a call on D3** (a bound score's terms: the author uploads them, or we size the fill). D14 is in
+- **0.39 is sized** on the map (ROADMAP, "0.39"; 650695588), waiting on 0.12.0 at PyPI. D3 decided: the author uploads a
+  bound score's terms. It reopens on an author's request or on S213 and S214, so tell the pm when those are answered. D14 is in
   the lead's 0.38.5 branch (650688102). The upload-limit memory note (650686011) is on the lead's roadmap: one large
   validation at a time, measured on whale after midnight (650688156).
 - **S213 to S215** filed upstream, unanswered.
