@@ -50,6 +50,7 @@ from just_dna_registry.services import derived as derived_service
 from just_dna_registry.services import enrich as enrich_service
 from just_dna_registry.services import passes as passes_service
 from just_dna_registry.services import publish as publish_service
+from just_dna_registry.services.spec_budget import Permits, Releasable, run_holding
 from just_dna_registry.specfiles import REQUIRED_SPEC_FILES
 from just_dna_registry.storage.base import StorageBackend, version_key
 from just_dna_registry.testdata import duplicate_scope_account
@@ -183,6 +184,48 @@ async def _run_queued(
         raise
 
 
+async def _queue_publish(
+    request: Request, settings: Settings, label: str, unpacked_bytes: int
+) -> Permits:
+    """Wait for both things a publish may need: an enrichment permit and room in the spec budget.
+
+    Never waits for one while holding the other. Kept while waiting for room, the enrichment permit would turn every
+    `/check` away for the length of somebody's large validation; kept while queued for enrichment, the room would
+    turn every large dry run away for the length of the queue. So room is asked for without blocking once the
+    permit is in hand, and when there is none the permit goes back first.
+    """
+    budget = request.app.state.spec_budget
+    while True:
+        gate = await _queue_for_enrichment(request, settings, label)
+        lease = budget.try_acquire(unpacked_bytes)
+        if lease is not None:
+            return Permits(gate, lease)
+        if gate is not None:
+            gate.release()
+        await budget.wait_for_room(unpacked_bytes, label=label)
+
+
+def admit_dry_run(request: Request, uploads: dict[str, bytes]) -> Releasable:
+    """Room in the spec budget for a caller who is waiting, or `503 spec_memory_busy` with the token handed back."""
+    budget = request.app.state.spec_budget
+    size = sum(len(data) for data in uploads.values())
+    lease = budget.try_acquire(size)
+    if lease is None:
+        refund_rate_charge(request)
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "error": "spec_memory_busy",
+                "errors": [
+                    f"this spec is {size:,} bytes unpacked and other large specs are being read right now; "
+                    f"nothing is wrong with it, send it again in a minute"
+                ],
+            },
+            headers={"Retry-After": "60"},
+        )
+    return lease
+
+
 class YankRequest(BaseModel):
     yanked: bool = True
 
@@ -239,7 +282,9 @@ async def publish(
         uploads = await _preflight_uploads(files, archive, settings, spec_only=False)
         # Awaited in the coroutine so a queue of publishes cannot exhaust the threadpool that
         # `/check` needs; released by the worker's own `finally` inside `publish_version`.
-        gate = await _queue_for_enrichment(request, settings, f"publish {namespace}/{name}@{version}")
+        gate = await _queue_publish(
+            request, settings, f"publish {namespace}/{name}@{version}", sum(map(len, uploads.values()))
+        )
         # enrich + compile are heavy (seconds→minutes for large modules, and the enricher blocks on
         # I/O), so they go off the event loop — onto a dedicated niced thread rather than the shared
         # pool, because a nice value cannot be lowered again and a reused worker could never recover
@@ -326,7 +371,8 @@ async def import_archive(
         )
     data = await archive.read()
     try:
-        gate = await _queue_for_enrichment(request, settings, f"import {namespace}/{name}@{version}")
+        unpacked = await run_in_threadpool(publish_service.archive_spec_bytes, data, settings)
+        gate = await _queue_publish(request, settings, f"import {namespace}/{name}@{version}", unpacked)
         manifest = await _run_queued(
             publish_service.import_archive,
             gate,
@@ -453,8 +499,9 @@ async def validate_spec_endpoint(
     client_format = _client_format(request)
     try:
         uploads = await _preflight_uploads(files, archive, settings)
-        return await run_in_threadpool(
-            _validate_worker, repo, settings, uploads, namespace, name, account.id, strict, client_format
+        return await run_holding(
+            admit_dry_run(request, uploads), _validate_worker,
+            repo, settings, uploads, namespace, name, account.id, strict, client_format,
         )
     except publish_service.PublishError as exc:
         raise _publish_http_error(exc, client_format) from exc
@@ -588,15 +635,20 @@ async def check_spec(
                 headers={"Retry-After": "60"},
             )
         try:
+            permits = Permits(gate, admit_dry_run(request, uploads))
+        except HTTPException:
+            gate.release()
+            raise
+        try:
             return await asyncio.wait_for(
-                run_in_threadpool(
-                    enrich_service.dry_run,
+                run_holding(
+                    permits, enrich_service.dry_run,
                     settings=settings, repo=repo, uploads=uploads,
                     namespace=namespace, name=name, publisher=account.id, strict=strict,
                     offline=offline, frequencies=frequencies, literature=literature,
                     identifiers=identifiers, acmg=acmg, pgx=pgx,
                     declared_use=declared_use or settings.declared_use,
-                    client_format=client_format, gate=gate,
+                    client_format=client_format,
                 ),
                 timeout=settings.enrich_timeout_seconds,
             )
@@ -730,12 +782,17 @@ async def derived_tables(
                 headers={"Retry-After": "60"},
             )
         try:
+            permits = Permits(gate, admit_dry_run(request, uploads))
+        except HTTPException:
+            gate.release()
+            raise
+        try:
             built = await asyncio.wait_for(
-                run_in_threadpool(
-                    derived_service.build_derived_tree,
+                run_holding(
+                    permits, derived_service.build_derived_tree,
                     settings=settings, repo=repo, uploads=uploads,
                     namespace=namespace, name=name, publisher=account.id,
-                    client_format=client_format, gate=gate, passes=passes, offline=offline,
+                    client_format=client_format, passes=passes, offline=offline,
                     interval=interval,
                 ),
                 timeout=settings.enrich_timeout_seconds,

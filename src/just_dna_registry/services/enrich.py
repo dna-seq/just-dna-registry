@@ -31,7 +31,7 @@ from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from just_dna_compiler.compiler import content_signature, validate_spec
 from just_dna_compiler.hints import DERIVED_TABLE_MODELS
@@ -1650,7 +1650,6 @@ def dry_run(
     pgx: bool = False,
     declared_use: str = "unstated",
     client_format: str | None = None,
-    gate: Optional["EnrichmentGate"] = None,
 ) -> CheckReport:
     """The `/check` worker: validate, then (unless the spec is broken) enrich and report.
 
@@ -1658,33 +1657,27 @@ def dry_run(
     `resolution.csv` back off disk between steps — the directory has to outlive `enrich()`, and it
     must not outlive the request.
 
-    Synchronous and blocking; the router hands it to a threadpool worker. It releases `gate` in its
-    own `finally` rather than letting the coroutine do it, because a run that exceeds the request
-    timeout keeps its worker: `asyncio.wait_for` cancels the await, not the thread. Releasing on the
-    caller's side would let a runaway run stop counting against occupancy while it is still spending.
+    Synchronous and blocking; the router hands it to a threadpool worker through `spec_budget.run_holding`,
+    which releases the request's permits when this returns, not when the request ends.
 
     Never raises on a *finding*. It raises only where no answer exists to give:
     `EnrichmentUnavailable` (nothing provisioned to check against) and `PublishError` (a module too
     large to enrich, or an enricher refusal).
     """
     started = time.monotonic()
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            spec_dir = Path(tmp) / "spec"
-            for rel, data in uploads.items():
-                dest = spec_dir / rel
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(data)
-            return _dry_run_inner(
-                settings=settings, repo=repo, spec_dir=spec_dir,
-                namespace=namespace, name=name, publisher=publisher, strict=strict,
-                offline=offline, frequencies=frequencies, literature=literature,
-                identifiers=identifiers, acmg=acmg, pgx=pgx, declared_use=declared_use,
-                client_format=client_format, started=started,
-            )
-    finally:
-        if gate is not None:
-            gate.release()
+    with tempfile.TemporaryDirectory() as tmp:
+        spec_dir = Path(tmp) / "spec"
+        for rel, data in uploads.items():
+            dest = spec_dir / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+        return _dry_run_inner(
+            settings=settings, repo=repo, spec_dir=spec_dir,
+            namespace=namespace, name=name, publisher=publisher, strict=strict,
+            offline=offline, frequencies=frequencies, literature=literature,
+            identifiers=identifiers, acmg=acmg, pgx=pgx, declared_use=declared_use,
+            client_format=client_format, started=started,
+        )
 
 
 def _dry_run_inner(

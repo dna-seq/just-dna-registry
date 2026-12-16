@@ -115,17 +115,14 @@ def build_derived_tree(
     name: str,
     publisher: int,
     client_format: str | None = None,
-    gate: Any = None,
     passes: list[str] | None = None,
     offline: bool = True,
     interval: Any = None,
 ) -> DerivedArchive:
     """Normalize, validate, enrich, and hand the derived tables back as a `.tar.gz`.
 
-    Synchronous and blocking; the router hands it to a threadpool worker. It releases `gate` in its
-    own `finally` rather than letting the coroutine do it, because a run that exceeds the request
-    timeout keeps its worker: `asyncio.wait_for` cancels the await, not the thread. Releasing on the
-    caller's side would let a runaway run stop counting against occupancy while it is still spending.
+    Synchronous and blocking; the router hands it to a threadpool worker through `spec_budget.run_holding`,
+    which releases the request's permits when this returns, not when the request ends.
 
     **A broken spec is a `422` here, and that is not a contradiction of the dry-run rule.**
     `/validate` and `/check` answer `200` with `valid: false` because their whole contract is to
@@ -133,56 +130,52 @@ def build_derived_tree(
     produces nothing — so it fails the way a publish fails, carrying the same `ValidationResult`
     errors a publish would have carried.
     """
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            spec_dir = Path(tmp) / "spec"
-            for rel, data in uploads.items():
-                dest = spec_dir / rel
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(data)
+    with tempfile.TemporaryDirectory() as tmp:
+        spec_dir = Path(tmp) / "spec"
+        for rel, data in uploads.items():
+            dest = spec_dir / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
 
-            # Layout and `module:` block first, in the publish's own order — a tree derived against a
-            # spec laid out differently from the one that would be published is a tree that predicts
-            # nothing.
-            normalization = normalize_spec(spec_dir)
+        # Layout and `module:` block first, in the publish's own order — a tree derived against a
+        # spec laid out differently from the one that would be published is a tree that predicts
+        # nothing.
+        normalization = normalize_spec(spec_dir)
 
-            # Modeless, exactly as `publish_version`'s first pass is: this exists to reject a broken
-            # spec before spending enrichment on it, and every strict-only finding is a per-row
-            # judgement the enrichment tier is about to make anyway.
-            validation = validation_report(
-                spec_dir, repo, namespace, name, strict=False,
-                scope_account=duplicate_scope_account(settings, publisher),
-                ba1_threshold=settings.ba1_threshold,
-                normalized=normalization.info,
-                extra_warnings=normalization.warnings,
-                client_format=client_format,
+        # Modeless, exactly as `publish_version`'s first pass is: this exists to reject a broken
+        # spec before spending enrichment on it, and every strict-only finding is a per-row
+        # judgement the enrichment tier is about to make anyway.
+        validation = validation_report(
+            spec_dir, repo, namespace, name, strict=False,
+            scope_account=duplicate_scope_account(settings, publisher),
+            ba1_threshold=settings.ba1_threshold,
+            normalized=normalization.info,
+            extra_warnings=normalization.warnings,
+            client_format=client_format,
+        )
+        if not validation.valid:
+            raise PublishError(
+                "invalid_spec",
+                errors=validation.errors,
+                warnings=validation.warnings,
+                info=validation.info,
             )
-            if not validation.valid:
-                raise PublishError(
-                    "invalid_spec",
-                    errors=validation.errors,
-                    warnings=validation.warnings,
-                    info=validation.info,
-                )
 
-            enrichment = enrich_spec(spec_dir, settings)
-            # Upstream's other passes (0.30), after `enrich`, whose `resolution.csv` two of them read.
-            # The caller decides, as on `/hint/*` (0.30.1): `enrich_offline` governs this box's own publish
-            # enrichment, not the proxy, whose live legs are charged per caller and gated per source
-            # (gnomAD, AlphaGenome). Through 0.30.0 it won here, and its default (on) made every live pass
-            # answer "skipped: offline" whatever the caller or the operator's switches asked.
-            offline_run = offline
-            outcomes = run_passes(
-                spec_dir, settings, passes or [], offline=offline_run,
-                clients=None if offline_run else shared_lookup_clients(), interval=interval,
-            ) if passes else []
-            scrub = HintScrubber.build(settings)
-            for outcome in outcomes:
-                outcome.detail = scrub.text(outcome.detail)
-            return _pack(spec_dir, namespace, name, validation, enrichment, outcomes)
-    finally:
-        if gate is not None:
-            gate.release()
+        enrichment = enrich_spec(spec_dir, settings)
+        # Upstream's other passes (0.30), after `enrich`, whose `resolution.csv` two of them read.
+        # The caller decides, as on `/hint/*` (0.30.1): `enrich_offline` governs this box's own publish
+        # enrichment, not the proxy, whose live legs are charged per caller and gated per source
+        # (gnomAD, AlphaGenome). Through 0.30.0 it won here, and its default (on) made every live pass
+        # answer "skipped: offline" whatever the caller or the operator's switches asked.
+        offline_run = offline
+        outcomes = run_passes(
+            spec_dir, settings, passes or [], offline=offline_run,
+            clients=None if offline_run else shared_lookup_clients(), interval=interval,
+        ) if passes else []
+        scrub = HintScrubber.build(settings)
+        for outcome in outcomes:
+            outcome.detail = scrub.text(outcome.detail)
+        return _pack(spec_dir, namespace, name, validation, enrichment, outcomes)
 
 
 def _pack(

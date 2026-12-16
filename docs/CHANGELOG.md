@@ -14,6 +14,14 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   a request-body cap stands in front, raise that first or set `REGISTRY_MAX_UPLOAD_BYTES` to match it: past the
   proxy's cap an upload is cut off instead of getting our `413 upload_too_large`. The 25 was said to mirror such a
   cap in front of our own servers; there is none. What an archive may expand to is unchanged, 512 MiB.
+- Large specs no longer add up in memory. Validating holds a spec at many times its size (`pathogenic`, 199 MB
+  unpacked, peaked at 6.8 GB), and nothing bounded how many ran together. Now the **unpacked** bytes validated or
+  compiled at once are bounded by `REGISTRY_MAX_INFLIGHT_SPEC_BYTES` (512 MiB). With no room, `/validate`, `/check`,
+  `/derived` and `/drafts` answer `503 spec_memory_busy` with `Retry-After` and spend no token; a publish or import
+  waits, without holding the enrichment permit. One spec always runs when nothing else does, and a spec under 1 MiB
+  never waits. `registry upgrade` and `revalidate` are separate processes and are not counted.
+- A `/check` or `/derived` cancelled while it waited for a worker kept its enrichment permit until a restart. It gives
+  it back now.
 - The local reference FASTA is opened offline, so a contig it does not hold is refused (`/seqrepo/1/*` answers its
   `503`) and never read from the public service. Nothing changes under enricher 0.11; 0.12 would otherwise fall back.
 - The API schema says what a card's `clinvar_count`, `pathogenic_count` and `benign_count` count: authored

@@ -310,6 +310,10 @@ stale wrapper.
     (obscure). A *missing snapshot* is **not** this — it degrades per pass with a note in
     `enrichment.notes`, because an online run resolves through live Ensembl without one, and the
     earlier 503-on-empty-references refused the one configuration that works.
+  - `503 spec_memory_busy` — other large specs are being read and this one would pass `max_inflight_spec_bytes`
+    (0.38.5, `services/spec_budget.py`). The charge is the **unpacked** size, never the wire's. A dry run is refused
+    and its token refunded; a publish waits in the coroutine and never waits for room while holding the enrichment
+    permit. A new route that reads a spec takes `admit_dry_run` or `_queue_publish`, or a test fails.
   - `503 enrichment_busy` / `504 enrichment_timeout` — the concurrency gate is full / the run
     exceeded `enrich_timeout_seconds`.
   - **The dry run grades where the publish grades, which is *after* enrichment.** `publish_version`

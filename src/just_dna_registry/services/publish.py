@@ -1204,6 +1204,29 @@ def _reject_expansion(total: int, settings: Settings) -> None:
         )
 
 
+def archive_spec_bytes(data: bytes, settings: Settings) -> int:
+    """What `/versions/import`'s archive unpacks to, from its member headers, for the spec budget.
+
+    Read before the publish is queued, because that route unpacks in the worker. A parquet-only archive answers the
+    whole budget, so it runs alone: it is reversed into CSVs whose size its compressed columns do not state. One
+    that does not open answers 0, and the worker's own refusal says why.
+    """
+    buf = io.BytesIO(data)
+    if zipfile.is_zipfile(buf):
+        with zipfile.ZipFile(buf) as zf:
+            members = [(i.filename, i.file_size) for i in zf.infolist()]
+    else:
+        buf.seek(0)
+        try:
+            with tarfile.open(fileobj=buf, mode="r:*") as tf:
+                members = [(m.name, m.size) for m in tf if m.isfile()]
+        except tarfile.TarError:
+            return 0
+    if not any(Path(name).name == SPEC_YAML for name, _ in members):
+        return settings.max_inflight_spec_bytes
+    return sum(size for _, size in members)
+
+
 def _extract_archive(data: bytes, dest: Path, settings: Settings) -> None:
     """Safely extract a zip or tar.gz archive into `dest`.
 

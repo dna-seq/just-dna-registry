@@ -66,6 +66,15 @@ class _CliClient(RegistryClient):
         if isinstance(exc, RegistryError) and exc.status_code == 429:
             _explain_rate_limit(exc)
             raise typer.Exit(code=1) from exc
+        detail = exc.detail if isinstance(exc, RegistryError) and isinstance(exc.detail, dict) else {}
+        if isinstance(exc, RegistryError) and detail.get("error") == "spec_memory_busy":
+            wait = f" (about {exc.retry_after}s)" if exc.retry_after is not None else ""
+            typer.secho(
+                f"✗ the server is reading other large specs and has no room for this one yet. Nothing is wrong with "
+                f"the spec and nothing was charged; re-run this command shortly{wait}.",
+                fg=typer.colors.YELLOW,
+            )
+            raise typer.Exit(code=1) from exc
 
 
 _PACK_HELP: str = (

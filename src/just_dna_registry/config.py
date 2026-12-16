@@ -409,6 +409,12 @@ class Settings(BaseSettings):
     # panels publish through.
     max_extracted_bytes: int = 512 * 1024 * 1024
     max_spec_files: int = 64
+    # Unpacked spec bytes validated or compiled at once, over every request (`services/spec_budget.py`). Validating
+    # holds about 34 times a spec's size (6.8 GB for 199 MB, measured 2026-12-16 on one module; 45 times for a score
+    # table), so the default is some 17 to 24 GB at the worst. One spec always runs when nothing else does, so a
+    # smaller number never refuses a module; it makes them take turns. A dry run with no room is
+    # `503 spec_memory_busy`, a publish waits.
+    max_inflight_spec_bytes: int = 512 * 1024 * 1024
 
     # Politeness credentials for the enricher's NCBI / Europe PMC calls. Both OPTIONAL: the key only
     # *tightens* NCBI pacing (1 request per 3s → 1 per 0.1s) and the email is the polite-pool contact.

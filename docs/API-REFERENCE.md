@@ -122,6 +122,7 @@ use an object.
 | `503` | `{ "error": "enrichment_unavailable", "missing": [...] }` | `/check` on a server where the enrichment tier cannot run at all (e.g. `just-dna-enricher` not installed). **No `Retry-After`** — retrying does not help until an operator changes the deployment. A *missing snapshot* is **not** this: it degrades with a note in `enrichment.notes`, since an online run resolves via live Ensembl without one |
 | `422` | `license_refused` | `/check?pgx=true&declared_use=commercial` against a source that forbids sale — a contradiction, refused at acquisition, nothing fetched |
 | `503` | `enrichment_busy` | `/check` while `enrich_max_concurrency` runs are already in flight |
+| `503` | `{ "error": "spec_memory_busy", "errors": [...] }` | a dry run, `/derived` or `/drafts` (0.38.5) while other large specs are being read: their unpacked bytes together would pass `max_inflight_spec_bytes`. Nothing is wrong with the spec and no token is spent; send it again after `Retry-After`. A spec under 1 MiB is never refused this way, and a publish waits instead |
 | `504` | `enrichment_timeout` | `/check` exceeded `enrich_timeout_seconds` |
 
 **A validation finding is a `200`, not a `422`.** `POST .../validate` and `POST .../check` return
@@ -1086,9 +1087,13 @@ What it cannot do is give the permit back mid-run: once a publish is enriching, 
 in that window still gets `503 enrichment_busy`. Nothing can preempt it — `enrich()` is one opaque
 call and Python cannot interrupt a thread.
 
+**A large publish may also wait for memory** (0.38.5), online or not: a spec is held in memory at many times its
+size while it is validated and compiled, so `max_inflight_spec_bytes` bounds the unpacked bytes read at once. It
+never holds the enrichment permit while it waits. A dry run in the same position is `503 spec_memory_busy`.
+
 **Set your client and proxy timeouts accordingly.** An online publish can legitimately stay open for
 minutes, plus however long it queues. On the default offline deployment none of this applies: the
-publish reaches nothing, takes no permit, and runs straight through.
+publish reaches nothing, takes no permit, and runs straight through unless other large specs are being read.
 
 ### 11. `POST /api/v1/modules/{ns}/{name}/versions/import`  *(bearer)*
 Publish from a **zip or tar.gz** archive (in-house packaging / legacy import). `multipart/form-data`:

@@ -54,6 +54,11 @@ export function viewRehearse(root: HTMLElement): void {
           : "the enrichment gate is full; try again shortly."));
         return;
       }
+      if (err instanceof ApiError && err.status === 503 && err.code === "spec_memory_busy") {
+        put(result, h("div", { class: "warn-box" }, `${err.status} ${err.code}: the server is reading other large specs and has no room for this one yet. `
+          + `Nothing is wrong with the spec; try again${err.retryAfter !== null ? ` in about ${err.retryAfter}s` : " shortly"}.`));
+        return;
+      }
       const structured = err instanceof ApiError ? err.structured : null;
       put(result, h("div", { class: "error-box" }, errorText(err)), structured ? h("details", {}, h("summary", {}, "detail"), jsonTree(structured)) : null);
     }

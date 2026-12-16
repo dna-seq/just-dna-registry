@@ -41,6 +41,7 @@ from just_dna_registry.pacing import PaceLedger
 from just_dna_registry.ratelimit import default_limiter
 from just_dna_registry.services.enrich import EnrichmentGate, close_lookup_clients, export_ladder_lanes
 from just_dna_registry.services.hints import observed_intervals
+from just_dna_registry.services.spec_budget import SpecBudget
 from just_dna_registry.startup import (
     export_enricher_credentials,
     report_dotenv,
@@ -107,6 +108,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.enrich_max_concurrency,
         quiet_seconds=settings.enrich_idle_quiet_seconds,
         poll_seconds=settings.enrich_idle_poll_seconds,
+    )
+    # How many unpacked spec bytes are validated or compiled at once: a memory bound, see `services/spec_budget.py`.
+    app.state.spec_budget = SpecBudget(
+        settings.max_inflight_spec_bytes, poll_seconds=settings.enrich_idle_poll_seconds
     )
     # **Process-wide, for the reason `shared_lookup_clients()` is** — a ledger built per request paces
     # nothing, and the pacing state is the whole product. The intervals are read off the clients that
