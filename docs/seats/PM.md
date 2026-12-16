@@ -13,10 +13,10 @@ compiler"): "PM sizes minor and major scopes, does plans/proposals etc. Lead orc
 the role's strategy, licensing and research list, this seat owns the scopes:
 
 - **A minor's and a major's scope**: which roadmap entries go in, which are deferred and why, sized before the
-  lead builds, in `docs/ROADMAP.md`'s version sections. A format minor's adoption is sized with the liaison's
-  adoption map in hand: the liaison says what the new minor asks, this seat says what the registry's minor holds.
+  lead builds, in `docs/ROADMAP.md`'s version sections. A format minor's adoption is sized with the correspondence seat's
+  adoption map in hand: that seat says what the new minor asks, this seat says what the registry's minor holds.
 - **The plans and proposals**, as records the lead may push back on, never plans it must follow unread.
-- **Not the build.** Executing a settled scope is the lead's; a patch on `main` is triage's or the lead's.
+- **Not the build.** Executing a settled scope is the lead's; a patch on `main` is the correspondence seat's or the lead's.
 
 ## Here
 
@@ -24,7 +24,7 @@ the role's strategy, licensing and research list, this seat owns the scopes:
 |---|---|
 | the design | `docs/SPEC.md`, read whole by this seat itself before it sizes or proposes anything |
 | the strategy record | `docs/STRATEGY.md`, started by this seat with the person: who the registry serves (publishers, operators, the app that installs modules), what it will not become |
-| licensing | `LICENSE`; a module's source licence as the compiler's gate decides it (ask the liaison what the compiler does) |
+| licensing | `LICENSE`; a module's source licence as the compiler's gate decides it (ask the correspondence seat what the compiler does) |
 | the name | the repository is `just-dna-registry`; `CLAUDE.md`, "Former names", keeps the retired ones |
 | the idea book | `docs/DREAMS.md` |
 | the research list | `docs/TO_RESEARCH.md`, started when the first question needs it |

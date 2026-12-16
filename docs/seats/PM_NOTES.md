@@ -103,5 +103,5 @@ Unattended again 2026-12-15 ~21:00Z (D90): desk in line, no pm question open (re
 
 ## Tools
 
-Nothing the repo ran before the kit belongs to this seat: the triage scripts and wakers are triage's. Kept
+Nothing the repo ran before the kit belongs to this seat: the triage scripts and wakers are the correspondence seat's (triage's until 2026-12-16). Kept
 none, retired none, moved none.
