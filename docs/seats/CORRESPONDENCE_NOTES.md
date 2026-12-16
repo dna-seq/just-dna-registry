@@ -15,12 +15,6 @@ with its history; where the text below says `[seat.liaison...]`, `LIAISON.md` or
   try to kill the draft, one from the upstream's docs, one from all its open and closed issues: the kit's
   `classes/liaison/REPORTS.md`, not on the kit's trunk yet (checked 2026-12-16 at ab60e3c0); it comes with the pin.
   Until the desk can reopen a question closed on its default, file it again naming the old one. Both parts follow it.
-- **The compiler's merge**: just-dna-compiler/liaison is just-dna-compiler/correspondence; its triage still has a
-  table block (origin/main, 2026-12-16). Once that block goes, `just-dna-compiler/triage` and `/liaison` leave our
-  `wake_from` (`*/correspondence` covers the new name).
-Taken over from `just-dna-registry/triage` on 2026-12-16. Its own record (every item done, with its measurements) and
-the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
-
 - **The inbox**: empty, next id S43 (`triage-state.py --pending` and `--next`, 2026-12-16). History S1 to S42.
 - **Watchers**: `inbox`, `inbox-commits`, `issues`, `desk`. A forge issue on dna-seq/just-dna-registry is answered as
   an inbox item would be.

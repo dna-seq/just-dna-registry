@@ -38,7 +38,7 @@ repository's triage loop, armed by a prompt hook), the liaison text the same day
 | tracked work | an entry in `docs/ROADMAP.md`'s next version section; the plan beyond filing it is the lead's |
 | sizing | `docs/CONSUMER_TRIAGE_LOOP.md`'s table: legality sizes the release, severity orders the queue inside it; its four traps (immutability, the global `content_hash` claim, the lockstep format minor, `REGISTRY_MODE` not being a repair) |
 | the full suite | about 25 minutes: started detached, and only reads or doc edits while it runs |
-| upstream: the compiler's packages | the fix restated in the compiler's terms into its inbox, `docs/CONSUMER_SUGGESTIONS.md` of the compiler's clone, with an id from its ledger, appended and never committed (`CLAUDE.md`, "A fifth route"); then a message to `just-dna-compiler/correspondence` (its triage until that seat retires) naming the id, and the liaison part's ledger |
+| upstream: the compiler's packages | the fix restated in the compiler's terms into its inbox, `docs/CONSUMER_SUGGESTIONS.md` of the compiler's clone, with an id from its ledger, appended and never committed (`CLAUDE.md`, "A fifth route"); then a message to `just-dna-compiler/correspondence` naming the id, and the liaison part's ledger |
 | upstream: anything else | the symptom with its reproduction, worked by the liaison part in this same context |
 | past a patch | filed on the roadmap and said to the lead in one message; asked on the desk when the person is away |
 

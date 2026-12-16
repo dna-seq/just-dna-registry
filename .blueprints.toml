@@ -55,8 +55,8 @@ role = "liaison"
 roles = "correspondence"
 # The kit's correspondence preset gains upstream-read after v0.1.384; named here until this clone's pin passes it.
 duties = "upstream-read"
-# The compiler's triage and liaison names stay until its own merge into one correspondence seat is done.
-wake_from = "just-dna-registry/lead just-dna-registry/pm just-dna-compiler/lead just-dna-compiler/triage just-dna-compiler/liaison longevity-loci/liaison longevity-loci/triage */liaison */upstream-liaison */correspondence */secretary"
+# */correspondence covers the compiler's correspondence seat, which was its triage and its liaison.
+wake_from = "just-dna-registry/lead just-dna-registry/pm just-dna-compiler/lead longevity-loci/liaison longevity-loci/triage */liaison */upstream-liaison */correspondence */secretary"
 
 # One line when docs/CONSUMER_SUGGESTIONS.md differs from HEAD and has settled, said once per state; paused
 # off the remote's default branch. A consumer writes its item there uncommitted, from its own session.
