@@ -6,6 +6,16 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+**Client surface:** unchanged.
+
+- `POST /drafts`' report counts what the drafter held back (S40): `withheld`, reason to count, as upstream's drafter
+  returns it (`null` for ClinVar, ClinPGx and CPIC, which keep no such account), MITOMAP's `withheld_brackets` beside
+  it, and `offline: true`, since no live registry is asked here. CIViC rows that only the ClinGen Allele Registry
+  could place add a sentence to `next_step` on how to try them from your own machine. `registry-client draft` prints
+  the reasons that held something back, and now prints the next step on a dry run too.
+
 ## [0.38.5] — 2026-12-17
 
 **Client surface:** unchanged.
