@@ -1790,7 +1790,8 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   - *Raise `max_upload_bytes`*, from the reporter's closing note. Out, for the standing reason: it
     mirrors the HAProxy body cap, and raising it past the proxy only turns a structured `413` into a
     severed connection. `pathogenic` at 20 of 25 MiB packed is a real warning, and it goes to the
-    operator who owns the proxy, not into this setting.
+    operator who owns the proxy, not into this setting. **Raised in 0.38.5 after all**: 100 MiB on
+    the person's word, 2026-12-16; the proxy was found to have no cap. The next wall for a panel is the 512 MiB an archive may expand to.
 
 - **Tell a catalog reader that a module's source has published since it was drafted** (**severity
   medium, open — not scheduled**; motivated by **S24**, relayed from just-dna-format's RM85). Enricher

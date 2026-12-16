@@ -217,9 +217,9 @@ Multipart `files=` exactly as for publish, minus `version` — **or** a single `
 is `422 ambiguous_upload`. Query: `?strict=` (default **true** — a dry run whose default disagrees
 with the publish it predicts is a trap).
 
-The archive form is not a convenience. `max_upload_bytes` bounds what crosses the wire and mirrors
-the deployment's HAProxy request-body cap, so it is not a number to raise — a spec whose authored
-CSVs exceed it (the ClinVar panels: 34–180 MiB) is a `413` sent raw and fine sent packed, 2–10 MB.
+The archive form is not a convenience. `max_upload_bytes` bounds what crosses the wire (100 MiB since 0.38.5, 25
+before) — a spec whose authored CSVs exceed it is a `413` sent raw and fine sent packed (the ClinVar panels:
+34–180 MiB raw, 2–10 MB packed).
 Before 0.11.1 only the publish routes accepted an archive, so those modules could be published but
 never rehearsed.
 

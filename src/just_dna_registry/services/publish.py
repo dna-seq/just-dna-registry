@@ -281,7 +281,7 @@ async def collect_archive(archive: Any, settings: Settings, *, spec_only: bool =
 
     This exists because `/versions/import` accepted a compressed spec while `/validate` and `/check`
     did not, which made the large ClinVar panels publishable but impossible to rehearse: the raw
-    multipart body is 180 MiB against a 25 MiB transfer bound, and the compressed form the publish
+    multipart body is 180 MiB against a 100 MiB transfer bound, and the compressed form the publish
     route takes had no counterpart on the dry-run routes. A dry run that cannot accept what the
     publish accepts predicts nothing.
 
@@ -1192,7 +1192,7 @@ def _reject_expansion(total: int, settings: Settings) -> None:
 
     Checked from the member headers, before a byte is written: a compression ratio is unbounded, so
     the transfer bound says nothing about what lands on disk. Without this the archive route was the
-    one place a 25 MiB body could become an arbitrarily large extraction.
+    one place a body within the transfer bound could become an arbitrarily large extraction.
     """
     if total > settings.max_extracted_bytes:
         raise PublishError(

@@ -296,10 +296,9 @@ stale wrapper.
   - `413 upload_too_large` — the bytes on the wire exceed `max_upload_bytes`. Distinct from
     `422 too_many_variants`, which is a legal body asking for too much *work*, and from
     `413 archive_too_large`, where the archive *expands* past `max_extracted_bytes`.
-    **`max_upload_bytes` mirrors the deployment's HAProxy request-body cap** — it exists so an
-    oversized body gets our structured error instead of a severed connection. It is not a knob to
-    turn when something does not fit; raising it above the proxy's limit only makes the failure
-    opaque. Send the spec compressed instead.
+    **`max_upload_bytes` (100 MiB since 0.38.5) never exceeds the body cap of a proxy in front**, where there is
+    one, so an oversized body gets our structured error instead of a severed connection. Our own boxes' proxy has
+    no such cap (tested 2026-12-16; this file said otherwise until then). Past the limit, send the spec compressed.
     **Every spec route takes both wire forms** — loose `files=` parts or one compressed `archive=`.
     They are not interchangeable conveniences: a 180 MiB spec is a `413` raw and 10 MB packed, so a
     route offering only the raw form silently excludes the largest modules. Giving `/versions/import`
