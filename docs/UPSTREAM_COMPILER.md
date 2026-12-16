@@ -481,6 +481,76 @@ State, 2026-11-04: the lead filed C4, C1 and C2 on `docs/ROADMAP.md` (fcd2589, c
 unattended patches in that order), with the 0.8 map's M2 folded into C4's derivation. C3 was folded into the
 roadmap's older column-release entry, now unattended too (f96eca4).
 
+## The next minor: format 0.12 (adoption map, 2026-12-16)
+
+**Read at the cut `f98c7a87`** (merged to their main 2026-12-16; PyPI shows 0.11.0, the publish is their person's), from
+`docs/INTEGRATION_0_12.md` and the source diff `v0.11.0..f98c7a87`. If they re-cut, only the delta is re-read. An even
+minor: prediction models (RM542), keys compared by their canonical form (RM543), dbSNP retractions kept beside a
+placement (RM515, RM546, RM547). It replaces the preview below, which ran at `b733e100`, before most of it.
+
+**The pm's three questions (650672472):**
+
+1. **Which new tables enter `content_signature`**: `model_terms.csv` and `score_references.csv` do,
+   `catalog_score_terms.csv` does not. Measured on upstream's `metaprs_cad` and `hirisplex` by removing or adding each
+   file. So the Catalog's weights are outside a module's identity; the author pins them with `pgs.csv`'s
+   `scoring_digest`, which is inside it (measured: changing the pin moves the signature).
+2. **Must the sweep ask about the three ClinVar tables**: no. `enrich()` rewrites `clin_sig_concordance.csv` and
+   `clin_sig_authority_calls.csv` whole on every run that has a ClinVar snapshot, so any re-publish refreshes them, and
+   `resolution.csv`'s own declared change already re-derives every module with an answered row. `clinical_assertions.csv`
+   is different: its pass is not one the sweep runs (only `/derived?passes=assertions`), and it merges, never replaces.
+   Three published modules carry it (cancer and cardio on production, test_hfe_hemochromatosis on the test server). The
+   correction (RM518) turns a false "ClinVar has no record" for a right-shifted indel into a hit, and none of their indel
+   rows is such a miss: 0 `not_found` of 42,298, 29,220 and 2 (read over the public APIs, 2026-12-16). So nothing there
+   is stale. (`left_aligned` alone cannot say it: blank on every indel of cancer and cardio.) `sources.csv` is declared
+   too; its one removable stray, a `clingen` row at layer `gene_metrics`, is in no published module.
+3. **A bound score whose licence grants no redistribution** (withdrawn by the pm, 650673314: decided 2026-11-11): it
+   compiles, with `manifest.sources.redistribution` recorded. One thing still matters for authors: an academic-only
+   score also forbids sale, so its licence row needs `declared_use=non_commercial`, or the compile refuses in both modes
+   (measured both ways).
+
+| # | Item | What it does to us | Adoption |
+|---|---|---|---|
+| D1 | **Floors** `>=0.12.0` on all three, the cap to `<0.13`, format first | Lockstep: 11 new warning codes and other closed members a 0.11 reader refuses. No third-party dependency moves | `uv lock -P` the three; server, client and console together |
+| D2 | **Three tables to recognize** | `specfiles.py` mirrors upstream's rosters by hand: `model_terms.csv` joins `TABLE_KIND_CSVS` (a module may carry it alone, so it counts as content), `score_references.csv` joins `AUTHORED_NON_KIND_CSVS`, `catalog_score_terms.csv` joins the fact tables. Unlisted, a sweep would drop the table and the compile would then refuse. `services/upgrade.py`'s row models read upstream's rosters and follow by themselves | Three names; the roster tests fail until they are there |
+| D3 | **A bound score cannot be filled here** | A `pgs.csv` row with `model` and no `catalog_score_terms.csv` is an **error in both modes**, and publish, `/check` and `/derived` all validate before they enrich, so each answers `invalid_spec` before our enrichment could fetch the terms (measured with `validate_spec`). Past that gate `/derived` would still not fetch: its `enrich` step follows `REGISTRY_ENRICH_OFFLINE` (default on), not the caller's `offline=false`. So **the author runs the enricher and uploads the table** | For the pm: accept that for this minor (and say so in the refusal's hint), or size the fill. Do not satisfy the proxy-coverage guard by adding `("catalog_score_terms.csv", "enrich")` to `ENRICH_PRODUCERS`: no route produces it. It belongs in `EXEMPT_PRODUCERS` with this reason |
+| D4 | **`enrich()` fetches bound scores** through `pgs_client=` | Unpassed, an online run builds a client with its own pacing. The fetch is reachable here only by an online re-derive of a module that already carries the table (`upgrade --online`), because of D3. **No size bound**: PGS000013 has 6,630,150 variants; parsing 200,000 rows took 420 MB and 29 s (october, niced, busy), so about 14 GB for that score (extrapolated). **The same cost arrives by upload, with no fetch**: `validate_spec` on an uploaded 200,000-row table took 817 MB and 40 s, from a 3.3 MB archive, and every spec route validates. `max_extracted_bytes` (512 MiB) is the bound that holds it, at about 5.9 million such rows, or some 24 GB | Pass `pgs_catalog_client()` at both `enrich()` call sites, closed after. Put a term limit in front of any route that could fetch (the Catalog record states `variants_number`), and charge it in `pacing.UPSTREAMS` (the pm's residual). For uploads, a row limit on this table, or a lower extracted limit; whether older tables cost the same per row was not measured |
+| D5 | **`dbsnp_history_cache`** on `enrich()` and `lookup_variant()` (RM514, RM515) | Replaces 0.38's exported variable. The hint now reads the lane offline too and names `dbsnp_history` in `checked` | Move the lane from `ENRICH_LADDER_LANES` to `ENRICH_LANES`, name it at the dry run's call (`services/enrich.py:1899` lists lanes by hand), add it to `HINT_LANES`. **Keep the gate**: `missing_ladder_lane` walks `ENRICH_LADDER_LANES`, so emptying that tuple silently lets a sweep re-derive without dbSNP history, and that re-derivation is final. Point it at the lane by name before removing the tuple and `export_ladder_lanes` |
+| D6 | **A withdrawn rsID that Ensembl still places no longer refuses** (RM546) | `/check`'s verdict follows by itself: it reads upstream's `is_fatal`, now false for a placed one. Two things do not: `StaleRsidEntry.fatal`'s description says `withdrawn` always refuses, and **`EnrichmentResult.rsid_warnings`** (an rsID dbSNP serves without a placement, or whose live answer disagrees with the archive) is a new list neither the report, `registry-client check` nor the console would show | Reword the field; carry the new list to all three renderers |
+| D7 | **The sweep** | `needs_rederive` is `True` for `resolution.csv`, so our 0.38 rule re-derives every module with an answered row once and then converges (run through our own `declared_derivation_reason`: fires for 0.11, empty for 0.12). Every module re-publishes one PATCH, as at every minor. The one declared value correction (`members_key`) needs `meta.csv`, which no published module carries. One `content_signature` moves: `just-dna-seq/pharmgkb` (the pm's measurement, RM543) | `warm-caches --apply` first (D8), then one catalog-wide `upgrade --apply`. No new sweep code |
+| D8 | **ClinVar lane `clinvar_2026-12-08`** with citation roles (RM495) | Until it is pulled, `/drafts?source=clinvar` writes 0.11's rows and says the roles are missing | `warm-caches --apply` on both boxes before the sweep |
+| D9 | **`REFSEQ_GRCh38`** public in the format (RM516, our S187) | `services/seqrepo.py:77` imports the private table; it still exists in 0.12, so this is a cleanup | Switch the import |
+| D10 | **`variants_in_region`** (RM489, our S168) | The Ensembl range read S37 waits on: local snapshot only, 10,000 rows, `truncated` | The route is sized in the roadmap; then S37's second reply (ours) |
+| D11 | **New manifest block `scoring`**; `positional_rows` now counts model terms | Nothing reads `scoring` here, so a module's prediction models are invisible on its page | Optional: show the bound `pgs_id`s and `catalog_identical` in detail and the console |
+| D12 | **`draft-model-terms`** (a paper's supplement to `model_terms.csv`) | Not a lane and not in `PANEL_SOURCES`, so no guard asks for it | The pm's call; nothing waits on it |
+| D14 | **An online local FASTA falls back to the public seqrepo service** (RM504) | `shared_sequences()` builds its reader with no `offline`, so on 0.12 a contig the file does not bind is read from `services.genomicmedlab.org` instead of refused. Our anonymous `/seqrepo/1/*` routes read through it, and CLAUDE.md promises a `503`, "never a fetch from the public service". Narrow in practice: the reader is handed out only once all 25 contigs bind, so it takes a file damaged or replaced afterwards. Upstream's guide names RM504 only as moving some derived cells | `SequenceProxy(uri=..., offline=True)` at `services/enrich.py:314`. Tried: `test_seqrepo.py` passes 15 of 15 on 0.12 **and** on 0.11, and an online run mints the same indel id, since both of upstream's offline branches are behind `local_fasta`. It can land before the adoption |
+| D13 | **RM550**, leftovers in a reused output directory | We compile into a fresh temporary directory each time | Nothing |
+
+**Probe, 2026-12-16 on october** (nothing installed: our `main` at `eb65460` against the two source trees through
+`PYTHONPATH`, off the failing disk, no snapshot lanes): nine test files, 0.11 24 failed and 197 passed, 0.12 39 failed
+and 182 passed. The 24 fail on both, so they are this copy's missing lanes. **The 15 that 0.12 adds**, each one above:
+five roster tests in `test_specfiles.py` (D2); three producer guards in `test_proxy_coverage.py` (D3: one of them holds
+`ENRICH_PRODUCERS` equal to upstream's, so the exemption changes that test too); five in `test_enrich_service.py` and
+one in `test_lane_readers.py` (D4, D5: the client test wants every client to be the shared bundle's own, and
+`pgs_catalog_client()` is deliberately not, so it needs an arm); and
+`test_seqrepo.py::test_a_contig_the_file_does_not_hold_is_a_503_that_names_no_path` (D14). Every symbol we import still
+exists.
+
+**C4 below is answered by 0.12: `pathogenic` can be re-published without a new authored version.** Its retired
+rs2152382691, cut out of the published spec with its own rows and re-derived offline against our real snapshots, is
+placed from the dbSNP archive (`6:56464724 C>A`, `authority=dbsnp`, `rsid_status=withdrawn`) on both releases; 0.11
+then refuses the compile in both modes, 0.12 compiles in both and warns `rsid_retracted_but_placed`. Only that rsID was
+run: pathogenic's other 204,000 rows are unproven until the full re-derive (`upgrade --dry-run --compile`).
+
+**Not measured, waits on whale** (closed to test runs until 2026-12-17 00:00 CET): the full suite on the cut. **Their
+first patch after 0.12** carries RM569: a plain `enrich` drops `resolution.csv` rows for variants no table names, hand
+placements included, silently. 0.11 does the same, so it blocks nothing; take the patch if it is out by the adoption.
+
+**Found for upstream, not filed yet** (the kit's D319: two fresh readers first): a bound score with no terms is an error
+under modeless validation, where an rsID waiting for the enricher is a warning, so a host that validates before it
+enriches can never fill it (D3); and materializing a score has no size limit (D4). Neither is in their RM551 or RM552. A third from the pm (650673314), confirmed at
+`f98c7a87`: `ClinVarDraftResult` has no count of the method-only citations it left out; the number exists inside the
+draft (`method_only_count`) and reaches only a warning line.
+
 ## Format 0.12: consumer preview (2026-12-11)
 
 Their liaison asked for a run of the `0.12` branch at `b733e100` within 24 h (their 649079585). Probe on whale,
