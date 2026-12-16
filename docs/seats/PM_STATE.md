@@ -1,6 +1,6 @@
 **just-dna-registry, where it stands** (kept by the pm; updated 2026-12-16)
 
-Both servers serve 0.38.4 on upstream 0.11, and 0.38.0's upgrade sweep has run on both: the test server re-published all 51 modules, production 23 of 24. The next registry minor adopts upstream 0.12, which is cut but not yet published.
+Both servers serve 0.38.4 on upstream 0.11, and 0.38.0's upgrade sweep has run on both: the test server re-published all 51 modules, production 23 of 24. The next registry minor, 0.39, adopts upstream 0.12, which is cut but not yet published.
 
 **Results**
 - ✅ 0.38.4, deployed on both servers 2026-12-15: a maintenance command run beside the server no longer makes a read fail or leaves the catalog locked (a production search had answered 500 that day); a publish stores only the uploaded files a rebuild or the manifest can use (S41); on the test server the dry runs count duplicates as its publish does (S42). Client surface unchanged.
@@ -29,5 +29,5 @@ Both servers serve 0.38.4 on upstream 0.11, and 0.38.0's upgrade sweep has run o
 - ⚠ Upstream won't declare corrections like RM438 in its release records before 0.10 (their RM441, moved from 0.9 on 2026-11-16), so 0.30.1 measures that one directly.
 
 **Next**
-1. Upstream 0.12 (correspondence, then the pm, then the lead), cut upstream and waiting on its publish. The registry minor that adopts it is larger than first expected: upstream modules can now carry a published prediction model, which adds three tables, a manifest block and live reads of the PGS Catalog. It also brings the dbSNP-history setting, the Ensembl range read (S37) and a draft report that counts what it held back (S40). Checked against the public catalogs: one production module will get a new content signature (a drug name written with a capital), none on the test server.
+1. Registry 0.39 (the lead), sized 2026-12-16, waiting on upstream's 0.12 publish. Upstream modules can now carry a published prediction model: the registry stores and serves one whose author uploads the score's terms, and does not fetch them itself yet. It also brings the Ensembl range read (S37) and a draft report that counts what it held back (S40). Expected from its sweep: one production module gets a new content signature (a drug name written with a capital), and pathogenic, held so far, may clear without a new authored version.
 2. Scoped re-derive (RM467) is not taken: offline, a whole-table re-derive costs minutes. It reopens if one passes an hour.
