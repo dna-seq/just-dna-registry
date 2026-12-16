@@ -7,6 +7,17 @@ with its history; where the text below says `[seat.liaison...]`, `LIAISON.md` or
 
 ## Triage part
 
+- **Bug tickets are eternal** (the kit's D319; the person, 2026-12-16, relayed by the seat-builder 650559410, holding
+  from now): "Instead of 'do nothing', [the] default just triggers revalidation of the bug and if it's active on
+  current build - ticket just reopens by seat with versions updated, repro updated etc and a new deadline,
+  priorities etc. Prios are as follows. No WA = blocking. Fires in code/real life sample/run recorded > from code
+  audit > synthetic data audit scenario edges". Before anything reaches the desk or an upstream, two fresh readers
+  try to kill the draft, one from the upstream's docs, one from all its open and closed issues: the kit's
+  `classes/liaison/REPORTS.md`, not on the kit's trunk yet (checked 2026-12-16 at ab60e3c0); it comes with the pin.
+  Until the desk can reopen a question closed on its default, file it again naming the old one. Both parts follow it.
+- **The compiler's merge**: just-dna-compiler/liaison is just-dna-compiler/correspondence; its triage still has a
+  table block (origin/main, 2026-12-16). Once that block goes, `just-dna-compiler/triage` and `/liaison` leave our
+  `wake_from` (`*/correspondence` covers the new name).
 Taken over from `just-dna-registry/triage` on 2026-12-16. Its own record (every item done, with its measurements) and
 the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 
