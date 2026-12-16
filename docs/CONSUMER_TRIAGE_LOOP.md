@@ -9,7 +9,7 @@ The pattern is published as a generalized gist —
 <https://gist.github.com/winternewt/54b94bda01812be937b892146d1bb254> — and the scripts here are
 that copy with the paths changed: the `INBOX` default points at this repo's docs. Since 2026-11-04 only
 the two ledger scripts remain; the watcher, its wake wrapper and the arming hook were retired for the
-triage seat's kit watchers (§2), so the trips recorded below describe scripts this repo no longer
+seat's kit watchers (§2), so the trips recorded below describe scripts this repo no longer
 carries. The gist's `item-next.py` is not adopted (below). **The sync is
 one-way and by hand.** If you change the *pattern* (the algorithm, a script's contract, a gotcha found by
 running it), it belongs in the gist too; if you change something only true of this repo — the release
@@ -138,16 +138,17 @@ Two scripts, both in `.claude/`, none packaged, no dependencies beyond Python 3.
 **Both are Python and are named `.py` for it**: run them, or hand them to `python3`, never to `bash`.
 They were `.sh` until 2026-08-16; §5 has what that cost.
 
-### What wakes the loop: the triage seat's watchers (2026-11-04)
+### What wakes the loop: the correspondence seat's watchers (2026-11-04)
 
-The loop is run by the **triage seat** (`docs/seats/TRIAGE.md`), and the seats kit's watchdog wakes it.
+The loop is run by the **correspondence seat** (`docs/seats/CORRESPONDENCE.md`, its triage part; a triage seat of its
+own until 2026-12-16), and the seats kit's watchdog wakes it.
 Two watchers are declared for it in `.blueprints.toml`, and the watchdog starts them when the seat is
-taken (`/seats:seat triage`):
+taken (`/seats:seat correspondence`):
 
-- `[seat.triage.watch.inbox]`, the kit's `drivers/git/watch-file.sh` over `docs/CONSUMER_SUGGESTIONS.md`:
+- `[seat.correspondence.watch.inbox]`, the kit's `drivers/git/watch-file.sh` over `docs/CONSUMER_SUGGESTIONS.md`:
   one line when the file differs from `HEAD` and has settled, said once per state. A consumer writes its
   item there uncommitted, from its own session.
-- `[seat.triage.watch.inbox-commits]`, the kit's `drivers/git/watch-remote.sh`: one line when a commit to
+- `[seat.correspondence.watch.inbox-commits]`, the kit's `drivers/git/watch-remote.sh`: one line when a commit to
   the inbox lands on `origin/main` that this clone does not hold, an item pushed from elsewhere, which the
   file watcher cannot see.
 

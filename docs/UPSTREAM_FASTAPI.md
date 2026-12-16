@@ -1,9 +1,9 @@
 # Upstream ledger: fastapi
 
 `fastapi/fastapi`, the service itself (the `server` extra). Releases are tags `X.Y.Z` with no prefix; notes in
-`docs/en/docs/release-notes.md`. A busy upstream, watched by its tags only: `[seat.liaison.watch.fastapi]`, from a
-clone outside the repository at `/data/sources/fastapi` (its line in the liaison state file). Kept by the liaison
-seat (`docs/seats/LIAISON.md`).
+`docs/en/docs/release-notes.md`. A busy upstream, watched by its tags only: `[seat.correspondence.watch.fastapi]`, from a
+clone outside the repository at `/data/sources/fastapi` (its line in the liaison state file). Kept by the correspondence
+seat (`docs/seats/CORRESPONDENCE.md`).
 
 ## Read mark
 

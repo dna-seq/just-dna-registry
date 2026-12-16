@@ -1,9 +1,53 @@
-# Liaison — notes
+# Correspondence — notes
 
-The liaison seat's working state, rewritten to the present before a reset (`docs/seats/LIAISON.md`, "Before a
-reset").
+The correspondence seat's working state, rewritten to the present before a reset (`docs/seats/CORRESPONDENCE.md`,
+"Before a reset"), a section per part. Merged 2026-12-16 (the kit's D318): this file was `LIAISON_NOTES.md`, renamed
+with its history; where the text below says `[seat.liaison...]`, `LIAISON.md` or `--seat liaison`, read
+`correspondence`.
 
-## Now (2026-12-15; first seating 2026-11-04, on october)
+## Triage part
+
+Taken over from `just-dna-registry/triage` on 2026-12-16. Its own record (every item done, with its measurements) and
+the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
+
+- **Bug tickets are eternal** (the kit's D319; the person, 2026-12-16, relayed by the seat-builder 650559410, holding
+  from now): "Instead of 'do nothing', [the] default just triggers revalidation of the bug and if it's active on
+  current build - ticket just reopens by seat with versions updated, repro updated etc and a new deadline,
+  priorities etc. Prios are as follows. No WA = blocking. Fires in code/real life sample/run recorded > from code
+  audit > synthetic data audit scenario edges". Before anything reaches the desk or an upstream, two fresh readers
+  try to kill the draft, one from the upstream's docs, one from all its open and closed issues: the kit's
+  `classes/liaison/REPORTS.md`, not on the kit's trunk yet (checked 2026-12-16 at ab60e3c0); it comes with the pin.
+  Until the desk can reopen a question closed on its default, file it again naming the old one. Both parts follow it.
+- **The inbox**: empty, next id S43 (`triage-state.py --pending` and `--next`, 2026-12-16). History S1 to S42.
+- **Watchers**: `inbox`, `inbox-commits`, `issues`, `desk`. A forge issue on dna-seq/just-dna-registry is answered as
+  an inbox item would be.
+- **S37 follow-up reply** (the range read on the `ensembl` lane): `waits until` the registry release that floors
+  upstream at 0.12 (their RM489, our S168 there). Then a second `**Status —**` on S37 in the history file from that
+  release's changelog, its contents line, and just-module-creator's liaison told.
+- **S40 follow-up reply** (`withheld` and `offline` in a draft's report): on the roadmap's next-version section, a
+  minor, owner the lead, not sized by the pm yet. `waits until` a release carries it; then the same three steps.
+- **The route to the compiler's inbox**: the id from *their* ledger's `--next` at the moment of writing; the section
+  appended to their `docs/CONSUMER_SUGGESTIONS.md` and left uncommitted (they commit it as it arrived, then reply);
+  then a message naming the id. They message back when they move an item here, and say which release carries a fix:
+  their `main` is patch scope, a new field or warning code lands on their next minor's branch.
+- **The reporters** (just-module-creator's liaison and lead, the compiler's seats, longevity-loci's) append to the
+  inbox, then mention this seat in `agent-chat`; each is told there when its item is answered, and again when a
+  release ships it.
+- **The lead hands this part an urgent patch-scope defect by message** (649555816 and 649756888, December 2026).
+- **A report's fingerprint is taken before the reply is written** (`triage-state.py --pending`). After an unmarked
+  reply the tool prints another value, and a marker carrying that one reads as `revised`.
+- **By hand after the archiver**: the emptied group heading it leaves in the inbox, the history's contents line, the
+  inbox's "answered in" list and "The next item is".
+- **When the lead has uncommitted edits in the shared clone**, stack a fix on a branch in a worktree and tell the lead,
+  rather than pushing `main` under them (S42 and `db/repository.py`, 2026-12-15).
+- **Triage's scripts**: the kit's run here; the clone's `.claude/triage-state.py` and `.claude/triage-archive.py` stay
+  until the lead retires them, and with them `docs/CONSUMER_TRIAGE_LOOP.md`'s gist-sync step.
+- Triage's local-only backup, branch `just-dna-registry/triage/local` of the private overlay, is a record now: nothing
+  runs it.
+
+## Liaison part
+
+### Now (2026-12-15; first seating 2026-11-04, on october)
 
 - **Watchers** armed and alive: `compiler` (tags), `compiler-next` (`docs/CHANGELOG.md` on `0.8`), `fastapi` and
   `huggingface-hub` (tags), plus `desk`. Clones outside the repo: `/data/sources/just-dna-compiler`,
@@ -230,7 +274,7 @@ reset").
   `~/.local/state/agent-seat-blueprints/just-dna-registry-liaison/` (a git repo; copy new keepers in, commit, push).
   The shared `liaison/` state folder is pushed by the other liaisons' `backup.sh`. Bosun told (649815690).
 
-## Backlog, in order
+### Backlog, in order
 
 1. ~~An audit of the registry's past filings upstream~~: done 2026-11-07, in `UPSTREAM_COMPILER.md` Outbound (no new
    lever beyond C5 and C6).

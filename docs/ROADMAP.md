@@ -1221,8 +1221,8 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
 ## Next registry version (post-0.11)
 
 - **A draft's report carries the drafter's `withheld`, and says the run consulted no live source** (proposed by
-  S40, just-module-creator, 2026-12-15; **severity low, unattended**, owner: lead; filed by triage, not sized by the
-  pm yet). `services/drafting._pack` passes `warnings` through and never reads `withheld`, though the CIViC,
+  S40, just-module-creator, 2026-12-15; **severity low, unattended**, owner: lead; filed by triage; **sized by the pm
+  2026-12-16: a minor, in the release that adopts upstream 0.12, see the end of this item**). `services/drafting._pack` passes `warnings` through and never reads `withheld`, though the CIViC,
   PubMind, STRchive and MITOMAP results carry one (MITOMAP also `withheld_brackets`); a remote CIViC draft of VHL
   held back 138 CAID-only rows that the report names only inside upstream's sentence, whose remedy ("re-run online")
   the remote caller cannot take. Two pieces, one minor: (1) `withheld` in `draft-report.json` as the drafter returns
@@ -1235,6 +1235,17 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   offline here). Done means: a CIViC draft test returning a real `CivicDraftResult` with a nonzero `caid_unresolved`
   shows the count under `withheld` and the sentence in `next_step`, and a ClinVar draft shows `withheld: null`.
   Sizing: **minor** (new response fields). `Client surface:` unchanged.
+
+  **The pm's sizing (2026-12-16), read against enricher 0.11.0 and upstream's 0.12 cut (`f98c7a87`), whose drafters
+  leave every `withheld` account as it was.** It rides in the 0.12 adoption: the same renderer and report are open then
+  for the drafters' new warnings, and nothing waits on it alone. Three corrections to the pieces above. **The sentence
+  is keyed on `caid_unresolved` only**: `anchor_base_unreadable` is counted only after the registry has answered, and
+  this route's client is built offline and answers `skipped_offline` before any request, so here it is always zero; a
+  trigger on it would be dead code. **`withheld_brackets` stays its own key**, beside `withheld`, never merged into it:
+  upstream keeps it apart because it answers how much of the increment is undocumented, not why a row was not written.
+  **The sentence is added to `next_step`, never in place of it**, since a draft with withheld rows still has cells to
+  curate, and it appears on a dry run too. The renderer prints nonzero reasons only; the JSON carries the zeros, which
+  upstream sets on purpose as measured zeros.
 
 - ✅ **A sweep's revert survives the re-runs that finish it** (**shipped in 0.38.3, published and deployed to both
   servers 2026-12-14**, a336c86; **severity medium, unattended**, owner: lead or triage,
@@ -1433,7 +1444,11 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   reader `variants_in_region(reference, chrom, start, end, *, limit)` beside `resolver.lookup_loci`, placed in their
   0.12 the same day. Upstream's three open questions (a span bound or `limit` alone, the remote root, rows per ALT)
   are settled at their 0.12 interview, and the route follows their answers rather than deciding them here; it is
-  not in the 0.10 adoption. Nothing waits on it meanwhile: the reporter verifies by rsID and has the gene span). An author's plugin
+  not in the 0.10 adoption. Nothing waits on it meanwhile: the reporter verifies by rsID and has the gene span.
+  **Settled at upstream's 0.12 cut, read 2026-12-16 at `f98c7a87`, not yet on PyPI**: `limit` alone, default 10,000,
+  with no span bound; a local reference only, so a box without the lane has no answer to give; and one row per
+  nucleotide ALT in its trimmed spelling, ordered by start, id, ALT, then ref, with `truncated`. So the maximum span
+  below, if the route keeps one, is ours to choose and state, and its row order is upstream's). An author's plugin
   searches the Ensembl snapshot by region or gene, and our only lane route is keyed: for `ensembl`/`homo_sapiens`,
   `KEY_COMPARES` declares `id`, `chrom` and `start`, each compared one value at a time, and keys cap at
   `lane_max_keys` (100), so a window cannot be asked for. The candidate is `POST /lanes/{lane}/{table}/range` taking
@@ -1527,7 +1542,7 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   patch. A gene facet built on `stats.genes` asks "over what?" first (CLAUDE.md, "A manifest flag scoped
   to one file").
 
-- **Rename an account's handle** (**decided by the person 2026-11-04, "load up lead with user rename
+- ✅ **Rename an account's handle** (**shipped in 0.28.0, published 2026-11-06**; marked 2026-12-16; **decided by the person 2026-11-04, "load up lead with user rename
   feature if we don't have yet one"; unattended**; owner: lead; filed by the pm). **Who may rename**, the
   person, 2026-11-04: "User themselves" "AND admin": an account renames its own handle, and a site admin
   may rename any account (the one site-admin act beside `merge-accounts`, so it belongs with it in
@@ -1579,7 +1594,7 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   costs a `rename` bucket token (5/h) and refunds a dry run and a refusal. Verified: digest, content
   signature and signature unchanged after an amend, and `verify_manifest` passes on the downloaded copy.
 
-- **`merge-accounts` amends `owner` too** (filed by the lead 2026-11-06 while planning the rename;
+- ✅ **`merge-accounts` amends `owner` too** (**shipped in 0.28.0, published 2026-11-06**; marked 2026-12-16; filed by the lead 2026-11-06 while planning the rename;
   `unattended`, after the rename; owner: lead). A merge moves `published_by` to the account kept and leaves
   the lost account's handle in `owner` on every manifest it published, so the cards keep naming an account
   nobody uses. The rename's amendment (`services/accounts.rename_account`'s sweep) is the fix: after the
@@ -1621,7 +1636,7 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   `evidence_status_currency` into `verification.json`. Pass both, one test that the configured path is what
   `enrich()` receives. Sizing: **patch**. Half an hour.
 
-- **`check_identifiers` runs on every module, not only one with `variants.csv`** (patch half ✅ **done** on `release-0.27.x`, in 0.27.1; the minor half rides 0.28) (**severity high,
+- ✅ **`check_identifiers` runs on every module, not only one with `variants.csv`** (**done**: the patch half in 0.27.1, the minor half in 0.28.0; marked 2026-12-16; **residual**: the PGS leg is paced on one shared gate but is not in `UPSTREAMS`, so no caller is charged for it, read 2026-12-16; weighed in the 0.12 adoption, whose `enrich()` fetches bound scores there too) (**severity high,
   unattended**, owner: lead; the liaison's **C8**, upstream RM155 / RM156 / RM163, checked 2026-11-04).
   `services/enrich.py` returns "no variants.csv … nothing to check" before calling it, so `/check` tells a
   PGx-only module there is nothing to check while the installed pass reads every table that carries the
@@ -1697,22 +1712,24 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   says every 0.7.3 change reaches us through existing routes. The structural fix rides M4 in 0.28. Sizing:
   **patch**. Twenty minutes.
 
-- **`/check` says where a PGx leg's declared use came from** (**severity low, unattended, with 0.28**, owner:
+- ✅ **`/check` says where a PGx leg's declared use came from** (**shipped in 0.28.0**; marked 2026-12-16; **severity low, unattended, with 0.28**, owner:
   lead; the liaison's **C17**, upstream RM252 / S105 in 0.7.1). With no `declared_use`, the PGx legs read the
   module's own recorded declaration, and `PgxResult.recorded_use` says so; nothing here reads it, and
   `registry-client check` prints `declared_use=unstated` beside a CPIC leg that ran under the recorded one (upstream's
   own S105 symptom, in our renderer). Carry the field in `models/api.py`, `console/src/types.ts` and both
   renderers. Sizing: **minor** (a response field). An hour.
 
-- **Rederive an uploaded `resolution.csv` on `/check`?** (**severity low, waits until the 0.27.x patches are
+- ~~**Rederive an uploaded `resolution.csv` on `/check`?**~~ (**canceled 2026-12-16, decided by 0.28's rule**: only
+  `registry upgrade` re-derives, because an author's uploaded table is theirs, and a `/check` that re-derived would
+  predict a publish that does not; **severity low, waits until the 0.27.x patches are
   merged; weigh first**, owner: lead; the liaison's **C18**, upstream RM268 / RM271). An uploaded pre-0.7.3
   `resolution.csv` keeps rows 0.7.3 would now derive differently; `enrich(rederive=True)` re-asks every subject,
   and `EnrichmentResult.rederived` reports what moved. Neither call passes it. Rederiving spends egress on an
   unprovisioned box, so the question is whether it runs snapshot-only (free) or not at all. Two hours once
   weighed.
 
-- **The ClinVar counts on `stats` say what they count** (**severity low, waits until upstream tags RM299**,
-  owner: lead; the liaison's **C19**). `models/api.py`'s `pathogenic_count`, `clinvar_count` and `benign_count`
+- **The ClinVar counts on `stats` say what they count** (**severity low, unattended**: its gate is met, the
+  descriptions are in format 0.11.0, the installed floor, read at its tag 2026-12-16; owner: lead; the liaison's **C19**). `models/api.py`'s `pathogenic_count`, `clinvar_count` and `benign_count`
   carry no description in the OpenAPI schema, the misreading behind S123. Take upstream's descriptions once their
   patch is tagged. Sizing: **patch**. Fifteen minutes.
 
@@ -1723,8 +1740,9 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   `curl -s -D - -o /dev/null -H 'Accept-Encoding: gzip' 'https://module-registry.just-dna.life/api/v1/modules?per_page=100' | grep -i content-encoding`.
   A deployment without such a proxy would need the middleware; none is known.
 
-- **`config.py` loads the `.env` above the installed package, not the one where the server runs**
-  (**severity low, open — needs an operator step, not scheduled**; motivated by **S27**). The module
+- ✅ **`config.py` loads the `.env` above the installed package, not the one where the server runs**
+  (**shipped in 0.28.0**, the working directory's `.env` first and the old walk kept as a fallback that the boot log
+  names; marked 2026-12-16; motivated by **S27**). The module
   calls a bare `load_dotenv()` at import, and python-dotenv walks up from the calling *file*, so it
   finds whatever `.env` sits above `site-packages/just_dna_registry/`. The 0.18.1 entry above already
   measured the consequence: in a checkout the walk and the working directory agree, and in a container
@@ -1763,7 +1781,8 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
     **major**, and "identical" needs a definition: `artifact.digest` is not one (it moves between two
     compiles of one spec), so it would have to be `content_signature` plus every non-signature file.
     Out.
-  - *Recover in the client.* On a dropped connection, `publish()` asks the server for the version and
+  - *Recover in the client* (✅ **shipped in 0.28.0** as `publish(recover_within=)`; what stays open here is the job
+    route). On a dropped connection, `publish()` asks the server for the version and
     compares `manifest.inputs[].sha256` with the bytes it sent, which needs no compiler tier because
     those hashes are over raw input bytes. A match returns the manifest as though the response had
     arrived. It is additive (a call that raised now succeeds) and works against any server. It cannot
@@ -1970,7 +1989,7 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   `/check` already reports all of it. The fix is to carry them on the publish response; the deeper half
   (a *downloader* can never learn which checks ran, because the manifest records none of it) needs a
   format field and is filed upstream as S8 in `just-dna-format` `docs/CONSUMER_SUGGESTIONS.md`.
-- **A real `GET /api/v1/stats`** (open; minor — surfaced while answering **S4**).
+- ✅ **A real `GET /api/v1/stats`** (**shipped in 0.28.0**; marked 2026-12-16; minor — surfaced while answering **S4**).
   `RegistryClient.catalog_stats()` aggregates downloads/stars/views/reviews/genes/variants by
   **paging the entire catalog** — its own docstring says "there is no dedicated stats endpoint, so
   this rolls up the card fields". N requests for one answer, and it degrades as the catalog grows.
@@ -2066,7 +2085,8 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   rather than acted on inside a contract cut, where an unrelated transport swap is exactly the change
   nobody would think to look at when something breaks.
 
-- **Read a bounded `short_description` on the card when format publishes one** (**minor**, open — the
+- ✅ **Read a bounded `short_description` on the card when format publishes one** (**shipped in 0.24.0** on upstream
+  RM133; marked 2026-12-16; **minor** — the
   card half of **S16**). `ModuleCard.description` is a bare required `str` (`models/api.py:260`), so one
   author writing a paragraph reshapes the grid for everyone: `just-module-creator` measured the
   production catalog at 8 to 79 words, six of seven rendering as two to five sentences, and four of the
@@ -2083,7 +2103,10 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   while they are still writing. Render-side truncation is rejected outright — the reporter rejected it
   first, and it hides prose the author chose while leaving the spec exactly as wrong.
 
-- **`amend_display`, if and only if format splits the attestation binding** (**minor**, open and
+- ~~**`amend_display`, if and only if format splits the attestation binding**~~ (**canceled 2026-12-16**: upstream
+  answered S64 by refusing the split, which would let a closure be carried across a rename, and the condition below
+  says that closes this entry. The subtitle, the case that raised it, has its own amendable key since 0.24;
+  **minor**, was open and
   **conditional** — the endpoint half of **S16**, gated on upstream **S64**). The `Display` block —
   `title`, `description`, `report_title`, `icon`, `icon_set`, `color` — is out of `artifact.digest` and
   out of `content_signature`, which is the definition `amend_readme`'s own docstring uses for the amend

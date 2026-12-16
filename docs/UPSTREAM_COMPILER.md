@@ -2,11 +2,11 @@
 
 `just-dna-format`, `just-dna-compiler` and `just-dna-enricher`, released together from
 `dna-seq/just-dna-compiler` with tags `vX.Y.Z` (the tag names the cut; each package carries its own version).
-Kept by the liaison seat (`docs/seats/LIAISON.md`); another seat that meets a symptom in these packages sends it
+Kept by the correspondence seat (`docs/seats/CORRESPONDENCE.md`); another seat that meets a symptom in these packages sends it
 there rather than writing here.
 
 Watched on this machine from a clone outside the repository, `/data/sources/just-dna-compiler` (its line in the
-liaison state file): `[seat.liaison.watch.compiler]` says each new tag, `[seat.liaison.watch.compiler-next]` each
+liaison state file): `[seat.correspondence.watch.compiler]` says each new tag, `[seat.correspondence.watch.compiler-next]` each
 commit to `docs/CHANGELOG.md` on the coming minor's branch (`main` between the 0.8.0 cut and the opening of `0.9`).
 
 ## Read mark

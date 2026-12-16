@@ -14,7 +14,7 @@ The founding design document is **[docs/SPEC.md](docs/SPEC.md)** — read it fir
 of truth for the manifest contract (§4), integrity mechanism (§5), versioning (§6), and the REST
 interface (§8). This file (`CLAUDE.md`) is the *how we code* companion to that *what we build* spec.
 
-The standing roles a session can take here (lead, pm, triage, liaison) and their primings are in
+The standing roles a session can take here (lead, pm, correspondence) and their primings are in
 **[docs/seats/README.md](docs/seats/README.md)**.
 
 ---
@@ -1294,7 +1294,7 @@ read it before answering one. Two dependency-free scripts run it:
 .claude/triage-archive.py S3 [--dry-run]        # move answered items, verifying the prose moved verbatim
 ```
 
-What wakes the loop is the triage seat's watchers, `[seat.triage.watch.*]` in `.blueprints.toml`, run
+What wakes the loop is the correspondence seat's watchers, `[seat.correspondence.watch.*]` in `.blueprints.toml`, run
 by the seats kit's watchdog (since 2026-11-04; the repo's own watcher, wake wrapper and arming hook
 were retired for them).
 
