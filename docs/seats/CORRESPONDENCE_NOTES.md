@@ -56,7 +56,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   bound score's terms. It reopens on an author's request or on S213 and S214, so tell the pm when those are answered. D14 is in
   the lead's 0.38.5 branch (650688102). The upload-limit memory note (650686011) is on the lead's roadmap: one large
   validation at a time, measured on whale after midnight (650688156).
-- **S213 to S215** filed upstream, unanswered.
+- **S213 to S215 answered** 2026-12-16 (ledger Outbound): RM378 and RM574 in their even minor after 0.12, RM575 in
+  0.13. Our pm told D3 reopens (650698045). Their edits sat uncommitted in their clone; the compiler pm took them for
+  mine, told it is their correspondence seat's (650697977).
 - **The weekly bump** is due from Thursday 2026-12-17, on whale, by the recipe below; it picks up fastapi 0.168.1.
 
 ### Now (2026-12-15; first seating 2026-11-04, on october)

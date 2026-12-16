@@ -547,7 +547,7 @@ placements included, silently. 0.11 does the same, so it blocks nothing; take th
 
 **Filed upstream 2026-12-16**, after two fresh readers (one over their docs, one over their trackers): **S213** (D3: their
 RM378, a code on refusals, has its unpark condition met; that both modes refuse is their recorded decision, so we did not
-ask for a warning), **S214** (D4: no size limit), **S215** (the pm's: `ClinVarDraftResult` carries no `withheld` counts).
+ask for a warning), **S214** (D4: no size limit), **S215** (the pm's: `ClinVarDraftResult` carries no `withheld` counts). **Answered the same day** (Outbound): S213's phrase is contract in 0.12.0, so validate → enrich → validate is possible for D3 now.
 
 ## Format 0.12: consumer preview (2026-12-11)
 
@@ -800,6 +800,13 @@ lock (1.44.2, 1.5.5, 2.3.3).
 
 - **S213, S214, S215** (filed 2026-12-16 from the 0.12 map, read at `f98c7a87`; uncommitted in their inbox, their
   correspondence seat told): see the map, *Filed upstream*. All low; none blocks the 0.12 adoption.
+  **Answered** 2026-12-16 (in their working tree, uncommitted when read; sized by their pm, 650697369). **S213**:
+  accepted; the phrase `needs catalog_score_terms.csv rows` is published as contract (COMPILER.md, *The refusal the PGS
+  terms pass clears*, a test reads it there), already in 0.12.0 as merged. When every error carries it, nothing else
+  checked is wrong; validate again after `enrich()`, since the score's own term checks run only once rows exist. RM378
+  (codes on errors) unparked into the even minor after 0.12. **S214** → RM574: a host-passed limit, parameter only,
+  no default, same minor, beside RM551/RM552. **S215** → RM575, a minor, 0.13. Also RM573 (Open Targets orphan
+  check), a patch on their main. Our pm told: D3 reopens.
 
 - **S197** (filed 2026-12-13, for the lead's 649718560, desk #687; uncommitted in their inbox): a pulled lane whose
   files rotted on disk (2026-12-08, five `ensembl_variations` parquets) still reads current, because RM420/RM445
