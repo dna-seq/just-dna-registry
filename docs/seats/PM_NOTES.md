@@ -81,8 +81,16 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   the first module with a `scoring` block.
 - **Roadmap states audited 2026-12-16** against the changelog: seven items under *Next registry version*, and the client half of S26's, had
   shipped in 0.24 to 0.28 unmarked, two are canceled with their reasons, one (C19, the ClinVar count descriptions) had its gate
-  met and is the lead's `unattended`. Still open with no date: the publish job route (S26), the source-currency signal
-  (S24), the online variant tier (S1), the contract enumeration (S2).
+  met and is the lead's `unattended`. The four left undated got states the same day (second session): the job route
+  (S26) `waits until` a reported drop after `recover_within` or a `/check` at its cap, the `/check` queue and S1 `after`
+  it; S24's currency signal `unattended` on the first minor after 0.39, shown only, a filter later; S2's enumeration
+  `unattended` (a docs patch), its version axis `waits until` a consumer asks again. Each query is in ROADMAP, run.
+- reflect after 2026-12-26: rival-watch (the kit role's weekly duty, day drawn at random; first run, Grok by default,
+  the `consensus` contractor on the `competitor-survey` roster brief; report beside the surveys, outside the repo).
+- **Next-item duty: the lead's queue cannot be counted here.** `plan-watch.py --count docs/ROADMAP.md --owner lead`
+  prints `0` because this roadmap has no `## RM<n>` items, and `--once` says so; a `0` here is unknown, never empty.
+  Kit defect to file (`--count` should say unreadable). The lead's real queue on 2026-12-16: 0.38.5 in flight, S40
+  and the large-spec permit buildable now.
 - **S37 placed** (2026-11-30): the ensembl range read rides in the registry release flooring upstream at 0.12,
   where their RM489 (`variants_in_region`, S168) is placed; not in the 0.10 adoption. Track RM489's 0.12 interview.
 - **S36 decided** (1469f92, 8dd726a): lane gene keys compared by upstream's `KEY_COMPARES`, read at the 0.9 floor

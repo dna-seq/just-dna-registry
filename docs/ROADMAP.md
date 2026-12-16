@@ -1823,6 +1823,17 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
   *verify before retrying*. Neither stops the false failure, and the panels grow with every ClinVar
   release.
 
+  **State (the pm, 2026-12-16): `waits until` a publish that landed is reported failed after
+  `publish(recover_within=)` gave up, or a `/check` hits its 300 s cap on a module somebody needs.** Owner: lead.
+  0.28's client recovery answers the false failure for whoever upgrades, and nothing reported since says it falls
+  short: `grep -c recover_within docs/CONSUMER_SUGGESTIONS.md docs/CONSUMER_SUGGESTIONS_HISTORY.md` gave 0 and 0
+  (run 2026-12-16; the same files' `RemoteProtocolError` hits are S26 itself, so the search does reach archived
+  items). That settles the reported half only; a drop nobody reports is counted nowhere. One fact moved the same
+  day: the upload limit is 100 MiB on both boxes (the person; tested through the public address, lead notes), so
+  specs four times the old 25 MiB are admitted and hold the connection longer. *Raise `max_upload_bytes`* below
+  still stands, since the setting still mirrors the proxy's cap; its `pathogenic` figure is from the 25 MiB days.
+  The `/check` queue and the online variant tier are `after` this item: one subsystem, built once.
+
   **Candidates, and what is wrong with the ones that are wrong.**
 
   - *A job route* (`202` + a job id + polling), which is what the reporter asked for first. It is the
@@ -1905,6 +1916,11 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
     about the *compiler* moving; this is about the *world* moving. A module behind its source is
     fixed by the author re-drafting from a fresh spec directory (a re-draft appends beside the
     superseded rows, so an in-place one makes things worse), never by `registry upgrade`.
+
+  **State (the pm, 2026-12-16): `unattended`, owner: lead, a minor on the first registry minor branch after 0.39.**
+  Nothing blocks it: the shape is the operator-side refresh above, and the rules are written. The first build
+  shows the verdict on the detail view and in the JSON only. Whether it may filter or sort is decided after it
+  ships, as its own additive minor: a facet added later breaks nobody, and one withdrawn later does.
 
 - ✅ **done** (2d1b6fd, in 0.28.0, `columns.py`; marked 2026-11-14). **Name the format release a rejected column arrived in** (**severity medium, unattended**: its gate, the format 0.7
   deployment in the next bullet, was met on 2026-11-04; owner: lead; motivated by **S18**, reopened and
@@ -2070,13 +2086,21 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
   this repo avoids — so there is nothing to mark, and what S2 actually wants from that half is the
   list *published* rather than merely inferable. That is the same gap as the paragraph above, which
   is where the remaining work is; do not re-open this as a separate task.
+
+  **State (the pm, 2026-12-16), in two halves.** Publishing the enumeration is `unattended`, owner: lead,
+  patch-sized: a document listing every route with its client method in both modes, generated from
+  `_WRAPPED_ROUTES` and held to it by a test. The contract's own version axis `waits until` a consumer asks for it
+  again, because it is a promise to keep across package releases and nobody has asked since S2:
+  `grep -n -i -E 'contract (v1|version)' docs/CONSUMER_SUGGESTIONS.md docs/CONSUMER_SUGGESTIONS_HISTORY.md` finds
+  only S2 itself and S3, which is about `/version` (run 2026-12-16).
 - **Retire Eliot → stdlib `logging`.** (Carried over; still pending.)
 - **Redis-backed limiter *and* concurrency gate.** Both are process-local today, so with two replicas
   every limit is 2× — and gnomAD pacing in particular does not survive horizontal scaling without a
   shared gate. The gate is the newer half of that problem and the easier one to forget.
 - **An async job queue for `/check`**, if the synchronous form proves too slow in practice. Deferred
   deliberately: it is a whole subsystem (jobs table, runner, TTL, SDK polling) and the sync form with
-  a 300s cap covers the offline and small-online cases, which is most of them.
+  a 300s cap covers the offline and small-online cases, which is most of them. **State (the pm, 2026-12-16):
+  `after` the job route (S26, *Decouple a large publish from its connection*), built once with it.**
 - **Page or sample the *online* variant tier** (open; medium — the second option in **S1** from
   `just-module-creator`). 0.13 answered the rest of that item: offline runs lost the ceiling
   entirely, the `422` now carries the module-level verdict, and `/validate` composes it into
@@ -2088,7 +2112,9 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
   paged), and a partial answer nobody is waiting on is a job, not a request — which is why this sits
   behind the queue above rather than beside it. Sampling additionally needs a rule for what a clean
   sample licenses a caller to conclude; without one it is a `would_publish` that means less than it
-  says, which is the failure 0.13 was fixing.
+  says, which is the failure 0.13 was fixing. **State (the pm, 2026-12-16): `after` the job route and the
+  `/check` queue above**, whose first user it is; the rule for what a clean sample licenses is settled when it is
+  sized, not before.
 - **gnomAD gene-constraint enrichment** (`enrich_gene_metrics`) on the publish path, once the
   constraint snapshot is routinely provisioned.
 - **`licensing.csv` is dropped silently, and the card then advertises a permissive licence**
