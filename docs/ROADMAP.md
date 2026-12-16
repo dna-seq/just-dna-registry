@@ -1235,6 +1235,9 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
 - **The gnomAD estimate counts what the pass will ask.** `passes.estimate_charges` calls itself an upper bound and
   reads `variants.csv` only; on 0.12 the `frequencies` pass also asks about the terms in `model_terms.csv` and
   `catalog_score_terms.csv`. Count them, and the existing allowance refuses a genome-wide score before any request.
+  **Count three lookups for each term with no placement** (added 2026-12-16, from upstream's RM574): the pass asks by
+  rsID, then with the two alleles in either order. They measured 3,000 lookups for 1,000 unplaced terms; one per term
+  would make our upper bound a third of the real cost.
 - **D5** `dbsnp_history_cache` passed instead of exported, with the sweep's gate on that lane kept, as the row says.
 - **D6** the reworded `fatal` and `rsid_warnings` in the report, `registry-client check` and the console.
 - **D9** the import. **D10** the Ensembl range read (S37, its own item below). **S40** (its own item below).
@@ -1249,14 +1252,16 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
   already names the remedy, so we add no hint keyed on its wording; the publishing docs say it. The producer goes into
   `EXEMPT_PRODUCERS` with that reason. Rejected: filling it, which means enriching before the gate that exists to
   refuse a broken spec cheaply, around a fetch with no upstream size limit, for a kind of module nobody has published
-  or asked for. **Reopens** when an author asks, or when upstream answers S213 (a code on the refusal) and S214 (a
-  size limit).
+  or asked for. **Reopened and kept, 2026-12-16**, when upstream answered S213 and S214. S213 removes the first
+  reason: `needs catalog_score_terms.csv rows` is contract in 0.12.0, so validate, enrich, validate again is possible.
+  The other two stand: the size limit (their RM574) comes in their even minor after 0.12, and nobody has asked. The
+  fill is now its own item, *Fill a bound score's terms*, under *Next registry version*.
 - **D11: the `scoring` block is not shown on a module's page yet.** The manifest route serves it whole. Reopens with
   the first published module that carries one.
 - **D12: no `/drafts` source for `draft-model-terms`.** `/drafts` lends out snapshots an author lacks, and this drafter
   reads the author's own file.
 - **No per-caller charge for the PGS Catalog.** Only `/hint/*` and `/derived` charge the ledger, and neither reaches
-  it; `/check` charges no upstream, it is held by its permit and its bucket. Reopens with D3.
+  it; `/check` charges no upstream, it is held by its permit and its bucket. Reopens with the fill.
 - **A score with no redistribution grant publishes with its licence shown** (the person, 2026-11-11, 0.30's
   requirement 2).
 
@@ -1272,6 +1277,19 @@ on a box without the dbSNP lane still refuses to re-derive; both boxes swept, wi
 Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is taken if it is out by then.
 
 ## Next registry version (post-0.11)
+
+- **Fill a bound score's terms** (split from 0.39's D3 by the pm, 2026-12-16; severity low, a minor, owner: lead).
+  **State: `waits until` an author asks for it, or a published module binds a score.** The asking half:
+  `grep -c -E 'catalog_score_terms|bound score' docs/CONSUMER_SUGGESTIONS.md docs/CONSUMER_SUGGESTIONS_HISTORY.md`
+  gave 0 and 0 (run 2026-12-16). The published half is a manifest with a `scoring` block, which only 0.12 writes, so it
+  can be read once 0.39 is deployed; that day 6 of production's 27 modules carried a `pgs.csv`, the ones that could
+  bind one. **Shape: `/derived` fills, the author uploads.** The caller sends the spec with `offline=false`, our gate
+  lets it through only when every error carries upstream's phrase `needs catalog_score_terms.csv rows`, the terms pass
+  runs, the spec is validated again, and the table goes back to the author. Publish and `/check` keep refusing, so
+  no publish waits on a download. It needs three things: the caller's `offline` reaching that pass (`enrich` follows
+  `REGISTRY_ENRICH_OFFLINE` there today), a charge for the PGS Catalog in the ledger, and a size limit, which is
+  0.39's own cap until upstream's RM574 ships. Match the phrase, never the rest of the sentence, and move to the code
+  once their RM378 ships one.
 
 - **A draft's report carries the drafter's `withheld`, and says the run consulted no live source** (proposed by
   S40, just-module-creator, 2026-12-15; **severity low, unattended**, owner: lead; filed by triage; **sized by the pm

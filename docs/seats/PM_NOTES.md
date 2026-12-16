@@ -77,8 +77,12 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
 - **0.39 sized** (2026-12-16): the upstream 0.12 adoption, ROADMAP "0.39", on correspondence's map at their cut
   `f98c7a87`. Handed to the lead. `waits until` 0.12.0 is on PyPI (their desk #846; 0.11.0 read 2026-12-16 ~11:50Z). Pm's
   part after it: re-read only a delta if they re-cut; after the sweep, check the forecast (`pathogenic`, `pharmgkb`), mark
-  the heading, milestone, state. Reopeners: an author asking for a bound score filled here, S213/S214 answered upstream,
-  the first module with a `scoring` block.
+  the heading, milestone, state. D3 reopened and kept the same day (S213/S214
+  answered, 650698045): the author uploads a bound score's terms; the fill is its own item, *Fill a bound score's terms*,
+  waiting on an author or a published `scoring` block. The gnomAD estimate must count three lookups per unplaced term.
+  S40 is built on branch `0.39` (lead).
+- **October shuts down Fri 2026-12-18 08:20 CET** until the person starts it, after 15:00 at the earliest (desk #863 may
+  make it 09:20): everything committed and pushed by 08:15. The servers are not affected.
 - **Roadmap states audited 2026-12-16** against the changelog: seven items under *Next registry version*, and the client half of S26's, had
   shipped in 0.24 to 0.28 unmarked, two are canceled with their reasons, one (C19, the ClinVar count descriptions) had its gate
   met and is the lead's `unattended`. The four left undated got states the same day (second session): the job route
