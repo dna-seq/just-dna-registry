@@ -7,6 +7,9 @@ with its history; where the text below says `[seat.liaison...]`, `LIAISON.md` or
 
 ## Triage part
 
+Taken over from `just-dna-registry/triage` on 2026-12-16. Its own record (every item done, with its measurements) and
+the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
+
 - **Bug tickets are eternal** (the kit's D319; the person, 2026-12-16, relayed by the seat-builder 650559410, holding
   from now): "Instead of 'do nothing', [the] default just triggers revalidation of the bug and if it's active on
   current build - ticket just reopens by seat with versions updated, repro updated etc and a new deadline,
