@@ -67,6 +67,10 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   `nightly.py done deps --seat correspondence`. October is off from Fri 2026-12-18 08:20 CET: everything pushed by 08:15.
 - **The 27 `reflect after` lines below** are overdue and nothing closes them here, since this seat has no nightly retro:
   kit [#1328](https://github.com/winternewt/agent-seat-blueprints/issues/1328). Kept until it answers.
+- **Kit 0.1.378 read against this seat** 2026-12-16: every commit ends `Seat: just-dna-registry/correspondence`. Its liaison
+  role no longer gates a reaction upstream (D299, the person, 2026-12-13): an overlapping issue is upvoted and watched
+  without asking. This seat's priming still lists a reaction among what needs the person's word, and the nearer rule
+  wins, so none is given until the priming changes (skill `change-priming`). Nothing waits on it: no overlap is open.
 - **0.39 is sized**, waiting on 0.12.0 at PyPI. D3 was reopened and kept (`0430ba5`): the author uploads a bound score's
   terms; the fill is its own roadmap item, waiting on an author or a published module that binds a score.
 - **S213 to S215 answered** 2026-12-16. What is still open upstream is the table at the top of the ledger's Outbound.
