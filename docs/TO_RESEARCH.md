@@ -51,21 +51,29 @@ attestation half stays open.
 
 **What would reopen catalog-level**: just-prs asking for verified scoring-file distribution; a licence probe
 showing the scores a module set actually uses are redistributable; or the format proposing a second artifact
-kind. Biomarker panels are not weighed here: nothing in this ecosystem defines them yet (unchecked beyond
-the dream's mention of a `just-biomarkers` project).
+kind. **Upstream 0.12 moves the module-level side** (checked at its cut, `f98c7a87`, 2026-12-16; not yet published): a
+`pgs.csv` row with a `model` handle makes `enrich` fetch that score's terms into `catalog_score_terms.csv`, with the
+score's own licence text as a row in `sources.csv`. So a module can carry the weights, and the registry that stores and
+serves it would hand them out, which is the redistribution point above reached from the other side. On the same date no
+published module can have such a row (the column is new); 6 of production's 27 listed modules and 8 of the test
+server's 56 carry a `pgs.csv`, references only. The 0.12 sizing has to say what a score with no redistribution grant
+does at publish; whether the generic sentence grants it stays a lawyer's point.
+
+Biomarker panels are not weighed here: nothing in this ecosystem defines them yet (unchecked beyond the dream's mention of a `just-biomarkers` project).
 
 ## A local "what applies to my genome" index (dream C, Opus 2)
 
 A signed catalog-wide variant index that just-dna-lite fetches and intersects with a VCF on the person's
 machine, so the registry never sees a genotype. Fits the strategy only as a downloadable artifact, never as
-a call. **Settles it**: the row catalog existing (it is the index's source), and just-dna-lite wanting it.
+a call. **Settles it**: the row catalog existing (it is the index's source; met, shipped in 0.31.0, 2026-11-13), and
+just-dna-lite wanting it, for which our inbox and its history hold no request as of 2026-12-16.
 It is their feature; ours would be the export.
 
 ## A public evidence page per gene and variant (dream, Opus 6)
 
 Static pages over the row catalog ("APOE: 7 modules, 3 agree, 1 conflicts"). **Settles it**: the row
-catalog built, then whether the page belongs in the console here or in just-dna-lite. It reports what
-modules say, so it stays clear of judging the science only if it never ranks one claim above another.
+catalog built (met, 0.31.0, 2026-11-13: `/variants` answers what each module says and where two conflict), then
+whether the page belongs in the console here or in just-dna-lite. It reports what modules say, so it stays clear of judging the science only if it never ranks one claim above another.
 
 ## Transparency log and mirrors (dream E)
 
@@ -104,4 +112,5 @@ and its identity rules are the format's.
 
 Keep the authored spec and compile per format minor, serving each client the one it speaks, which would end
 the lockstep. **Settles it**: the cost of keeping two compiler environments live on a box, measured at the
-next coordinated cut (0.28 / format 0.8 is the first chance to try it on paper).
+next coordinated cut. 0.28, 0.35, 0.36 and 0.38 each adopted a minor and no measurement is on record (2026-12-16), so
+it waits on a reason rather than a date: a client that cannot move with a lockstep cut.
