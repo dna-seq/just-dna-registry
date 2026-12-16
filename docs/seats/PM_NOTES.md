@@ -89,7 +89,7 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   the `consensus` contractor on the `competitor-survey` roster brief; report beside the surveys, outside the repo).
 - **Next-item duty: the lead's queue cannot be counted here.** `plan-watch.py --count docs/ROADMAP.md --owner lead`
   prints `0` because this roadmap has no `## RM<n>` items, and `--once` says so; a `0` here is unknown, never empty.
-  Kit defect to file (`--count` should say unreadable). The lead's real queue on 2026-12-16: 0.38.5 in flight, S40
+  Filed as kit #1315 (`--count` should say unreadable). The lead's real queue on 2026-12-16: 0.38.5 in flight, S40
   and the large-spec permit buildable now.
 - **S37 placed** (2026-11-30): the ensembl range read rides in the registry release flooring upstream at 0.12,
   where their RM489 (`variants_in_region`, S168) is placed; not in the 0.10 adoption. Track RM489's 0.12 interview.
