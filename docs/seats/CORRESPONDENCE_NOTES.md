@@ -16,7 +16,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   priorities etc. Prios are as follows. No WA = blocking. Fires in code/real life sample/run recorded > from code
   audit > synthetic data audit scenario edges". Before anything reaches the desk or an upstream, two fresh readers
   try to kill the draft, one from the upstream's docs, one from all its open and closed issues: the kit's
-  `classes/liaison/REPORTS.md`, not on the kit's trunk yet (checked 2026-12-16 at ab60e3c0); it comes with the pin.
+  `classes/liaison/REPORTS.md`, on the kit's trunk since 2026-12-16; our pin brings it later, so read it there.
   Until the desk can reopen a question closed on its default, file it again naming the old one. Both parts follow it.
 - **The inbox**: empty, next id S43 (`triage-state.py --pending` and `--next`, 2026-12-16). History S1 to S42.
 - **Watchers**: `inbox`, `inbox-commits`, `issues`, `desk`. A forge issue on dna-seq/just-dna-registry is answered as
@@ -46,6 +46,20 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   runs it.
 
 ## Liaison part
+
+### Open now (2026-12-16)
+
+- **0.12 adoption map** done (`UPSTREAM_COMPILER.md`, "The next minor: format 0.12", D1 to D14), read at `f98c7a87`, lead and
+  pm told (650685921). **Next, mine**: the full suite on the cut, on whale, from 2026-12-17 00:00 CET; re-read only the
+  delta if they re-cut. `waits until` 0.12.0 is on PyPI: tell the lead and the pm, then RM514 to RM516 as below.
+- **0.39 is sized** on the map (ROADMAP, "0.39"; 650695588), waiting on 0.12.0 at PyPI. D3 decided: the author uploads a
+  bound score's terms. It reopens on an author's request or on S213 and S214, so tell the pm when those are answered. D14 is in
+  the lead's 0.38.5 branch (650688102). The upload-limit memory note (650686011) is on the lead's roadmap: one large
+  validation at a time, measured on whale after midnight (650688156).
+- **S213 to S215 answered** 2026-12-16 (ledger Outbound): RM378 and RM574 in their even minor after 0.12, RM575 in
+  0.13. Our pm told D3 reopens (650698045). Their edits sat uncommitted in their clone; the compiler pm took them for
+  mine, told it is their correspondence seat's (650697977).
+- **The weekly bump** is due from Thursday 2026-12-17, on whale, by the recipe below; it picks up fastapi 0.168.1.
 
 ### Now (2026-12-15; first seating 2026-11-04, on october)
 

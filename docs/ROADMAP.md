@@ -1218,11 +1218,64 @@ table is written under 0.11, and the next sweep asks `needs_rederive("0.11.0", "
 `pathogenic@2.0.0`'s rs2152382691 under RM501's `withdrawn` refusal, which is a new authored version from its
 publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), never a sweep edit; the sweep holds it.
 
+## 0.39 — upstream 0.12 adoption (sized by the pm, 2026-12-16)
+
+**State: `waits until` 0.12.0 is on PyPI** (their desk #846). Sized at upstream's cut, `f98c7a87`, on correspondence's
+map (`docs/UPSTREAM_COMPILER.md`, *The next minor: format 0.12*, rows D1 to D14, which hold the how). If they re-cut,
+only the delta is read again. Owner: lead. Two pieces need nothing from 0.12 and can be built now: S40, and the permit
+for large specs (below). `Client surface:` unchanged but for the range read's new method.
+
+**In scope.**
+
+- **D1** the floors `>=0.12.0,<0.13` on all three tiers; server, client and console together, as at every minor.
+- **D2** the three new tables in `specfiles.py`.
+- **D4, narrowed**: `pgs_catalog_client()` passed at both `enrich()` call sites, and a row limit on what it may fetch,
+  as one setting. Start at 1,000,000 rows, about 2 GB and 2.5 minutes by extrapolation from the map's 200,000-row run,
+  and settle it on whale. Over it the score stays `unverifiable` with our reason and its stored rows are kept.
+- **The gnomAD estimate counts what the pass will ask.** `passes.estimate_charges` calls itself an upper bound and
+  reads `variants.csv` only; on 0.12 the `frequencies` pass also asks about the terms in `model_terms.csv` and
+  `catalog_score_terms.csv`. Count them, and the existing allowance refuses a genome-wide score before any request.
+- **D5** `dbsnp_history_cache` passed instead of exported, with the sweep's gate on that lane kept, as the row says.
+- **D6** the reworded `fatal` and `rsid_warnings` in the report, `registry-client check` and the console.
+- **D9** the import. **D10** the Ensembl range read (S37, its own item below). **S40** (its own item below).
+- **One large spec validated at a time** (the lead's item, on branch `0.38.5`) lands in or before this release. 0.12
+  adds a table that takes 817 MB to validate from a 3.3 MB archive (200,000 rows), so the permit has to read the
+  **unpacked** size, never the bytes on the wire.
+
+**Decided, with what was rejected.**
+
+- **D3: the author runs the enricher and uploads `catalog_score_terms.csv`; this release does not fill it.** A publish,
+  `/check` or `/derived` of a bound score without the table answers `invalid_spec`, and upstream's own sentence in it
+  already names the remedy, so we add no hint keyed on its wording; the publishing docs say it. The producer goes into
+  `EXEMPT_PRODUCERS` with that reason. Rejected: filling it, which means enriching before the gate that exists to
+  refuse a broken spec cheaply, around a fetch with no upstream size limit, for a kind of module nobody has published
+  or asked for. **Reopens** when an author asks, or when upstream answers S213 (a code on the refusal) and S214 (a
+  size limit).
+- **D11: the `scoring` block is not shown on a module's page yet.** The manifest route serves it whole. Reopens with
+  the first published module that carries one.
+- **D12: no `/drafts` source for `draft-model-terms`.** `/drafts` lends out snapshots an author lacks, and this drafter
+  reads the author's own file.
+- **No per-caller charge for the PGS Catalog.** Only `/hint/*` and `/derived` charge the ledger, and neither reaches
+  it; `/check` charges no upstream, it is held by its permit and its bucket. Reopens with D3.
+- **A score with no redistribution grant publishes with its licence shown** (the person, 2026-11-11, 0.30's
+  requirement 2).
+
+**The operator's order.** Both boxes to 0.39; `warm-caches --apply` on each, which brings the ClinVar lane with citation
+roles; `upgrade --dry-run --compile`; then one catalog-wide `upgrade --apply`. Deploy and sweep follow D1 of
+`docs/DECISIONS.md`. **Forecast**: every module re-publishes one PATCH. `pharmgkb` alone gets a new
+`content_signature`. `pathogenic`, held since 0.37, should clear its retired rsID without a new authored version, but
+its other rows are unproven until the rehearsal.
+
+**Done means**: the suite passes on whale against the published 0.12.0; a spec with each new table round-trips through
+publish, download and sweep with the table kept; a test shows the estimate charging gnomAD for model terms; a sweep
+on a box without the dbSNP lane still refuses to re-derive; both boxes swept, with the forecast checked against it.
+Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is taken if it is out by then.
+
 ## Next registry version (post-0.11)
 
 - ✅ **A draft's report carries the drafter's `withheld`, and says the run consulted no live source** (**built on branch 0.39, 2026-12-16**; proposed by
   S40, just-module-creator, 2026-12-15; **severity low, unattended**, owner: lead; filed by triage; **sized by the pm
-  2026-12-16: a minor, in the release that adopts upstream 0.12, see the end of this item**). `services/drafting._pack` passes `warnings` through and never reads `withheld`, though the CIViC,
+  2026-12-16: a minor, in 0.39, see the end of this item**). `services/drafting._pack` passes `warnings` through and never reads `withheld`, though the CIViC,
   PubMind, STRchive and MITOMAP results carry one (MITOMAP also `withheld_brackets`); a remote CIViC draft of VHL
   held back 138 CAID-only rows that the report names only inside upstream's sentence, whose remedy ("re-run online")
   the remote caller cannot take. Two pieces, one minor: (1) `withheld` in `draft-report.json` as the drafter returns
@@ -1636,7 +1689,7 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   `evidence_status_currency` into `verification.json`. Pass both, one test that the configured path is what
   `enrich()` receives. Sizing: **patch**. Half an hour.
 
-- ✅ **`check_identifiers` runs on every module, not only one with `variants.csv`** (**done**: the patch half in 0.27.1, the minor half in 0.28.0; marked 2026-12-16; **residual**: the PGS leg is paced on one shared gate but is not in `UPSTREAMS`, so no caller is charged for it, read 2026-12-16; weighed in the 0.12 adoption, whose `enrich()` fetches bound scores there too) (**severity high,
+- ✅ **`check_identifiers` runs on every module, not only one with `variants.csv`** (**done**: the patch half in 0.27.1, the minor half in 0.28.0; marked 2026-12-16; the PGS leg is paced on one shared gate and not in `UPSTREAMS`, since `/check` charges no upstream; weighed and left so in 0.39) (**severity high,
   unattended**, owner: lead; the liaison's **C8**, upstream RM155 / RM156 / RM163, checked 2026-11-04).
   `services/enrich.py` returns "no variants.csv … nothing to check" before calling it, so `/check` tells a
   PGx-only module there is nothing to check while the installed pass reads every table that carries the
@@ -1768,6 +1821,17 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   *verify before retrying*. Neither stops the false failure, and the panels grow with every ClinVar
   release.
 
+  **State (the pm, 2026-12-16): `waits until` a publish that landed is reported failed after
+  `publish(recover_within=)` gave up, or a `/check` hits its 300 s cap on a module somebody needs.** Owner: lead.
+  0.28's client recovery answers the false failure for whoever upgrades, and nothing reported since says it falls
+  short: `grep -c recover_within docs/CONSUMER_SUGGESTIONS.md docs/CONSUMER_SUGGESTIONS_HISTORY.md` gave 0 and 0
+  (run 2026-12-16; the same files' `RemoteProtocolError` hits are S26 itself, so the search does reach archived
+  items). That settles the reported half only; a drop nobody reports is counted nowhere. One fact moved the same
+  day: the upload limit is 100 MiB on both boxes (the person; tested through the public address, lead notes), so
+  specs four times the old 25 MiB are admitted and hold the connection longer. *Raise `max_upload_bytes`* below
+  still stands, since the setting still mirrors the proxy's cap; its `pathogenic` figure is from the 25 MiB days.
+  The `/check` queue and the online variant tier are `after` this item: one subsystem, built once.
+
   **Candidates, and what is wrong with the ones that are wrong.**
 
   - *A job route* (`202` + a job id + polling), which is what the reporter asked for first. It is the
@@ -1856,6 +1920,11 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
     about the *compiler* moving; this is about the *world* moving. A module behind its source is
     fixed by the author re-drafting from a fresh spec directory (a re-draft appends beside the
     superseded rows, so an in-place one makes things worse), never by `registry upgrade`.
+
+  **State (the pm, 2026-12-16): `unattended`, owner: lead, a minor on the first registry minor branch after 0.39.**
+  Nothing blocks it: the shape is the operator-side refresh above, and the rules are written. The first build
+  shows the verdict on the detail view and in the JSON only. Whether it may filter or sort is decided after it
+  ships, as its own additive minor: a facet added later breaks nobody, and one withdrawn later does.
 
 - ✅ **done** (2d1b6fd, in 0.28.0, `columns.py`; marked 2026-11-14). **Name the format release a rejected column arrived in** (**severity medium, unattended**: its gate, the format 0.7
   deployment in the next bullet, was met on 2026-11-04; owner: lead; motivated by **S18**, reopened and
@@ -2021,13 +2090,21 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   this repo avoids — so there is nothing to mark, and what S2 actually wants from that half is the
   list *published* rather than merely inferable. That is the same gap as the paragraph above, which
   is where the remaining work is; do not re-open this as a separate task.
+
+  **State (the pm, 2026-12-16), in two halves.** Publishing the enumeration is `unattended`, owner: lead,
+  patch-sized: a document listing every route with its client method in both modes, generated from
+  `_WRAPPED_ROUTES` and held to it by a test. The contract's own version axis `waits until` a consumer asks for it
+  again, because it is a promise to keep across package releases and nobody has asked since S2:
+  `grep -n -i -E 'contract (v1|version)' docs/CONSUMER_SUGGESTIONS.md docs/CONSUMER_SUGGESTIONS_HISTORY.md` finds
+  only S2 itself and S3, which is about `/version` (run 2026-12-16).
 - **Retire Eliot → stdlib `logging`.** (Carried over; still pending.)
 - **Redis-backed limiter *and* concurrency gate.** Both are process-local today, so with two replicas
   every limit is 2× — and gnomAD pacing in particular does not survive horizontal scaling without a
   shared gate. The gate is the newer half of that problem and the easier one to forget.
 - **An async job queue for `/check`**, if the synchronous form proves too slow in practice. Deferred
   deliberately: it is a whole subsystem (jobs table, runner, TTL, SDK polling) and the sync form with
-  a 300s cap covers the offline and small-online cases, which is most of them.
+  a 300s cap covers the offline and small-online cases, which is most of them. **State (the pm, 2026-12-16):
+  `after` the job route (S26, *Decouple a large publish from its connection*), built once with it.**
 - **Page or sample the *online* variant tier** (open; medium — the second option in **S1** from
   `just-module-creator`). 0.13 answered the rest of that item: offline runs lost the ceiling
   entirely, the `422` now carries the module-level verdict, and `/validate` composes it into
@@ -2039,7 +2116,9 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   paged), and a partial answer nobody is waiting on is a job, not a request — which is why this sits
   behind the queue above rather than beside it. Sampling additionally needs a rule for what a clean
   sample licenses a caller to conclude; without one it is a `would_publish` that means less than it
-  says, which is the failure 0.13 was fixing.
+  says, which is the failure 0.13 was fixing. **State (the pm, 2026-12-16): `after` the job route and the
+  `/check` queue above**, whose first user it is; the rule for what a clean sample licenses is settled when it is
+  sized, not before.
 - **gnomAD gene-constraint enrichment** (`enrich_gene_metrics`) on the publish path, once the
   constraint snapshot is routinely provisioned.
 - **`licensing.csv` is dropped silently, and the card then advertises a permissive licence**
