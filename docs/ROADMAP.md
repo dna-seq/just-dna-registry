@@ -1636,7 +1636,7 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
   `evidence_status_currency` into `verification.json`. Pass both, one test that the configured path is what
   `enrich()` receives. Sizing: **patch**. Half an hour.
 
-- ✅ **`check_identifiers` runs on every module, not only one with `variants.csv`** (**done**: the patch half in 0.27.1, the minor half in 0.28.0; marked 2026-12-16) (**severity high,
+- ✅ **`check_identifiers` runs on every module, not only one with `variants.csv`** (**done**: the patch half in 0.27.1, the minor half in 0.28.0; marked 2026-12-16; **residual**: the PGS leg is paced on one shared gate but is not in `UPSTREAMS`, so no caller is charged for it, read 2026-12-16; weighed in the 0.12 adoption, whose `enrich()` fetches bound scores there too) (**severity high,
   unattended**, owner: lead; the liaison's **C8**, upstream RM155 / RM156 / RM163, checked 2026-11-04).
   `services/enrich.py` returns "no variants.csv … nothing to check" before calling it, so `/check` tells a
   PGx-only module there is nothing to check while the installed pass reads every table that carries the

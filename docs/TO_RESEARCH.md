@@ -56,8 +56,10 @@ kind. **Upstream 0.12 moves the module-level side** (checked at its cut, `f98c7a
 score's own licence text as a row in `sources.csv`. So a module can carry the weights, and the registry that stores and
 serves it would hand them out, which is the redistribution point above reached from the other side. On the same date no
 published module can have such a row (the column is new); 6 of production's 27 listed modules and 8 of the test
-server's 56 carry a `pgs.csv`, references only. The 0.12 sizing has to say what a score with no redistribution grant
-does at publish; whether the generic sentence grants it stays a lawyer's point.
+server's 56 carry a `pgs.csv`, references only. That side is already decided: publishing is
+not serving, and a module's licence is its author's liability (the person, 2026-11-11, `docs/ROADMAP.md` 0.30,
+requirement 2), so such a module publishes with its licence shown. Whether the generic sentence grants redistribution
+stays a lawyer's point, for the catalog-level option only.
 
 Biomarker panels are not weighed here: nothing in this ecosystem defines them yet (unchecked beyond the dream's mention of a `just-biomarkers` project).
 

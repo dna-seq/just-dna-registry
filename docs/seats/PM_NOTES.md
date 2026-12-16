@@ -78,7 +78,7 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `docs/UPSTREAM_COMPILER.md`). Read 2026-12-16: cut and merged upstream as `f98c7a87`, content frozen unless they re-cut; the publish is
   their person's (desk #846); PyPI shows 0.11.0. **The 2026-12-11 preview ("nothing found") ran at `b733e100`, before
   most of it**: RM542 (prediction models), RM543 (canonical keys), RM546, RM547. Asked correspondence for the map at
-  `f98c7a87` (2026-12-16). S40 and S37 ride in the release; both are sized or settled in ROADMAP. What the sizing must
+  `f98c7a87` (2026-12-16, 650672472, topic `format 0.12`; their answer wakes this seat). S40 and S37 ride in the release; both are sized or settled in ROADMAP. What the sizing must
   answer, read in their `INTEGRATION_0_12.md` whole:
   - **Lockstep**: eleven new warning codes and other closed members; a 0.11 reader refuses a manifest naming one. Both
     boxes before any fresh client, as at every minor.
@@ -88,8 +88,10 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   - **`enrich()` now reaches the PGS Catalog itself**, for a bound score, live on every run that fetches it (no lane,
     their RM551). It takes `pgs_client=`; unpassed, it builds its own unpaced one. Ours exists
     (`enrich.pgs_catalog_client()`, one shared gate), and the signature test asks for it. Owner: lead.
-  - **What a score with no redistribution grant does at publish**: `docs/TO_RESEARCH.md`, PGS entry. No default yet.
-  - **`content_signature` moves for a drug spelled with a capital** (RM543). Measured 2026-12-16 over both public APIs,
+  - **A score with no redistribution grant**: decided, not a question. It publishes with its licence shown; the licence is
+    the author's liability (the person, 2026-11-11, ROADMAP 0.30 requirement 2).
+  - **PGS Catalog calls are paced but charged to nobody**: it is not in `pacing.UPSTREAMS`. Size the charge with this.
+  - **`content_signature` moves for a drug spelled with a capital** (RM543; `drug` is the only column it respells). Measured 2026-12-16 over both public APIs,
     latest version of each listed module: production 1 of 27 (`just-dna-seq/pharmgkb`, "Platinum compounds"), test 0
     of 56. Yanked and older versions not read. So the old signature's `duplicate_content` claim matters for one module.
   - **The sweep**: needs_rederive is `True` for `resolution.csv`, `sources.csv` and three ClinVar tables; our sweep asks
