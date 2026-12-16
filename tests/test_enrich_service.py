@@ -1458,6 +1458,7 @@ def test_both_call_sites_read_the_one_local_reference_once_every_contig_binds(
     proxy = seen["sequences"]
     assert proxy is not None and proxy.uri == f"fasta+file://{target}"
     assert proxy is enrich_service.shared_sequences(settings), "one proxy per process: it memoizes reads"
+    assert proxy.offline, "an online one falls back to the public service for a contig the file lacks (RM504)"
 
 
 def test_the_shared_resolver_anchors_indels_on_the_same_local_reference(

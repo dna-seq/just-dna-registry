@@ -14,6 +14,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   a request-body cap stands in front, raise that first or set `REGISTRY_MAX_UPLOAD_BYTES` to match it: past the
   proxy's cap an upload is cut off instead of getting our `413 upload_too_large`. The 25 was said to mirror such a
   cap in front of our own servers; there is none. What an archive may expand to is unchanged, 512 MiB.
+- The local reference FASTA is opened offline, so a contig it does not hold is refused (`/seqrepo/1/*` answers its
+  `503`) and never read from the public service. Nothing changes under enricher 0.11; 0.12 would otherwise fall back.
 - The API schema says what a card's `clinvar_count`, `pathogenic_count` and `benign_count` count: authored
   `variants.csv` **rows**, not variants, with `likely_pathogenic` under pathogenic and `likely_benign` under benign.
   The text is format's own description, read from its model. No value changes.

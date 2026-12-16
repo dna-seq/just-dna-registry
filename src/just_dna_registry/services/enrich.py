@@ -311,7 +311,9 @@ def shared_sequences(settings: Settings | None = None) -> Any:
         if _shared_sequences is None:
             from just_dna_enricher.sequences import SequenceProxy
 
-            _shared_sequences = SequenceProxy(uri=f"fasta+file://{state.path}")
+            # `offline`: a contig the file does not bind is refused, never read from the public service. Enricher
+            # 0.12 (RM504) falls back to it otherwise, and `/seqrepo/1/*` promises a 503 there.
+            _shared_sequences = SequenceProxy(uri=f"fasta+file://{state.path}", offline=True)
     return _shared_sequences
 #: Held around a publish's online `enrich()` while a pass that builds its own paced client is on (the
 #: dataset-currency probes; the rsID check left it with enricher 0.8.3's RM418); see `enrich_spec`. Process-wide, for the reason the shared bundle is.

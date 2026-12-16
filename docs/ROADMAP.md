@@ -1793,6 +1793,16 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
     operator who owns the proxy, not into this setting. **Raised in 0.38.5 after all**: 100 MiB on
     the person's word, 2026-12-16; the proxy was found to have no cap. The next wall for a panel is the 512 MiB an archive may expand to.
 
+- **Large specs are validated one at a time** (**severity medium, unattended**; owner: lead; the correspondence seat's
+  measurement, 2026-12-16). Validating `pathogenic` (20 MB packed, 199 MB unpacked) peaked at 6.8 GB on october, so
+  one upload at `max_extracted_bytes` (512 MiB) is about 17 GB by extrapolation, and nothing bounds how many
+  `/validate` requests run at once (`run_in_threadpool`, no gate): four would exceed whale's 57 GB free. The upload
+  limit going from 25 to 100 MiB makes the size easier to reach; the expansion bound is unchanged. Build: a
+  process-wide permit for a spec over a size, on every route that validates or compiles; a dry run answers a
+  structured `503` while it is taken, a publish waits for it on its own thread, never in the threadpool. Measure the
+  peak on whale first (after 2026-12-17 00:00 CET), which also says whether `max_extracted_bytes` should come down.
+  Sizing: **patch** (a new `error` code on an existing status).
+
 - **Tell a catalog reader that a module's source has published since it was drafted** (**severity
   medium, open — not scheduled**; motivated by **S24**, relayed from just-dna-format's RM85). Enricher
   0.7's `currency.check_dataset_currency` compares each `sources.csv` `dataset` label against the
