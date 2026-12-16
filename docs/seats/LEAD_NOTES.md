@@ -153,7 +153,9 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
 - **0.38.4 deployed** to both boxes 2026-12-15 22:08/22:10 UTC (the sysadmin lifted whale's freeze for it; merge
   1c6a84d, tag v0.38.4). `/health` 0.38.4 on both, a production search 200. Ops commands on production are safe again.
 - **0.38.5 started** (`.worktrees/0.38.5`, branch 0.38.5, locked): 60200d1 `deploy --wait` rides out the proxy's
-  502 (production's move crashed the client while it deployed). Patch; cut when more lands or after 2026-12-17.
+  502 (production's move crashed the client while it deployed). Also C19, the
+  ClinVar count descriptions. Next: full suite on whale once its demo freeze ends (2026-12-17 00:00 CET), then stamp,
+  merge, publish, deploy both boxes.
   The worktree uses main's `.venv` by symlink: run its tests with `PYTHONPATH=$PWD/src`, or they test main's code.
 - Seats, 2026-12-16: correspondence holds triage's and the liaison's work (D2); LEAD.md and CLAUDE.md name it.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
