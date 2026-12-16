@@ -60,7 +60,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **0.39 is sized**, waiting on 0.12.0 at PyPI. D3 was reopened and kept (`0430ba5`): the author uploads a bound score's
   terms; the fill is its own roadmap item, waiting on an author or a published module that binds a score.
 - **S213 to S215 answered** 2026-12-16. What is still open upstream is the table at the top of the ledger's Outbound.
-- **Unattended, mine**: re-measure S133/RM402 on the current enricher (that table), so it is filed again or closed.
+- **RM402 re-measured** 2026-12-16 (40 s, was 600 s) and told to the compiler's pm, whose call closing it is.
 
 ### Now (2026-12-15; first seating 2026-11-04, on october)
 

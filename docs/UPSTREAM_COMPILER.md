@@ -809,7 +809,7 @@ release, never by silence. No report waits unposted, here or for fastapi and hug
 | Ours | Theirs | Rank | Last seen firing | Their state | Ours meanwhile, and next |
 |---|---|---|---|---|---|
 | S197 | RM541 | 2 | 2026-12-13, their `main`, a flipped byte; on our disk 2026-12-08 | a minor, 0.13 | `scripts/verify-lane.py`; when 0.13 is adopted the script goes |
-| S133 | RM402 | 2 | 2026-11-06, the 0.28 sweep on 0.8.0 | a patch, waits on a re-measure after RM401, which shipped | **not re-tested since**: count the live asks for RM382-rejected rsIDs on the current enricher |
+| S133 | RM402 | 2 | 2026-12-16, enricher 0.11.0: 37 rejected rsIDs asked again live, none placed, 2 POSTs, 39.6 s (about 600 s for 38 on 0.8.0) | a patch, waited on this re-measure; closing it as superseded by RM401 is their pm's | none needed at this cost; our last word is to let it close (below, S133) |
 | S214 | RM574 | 3 | 2026-12-16, `f98c7a87` | the even minor after 0.12 | the author uploads a bound score's terms (D3); tell the pm when it ships |
 | S129, S213 | RM378 | request | | the even minor after 0.12 | match the published phrases |
 | S215 | RM575 | request | | a minor, 0.13 | S40's draft report reads no ClinVar count until then |
@@ -1078,6 +1078,10 @@ release, never by silence. No report waits unposted, here or for fastapi and hug
   **RM405** (the offline floor) parked. Lowering the retry floor is declined until RM401 ships and is re-measured;
   the lead re-measures then. On `multimorbidity_aging_v3`, enrich already warns that 38 rejected genotypes fit the
   other strand; the lead passes that to its author.
+  **RM402 re-measured 2026-12-16** (enricher 0.11.0, one run): `data/input/multimorbidity_aging_v3.zip`, its CSVs only,
+  `enrich(rederive=True, write=False, use_gnomad=False, answer_store=False)`, every verify pass off, local Ensembl and
+  ClinVar snapshots, a resolver timing `resolve_rsids_batched`. The live link asked the 37 rsIDs the snapshot had
+  answered and the hosting rule rejected; all 37 answered, all rejected again. The whole run took 280 s.
 
 Before S129, upstream's inbox held nothing from the registry open. The
 registry's filings named in CLAUDE.md (S38, S81, S90, S92, S93) are answered in its history; S81, S90, S92 and S93
