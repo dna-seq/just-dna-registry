@@ -160,6 +160,14 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
 - Seats, 2026-12-16: correspondence holds triage's and the liaison's work (D2); LEAD.md and CLAUDE.md name it.
 - Upload limit 100 MiB (the person, 2026-12-16): live on both boxes by `REGISTRY_MAX_UPLOAD_BYTES=104857600` in each
   `.env`, tested through the public address; the default follows in 0.38.5 (c0ffcf2), after which the lines can go.
+- **Tonight (2026-12-17 after 00:00 CET), on whale, in this order** (branch 0.38.5 already holds 0.38.6, the spec memory budget,
+  `services/spec_budget.py`, one release): full suite (clone `~/lead-0.38.3`); measure the peak memory of
+  validating `pathogenic` there (6.8 GB on october), which settles the 512 MiB defaults; stamp, merge, publish, deploy
+  both boxes. Timer `b50hryf0j` wakes this session at 00:02 CET.
+- 0.39 (upstream 0.12) is sized by the pm (ROADMAP, "0.39"), waits for 0.12.0 on PyPI. Free now: S40. After it: S24's
+  currency signal; S2's route list is a docs patch.
+- October is off from Fri 2026-12-18 08:20 CET until the person starts it (after 15:00): all pushed and no long job
+  by 08:15 that day. Whale is not affected.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
 - Repo auto-mode rule 1 (docs/AUTOMODE.md, 767bfa8) covers box ops; its `--approve` + `--apply` were refused to the
   seat, so they are the person's to run (desk #833, a Your move).
