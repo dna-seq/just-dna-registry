@@ -69,7 +69,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   failing (read-write again since chkdsk): run suites and temp files off it (`--basetemp` under `/tmp`, an ext4 now).
 - **S43, S44 done 2026-12-19** (`a89816f`, archived; next inbox id S45). Follow-ups, each `waits until`: (1) 0.38.6
   deployed → a second `**Status —**` on both in the history, just-module-creator/liaison told; (2) upstream **S219**
-  (lane licence field, filed uncommitted in their inbox, their correspondence asked with `wait:` in
+  (lane licence field, taken and committed by them as `ff3b9211` 06:1x CET, triage next then their pm sizes it; asked with `wait:` in
   `agent-chat>upstream` 652014215) answered → ledger row in `UPSTREAM_COMPILER.md` Outbound, the roadmap item's state,
   just-module-creator told. Roadmap: S43's `licence` item and S44's `start`-alone item, both minors, owner lead,
   unsized by the pm.
