@@ -20,6 +20,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   changes. Serving the licence itself waits on upstream.
 - `titles_as_quotes` says where those PMIDs are counted: in `quotes_found` when the article's text was retrieved,
   else in `quotes_unchecked` (S43).
+- Carries the weekly dependency bump of 2026-12-17 (uvicorn 0.58.0, fastapi 0.168.1, typer 0.29.4, duckdb 1.5.6,
+  urllib3 2.8.1 and six smaller); the format packages stay below 0.12.
 
 ## [0.38.5] — 2026-12-17
 
