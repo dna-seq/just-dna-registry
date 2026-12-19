@@ -66,6 +66,15 @@ class _CliClient(RegistryClient):
         if isinstance(exc, RegistryError) and exc.status_code == 429:
             _explain_rate_limit(exc)
             raise typer.Exit(code=1) from exc
+        detail = exc.detail if isinstance(exc, RegistryError) and isinstance(exc.detail, dict) else {}
+        if isinstance(exc, RegistryError) and detail.get("error") == "spec_memory_busy":
+            wait = f" (about {exc.retry_after}s)" if exc.retry_after is not None else ""
+            typer.secho(
+                f"✗ the server is reading other large specs and has no room for this one yet. Nothing is wrong with "
+                f"the spec and nothing was charged; re-run this command shortly{wait}.",
+                fg=typer.colors.YELLOW,
+            )
+            raise typer.Exit(code=1) from exc
 
 
 _PACK_HELP: str = (
@@ -323,6 +332,10 @@ def _deploy_line(record: dict) -> str:
     return line
 
 
+# What a reverse proxy answers while the server behind it restarts; `deploy --wait` waits through them.
+PROXY_DOWN_STATUSES = frozenset({502, 503, 504})
+
+
 @app.command("deploy")
 def deploy_command(
     version: str | None = typer.Argument(
@@ -371,6 +384,12 @@ def deploy_command(
                 state = c.deploy_status()
             except httpx.TransportError:
                 continue  # the server is down while it moves
+            except RegistryError as exc:
+                # Behind a proxy the down server is the proxy's 502/503/504, not a refused connection
+                # (0.38.5: production's 0.38.4 move crashed here while the move itself succeeded).
+                if exc.status_code in PROXY_DOWN_STATUSES:
+                    continue
+                raise
             last = state.get("last")
             if last and last.get("id") == record["id"] and last.get("outcome"):
                 break

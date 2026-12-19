@@ -281,7 +281,7 @@ async def collect_archive(archive: Any, settings: Settings, *, spec_only: bool =
 
     This exists because `/versions/import` accepted a compressed spec while `/validate` and `/check`
     did not, which made the large ClinVar panels publishable but impossible to rehearse: the raw
-    multipart body is 180 MiB against a 25 MiB transfer bound, and the compressed form the publish
+    multipart body is 180 MiB against a 100 MiB transfer bound, and the compressed form the publish
     route takes had no counterpart on the dry-run routes. A dry run that cannot accept what the
     publish accepts predicts nothing.
 
@@ -1192,7 +1192,7 @@ def _reject_expansion(total: int, settings: Settings) -> None:
 
     Checked from the member headers, before a byte is written: a compression ratio is unbounded, so
     the transfer bound says nothing about what lands on disk. Without this the archive route was the
-    one place a 25 MiB body could become an arbitrarily large extraction.
+    one place a body within the transfer bound could become an arbitrarily large extraction.
     """
     if total > settings.max_extracted_bytes:
         raise PublishError(
@@ -1202,6 +1202,29 @@ def _reject_expansion(total: int, settings: Settings) -> None:
                 f"({settings.max_extracted_bytes // (1024 * 1024)} MiB)"
             ],
         )
+
+
+def archive_spec_bytes(data: bytes, settings: Settings) -> int:
+    """What `/versions/import`'s archive unpacks to, from its member headers, for the spec budget.
+
+    Read before the publish is queued, because that route unpacks in the worker. A parquet-only archive answers the
+    whole budget, so it runs alone: it is reversed into CSVs whose size its compressed columns do not state. One
+    that does not open answers 0, and the worker's own refusal says why.
+    """
+    buf = io.BytesIO(data)
+    if zipfile.is_zipfile(buf):
+        with zipfile.ZipFile(buf) as zf:
+            members = [(i.filename, i.file_size) for i in zf.infolist()]
+    else:
+        buf.seek(0)
+        try:
+            with tarfile.open(fileobj=buf, mode="r:*") as tf:
+                members = [(m.name, m.size) for m in tf if m.isfile()]
+        except tarfile.TarError:
+            return 0
+    if not any(Path(name).name == SPEC_YAML for name, _ in members):
+        return settings.max_inflight_spec_bytes
+    return sum(size for _, size in members)
 
 
 def _extract_archive(data: bytes, dest: Path, settings: Settings) -> None:

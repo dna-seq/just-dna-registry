@@ -15,13 +15,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
 from just_dna_format.vocab import VALID_DECLARED_USE
-from starlette.concurrency import run_in_threadpool
 
 from just_dna_registry.api.deps import Account, rate_limit, require_account, settings_dep
-from just_dna_registry.api.routers.publish import _preflight_uploads, _publish_http_error
+from just_dna_registry.api.routers.publish import _preflight_uploads, _publish_http_error, admit_dry_run
 from just_dna_registry.config import Settings
 from just_dna_registry.services import drafting as drafting_service
 from just_dna_registry.services import publish as publish_service
+from just_dna_registry.services.spec_budget import run_holding
 
 router = APIRouter(prefix="/drafts", tags=["drafting"])
 
@@ -113,8 +113,8 @@ async def draft_spec(
         drafting_service.check_genes(chosen, gene)
 
         uploads = await _preflight_uploads(files, archive, settings)
-        built = await run_in_threadpool(
-            drafting_service.run_draft,
+        built = await run_holding(
+            admit_dry_run(request, uploads), drafting_service.run_draft,
             settings=settings,
             uploads=uploads,
             source_name=source,

@@ -214,6 +214,52 @@ def test_registry_client_deploy_shows_the_box_and_says_a_refusal_in_one_line(
     assert asked.output.startswith("asked: 99.0.0 from ")
 
 
+def test_registry_client_deploy_wait_rides_out_the_proxys_502_while_the_server_restarts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Behind HAProxy a restarting server answers 502, not a refused connection: `--wait` keeps polling.
+
+    Measured on production's 0.38.4 move: the client crashed with `RegistryError: HTTP 502` while the
+    move it was following deployed. A 4xx is still the caller's error and is raised at once.
+    """
+    asked = {"id": "m1", "version": "0.38.4", "from_version": "0.38.3", "outcome": None}
+    answers: list[object] = [
+        client_cli.RegistryError(502, ""),
+        client_cli.RegistryError(503, ""),
+        {"last": {**asked, "outcome": "deployed"}},
+    ]
+
+    class Fake:
+        def __enter__(self) -> "Fake":
+            return self
+
+        def __exit__(self, *exc: object) -> None:
+            return None
+
+        def deploy(self, version: str) -> dict:
+            return asked
+
+        def deploy_status(self) -> dict:
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+    monkeypatch.setattr(client_cli, "_client", lambda *a, **k: Fake())
+    monkeypatch.setattr(client_cli.time, "sleep", lambda _s: None)
+    runner = CliRunner()
+
+    waited = runner.invoke(client_cli.app, ["deploy", "0.38.4", "--wait", "--token", "t"])
+    assert waited.exit_code == 0, waited.output
+    assert answers == []
+    assert "0.38.4 from 0.38.3: deployed" in waited.output
+
+    answers[:] = [client_cli.RegistryError(403, "not_site_admin")]
+    refused = runner.invoke(client_cli.app, ["deploy", "0.38.4", "--wait", "--token", "t"])
+    assert isinstance(refused.exception, client_cli.RegistryError)
+    assert refused.exception.status_code == 403
+
+
 # ── The supervisor, against a real child ─────────────────────────────────────────────────────────────
 
 CHILD = textwrap.dedent('''

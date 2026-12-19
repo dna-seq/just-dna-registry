@@ -3,7 +3,7 @@
 Exhaustive reference for the registry HTTP API (v1). For the design rationale see
 [SPEC.md](SPEC.md); for the reference client see [CLIENT.md](CLIENT.md).
 
-- **Normative for:** registry **0.14.x–0.37.x**, API `v1` (**0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
+- **Normative for:** registry **0.14.x–0.38.x**, API `v1` (**0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
   /versions` takes a spec as one compressed `archive` part as well as loose `files`, carrying every
   member, logo included, and a second publish of a version that was indexed while it compiled now
   gets `409 version_exists` instead of a `500`. **0.26 adds no route either**: a `429
@@ -122,6 +122,7 @@ use an object.
 | `503` | `{ "error": "enrichment_unavailable", "missing": [...] }` | `/check` on a server where the enrichment tier cannot run at all (e.g. `just-dna-enricher` not installed). **No `Retry-After`** — retrying does not help until an operator changes the deployment. A *missing snapshot* is **not** this: it degrades with a note in `enrichment.notes`, since an online run resolves via live Ensembl without one |
 | `422` | `license_refused` | `/check?pgx=true&declared_use=commercial` against a source that forbids sale — a contradiction, refused at acquisition, nothing fetched |
 | `503` | `enrichment_busy` | `/check` while `enrich_max_concurrency` runs are already in flight |
+| `503` | `{ "error": "spec_memory_busy", "errors": [...] }` | a dry run, `/derived` or `/drafts` (0.38.5) while other large specs are being read: their unpacked bytes together would pass `max_inflight_spec_bytes`. Nothing is wrong with the spec and no token is spent; send it again after `Retry-After`. A spec under 1 MiB is never refused this way, and a publish waits instead |
 | `504` | `enrichment_timeout` | `/check` exceeded `enrich_timeout_seconds` |
 
 **A validation finding is a `200`, not a `422`.** `POST .../validate` and `POST .../check` return
@@ -217,9 +218,9 @@ Multipart `files=` exactly as for publish, minus `version` — **or** a single `
 is `422 ambiguous_upload`. Query: `?strict=` (default **true** — a dry run whose default disagrees
 with the publish it predicts is a trap).
 
-The archive form is not a convenience. `max_upload_bytes` bounds what crosses the wire and mirrors
-the deployment's HAProxy request-body cap, so it is not a number to raise — a spec whose authored
-CSVs exceed it (the ClinVar panels: 34–180 MiB) is a `413` sent raw and fine sent packed, 2–10 MB.
+The archive form is not a convenience. `max_upload_bytes` bounds what crosses the wire (100 MiB since 0.38.5, 25
+before) — a spec whose authored CSVs exceed it is a `413` sent raw and fine sent packed (the ClinVar panels:
+34–180 MiB raw, 2–10 MB packed).
 Before 0.11.1 only the publish routes accepted an archive, so those modules could be published but
 never rehearsed.
 
@@ -1086,9 +1087,13 @@ What it cannot do is give the permit back mid-run: once a publish is enriching, 
 in that window still gets `503 enrichment_busy`. Nothing can preempt it — `enrich()` is one opaque
 call and Python cannot interrupt a thread.
 
+**A large publish may also wait for memory** (0.38.5), online or not: a spec is held in memory at many times its
+size while it is validated and compiled, so `max_inflight_spec_bytes` bounds the unpacked bytes read at once. It
+never holds the enrichment permit while it waits. A dry run in the same position is `503 spec_memory_busy`.
+
 **Set your client and proxy timeouts accordingly.** An online publish can legitimately stay open for
 minutes, plus however long it queues. On the default offline deployment none of this applies: the
-publish reaches nothing, takes no permit, and runs straight through.
+publish reaches nothing, takes no permit, and runs straight through unless other large specs are being read.
 
 ### 11. `POST /api/v1/modules/{ns}/{name}/versions/import`  *(bearer)*
 Publish from a **zip or tar.gz** archive (in-house packaging / legacy import). `multipart/form-data`:
@@ -1737,7 +1742,9 @@ created_at, updated_at`. Version-scoped; `highlighted` is set by the namespace o
 ### CardStats
 `variant_count, study_count, gene_count, genes: string[], categories: string[], clinvar_count,
 pathogenic_count, benign_count, clin_sig_variant_counts`. In cards `genes` is truncated to 3; in
-detail/manifest it's the full list. `clin_sig_variant_counts` (0.28) is every ClinVar tier with its
+detail/manifest it's the full list. `clinvar_count`, `pathogenic_count` and `benign_count` count authored
+`variants.csv` **rows**, not variants, and the last two include `likely_pathogenic` and `likely_benign`.
+`clin_sig_variant_counts` (0.28) is every ClinVar tier with its
 distinct-variant count, zeros included, or `null` for a version compiled before 0.8 (the manifest spells
 that `{}`: not counted, never zero of each).
 

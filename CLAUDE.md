@@ -296,10 +296,9 @@ stale wrapper.
   - `413 upload_too_large` — the bytes on the wire exceed `max_upload_bytes`. Distinct from
     `422 too_many_variants`, which is a legal body asking for too much *work*, and from
     `413 archive_too_large`, where the archive *expands* past `max_extracted_bytes`.
-    **`max_upload_bytes` mirrors the deployment's HAProxy request-body cap** — it exists so an
-    oversized body gets our structured error instead of a severed connection. It is not a knob to
-    turn when something does not fit; raising it above the proxy's limit only makes the failure
-    opaque. Send the spec compressed instead.
+    **`max_upload_bytes` (100 MiB since 0.38.5) never exceeds the body cap of a proxy in front**, where there is
+    one, so an oversized body gets our structured error instead of a severed connection. Our own boxes' proxy has
+    no such cap (tested 2026-12-16; this file said otherwise until then). Past the limit, send the spec compressed.
     **Every spec route takes both wire forms** — loose `files=` parts or one compressed `archive=`.
     They are not interchangeable conveniences: a 180 MiB spec is a `413` raw and 10 MB packed, so a
     route offering only the raw form silently excludes the largest modules. Giving `/versions/import`
@@ -311,6 +310,10 @@ stale wrapper.
     (obscure). A *missing snapshot* is **not** this — it degrades per pass with a note in
     `enrichment.notes`, because an online run resolves through live Ensembl without one, and the
     earlier 503-on-empty-references refused the one configuration that works.
+  - `503 spec_memory_busy` — other large specs are being read and this one would pass `max_inflight_spec_bytes`
+    (0.38.5, `services/spec_budget.py`). The charge is the **unpacked** size, never the wire's. A dry run is refused
+    and its token refunded; a publish waits in the coroutine and never waits for room while holding the enrichment
+    permit. A new route that reads a spec takes `admit_dry_run` or `_queue_publish`, or a test fails.
   - `503 enrichment_busy` / `504 enrichment_timeout` — the concurrency gate is full / the run
     exceeded `enrich_timeout_seconds`.
   - **The dry run grades where the publish grades, which is *after* enrichment.** `publish_version`

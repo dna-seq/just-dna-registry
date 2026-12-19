@@ -1799,10 +1799,8 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
   unprovisioned box, so the question is whether it runs snapshot-only (free) or not at all. Two hours once
   weighed.
 
-- **The ClinVar counts on `stats` say what they count** (**severity low, unattended**: its gate is met, the
-  descriptions are in format 0.11.0, the installed floor, read at its tag 2026-12-16; owner: lead; the liaison's **C19**). `models/api.py`'s `pathogenic_count`, `clinvar_count` and `benign_count`
-  carry no description in the OpenAPI schema, the misreading behind S123. Take upstream's descriptions once their
-  patch is tagged. Sizing: **patch**. Fifteen minutes.
+- ✅ **The ClinVar counts on `stats` say what they count** (**in 0.38.5**; the liaison's **C19**): `clinvar_count`,
+  `pathogenic_count` and `benign_count` carry upstream's descriptions in the OpenAPI schema, read off its model.
 
 - ~~**Serve manifests compressed**~~ (the liaison's **C14**, upstream RM138: `carried` makes a manifest 1.84×
   raw, 1.06× gzipped). **Canceled: already true, 2026-11-04.** `api/app.py` adds no GZip middleware, but both
@@ -1874,7 +1872,13 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
   - *Raise `max_upload_bytes`*, from the reporter's closing note. Out, for the standing reason: it
     mirrors the HAProxy body cap, and raising it past the proxy only turns a structured `413` into a
     severed connection. `pathogenic` at 20 of 25 MiB packed is a real warning, and it goes to the
-    operator who owns the proxy, not into this setting.
+    operator who owns the proxy, not into this setting. **Raised in 0.38.5 after all**: 100 MiB on
+    the person's word, 2026-12-16; the proxy was found to have no cap. The next wall for a panel is the 512 MiB an archive may expand to.
+
+- ✅ **Large specs do not add up in memory** (**in 0.38.5**; the correspondence seat's measurement, 2026-12-16: 6.8 GB
+  for 199 MB unpacked). Built as a bound on the sum of unpacked bytes in flight (`services/spec_budget.py`), not as
+  "one large spec at a time": with a threshold, forty specs just under it are as bad as the case it was for. Left: the
+  peak measured on whale, which says whether `max_inflight_spec_bytes` and `max_extracted_bytes` stay at 512 MiB.
 
 - **Tell a catalog reader that a module's source has published since it was drafted** (**severity
   medium, open — not scheduled**; motivated by **S24**, relayed from just-dna-format's RM85). Enricher
