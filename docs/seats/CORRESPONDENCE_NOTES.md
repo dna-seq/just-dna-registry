@@ -63,16 +63,18 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   all three; S219 since committed by them, `ff3b9211`; re-check at the reds). (2) **The weekly bump runs beside it**
   since ~06:25 CET, on main's head `52e71df` (main's `pyproject.toml` and `uv.lock` unchanged since `541dff5`, so the
   bump lock applies as is; the suite script only reads the shared cache): log `/home/seats/liaison-bump-1217.log`,
-  the same wait with `bump`; green → ruff, `npm ci && npm run verify` on that tree, branch `deps-2026-12-17` =
+  the same wait with `bump`. Shards 0, 2, 3 exited 4 at import (`sqlite3 database is locked`: `app.py:237` builds the
+  app at import and four shards ran `init_db` on one fresh clone's `data/registry.db` together; shard 1 green, 284
+  passed); re-run 60 s apart by `~/liaison-reshard.sh` (whale) into `liaison-bump2-1217-run`, log
+  `/home/seats/liaison-bump2-1217.log`. **To file** (triage part, idle turn): the import-time `init_db` race. Green → ruff, `npm ci && npm run verify` on that tree, branch `deps-2026-12-17` =
   `52e71df` + `runs-2026-12-17/bump.uv.lock`, handed to the lead, `nightly.py done deps --seat just-dna-registry/correspondence`.
   Last, remove from whale only these runs' clones, run folders and `~/liaison-cache`.
   **October shuts down Mon 2026-12-21 08:50 CET** (power cut, 651754929): push everything by 08:30. Its /data is
   failing (read-write again since chkdsk): run suites and temp files off it (`--basetemp` under `/tmp`, an ext4 now).
 - **S43, S44 done 2026-12-19** (`a89816f`, archived; next inbox id S45). Follow-ups, each `waits until`: (1) 0.38.6
   deployed → a second `**Status —**` on both in the history, just-module-creator/liaison told; (2) upstream **S219**
-  (lane licence field, taken and committed by them as `ff3b9211` 06:1x CET, triage next then their pm sizes it; asked with `wait:` in
-  `agent-chat>upstream` 652014215) answered → ledger row in `UPSTREAM_COMPILER.md` Outbound, the roadmap item's state,
-  just-module-creator told. Roadmap: S43's `licence` item and S44's `start`-alone item, both minors, owner lead,
+  answered 2026-12-19 as their **RM583**, a minor proposed, unsized; ledger and roadmap state `dea11eb`,
+  just-module-creator told 652042036. `waits until` their pm places RM583: tell just-module-creator the release. Roadmap: S43's `licence` item and S44's `start`-alone item, both minors, owner lead,
   unsized by the pm.
 - **Kit v0.1.385+**: the correspondence role holds `upstream-read` itself; once this clone pins it, drop
   `duties = "upstream-read"` and its comment from `[seat.correspondence]` (builder, 650878559). The pin is the lead's.
