@@ -152,37 +152,21 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
   just-dna-seq key from 2026-12-14 still works; retiring it is the person's call.
 - **0.38.4 deployed** to both boxes 2026-12-15 22:08/22:10 UTC (the sysadmin lifted whale's freeze for it; merge
   1c6a84d, tag v0.38.4). `/health` 0.38.4 on both, a production search 200. Ops commands on production are safe again.
-- **0.38.5 started** (`.worktrees/0.38.5`, branch 0.38.5, locked): 60200d1 `deploy --wait` rides out the proxy's
-  502 (production's move crashed the client while it deployed). Also C19, the
-  ClinVar count descriptions. Next: full suite on whale once its demo freeze ends (2026-12-17 00:00 CET), then stamp,
-  merge, publish, deploy both boxes.
-  The worktree uses main's `.venv` by symlink: run its tests with `PYTHONPATH=$PWD/src`, or they test main's code.
+- **0.38.5 done 2026-12-19** (uploads to 100 MiB, spec memory budget, `deploy --wait` through a restart): suite on whale
+  1072 passed, 21 skipped; merged af167e6, published (files = dists by sha256), tagged v0.38.5, deployed polygon then
+  production (`/health` 0.38.5 each; production's `--wait` followed the restart cleanly). `REGISTRY_MAX_UPLOAD_BYTES`
+  removed from both boxes' `.env` (default is the same 100 MiB). Pathogenic's validation peak on whale 6.7 GiB, 183 s:
+  512 MiB defaults stay (ROADMAP, ddc7e59). Whale leftovers removed, correspondence told whale is free; 0.38.5 merged
+  into 0.39 (b138996, pushed). `.worktrees/0.38.5` and `.worktrees/0.38.6` unlocked; branches 0.38.5/0.38.6 merged,
+  `git branch -d` once the person removes the worktrees. Whale clone `~/lead-0.38.3` kept for the next suite.
 - Seats, 2026-12-16: correspondence holds triage's and the liaison's work (D2); LEAD.md and CLAUDE.md name it.
-- Upload limit 100 MiB (the person, 2026-12-16): live on both boxes by `REGISTRY_MAX_UPLOAD_BYTES=104857600` in each
-  `.env`, tested through the public address; the default follows in 0.38.5 (c0ffcf2), after which the lines can go.
-- **Tonight (2026-12-17 after 00:00 CET), on whale, in this order** (branch 0.38.5 already holds 0.38.6, the spec memory budget,
-  `services/spec_budget.py`, one release): full suite (clone `~/lead-0.38.3`); measure the peak memory of
-  validating `pathogenic` there (6.8 GB on october), which settles the 512 MiB defaults; stamp, merge, publish, deploy
-  both boxes. Timer `b50hryf0j` wakes this session at 00:02 CET.
-- **0.38.5's full suite runs on whale since 2026-12-19 02:35 UTC** (branch 0.38.5 at 541dff5, pushed to the whale clone
-  `~/lead-0.38.3` as branch r0385; script `~/suite-0385.sh`, log `~/lead-run-0385.log`, shards `~/lead-run-0385/N.log`
-  and `N.rc`, cache copy `~/lead-cache`). Wait: `python3 scripts/detached-run.py wait --log /home/seats/lead-run-0385.log
-  --host whale-seats --stall-minutes 30` (background). Green: measure `pathogenic`'s validation peak on whale (6.8 GB on
-  october; settles the 512 MiB defaults), merge 0.38.5 to main, build dists from `git archive`, `release-tail.py publish
-  0.38.5 --dist D --commit M --push`, deploy polygon then production (`registry-client deploy 0.38.5 --wait`, tokens
-  from `.env` by code), `/health` on both; then drop `REGISTRY_MAX_UPLOAD_BYTES` from both boxes' `.env` (the default is
-  100 MiB now) only with a restart the deploy already does; remove `~/lead-cache`, `~/lead-run-0385*`; unlock
-  `.worktrees/0.38.5` and `.worktrees/0.38.6`; tell #just-dna-registry>upstream that whale is free (correspondence
-  waits for it); merge 0.38.5 into branch 0.39 again.
 - 0.39 (upstream 0.12) is sized by the pm (ROADMAP, "0.39"), waits for 0.12.0 on PyPI. **S40 is built** on branch 0.39
-  (`.worktrees/0.39`, d0d27dc, merged with 0.38.5; merge 0.38.5 again for its last commit). After 0.39: S24's
+  (`.worktrees/0.39`, d0d27dc, 0.38.5 merged in whole, b138996). After 0.39: S24's
   currency signal; S2's route list is a docs patch.
-- October is off from Fri 2026-12-18 08:20 CET until the person starts it (after 15:00): all pushed and no long job
-  by 08:15 that day. Whale is not affected.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
 - Repo auto-mode rule 1 (docs/AUTOMODE.md, 767bfa8) covers box ops; its `--approve` + `--apply` were refused to the
   seat, so they are the person's to run (desk #833, a Your move).
-- Kit pin: still v0.1.355 in this clone; waits for the /data swap (`findmnt /data` showed the Intenso disk 2026-12-14).
+- Kit pin: still v0.1.355 in this clone (batch v0.1.387); waits for the /data swap (`findmnt /data` showed the Intenso disk 2026-12-19).
 - Branches held only by worktrees the person must remove: 0.34 to 0.38 (older ones deleted 2026-12-14); `git branch -d` once gone.
 
 ## Retro
