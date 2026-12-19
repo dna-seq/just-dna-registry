@@ -22,3 +22,6 @@
 - 2026-12-11: Quiet: the compiler's 0.12 preview went to the liaison (nothing upstream's broke); its three adoption steps noted.
 - 2026-12-12: 0.38.0 cut for format 0.11 (floors, the dbsnp_history lane, a declared re-derive acts); its suite on whale passed.
 - 2026-12-13: 0.38.0 published by the person, then by grant the lead publishes; both servers deployed and swept; the sweep's lock failures handed to triage, cut as 0.38.1.
+- 2026-12-14: 0.38.1 to 0.38.3 published by the lead and deployed; the enricher cache rebuilt on the MSI disk and repointed.
+- 2026-12-15: 0.38.4 (the catalog lock fix, S41, S42) published and deployed; Anton and Winternewt made owners of just-dna-seq.
+- 2026-12-16: uploads up to 100 MiB on both servers; 0.38.5 built with a memory bound for large specs; S40 built for 0.39.

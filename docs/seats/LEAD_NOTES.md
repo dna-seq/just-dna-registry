@@ -179,6 +179,19 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
 
 ## Retro
 
+Fourth lead retro 2026-12-19 over 2026-12-14..16: epic #874; #875 (habit: act on an obvious reading of a request,
+or ask first; default ask first). Kept without a question: answer first and carry only what changed; ask a
+measurement's owner before raising a limit that sizes memory or cost; check the evidence again before asking the person
+to authorise a step; any run over 10 minutes detached, with a waiter.
+
+## Retro items
+
+- #793 (`release-tail.py cut X` + `deploy X`, one command for a patch) and #794 (each server sweep appends box, command,
+  minutes and counts to a table here): closed on their default 2026-12-17, `unattended`, the lead's to build. #793
+  takes in a committed whale test script (`scripts/whale-suite.sh VERSION`), rebuilt by hand twice.
+- To file on the kit at an idle turn: the kit's path with its version is typed by hand in about 20 calls a day; a
+  stable entry point (`$SEATS_KIT` or a wrapper resolving the newest) would end it.
+
 Third lead retro 2026-12-14 over 2026-12-13: epic #792; #793 (`release-tail.py cut X` + `deploy X`, whale extras and
 test cache built in) and #794 (each server sweep appends box, command, minutes, counts to a table in these notes),
 both process, go ahead after 2026-12-17 unless refused, then `unattended`; #728 (test that scripts are 100755) built
