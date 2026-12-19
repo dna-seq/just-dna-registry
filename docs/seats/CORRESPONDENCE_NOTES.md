@@ -58,7 +58,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   on `541dff5` (= `origin/0.38.5` head, merged to main as `af167e6`), pins 0.12.0 at `f98c7a87`: wait with
   `python3 scripts/detached-run.py wait --host whale-seats --log /home/seats/liaison-probe012-1217.log --stall-minutes 150`;
   reds in `/home/seats/liaison-probe012-1217-run/red.txt`, read against the map's 15 less D14's (fixed in 0.38.5). Before
-  reading them, re-check upstream's package-source delta from `f98c7a87` and whether 0.12.0 is on PyPI. (2) **Then the
+  reading them, re-check upstream's package-source delta from `f98c7a87` and whether 0.12.0 is on PyPI (checked
+  05:58 CET: their `origin/main` `53d312e4`, 62 commits, tooling and docs only, no package source; PyPI 0.11.0 for
+  all three; S219 still uncommitted in their inbox; re-check at the reds). (2) **Then the
   weekly bump**: `sh $K/start-suite.sh bump 541dff5`, the same wait with `bump`; green → ruff, `npm ci && npm run
   verify` on that tree, branch `deps-2026-12-17` = `541dff5` + `runs-2026-12-17/bump.uv.lock` (rebase it onto main's
   lock if main's moved: main is past 0.38.5 now), handed to the lead, `nightly.py done deps --seat correspondence`.
