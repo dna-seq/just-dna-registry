@@ -49,9 +49,10 @@ the changelog and the roadmap.
 ## Now: 0.38.6, the first patch through `release-tail.py` (2026-12-19)
 
 - 0.38.6 = S44 lane keys, S43 terms docs, the weekly deps bump (851f165). Cut 2cde445 by `cut`, changelog line
-  9d7c4e5; suite on whale from 14:24 UTC on 9d7c4e5 (`suite`). Green: `publish 0.38.6 --commit 9d7c4e5 --push
-  --deploy` (tag on 9d7c4e5: later commits moved `tests/`, so HEAD fails the gate by design). Red: read
-  `~/lead-run-0.38.6/N.log`. Correspondence told whale is busy (652184778).
+  9d7c4e5. Suite on 9d7c4e5 red (16:10 UTC): 1 of 1081, `test_every_tracked_script_is_committed_executable`, real:
+  that commit carries `whale-suite.sh` as 100644, fixed in d5ace93 (kept as `~/lead-run-0.38.6-red-9d7c4e5`).
+  Rerun on c1705f1 from 16:15 UTC. Green: `publish 0.38.6 --commit c1705f1 --push --deploy` (a notes-only commit
+  after it leaves the gate's trees alone). Red: read `~/lead-run-0.38.6/N.log`. Correspondence told whale is busy.
 
 ## Done: the cache moved off /data (the person, 2026-12-14)
 
