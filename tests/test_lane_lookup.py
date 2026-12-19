@@ -113,6 +113,28 @@ def test_positions_match_as_pairs_never_as_a_cross_product(tmp_path, monkeypatch
     assert len(crossed.rows) == 6
 
 
+def test_a_table_with_no_chrom_column_lists_no_position_key(tmp_path, monkeypatch) -> None:
+    """S44 (0.38.6): MITOMAP's mutation tables carry `start` and no `chrom`; the listing offered `start`, and
+    every lookup by it was refused (`position_needs_both` alone, `unknown_key` with chrom). A table that has
+    chrom still lists it, and a lone `start` is still refused, so the listing and the lookup agree."""
+    import polars as pl
+
+    _fake_remote(tmp_path, monkeypatch, size=10)
+    pl.DataFrame({"gene": ["MT-TL1"], "allele": ["A3243G"], "start": [3243]}).write_parquet(
+        tmp_path / "hub" / "mito.parquet"
+    )
+    _, tables = lanes.lane_tables("alphagenome_avi", Settings())
+    keys = {t["table"]: t["keys"] for t in tables}
+    assert set(keys) == {"avi", "mito"}
+    assert keys["mito"] == ["gene", "allele"]
+    assert {"chrom", "start"} <= set(keys["avi"])
+    with pytest.raises(lanes.LaneLookupError) as refused:
+        lanes.lookup("alphagenome_avi", "mito", {"start": [3243]}, Settings())
+    assert refused.value.code == "position_needs_both"
+    found = lanes.lookup("alphagenome_avi", "mito", {"gene": ["MT-TL1"]}, Settings())
+    assert [r["start"] for r in found.rows] == [3243]
+
+
 def test_a_big_remote_table_needs_a_position_key(tmp_path, monkeypatch) -> None:
     _fake_remote(tmp_path, monkeypatch, size=3_000_000_000)
     with pytest.raises(lanes.LaneLookupError) as refused:

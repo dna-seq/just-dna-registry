@@ -31,10 +31,12 @@ class LaneLookup(BaseModel):
 
 
 _TERMS = (
-    "The lane source's terms as the enricher's lane registry states them (0.32): licence, licence URL, "
-    "attribution, notice, and the `share_alike` / `commercial_use` / `redistribution` axes. `null` means the "
-    "registry states no terms for this lane, which is not a statement that it is unrestricted: read "
-    "`unpublished` beside it. A keyed read is served whatever the terms; honouring them is the caller's."
+    "The lane's `terms` as the enricher's lane registry states them (0.32): licence, licence URL, attribution, "
+    "notice, and the `share_alike` / `commercial_use` / `redistribution` axes. Upstream's field is the lane's "
+    "declared-use gate, not its licence (S43): `null` where the licence refuses no declared use (ClinVar and "
+    "MITOMAP, for example) as well as where no terms are stated (`mane`, `acmg`; read `unpublished` beside "
+    "it). So `null` is never a statement that the lane is unrestricted, nor that it has no licence. A keyed "
+    "read is served whatever the terms; honouring them is the caller's."
 )
 _UNPUBLISHED = (
     "Why no snapshot of this lane is published, in the enricher's own sentence (0.32): `refused: ...` "

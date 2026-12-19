@@ -27,9 +27,10 @@ Four rules, from the person and the pm's requirements:
 And every answer carries what upstream says of the lane's source (0.32, S29): its `terms` and why nothing
 publishes its snapshot (`unpublished`), both verbatim from `CACHE_LANES`. A keyed read is a derivative and is
 served whatever the terms (the person's ruling, 0.30 requirement 2); saying the terms beside the rows is
-what lets a caller honour them. `null` terms is upstream stating none, never a statement that the lane is
-unrestricted: `mane` and `acmg` carry no terms and an `unpublished` sentence saying redistribution was
-never established.
+what lets a caller honour them. Upstream's `CacheLane.terms` is the declared-use gate, not the licence (S43):
+it is `null` on a lane whose licence refuses no declared use (ClinVar, MITOMAP) and on one stating no terms
+(`mane` and `acmg`, whose `unpublished` sentence says redistribution was never established). So `null` is
+never a statement that the lane is unrestricted; the licence itself is not carried here.
 """
 
 import csv
@@ -246,6 +247,11 @@ def lane_tables(lane: str, settings: Settings) -> tuple[LaneSource, list[dict[st
     for table in source.tables.values():
         columns = _parquet_columns(table) if table.kind == "parquet" else []
         keys = [c for c in KEY_COLUMNS if c in columns]
+        if "chrom" not in columns:
+            # A position is chrom and start together (`position_needs_both`), so a table with no chrom
+            # column cannot be asked by position: listing `start` there offered a key every use of which
+            # was refused (S44, MITOMAP's mutation tables).
+            keys = [c for c in keys if c != "start"]
         if "start" not in keys and "chrom" in keys and any(c in columns for c in POSITION_COLUMNS):
             keys.append("start")
         out.append({

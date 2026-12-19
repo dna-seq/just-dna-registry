@@ -6,6 +6,21 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.38.6] — unreleased
+
+**Client surface:** unchanged.
+
+- `GET /lanes/{lane}` no longer lists `start` as a key of a table with no `chrom` column. A position is `chrom` and
+  `start` together, so every lookup by it was refused: `position_needs_both` alone, `unknown_key` with `chrom`
+  (MITOMAP's `mmutation` and `rtmutation`; S44). Answering `start` alone on such a table is on the roadmap.
+- The lane answers' `terms` is described as what upstream's field is: the lane's declared-use gate, not its licence
+  (S43). It is `null` on a lane whose licence refuses no declared use (ClinVar, MITOMAP and others under CC0, CC BY
+  or public domain) as well as on one stating none, so a CC BY lane's attribution duty holds although `terms` is
+  `null`. The schema, the reference, the client's docstring and `registry-client lane` said "none stated"; no value
+  changes. Serving the licence itself waits on upstream.
+- `titles_as_quotes` says where those PMIDs are counted: in `quotes_found` when the article's text was retrieved,
+  else in `quotes_unchecked` (S43).
+
 ## [0.38.5] — 2026-12-17
 
 **Client surface:** unchanged.
