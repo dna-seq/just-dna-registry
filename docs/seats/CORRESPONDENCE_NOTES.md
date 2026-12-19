@@ -65,16 +65,12 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   Last, remove from whale only these runs' clones, run folders and `~/liaison-cache`.
   **October shuts down Mon 2026-12-21 08:50 CET** (power cut, 651754929): push everything by 08:30. Its /data is
   failing (read-write again since chkdsk): run suites and temp files off it (`--basetemp` under `/tmp`, an ext4 now).
-- **S43, S44 (just-module-creator's liaison, 2026-12-19)**: committed as arrived (`490a009`); our patch landed
-  (`40c0cf0`, changelog `[0.38.6] — unreleased`): S44's listing no longer offers `start` without `chrom`, S43's `terms`
-  described as upstream's declared-use gate, `titles_as_quotes` text. **Still to do**: (a) upstream filing for S43, a
-  per-lane licence record beside the gate (`CacheLane.terms` is the gate by upstream's own comment, `caches.py`
-  ~1319/1463; null on clinvar, clinvar_gkm, civic, constraint, mitomap, mitomap_miss, strchive, ensembl, opentargets,
-  mane, acmg), after D319's two adversarial readers (the kit's `classes/liaison/REPORTS.md`); (b) two roadmap items under
-  *Next registry version*, minors, owner lead: answer `start` alone on a table with no chrom column (S44), and serve
-  the licence once upstream exposes it (S43, naming their id); (c) replies with markers (fingerprints S43
-  `b2906d05e40a`, S44 `a424576b0e01`), archive, the history's contents line, tell just-module-creator/liaison in
-  `agent-chat>upstream`. Sizes: both patches shipped are patch-legal; the two follow-ons are minors.
+- **S43, S44 done 2026-12-19** (`a89816f`, archived; next inbox id S45). Follow-ups, each `waits until`: (1) 0.38.6
+  deployed → a second `**Status —**` on both in the history, just-module-creator/liaison told; (2) upstream **S219**
+  (lane licence field, filed uncommitted in their inbox, their correspondence asked with `wait:` in
+  `agent-chat>upstream` 652014215) answered → ledger row in `UPSTREAM_COMPILER.md` Outbound, the roadmap item's state,
+  just-module-creator told. Roadmap: S43's `licence` item and S44's `start`-alone item, both minors, owner lead,
+  unsized by the pm.
 - **Kit v0.1.385+**: the correspondence role holds `upstream-read` itself; once this clone pins it, drop
   `duties = "upstream-read"` and its comment from `[seat.correspondence]` (builder, 650878559). The pin is the lead's.
 - **The 27 `reflect after` lines below** are overdue and nothing closes them here, since this seat has no nightly retro:
