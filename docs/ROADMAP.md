@@ -1846,8 +1846,11 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
   (run 2026-12-16; the same files' `RemoteProtocolError` hits are S26 itself, so the search does reach archived
   items). That settles the reported half only; a drop nobody reports is counted nowhere. One fact moved the same
   day: the upload limit is 100 MiB on both boxes (the person; tested through the public address, lead notes), so
-  specs four times the old 25 MiB are admitted and hold the connection longer. *Raise `max_upload_bytes`* below
-  still stands, since the setting still mirrors the proxy's cap; its `pathogenic` figure is from the 25 MiB days.
+  specs four times the old 25 MiB are admitted and hold the connection longer (shipped as the default in 0.38.5).
+  *Raise `max_upload_bytes`* below rested on a premise that was wrong: our servers have no proxy body cap (corrected
+  2026-12-19 from 0.38.5's changelog; the pm wrote otherwise on 2026-12-16). What stays is that the setting never
+  exceeds a cap in front where there is one. This item is unchanged by it: the failure S26 describes is the proxy
+  closing a long *connection*, not refusing a large *body*.
   The `/check` queue and the online variant tier are `after` this item: one subsystem, built once.
 
   **Candidates, and what is wrong with the ones that are wrong.**

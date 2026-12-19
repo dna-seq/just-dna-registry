@@ -68,6 +68,11 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
 - **0.38.4 published and deployed** (2026-12-15 22:06Z, `v0.38.4`; both servers serve it, read 2026-12-16): the lead's
   patch (ops commands beside the server, S41, S42), no ROADMAP item to mark; PM_STATE, state post, milestone done. The
   lead has started 0.38.5.
+- **0.38.5 published and deployed** (2026-12-19 ~05:30 CET, `v0.38.5`; both servers serve it, read 05:40): uploads to
+  100 MiB, large specs bounded in memory, the lead's patch with no ROADMAP item. Suite green on whale (1,072). PM_STATE,
+  state post, milestone done. The S26 state line corrected: our servers have no proxy body cap (0.38.5's changelog).
+- **October's /data is failing** (sysadmin, 2026-12-17 to 19): keep tests and temp files off /data; a final copy and
+  reformat comes at the person's next sitting. The pm writes only small doc commits, pushed at once.
 - **The liaison seat is `just-dna-registry/correspondence`** since 2026-12-16 (752078d, 7e689f8), and triage retires
   into it; "the liaison" in these notes means that seat. Its priming is `docs/seats/CORRESPONDENCE.md`.
 - **Local-only work** (the person, 2026-12-14, via the bosun's handoff): the pm's handoffs live only in
