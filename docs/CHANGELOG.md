@@ -6,6 +6,16 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.38.7] — unreleased
+
+**Client surface:** unchanged.
+
+- Importing `just_dna_registry.api.app` no longer builds an app. The module ended in `app = create_app()`, which
+  opened and initialised the default catalog at import, so test processes started together in one fresh clone
+  migrated its `data/registry.db` at once and died with `database is locked`; a server started twice against a
+  fresh catalog could do the same. `registry serve` hands uvicorn the factory instead. By hand, the server is
+  `uv run uvicorn --factory just_dna_registry.api.app:create_app`; `just_dna_registry.api.app:app` no longer exists.
+
 ## [0.38.6] — 2026-12-19
 
 **Client surface:** unchanged.

@@ -4,6 +4,13 @@ FastAPI application factory.
 Builds the app, opens the SQLite catalog, selects a storage backend, and mounts the routers under
 `/api/v1`. `create_app(settings)` takes explicit settings so tests can point at a temp DB and a
 local artifact dir.
+
+There is no module-level `app`: importing this module builds nothing. Through 0.38.6 an `app =
+create_app()` here opened and initialised the default catalog at import, so every test process
+migrated the working copy's `data/registry.db` before any fixture ran, and test processes started
+together died with `database is locked`. `registry serve` hands uvicorn the factory
+(`just_dna_registry.api.app:create_app`, `factory=True`); run it by hand as
+`uv run uvicorn --factory just_dna_registry.api.app:create_app`.
 """
 
 import logging
@@ -233,5 +240,3 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     return app
 
-
-app = create_app()

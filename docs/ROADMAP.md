@@ -1287,6 +1287,8 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
   production meets it only as a fresh catalog opened by two processes at once. Shape is the lead's: `uvicorn.run(
   "...api.app:create_app", factory=True)` (`cli.py:243`) and no module-level app would end it, but ROADMAP's
   `uv run uvicorn just_dna_registry.api.app:app` line documents the name. Workaround meanwhile: start shards apart.
+  **Done in 0.38.7**: no module-level app, `serve` hands uvicorn the factory, a test imports the module in a fresh
+  process and finds no catalog created.
 
 - **The lane answers serve the lane's licence as `licence`, beside `terms`** (proposed by S43, just-module-creator,
   2026-12-19; **severity medium, unattended**, owner: lead; filed by correspondence; a minor, not sized by the pm yet).
@@ -2295,4 +2297,5 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
   namespace → `403`.
 - **End-to-end (MVP done):** publish a fixture spec → appears in `GET /modules` with correct stats →
   download in a second client → `verify_manifest` passes → tamper one byte → verification detects the
-  digest mismatch. Run the API with `uv run uvicorn just_dna_registry.api.app:app`.
+  digest mismatch. Run the API with `uv run registry serve` (by hand: `uv run uvicorn --factory
+  just_dna_registry.api.app:create_app`; a module-level `app` existed through 0.38.6).
