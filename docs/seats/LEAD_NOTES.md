@@ -46,6 +46,13 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
+## Now: 0.38.6, the first patch through `release-tail.py` (2026-12-19)
+
+- 0.38.6 = S44 lane keys, S43 terms docs, the weekly deps bump (851f165). Cut 2cde445 by `cut`, changelog line
+  9d7c4e5; suite on whale from 14:24 UTC on 9d7c4e5 (`suite`). Green: `publish 0.38.6 --commit 9d7c4e5 --push
+  --deploy` (tag on 9d7c4e5: later commits moved `tests/`, so HEAD fails the gate by design). Red: read
+  `~/lead-run-0.38.6/N.log`. Correspondence told whale is busy (652184778).
+
 ## Done: the cache moved off /data (the person, 2026-12-14)
 
 "For just-dna-cache we have on data, recreate one (full) in /just-dna-cache (msi disk) and repoint to it. Compare
@@ -178,9 +185,14 @@ to authorise a step; any run over 10 minutes detached, with a waiter.
 
 ## Retro items
 
-- #793 (`release-tail.py cut X` + `deploy X`, one command for a patch) and #794 (each server sweep appends box, command,
-  minutes and counts to a table here): closed on their default 2026-12-17, `unattended`, the lead's to build. #793
-  takes in a committed whale test script (`scripts/whale-suite.sh VERSION`), rebuilt by hand twice.
+- #793 done 2026-12-19 (7520e35, d5ace93), residuals: none. A patch: `python3 scripts/release-tail.py cut X --push`
+  (stamp, `uv lock` on whale refusing any dependency move, changelog dated, commit by path), `suite X [--commit C]`
+  (whale clone `/home/seats/lead-suite`, committed `scripts/whale-suite.sh`, log `/home/seats/lead-run-X.log`, wait
+  with `detached-run.py wait ... --stall-minutes 30`), then `uv run --no-sync python scripts/release-tail.py publish X
+  --commit M --push --deploy` (suite gate on the src/tests/pyproject/uv.lock trees, build from `git archive`, upload,
+  tag, polygon then production to `/health` X). Each step skips what is done. A minor: stamp by hand, `deploy --minor`.
+- #794 done 2026-12-19 (d5ace93), residuals: none. `## Sweeps` below, appended by `scripts/sweep-ledger.py` from the
+  boxes' run records (29 backfilled); `detached-run.py wait` runs it when a sweep ends. Keep the section on rewrites.
 - To file on the kit at an idle turn: the kit's path with its version is typed by hand in about 20 calls a day; a
   stable entry point (`$SEATS_KIT` or a wrapper resolving the newest) would end it.
 
