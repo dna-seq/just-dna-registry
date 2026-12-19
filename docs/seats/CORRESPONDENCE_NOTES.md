@@ -60,10 +60,11 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   reds in `/home/seats/liaison-probe012-1217-run/red.txt`, read against the map's 15 less D14's (fixed in 0.38.5). Before
   reading them, re-check upstream's package-source delta from `f98c7a87` and whether 0.12.0 is on PyPI (checked
   05:58 CET: their `origin/main` `53d312e4`, 62 commits, tooling and docs only, no package source; PyPI 0.11.0 for
-  all three; S219 still uncommitted in their inbox; re-check at the reds). (2) **Then the
-  weekly bump**: `sh $K/start-suite.sh bump 541dff5`, the same wait with `bump`; green → ruff, `npm ci && npm run
-  verify` on that tree, branch `deps-2026-12-17` = `541dff5` + `runs-2026-12-17/bump.uv.lock` (rebase it onto main's
-  lock if main's moved: main is past 0.38.5 now), handed to the lead, `nightly.py done deps --seat correspondence`.
+  all three; S219 since committed by them, `ff3b9211`; re-check at the reds). (2) **The weekly bump runs beside it**
+  since ~06:25 CET, on main's head `52e71df` (main's `pyproject.toml` and `uv.lock` unchanged since `541dff5`, so the
+  bump lock applies as is; the suite script only reads the shared cache): log `/home/seats/liaison-bump-1217.log`,
+  the same wait with `bump`; green → ruff, `npm ci && npm run verify` on that tree, branch `deps-2026-12-17` =
+  `52e71df` + `runs-2026-12-17/bump.uv.lock`, handed to the lead, `nightly.py done deps --seat just-dna-registry/correspondence`.
   Last, remove from whale only these runs' clones, run folders and `~/liaison-cache`.
   **October shuts down Mon 2026-12-21 08:50 CET** (power cut, 651754929): push everything by 08:30. Its /data is
   failing (read-write again since chkdsk): run suites and temp files off it (`--basetemp` under `/tmp`, an ext4 now).
