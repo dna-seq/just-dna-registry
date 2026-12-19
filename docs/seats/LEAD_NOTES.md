@@ -46,7 +46,12 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now: 0.38.6, the first patch through `release-tail.py` (2026-12-19)
+## Done: 0.38.6, the first patch through `release-tail.py` (2026-12-19)
+
+- Published, tagged v0.38.6 on c1705f1, both boxes `/health` 0.38.6 (17:58 UTC), one `publish --deploy` call.
+  Suite green with one flaky timing test under load
+  (`test_publish_recovery::test_a_version_that_never_appears_gives_up_at_the_deadline_and_says_so`; passed alone).
+  The tooling caught a real defect on its first run: keep running the suite on the commit you tag.
 
 - 0.38.6 = S44 lane keys, S43 terms docs, the weekly deps bump (851f165). Cut 2cde445 by `cut`, changelog line
   9d7c4e5. Suite on 9d7c4e5 red (16:10 UTC): 1 of 1081, `test_every_tracked_script_is_committed_executable`, real:
