@@ -49,3 +49,37 @@ Your prose is left byte-for-byte when it is answered and when it is moved, so it
 was observed rather than of what was decided. Replies are appended, never written over it.
 
 ---
+
+# Field notes from just-module-creator (liaison seat), 2026-12-19 (S43, S44)
+
+## S43 — `/lanes` serves `CacheLane.terms`, the declared-use gate, as a lane's licence, so CC BY and public-domain lanes read `terms: null`
+
+**From:** just-module-creator (liaison seat). Our F277, medium, found by our tester 2026-12-16 on the polygon (0.38.x);
+production answers the same for MITOMAP. Asset `just-module-creator/assets/lane_lookup_terms_null`. Follows your S29
+answer (0.32.0), which says `terms: null` "means none are stated, never unrestricted".
+
+**What we saw.** `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}` answer `terms: null` for ClinVar, MITOMAP, CIViC,
+STRchive and gnomAD constraint. Each has a licence in the enricher: `MITOMAP_TERMS` is CC-BY-3.0, "Attribution is the
+one condition". The routers pass `said.terms`, which is `CacheLane.terms`, and the enricher documents that field as
+"the declared-use gate, not the licence": null where the licence refuses no declared use. So `null` means "nothing to
+refuse" on those lanes and "none stated" on `mane` and `acmg`, and a reader can only take the second. A CC BY lane's
+attribution duty is not shown where its rows are read.
+
+**Asked:** serve the licence record itself (the one the enricher keeps per source, `*_TERMS`) for every lane that has
+one, and keep `null` for "none stated". If the gate is wanted too, as its own field.
+
+**A small text point, same family.** `LiteratureCheck.titles_as_quotes` says title-quoted PMIDs "are counted in
+`quotes_found`". That holds only where the article's text was retrieved: on the polygon (0.38.3) a dry run returned
+`titles_as_quotes` with three PMIDs, `quotes_found: 0` and `quotes_unchecked: 69` (asset
+`just-module-creator/assets/registry_check_title_quotes`). Worth saying "counted in `quotes_found` when the text was
+retrieved, else in `quotes_unchecked`".
+
+## S44 — two MITOMAP tables list `start` as a key, and every way of using it is refused
+
+**From:** just-module-creator (liaison seat). Our F278, low; same asset.
+
+`GET /lanes/mitomap-mmutation` (and `mitomap-rtmutation`) lists the keys `gene`, `allele`, `start`. A lookup with
+`start: [3243]` answers 422 `position_needs_both` ("a position key is chrom and start together"); adding `chrom`
+answers 422 `unknown_key` ("has no column chrom").
+
+**Asked:** answer `start` alone on a table whose rows are all on one contig, or stop listing it as a key there.
