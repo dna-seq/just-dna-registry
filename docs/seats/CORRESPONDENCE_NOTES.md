@@ -47,24 +47,36 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 
 ## Liaison part
 
-### Open now (2026-12-16)
+### Open now (2026-12-19)
 
 - **0.12 adoption map** done (`UPSTREAM_COMPILER.md`, "The next minor: format 0.12", D1 to D14), read at `f98c7a87`. No
   package source moved from there to their `origin/main` `6226f120` (2026-12-16 21:00 CET), so it stands. Re-read only
   the delta if they re-cut. `waits until` 0.12.0 is on PyPI (0.11.0 on 2026-12-16): tell the lead and the pm, then
   RM514 to RM516 as below.
-- **On whale tonight, after the lead's 0.38.5 suite and memory measurement** (their word asked with `wait:`, 650860572;
-  theirs start 00:02 CET or earlier), one after the other, about 2 hours each. Both are prepared on october in
-  `~/.local/state/agent-seat-blueprints/just-dna-registry-liaison/`: `start-suite.sh probe012 COMMIT`, then
-  `start-suite.sh bump COMMIT`, COMMIT the 0.38.5 release commit the lead's suite ran on (`541dff5` on 2026-12-16), so
-  theirs is the control on 0.11. Each prints the `detached-run.py` log to `wait` on; reds are in `<run folder>/red.txt`.
-  (1) **The 0.12 cut** `f98c7a87`: no package source moved from it to their main `6226f120`. Expected reds are the map's 15
-  less D14's, which 0.38.5 fixes (`596fbec`); anything else is news for the lead and the pm. (2) **The weekly bump**:
-  eleven moves, fastapi 0.168.1, uvicorn 0.58.0 (its new defaults need `zttp`/`zuvloop`, which we do not install),
-  typer 0.29.4, **duckdb 1.5.6** and seven small. duckdb 2.0.1 stays held: RM344 is on upstream's branch, unpublished.
-  The hold had also kept 1.5.6 out since 2026-09-28, so name it (`-P 'duckdb==1.5.6'`), never skip duckdb whole. Then
-  ruff and the console's `npm ci && npm run verify`, hand the branch to the lead, who is cutting 0.38.5, and
-  `nightly.py done deps --seat correspondence`. October is off from Fri 2026-12-18 08:20 CET: everything pushed by 08:15.
+- **Whale runs, 2026-12-19** (the lead freed whale at ~03:30 CET, 652006832: 0.38.5 green, 1072 passed, deployed on
+  both boxes; october was down the night of 12-17, so that slot passed unused). (1) **The 0.12 probe started 05:4x CET**
+  on `541dff5` (= `origin/0.38.5` head, merged to main as `af167e6`), pins 0.12.0 at `f98c7a87`: wait with
+  `python3 scripts/detached-run.py wait --host whale-seats --log /home/seats/liaison-probe012-1217.log --stall-minutes 150`;
+  reds in `/home/seats/liaison-probe012-1217-run/red.txt`, read against the map's 15 less D14's (fixed in 0.38.5). Before
+  reading them, re-check upstream's package-source delta from `f98c7a87` and whether 0.12.0 is on PyPI. (2) **Then the
+  weekly bump**: `sh $K/start-suite.sh bump 541dff5`, the same wait with `bump`; green → ruff, `npm ci && npm run
+  verify` on that tree, branch `deps-2026-12-17` = `541dff5` + `runs-2026-12-17/bump.uv.lock` (rebase it onto main's
+  lock if main's moved: main is past 0.38.5 now), handed to the lead, `nightly.py done deps --seat correspondence`.
+  Last, remove from whale only these runs' clones, run folders and `~/liaison-cache`.
+  **October shuts down Mon 2026-12-21 08:50 CET** (power cut, 651754929): push everything by 08:30. Its /data is
+  failing (read-write again since chkdsk): run suites and temp files off it (`--basetemp` under `/tmp`, an ext4 now).
+- **S43, S44 (just-module-creator's liaison, 2026-12-19)**: committed as arrived (`490a009`); our patch landed
+  (`40c0cf0`, changelog `[0.38.6] — unreleased`): S44's listing no longer offers `start` without `chrom`, S43's `terms`
+  described as upstream's declared-use gate, `titles_as_quotes` text. **Still to do**: (a) upstream filing for S43, a
+  per-lane licence record beside the gate (`CacheLane.terms` is the gate by upstream's own comment, `caches.py`
+  ~1319/1463; null on clinvar, clinvar_gkm, civic, constraint, mitomap, mitomap_miss, strchive, ensembl, opentargets,
+  mane, acmg), after D319's two adversarial readers (the kit's `classes/liaison/REPORTS.md`); (b) two roadmap items under
+  *Next registry version*, minors, owner lead: answer `start` alone on a table with no chrom column (S44), and serve
+  the licence once upstream exposes it (S43, naming their id); (c) replies with markers (fingerprints S43
+  `b2906d05e40a`, S44 `a424576b0e01`), archive, the history's contents line, tell just-module-creator/liaison in
+  `agent-chat>upstream`. Sizes: both patches shipped are patch-legal; the two follow-ons are minors.
+- **Kit v0.1.385+**: the correspondence role holds `upstream-read` itself; once this clone pins it, drop
+  `duties = "upstream-read"` and its comment from `[seat.correspondence]` (builder, 650878559). The pin is the lead's.
 - **The 27 `reflect after` lines below** are overdue and nothing closes them here, since this seat has no nightly retro:
   kit [#1328](https://github.com/winternewt/agent-seat-blueprints/issues/1328). Kept until it answers.
 - **Kit 0.1.378 read against this seat** 2026-12-16: every commit ends `Seat: just-dna-registry/correspondence`. Its liaison
