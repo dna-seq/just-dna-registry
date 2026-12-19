@@ -1278,6 +1278,16 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
 
 ## Next registry version (post-0.11)
 
+- **Importing `api/app.py` builds an app against the working copy's own `data/registry.db`** (found by correspondence
+  2026-12-19 on whale; **severity low, unattended**, owner: lead; a patch). `app = create_app()` at module level
+  (`api/app.py:237`) runs `connect` + `init_db` on the default `db_path` at import, and `tests/conftest.py` imports the
+  module, so every test process creates or migrates the clone's `data/registry.db` before any fixture runs. Fired
+  2026-12-19: four shards started together in one fresh clone, three died at collection with `sqlite3.OperationalError:
+  database is locked` from `init_db`'s `executescript` (exit 4), the fourth green. `registry serve` is one process, so
+  production meets it only as a fresh catalog opened by two processes at once. Shape is the lead's: `uvicorn.run(
+  "...api.app:create_app", factory=True)` (`cli.py:243`) and no module-level app would end it, but ROADMAP's
+  `uv run uvicorn just_dna_registry.api.app:app` line documents the name. Workaround meanwhile: start shards apart.
+
 - **The lane answers serve the lane's licence as `licence`, beside `terms`** (proposed by S43, just-module-creator,
   2026-12-19; **severity medium, unattended**, owner: lead; filed by correspondence; a minor, not sized by the pm yet).
   **State: `waits until` upstream ships a lane-to-licence field (their RM583, from our S219: a minor, proposed 2026-12-19, not sized by their pm yet).** `terms` on
