@@ -1877,8 +1877,10 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
 
 - ✅ **Large specs do not add up in memory** (**in 0.38.5**; the correspondence seat's measurement, 2026-12-16: 6.8 GB
   for 199 MB unpacked). Built as a bound on the sum of unpacked bytes in flight (`services/spec_budget.py`), not as
-  "one large spec at a time": with a threshold, forty specs just under it are as bad as the case it was for. Left: the
-  peak measured on whale, which says whether `max_inflight_spec_bytes` and `max_extracted_bytes` stay at 512 MiB.
+  "one large spec at a time": with a threshold, forty specs just under it are as bad as the case it was for. Measured
+  on whale 2026-12-19 (`validate_spec` alone, `/usr/bin/time -v`, the stored 2.0.0 spec): 6.7 GiB peak, 183 s, about
+  35 times the unpacked size. So 512 MiB in flight is about 18 GB per box, 36 GB with both of whale's boxes full,
+  against 57 GB available: both defaults stay at 512 MiB.
 
 - **Tell a catalog reader that a module's source has published since it was drafted** (**severity
   medium, open — not scheduled**; motivated by **S24**, relayed from just-dna-format's RM85). Enricher
