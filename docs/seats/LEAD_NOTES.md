@@ -46,6 +46,12 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
+## Next: 0.38.7 (unattended)
+
+- Holds 9075b74 (roadmap e3e5457 done: no module-level app, `serve` passes the factory; test fails on the old module,
+  local `registry serve` answered `/health` through it). Cut when whale is idle, tonight by default:
+  `cut 0.38.7 --push`, `suite 0.38.7`, then `publish 0.38.7 --commit <cut or later> --push --deploy`.
+
 ## Done: 0.38.6, the first patch through `release-tail.py` (2026-12-19)
 
 - Published, tagged v0.38.6 on c1705f1, both boxes `/health` 0.38.6 (17:58 UTC), one `publish --deploy` call.
