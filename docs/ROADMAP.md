@@ -1278,6 +1278,17 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
 
 ## Next registry version (post-0.11)
 
+- **A lane table with no `chrom` column answers `start` alone** (proposed by S44, just-module-creator, 2026-12-19;
+  **severity low, unattended**, owner: lead; filed by correspondence; a minor, not sized by the pm yet). 0.38.6 stopped
+  listing `start` on such a table, since `lookup` refused it alone (`position_needs_both`) and refused `chrom` beside
+  it (`unknown_key`). MITOMAP's `mmutation` and `rtmutation` are the two today: upstream keys them on `start` with no
+  contig because every row is chrMT by construction (`mitomap.py` ~326, the comment on the join). The more complete
+  behaviour: `position_needs_both` applies only where the table has a `chrom` column; on one without, `start` is a key
+  of its own, listed again, and `chrom` stays an `unknown_key` there. Read the absence off the table's columns, never
+  off a list of single-contig lanes kept here. Done means: a lookup with `start: [3243]` on `mitomap-mmutation`
+  returns MITOMAP's m.3243 rows, the listing offers `start` there again, and a table with `chrom` still refuses
+  `start` alone. `Client surface:` unchanged.
+
 - **Fill a bound score's terms** (split from 0.39's D3 by the pm, 2026-12-16; severity low, a minor, owner: lead).
   **State: `waits until` an author asks for it, or a published module binds a score.** The asking half:
   `grep -c -E 'catalog_score_terms|bound score' docs/CONSUMER_SUGGESTIONS.md docs/CONSUMER_SUGGESTIONS_HISTORY.md`
