@@ -164,8 +164,16 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
   `services/spec_budget.py`, one release): full suite (clone `~/lead-0.38.3`); measure the peak memory of
   validating `pathogenic` there (6.8 GB on october), which settles the 512 MiB defaults; stamp, merge, publish, deploy
   both boxes. Timer `b50hryf0j` wakes this session at 00:02 CET.
-- 0.38.5 is stamped (ebc6c31 + the references' range), so the suite runs on the release commit itself. Asked the
-  sysadmin for an earlier slot on whale (650844079); without an answer it starts at 00:02 CET.
+- **0.38.5's full suite runs on whale since 2026-12-19 02:35 UTC** (branch 0.38.5 at 541dff5, pushed to the whale clone
+  `~/lead-0.38.3` as branch r0385; script `~/suite-0385.sh`, log `~/lead-run-0385.log`, shards `~/lead-run-0385/N.log`
+  and `N.rc`, cache copy `~/lead-cache`). Wait: `python3 scripts/detached-run.py wait --log /home/seats/lead-run-0385.log
+  --host whale-seats --stall-minutes 30` (background). Green: measure `pathogenic`'s validation peak on whale (6.8 GB on
+  october; settles the 512 MiB defaults), merge 0.38.5 to main, build dists from `git archive`, `release-tail.py publish
+  0.38.5 --dist D --commit M --push`, deploy polygon then production (`registry-client deploy 0.38.5 --wait`, tokens
+  from `.env` by code), `/health` on both; then drop `REGISTRY_MAX_UPLOAD_BYTES` from both boxes' `.env` (the default is
+  100 MiB now) only with a restart the deploy already does; remove `~/lead-cache`, `~/lead-run-0385*`; unlock
+  `.worktrees/0.38.5` and `.worktrees/0.38.6`; tell #just-dna-registry>upstream that whale is free (correspondence
+  waits for it); merge 0.38.5 into branch 0.39 again.
 - 0.39 (upstream 0.12) is sized by the pm (ROADMAP, "0.39"), waits for 0.12.0 on PyPI. **S40 is built** on branch 0.39
   (`.worktrees/0.39`, d0d27dc, merged with 0.38.5; merge 0.38.5 again for its last commit). After 0.39: S24's
   currency signal; S2's route list is a docs patch.
