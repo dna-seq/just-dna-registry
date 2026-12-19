@@ -193,8 +193,7 @@ to authorise a step; any run over 10 minutes detached, with a waiter.
   tag, polygon then production to `/health` X). Each step skips what is done. A minor: stamp by hand, `deploy --minor`.
 - #794 done 2026-12-19 (d5ace93), residuals: none. `## Sweeps` below, appended by `scripts/sweep-ledger.py` from the
   boxes' run records (29 backfilled); `detached-run.py wait` runs it when a sweep ends. Keep the section on rewrites.
-- To file on the kit at an idle turn: the kit's path with its version is typed by hand in about 20 calls a day; a
-  stable entry point (`$SEATS_KIT` or a wrapper resolving the newest) would end it.
+- Filed as kit #1362 (2026-12-19): a stable kit entry point instead of the versioned plugin path.
 
 Third lead retro 2026-12-14 over 2026-12-13: epic #792; #793 (`release-tail.py cut X` + `deploy X`, whale extras and
 test cache built in) and #794 (each server sweep appends box, command, minutes, counts to a table in these notes),
