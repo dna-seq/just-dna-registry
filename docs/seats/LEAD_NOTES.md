@@ -191,7 +191,8 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
 ## Retro
 
 Fourth lead retro 2026-12-19 over 2026-12-14..16: epic #874; #875 (habit: act on an obvious reading of a request,
-or ask first; default ask first). Kept without a question: answer first and carry only what changed; ask a
+or ask first). #875 withdrawn 2026-12-19 as no real fork (builder's D327 hand run); the habit now: act on the
+obvious reading on the polygon at once, say which reading was taken, production waits for the person's word. Kept without a question: answer first and carry only what changed; ask a
 measurement's owner before raising a limit that sizes memory or cost; check the evidence again before asking the person
 to authorise a step; any run over 10 minutes detached, with a waiter.
 
