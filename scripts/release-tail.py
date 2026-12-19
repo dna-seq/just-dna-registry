@@ -107,10 +107,10 @@ SUITE_RESULT = "/home/seats/lead-run-{version}/result"
 # What the suite's verdict is about: a commit that moves none of these runs the same tests on the same code.
 SUITE_TREES = ("src", "tests", "pyproject.toml", "uv.lock")
 STAMPED = ("pyproject.toml", "uv.lock", "docs/CHANGELOG.md")
-# The boxes, in deploy order, and the `.env` key of each one's site-admin token.
+# The boxes, in deploy order, and the `.env` key of each one's site-admin token (scripts/boxes.toml).
 BOXES = {
-    "polygon": ("https://module-polygon.just-dna.life", "REGISTRY_ADMIN_TOKEN_POLYGON"),
-    "production": ("https://module-registry.just-dna.life", "REGISTRY_ADMIN_TOKEN_PROD"),
+    box: (entry["url"], entry["token_env"])
+    for box, entry in tomllib.loads((ROOT / "scripts" / "boxes.toml").read_text(encoding="utf-8")).items()
 }
 
 
