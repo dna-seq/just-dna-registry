@@ -53,18 +53,12 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   package source moved from there to their `origin/main` `6226f120` (2026-12-16 21:00 CET), so it stands. Re-read only
   the delta if they re-cut. `waits until` 0.12.0 is on PyPI (0.11.0 on 2026-12-16): tell the lead and the pm, then
   RM514 to RM516 as below.
-- **Whale runs, 2026-12-19** (the lead freed whale at ~03:30 CET, 652006832: 0.38.5 green, 1072 passed, deployed on
-  both boxes; october was down the night of 12-17, so that slot passed unused). (1) **The 0.12 probe: done** 08:1x CET,
-  16 red = the map's 14 + two not 0.12's; in the ledger (`6a1fd12`), lead and pm told (652062760); its clone and the
-  older probe copies removed from whale. PyPI still 0.11.0 at 08:24 CET. (2) **The weekly bump runs beside it**
-  since ~06:25 CET, on main's head `52e71df` (main's `pyproject.toml` and `uv.lock` unchanged since `541dff5`, so the
-  bump lock applies as is; the suite script only reads the shared cache): log `/home/seats/liaison-bump-1217.log`,
-  the same wait with `bump`. Shards 0, 2, 3 exited 4 at import (`sqlite3 database is locked`: `app.py:237` builds the
-  app at import and four shards ran `init_db` on one fresh clone's `data/registry.db` together; shard 1 green, 284
-  passed); re-run 60 s apart by `~/liaison-reshard.sh` (whale) into `liaison-bump2-1217-run`, log
-  `/home/seats/liaison-bump2-1217.log`. The `init_db` race is filed on the roadmap (`e3e5457`); tell the lead with the bump. Green → ruff, `npm ci && npm run verify` on that tree, branch `deps-2026-12-17` =
-  `52e71df` + `runs-2026-12-17/bump.uv.lock`, handed to the lead, `nightly.py done deps --seat just-dna-registry/correspondence`.
-  Last, remove from whale only these runs' clones, run folders and `~/liaison-cache`.
+- **Whale runs, 2026-12-19: both done.** (1) The 0.12 probe: 16 red = the map's 14 + two not 0.12's, in the ledger
+  (`6a1fd12`), lead and pm told (652062760). (2) The weekly bump: local branch `deps-2026-12-17` (`6b3048e` = `52e71df`
+  + lock, eleven movers, uvicorn 0.58.0 the largest), 1072 passed, 1 deadline flake, ruff and console verify clean;
+  handed to the lead (652074232) with the `init_db` race (roadmap `e3e5457`); `done deps` marked. Whale cleared of
+  both runs' clones, run folders, the cache copy and the 010/011/012 probes; logs and the two suite scripts stay.
+  Next: four shards in one fresh clone race on `init_db` until the roadmap item lands: start them apart.
   **October shuts down Mon 2026-12-21 08:50 CET** (power cut, 651754929): push everything by 08:30. Its /data is
   failing (read-write again since chkdsk): run suites and temp files off it (`--basetemp` under `/tmp`, an ext4 now).
 - **S43, S44 done 2026-12-19** (`a89816f`, archived; next inbox id S45). Follow-ups, each `waits until`: (1) 0.38.6
