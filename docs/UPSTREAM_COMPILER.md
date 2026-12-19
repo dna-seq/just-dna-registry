@@ -541,7 +541,12 @@ placed from the dbSNP archive (`6:56464724 C>A`, `authority=dbsnp`, `rsid_status
 then refuses the compile in both modes, 0.12 compiles in both and warns `rsid_retracted_but_placed`. Only that rsID was
 run: pathogenic's other 204,000 rows are unproven until the full re-derive (`upgrade --dry-run --compile`).
 
-**Not measured, waits on whale** (closed to test runs until 2026-12-17 00:00 CET): the full suite on the cut. **Their
+**The full suite on the cut, measured 2026-12-19 on whale** (`541dff5` = 0.38.5, the three packages pinned to `f98c7a87`,
+real lanes, four niced shards): 16 failed, 1056 passed, 21 skipped. Fourteen are the 15 above less D14's, fixed in 0.38.5;
+nothing else of 0.12's. The other two are not 0.12's: `test_deploy.py::test_a_folder_that_is_not_a_clone_runs_from_pypi_on_the_releases_own_lock`
+(the probe's git pins, as in the preview) and `test_publish_recovery.py::test_a_version_that_never_appears_gives_up_at_the_deadline_and_says_so`
+(the timing flake: one poll inside 0.3 s on a loaded box; it failed the same way on the current lock that morning).
+Their package sources had not moved past `f98c7a87` (`origin/main` `53d312e4`). **Their
 first patch after 0.12** carries RM569: a plain `enrich` drops `resolution.csv` rows for variants no table names, hand
 placements included, silently. 0.11 does the same, so it blocks nothing; take the patch if it is out by the adoption.
 
