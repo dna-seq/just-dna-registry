@@ -813,7 +813,7 @@ release, never by silence. No report waits unposted, here or for fastapi and hug
 | S214 | RM574 | 3 | 2026-12-16, `f98c7a87` | the even minor after 0.12 | the author uploads a bound score's terms (D3); tell the pm when it ships |
 | S129, S213 | RM378 | request | | the even minor after 0.12 | match the published phrases |
 | S215 | RM575 | request | | a minor, 0.13 | S40's draft report reads no ClinVar count until then |
-| S219 | not sized yet | request | | filed 2026-12-19, uncommitted in their inbox, their correspondence told (652014215) | `terms` described as the gate (0.38.6); serve `licence` when it ships (roadmap, S43) |
+| S219 | RM583 | request | | a minor, proposed 2026-12-19 (`b2cb60b5`), both shapes kept as candidates; their pm sizes and places it | `terms` described as the gate (0.38.6); serve `licence` when it ships (roadmap, S43) |
 | S131 | RM396 | request | | parked; unparks when we need a second client's pace | read `pgs._REQUEST_INTERVAL` |
 | S133 | RM405 | request | | parked | none needed |
 
@@ -824,6 +824,10 @@ release, never by silence. No report waits unposted, here or for fastapi and hug
   can serve MITOMAP's CC BY instead of `terms: null`. Gates (D319): docs reader 2026-12-19, amend; trackers reader
   2026-12-19, amend (no prior item; `release_lanes` covers 6 of the 12 null lanes, `release.json`'s `license` 4, a
   snapshot's `LICENSE.txt` is missing on 4 of 9), both applied before filing.
+  **Answered** 2026-12-19 as **RM583** (`b2cb60b5`, 652024136): reproduced on their `main`; a minor, proposed, the shape
+  the pm's (both our candidates in the entry with their shortfalls). One fact for us: `LaneStatus` carries `release` and no
+  licence, so a filled `release.json` would not reach us through a lane's status either. Their half done now:
+  `docs/CACHE_SURFACE.md` says `terms=None` is no statement about terms. They pass on the release when the pm places it.
 
 - **S213, S214, S215** (filed 2026-12-16 from the 0.12 map, read at `f98c7a87`; uncommitted in their inbox, their
   correspondence seat told): see the map, *Filed upstream*. All low; none blocks the 0.12 adoption.
