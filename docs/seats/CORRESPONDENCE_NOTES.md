@@ -54,19 +54,15 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   the delta if they re-cut. `waits until` 0.12.0 is on PyPI (0.11.0 on 2026-12-16): tell the lead and the pm, then
   RM514 to RM516 as below.
 - **Whale runs, 2026-12-19** (the lead freed whale at ~03:30 CET, 652006832: 0.38.5 green, 1072 passed, deployed on
-  both boxes; october was down the night of 12-17, so that slot passed unused). (1) **The 0.12 probe started 05:4x CET**
-  on `541dff5` (= `origin/0.38.5` head, merged to main as `af167e6`), pins 0.12.0 at `f98c7a87`: wait with
-  `python3 scripts/detached-run.py wait --host whale-seats --log /home/seats/liaison-probe012-1217.log --stall-minutes 150`;
-  reds in `/home/seats/liaison-probe012-1217-run/red.txt`, read against the map's 15 less D14's (fixed in 0.38.5). Before
-  reading them, re-check upstream's package-source delta from `f98c7a87` and whether 0.12.0 is on PyPI (checked
-  05:58 CET: their `origin/main` `53d312e4`, 62 commits, tooling and docs only, no package source; PyPI 0.11.0 for
-  all three; S219 since committed by them, `ff3b9211`; re-check at the reds). (2) **The weekly bump runs beside it**
+  both boxes; october was down the night of 12-17, so that slot passed unused). (1) **The 0.12 probe: done** 08:1x CET,
+  16 red = the map's 14 + two not 0.12's; in the ledger (`6a1fd12`), lead and pm told (652062760); its clone and the
+  older probe copies removed from whale. PyPI still 0.11.0 at 08:24 CET. (2) **The weekly bump runs beside it**
   since ~06:25 CET, on main's head `52e71df` (main's `pyproject.toml` and `uv.lock` unchanged since `541dff5`, so the
   bump lock applies as is; the suite script only reads the shared cache): log `/home/seats/liaison-bump-1217.log`,
   the same wait with `bump`. Shards 0, 2, 3 exited 4 at import (`sqlite3 database is locked`: `app.py:237` builds the
   app at import and four shards ran `init_db` on one fresh clone's `data/registry.db` together; shard 1 green, 284
   passed); re-run 60 s apart by `~/liaison-reshard.sh` (whale) into `liaison-bump2-1217-run`, log
-  `/home/seats/liaison-bump2-1217.log`. **To file** (triage part, idle turn): the import-time `init_db` race. Green → ruff, `npm ci && npm run verify` on that tree, branch `deps-2026-12-17` =
+  `/home/seats/liaison-bump2-1217.log`. The `init_db` race is filed on the roadmap (`e3e5457`); tell the lead with the bump. Green → ruff, `npm ci && npm run verify` on that tree, branch `deps-2026-12-17` =
   `52e71df` + `runs-2026-12-17/bump.uv.lock`, handed to the lead, `nightly.py done deps --seat just-dna-registry/correspondence`.
   Last, remove from whale only these runs' clones, run folders and `~/liaison-cache`.
   **October shuts down Mon 2026-12-21 08:50 CET** (power cut, 651754929): push everything by 08:30. Its /data is
