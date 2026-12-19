@@ -1278,6 +1278,17 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
 
 ## Next registry version (post-0.11)
 
+- **The lane answers serve the lane's licence as `licence`, beside `terms`** (proposed by S43, just-module-creator,
+  2026-12-19; **severity medium, unattended**, owner: lead; filed by correspondence; a minor, not sized by the pm yet).
+  **State: `waits until` upstream ships a lane-to-licence field (their S219, filed 2026-12-19).** `terms` on
+  `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}` is upstream's `CacheLane.terms`, the declared-use gate, so it is
+  `null` on twelve lanes, CC BY MITOMAP among them (0.38.6 says so in the schema; no value moved). Nothing upstream
+  joins every lane to its `SourceTerms` today: `release_lanes` covers six of the twelve and `release.json`'s `license`
+  four, so a map kept here would be a guess. When the field ships: `licence` on both routes from it, a list where a
+  lane has several (`mitomap_miss`), upstream's reason where there is none, `null` meaning "none stated"; the
+  renderer and `registry-client lane` print it. Done means: MITOMAP's answers carry CC-BY-3.0 with its attribution,
+  `acmg`'s carry upstream's reason, and `terms` is unchanged. `Client surface:` unchanged (a new response field).
+
 - **A lane table with no `chrom` column answers `start` alone** (proposed by S44, just-module-creator, 2026-12-19;
   **severity low, unattended**, owner: lead; filed by correspondence; a minor, not sized by the pm yet). 0.38.6 stopped
   listing `start` on such a table, since `lookup` refused it alone (`position_needs_both`) and refused `chrom` beside

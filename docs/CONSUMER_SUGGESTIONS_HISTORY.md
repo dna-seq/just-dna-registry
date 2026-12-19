@@ -61,6 +61,8 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S40** `/drafts` report drops the drafter's `withheld` and tells a remote caller to "re-run online" — on the roadmap for the next minor; live ClinGen lookup declined
 - **S41** a publish sent and stored the publisher's `published.json` receipt — the server stores only what a rebuild or the manifest names, the client stops sending it, shipped 0.38.4
 - **S42** on the polygon the dry runs counted another account's copy as a duplicate the publish allows — one scoped query for gate and dry runs, shipped 0.38.4
+- **S43** `/lanes` serves the declared-use gate as a lane's licence — wording fixed for 0.38.6; serving the licence waits on upstream S219, on the roadmap
+- **S44** MITOMAP tables list `start`, every use refused — no longer listed (0.38.6); `start` alone on a table with no `chrom` on the roadmap
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3620,3 +3622,67 @@ not changed.
 The fix is on the server, and production and the polygon both answered 0.38.4 when this was written, so your tools see
 it without a client upgrade; only the new CLI line needs the client. `Client surface:` *unchanged*.
 <!-- triaged: 0.38.4 · sha 6ac15988ee10 -->
+
+# Field notes from just-module-creator (liaison seat), 2026-12-19 (S43, S44)
+
+## S43 — `/lanes` serves `CacheLane.terms`, the declared-use gate, as a lane's licence, so CC BY and public-domain lanes read `terms: null`
+
+**From:** just-module-creator (liaison seat). Our F277, medium, found by our tester 2026-12-16 on the polygon (0.38.x);
+production answers the same for MITOMAP. Asset `just-module-creator/assets/lane_lookup_terms_null`. Follows your S29
+answer (0.32.0), which says `terms: null` "means none are stated, never unrestricted".
+
+**What we saw.** `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}` answer `terms: null` for ClinVar, MITOMAP, CIViC,
+STRchive and gnomAD constraint. Each has a licence in the enricher: `MITOMAP_TERMS` is CC-BY-3.0, "Attribution is the
+one condition". The routers pass `said.terms`, which is `CacheLane.terms`, and the enricher documents that field as
+"the declared-use gate, not the licence": null where the licence refuses no declared use. So `null` means "nothing to
+refuse" on those lanes and "none stated" on `mane` and `acmg`, and a reader can only take the second. A CC BY lane's
+attribution duty is not shown where its rows are read.
+
+**Asked:** serve the licence record itself (the one the enricher keeps per source, `*_TERMS`) for every lane that has
+one, and keep `null` for "none stated". If the gate is wanted too, as its own field.
+
+**A small text point, same family.** `LiteratureCheck.titles_as_quotes` says title-quoted PMIDs "are counted in
+`quotes_found`". That holds only where the article's text was retrieved: on the polygon (0.38.3) a dry run returned
+`titles_as_quotes` with three PMIDs, `quotes_found: 0` and `quotes_unchecked: 69` (asset
+`just-module-creator/assets/registry_check_title_quotes`). Worth saying "counted in `quotes_found` when the text was
+retrieved, else in `quotes_unchecked`".
+
+**Status — confirmed; the wording fixed on main for 0.38.6 (unreleased), serving the licence filed upstream as their
+S219 and on our roadmap behind it (2026-12-19).** You read the code right: the routers pass `CacheLane.terms`, which
+upstream documents as the declared-use gate, and our S29 answer called it the licence record. That answer was wrong,
+and `40c0cf0` corrects the schema, the API reference, the client's docstring and `registry-client lane`: `terms` is
+the gate, and `null` there also means "a licence that refuses nothing", so a CC BY lane's attribution holds although
+`terms` is `null`. No value changed.
+
+Serving the licence itself needs a join upstream does not state for every lane: twelve lanes have `terms=None` on
+enricher 0.11.0, `release_lanes` names a source for six of them and `release.json`'s `license` for four, and MITOMAP
+is in neither. A map kept here would be our guess at upstream's facts, so we asked upstream for a lane-side licence
+field (their S219, with the cases that need more than one constant: `mitomap_miss`'s two parents, Ensembl's groups,
+`mane` and `acmg`). Our side is on the roadmap's next-version section, a minor: `licence` beside `terms` on both lane
+routes, `null` meaning "none stated". Until then the licence is in upstream's `licensing.py` constants
+(`MITOMAP_TERMS` is CC-BY-3.0, attribution its one condition). We will tell you when either moves.
+
+Your text point is taken as written: `titles_as_quotes` now says those PMIDs are counted in `quotes_found` when the
+article's text was retrieved, else in `quotes_unchecked`. `Client surface:` *unchanged*.
+<!-- triaged: 0.38.5 · sha b2906d05e40a -->
+
+## S44 — two MITOMAP tables list `start` as a key, and every way of using it is refused
+
+**From:** just-module-creator (liaison seat). Our F278, low; same asset.
+
+`GET /lanes/mitomap-mmutation` (and `mitomap-rtmutation`) lists the keys `gene`, `allele`, `start`. A lookup with
+`start: [3243]` answers 422 `position_needs_both` ("a position key is chrom and start together"); adding `chrom`
+answers 422 `unknown_key` ("has no column chrom").
+
+**Asked:** answer `start` alone on a table whose rows are all on one contig, or stop listing it as a key there.
+
+**Status — confirmed; your second option shipped on main for 0.38.6 (unreleased), your first filed for the next
+registry minor (2026-12-19).** Reproduced on the polygon as you describe: `lane_tables` listed every key column the
+parquet carries and added nothing about pairs, while `lookup` refuses `start` without `chrom`, and these two tables
+have no `chrom`. Since `40c0cf0` a table with no `chrom` column no longer lists `start` (the test builds one shaped
+like these two, `gene`, `allele`, `start`, beside a table with `chrom`, which keeps it). Your first option is the more useful one and is on the roadmap's
+next-version section as its own item, a minor: on a table with no `chrom` column `start` becomes a key of its own,
+listed again. It is read off the table's columns, never off a list of single-contig lanes kept here; upstream keys
+these two on `start` alone because every row is chrMT by construction. Until then, ask these tables by `gene` or
+`allele`. The listing change reaches you from the server once 0.38.6 is deployed. `Client surface:` *unchanged*.
+<!-- triaged: 0.38.5 · sha a424576b0e01 -->
