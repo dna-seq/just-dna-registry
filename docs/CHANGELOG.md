@@ -21,6 +21,13 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **The `dbsnp_history` lane is passed to every enrichment and to the hints** (D5, upstream RM514/RM515), as every
   other lane is, instead of being exported into its own variable at boot. `/hint/variant` and `/hint/variants` now
   read it offline too. A sweep still refuses to re-derive on a box without it.
+- **A snapshot lane the server may not read no longer stops it booting** (E1, upstream RM509). Since format 0.12 a
+  lane resolver raises on a lane it cannot inspect, where 0.11 answered "not here"; one such lane stopped the server
+  booting and made `/caches`, the keyed lane routes and the hints fail. It is now a state of its own, `unreadable`,
+  with `unreadable_reason` beside it (the operating system's words, never the path), shown by `/caches`,
+  `registry-client caches`, the console, the boot check, `warm-caches` (never queued for a pull) and `drop-caches`
+  (never removed). A sweep refuses to re-derive with the reason. Enrichment runs on without the lane, as upstream's
+  own `enrich()` does.
 - **A bound polygenic score's `catalog_score_terms.csv` is the author's to upload** (D3): a `pgs.csv` row naming a
   `model` without it is `invalid_spec` at publish, `check` and `/derived`, and no route here fetches the PGS
   Catalog's terms. `docs/CLIENT.md` says how to produce the table; the proxy-coverage guard names the exemption.

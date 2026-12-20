@@ -572,10 +572,63 @@ def available_references(settings: Settings) -> dict[str, Path | None]:
     lanes = cache_lanes()
     configured = configured_caches(settings)
     return {
-        name: lanes[name].resolve(configured[name])
+        name: resolve_lane(lanes[name], configured[name])
         for name in REFERENCE_NAMES
         if name in lanes
     }
+
+
+def resolve_lane(lane: Any, configured: Path | None, unreadable: dict[str, str] | None = None) -> Path | None:
+    """`lane.resolve(configured)`, with a lane this server cannot inspect answered as `None` (0.39).
+
+    **Every resolve here goes through this.** Since format 0.12 (RM509) a resolver raises
+    `LaneInspectionError` when it cannot inspect a lane (a directory or file the server's user may not read),
+    where 0.11 logged and answered `None`. Uncaught, one such lane stopped the server booting and turned
+    `/caches`, the keyed lane routes, the hints and `warm-caches` into failures. Upstream's own `enrich()`
+    catches it and runs on without the lane, so a pass answers the same.
+
+    `None` alone would say *absent*, and the remedy for absent (pull it) is wrong here: a pull would meet the
+    same unreadable directory. So the reason is recorded in `unreadable` when the caller asks, keyed by lane,
+    in words that carry no path (`inspection_reason`). Only that type is caught: a wider `OSError` would hide
+    a fault upstream has not classified.
+    """
+    from just_dna_enricher.lane_io import LaneInspectionError
+
+    try:
+        return lane.resolve(configured)
+    except LaneInspectionError as exc:
+        if unreadable is not None:
+            unreadable[lane.name] = inspection_reason(exc)
+        return None
+
+
+def inspection_reason(exc: BaseException) -> str:
+    """Why a lane could not be inspected, without the path upstream's message carries (it names the file).
+    The operating system's own words for the cause (`Permission denied`), else the cause's type."""
+    cause = exc.__cause__ if isinstance(exc.__cause__, OSError) else None
+    detail = (cause.strerror if cause is not None else None) or type(exc.__cause__ or exc).__name__
+    return f"this server cannot read the lane's directory or a file in it ({detail}); fix its permissions"
+
+
+@dataclass(frozen=True)
+class LaneInspection:
+    """Every provisionable lane resolved once: where it is (`present`, `None` for not here) and, for each lane
+    that could not be inspected at all, why (`unreadable`). `lane_presence` is the first half."""
+
+    present: dict[str, Path | None]
+    unreadable: dict[str, str]
+
+
+def lane_inspection(settings: Settings) -> LaneInspection:
+    """`lane_presence` with the unreadable lanes named (0.39). `lane_status`, the boot check, the sweep's
+    gate and `warm-caches` read the second half, so a lane that cannot be read is never reported absent."""
+    lanes = cache_lanes()
+    if not lanes:
+        return LaneInspection(dict.fromkeys(provisionable_lanes()), {})
+    configured = lane_destinations(settings)
+    unreadable: dict[str, str] = {}
+    present = {name: resolve_lane(lane, configured.get(name), unreadable) for name, lane in lanes.items()}
+    return LaneInspection(present, unreadable)
 
 
 def lane_presence(settings: Settings) -> dict[str, Path | None]:
@@ -591,12 +644,10 @@ def lane_presence(settings: Settings) -> dict[str, Path | None]:
     so a lane genuinely provisioned on disk could never render as present, and under `--all` it
     rendered as *missing* and was queued for a download of bytes already there. Same class of defect
     as the one that command was rewritten to fix, arriving through the map rather than the list.
+
+    An unreadable lane is `None` here, as a pass sees it; `lane_inspection` says which.
     """
-    lanes = cache_lanes()
-    if not lanes:
-        return dict.fromkeys(provisionable_lanes())
-    configured = lane_destinations(settings)
-    return {name: lane.resolve(configured.get(name)) for name, lane in lanes.items()}
+    return lane_inspection(settings).present
 
 
 def derived_tables(names: Iterable[str]) -> list[str]:
@@ -856,7 +907,8 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
     from just_dna_enricher.caches import provisioning_closure
     from just_dna_enricher.licensing import LicenseRefusal, check_declared_use
 
-    present = lane_presence(settings)
+    inspection = lane_inspection(settings)
+    present = inspection.present
     configured = lane_destinations(settings)
     statuses: list[CacheLaneStatus] = []
     # A lane the box does not hold is still answered by the caching proxy when it has a repo to read
@@ -871,6 +923,9 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
         if where is not None:
             state = "present"
             release, unreadable = lane_release(lane, where)
+        elif name in inspection.unreadable:
+            # Before any probe of our own: listing a directory the server may not read raises too (0.39).
+            state = "unreadable"
         else:
             directory = _lane_directory(lane, configured.get(name))
             occupied = directory is not None and directory.is_dir() and any(directory.iterdir())
@@ -888,7 +943,10 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
 
         # What a pull costs on this box (the liaison's C15, upstream RM229/S97): the lane's closure, parents
         # first, less what is already present. `mitomap_miss` stores under a megabyte; its closure is ClinVar.
-        fetch = [member.name for member in provisioning_closure(lane) if present.get(member.name) is None]
+        fetch = [
+            member.name for member in provisioning_closure(lane)
+            if present.get(member.name) is None and member.name not in inspection.unreadable
+        ]
 
         if lane.ensure is not None:
             route, reason = "pullable", None
@@ -903,6 +961,7 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             state=state,
             release=release or None,
             release_unreadable=unreadable,
+            unreadable_reason=inspection.unreadable.get(name),
             route=route,
             route_reason=reason,
             build_command=lane.build_command,
@@ -1130,7 +1189,11 @@ def snapshot_not_current(settings: Settings) -> str | None:
     from just_dna_enricher.locations import pull_record_repo
 
     pull = "registry warm-caches --apply"
-    cache = available_references(settings)["ensembl"]
+    unreadable: dict[str, str] = {}
+    lane = cache_lanes().get("ensembl")
+    cache = resolve_lane(lane, configured_caches(settings)["ensembl"], unreadable) if lane is not None else None
+    if "ensembl" in unreadable:
+        return f"the Ensembl snapshot is on this box but {unreadable['ensembl']}"
     if cache is None:
         return f"no Ensembl snapshot is provisioned on this box; run `{pull}` first"
     if pull_record_repo(cache) is None:
@@ -1155,7 +1218,10 @@ def missing_rederive_lane(settings: Settings) -> str | None:
     lanes, configured = cache_lanes(), configured_caches(settings)
     for name in REDERIVE_REQUIRED_LANES:
         lane = lanes.get(name)
-        if lane is not None and lane.resolve(configured.get(name)) is None:
+        unreadable: dict[str, str] = {}
+        if lane is not None and resolve_lane(lane, configured.get(name), unreadable) is None:
+            if name in unreadable:
+                return f"the {name} snapshot is on this box but {unreadable[name]}; a re-derivation run without it is final"
             return (
                 f"the {name} snapshot is not provisioned on this box, and a re-derivation run without it is "
                 f"final; run `registry warm-caches --apply --lane {name}` first"

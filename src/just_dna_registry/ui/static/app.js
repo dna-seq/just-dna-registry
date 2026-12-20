@@ -565,6 +565,7 @@
   function stateBadge(lane) {
     if (lane.state === "present") return badge("good", "present");
     if (lane.state === "partial") return badge("bad", "partial");
+    if (lane.state === "unreadable") return badge("bad", "unreadable");
     return badge("warn", "absent");
   }
   function routeLine(lane) {
@@ -588,6 +589,13 @@
         "div",
         { class: "note warn" },
         "The directory holds no readable snapshot. Provisioning refuses rather than deleting, so move it aside (or prune it) before pulling."
+      ));
+    }
+    if (lane.state === "unreadable") {
+      notes.push(h(
+        "div",
+        { class: "note warn" },
+        lane.unreadable_reason ?? "This server cannot inspect the lane. A pull would meet the same directory; fix its permissions."
       ));
     }
     if (lane.route_reason) notes.push(h("div", { class: "note" }, lane.route_reason));

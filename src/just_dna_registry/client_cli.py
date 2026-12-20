@@ -165,6 +165,8 @@ def cache_status(
     readable snapshot, and it is the one state provisioning declines to act on rather than
     overwriting — so it needs a different move from the operator than `absent` does. Printing it as a
     plain cross is how a renderer comes to say "run a pull" about a pull that is going to refuse.
+    `unreadable` (0.39) is a fourth: the server may not read the lane at all, and the remedy is its
+    permissions, never a pull.
     """
     with _client(url, None) as c:
         report = c.cache_status()
@@ -209,6 +211,14 @@ def cache_status(
             typer.secho(
                 f"  ! {lane.name:14} partial  {tag} — holds no readable snapshot; provisioning "
                 f"refuses rather than deleting, so move it aside first",
+                fg=typer.colors.RED,
+            )
+            continue
+        if lane.state == "unreadable":
+            # 0.39: a pull would meet the same directory, so this is never printed as a cross to pull.
+            typer.secho(
+                f"  ! {lane.name:14} unreadable  {tag} — "
+                f"{lane.unreadable_reason or 'the server cannot inspect it'}",
                 fg=typer.colors.RED,
             )
             continue

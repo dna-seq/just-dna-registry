@@ -144,6 +144,7 @@ def validate_enrichment_caches(settings: Settings) -> None:
         RESOLUTION_REFERENCES,
         available_references,
         enricher_available,
+        lane_inspection,
     )
 
     if not enricher_available():
@@ -159,11 +160,21 @@ def validate_enrichment_caches(settings: Settings) -> None:
     if not missing:
         return
 
+    # 0.39 (format 0.12, RM509): a lane the server may not read is not one a pull provisions; say which.
+    unreadable = lane_inspection(settings).unreadable
+    locked = [name for name in missing if name in unreadable]
+    absent = [name for name in missing if name not in unreadable]
+    parts = []
+    if absent:
+        parts.append(
+            f"these reference snapshots are not provisioned: {', '.join(absent)}. Run `registry warm-caches "
+            f"--apply` (or point REGISTRY_ENSEMBL_CACHE / REGISTRY_CLINVAR_CACHE at existing ones)."
+        )
+    for name in locked:
+        parts.append(f"the {name} snapshot is here but {unreadable[name]}.")
     message = (
-        f"enrichment is offline and these reference snapshots are not provisioned: "
-        f"{', '.join(missing)}. Run `registry warm-caches --apply` (or point "
-        f"REGISTRY_ENSEMBL_CACHE / REGISTRY_CLINVAR_CACHE at existing ones). Without them the "
-        f"enricher resolves nothing and strict publishes of rsID-authored modules will fail."
+        f"enrichment is offline and {' '.join(parts)} Without them the enricher resolves nothing and strict "
+        f"publishes of rsID-authored modules will fail."
     )
     if settings.enrich_require_cache:
         logger.error(message)

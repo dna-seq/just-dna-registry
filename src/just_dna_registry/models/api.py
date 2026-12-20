@@ -1593,8 +1593,10 @@ class CacheLaneStatus(BaseModel):
     #: something that is not a readable snapshot (a build that died after its downloads, a payload
     #: deleted beside its `release.json`, a stray `.part`), and it is the one state where
     #: provisioning refuses to act rather than overwriting. Folding it into `absent` would send an
-    #: operator to run a pull that will not fix it.
-    state: str = Field(description="present | partial | absent")
+    #: operator to run a pull that will not fix it. **`unreadable`** (0.39, format 0.12 RM509) is a lane this
+    #: server may not read at all, so it cannot even tell which of the other three it is; a pull would meet
+    #: the same directory, so it is never folded into `absent` either.
+    state: str = Field(description="present | partial | absent | unreadable")
     release: str | None = Field(
         default=None,
         description=(
@@ -1609,6 +1611,13 @@ class CacheLaneStatus(BaseModel):
             "A `release.json` is present and could not be parsed. The snapshot is still usable, so "
             "this is reported beside `state: present` rather than downgrading it — a provenance "
             "failure is not a data failure."
+        ),
+    )
+    unreadable_reason: str | None = Field(
+        default=None,
+        description=(
+            "Why the lane could not be inspected, beside `state: unreadable` (0.39): the operating "
+            "system's words for the cause and the remedy, never the path. `null` for every other state."
         ),
     )
     route: str = Field(
