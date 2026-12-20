@@ -50,7 +50,9 @@ the changelog and the roadmap.
 
 - Holds 9075b74 (roadmap e3e5457 done: no module-level app, `serve` passes the factory; test fails on the old module,
   local `registry serve` answered `/health` through it). Cut 614ebfb (2026-12-20 00:01 UTC); suite on whale from
-  00:02 UTC on 614ebfb. Green: `publish 0.38.7 --commit 614ebfb --push --deploy`. Red: `~/lead-run-0.38.7/N.log`.
+  00:02 UTC on 614ebfb: red, 1 test (`test_the_server_exports_the_ladder_lanes_at_boot` probed by importing the
+  module), fixed in d5a27a1. Rerun on d5a27a1 from 01:45 UTC. Green: `publish 0.38.7 --commit d5a27a1 --push
+  --deploy`. Red: `~/lead-run-0.38.7/N.log`. Lesson: grep tests for a subprocess probe before removing a side effect.
 
 ## Done: 0.38.6, the first patch through `release-tail.py` (2026-12-19)
 
