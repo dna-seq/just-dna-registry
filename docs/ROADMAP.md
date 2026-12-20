@@ -1298,13 +1298,18 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
 ## Next registry version (post-0.11)
 
 - **Say which check records this server's run wrote** (E11's second half, the pm, 2026-12-20; **severity medium**, owner:
-  lead; a minor). After the patch above every record reads as the publisher's word, ours included, because `producer`
-  and `checked_at` are the uploader's to set. The record that tells them apart is upstream's to write (S227's
-  addendum, candidate 3: a carried record marked as carried). **State: `waits until` upstream answers S227's
-  addendum**: `grep -n '^| S227' docs/UPSTREAM_COMPILER.md` names their RM in its second column once they triage it
-  (run 2026-12-20: the column is empty; the anchor, `grep -n '^| S215' docs/UPSTREAM_COMPILER.md`, shows RM575 there). If they decline,
-  it is `unattended` and ours: our own run's report already says which checks it ran, so the server can state that
-  per record in a registry-owned field, outside the compiled bytes.
+  lead; a minor). After the 0.38.8 patch every record reads as the publisher's word, ours included, because `producer`
+  and `checked_at` are the uploader's to set. Upstream took S227 as **RM613**, sized into their 0.13 as candidate 4:
+  `EnrichmentResult` returns the records this run wrote, skip or not. We then state that per record in a
+  registry-owned field, outside the compiled bytes, in the registry minor that adopts 0.13. **State: `waits until`
+  RM613 ships**: `grep -c '^## RM613 ' ../just-dna-format/docs/ROADMAP_HISTORY.md` turns 1 when their item closes
+  (run 2026-12-21: 0; anchor, the same grep for `RM575`, shipped in 0.12.0: 1); that it is on PyPI is read from their
+  release. **Rejected (the pm, 2026-12-21): building now on upstream's probe** (set the uploaded `verification.json`
+  aside, `enrich()`, keep what it wrote, restore, `record_verification` with our records). Correspondence ran it on
+  five module shapes offline and it held (fbb695d), but it is a workaround for an item upstream has accepted, it adds
+  a second proof of work to every publish, and it rests on `enrich()` writing a record for every check it puts, which
+  nothing upstream pins; our publish path and an online run are unrun. The patch already stops the false claim
+  meanwhile, so waiting costs one release of unmarked records and no wrong ones.
 
 - **Importing `api/app.py` builds an app against the working copy's own `data/registry.db`** (found by correspondence
   2026-12-19 on whale; **severity low, unattended**, owner: lead; a patch). `app = create_app()` at module level
