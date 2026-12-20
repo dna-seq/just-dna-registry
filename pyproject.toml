@@ -109,7 +109,7 @@ dependencies = [
     # kept, our S182). **The cap moves to `<0.12` rather than going** (the lead, 2026-12-12): its reason is the
     # lockstep, which every minor renews, and format 0.12 was previewed before this release was cut, so an
     # uncapped 0.38 client would resolve a minor every box it ships to refuses, the window 0.37 closed.
-    # **0.12.0, all three** (0.39.0), the hard kind: a 0.11 reader refuses 0.12 output through eleven new
+    # **0.12.0, all three** (0.39.0), the hard kind: a 0.11 reader refuses 0.12 output through thirteen new
     # warning codes (`variant_without_study`, `population_without_ancestry` among them) and other closed
     # members, so the server, `registry-client` and the console move together again. It carries prediction
     # models (RM542: `model_terms.csv`, `score_references.csv`, `catalog_score_terms.csv`), keys compared by
