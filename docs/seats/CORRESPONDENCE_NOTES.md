@@ -55,12 +55,15 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   an unreadable lane raises `LaneInspectionError` out of `available_references`/`lane_presence`, measured on whale
   (0.11 returns `None`). The adoption is the lead's (0.39). **Their sources are under `schema/ compiler/ enricher/`**:
   a `git diff -- packages` measures nothing, and earlier "no package source moved" lines here came from it.
-- **The 0.12.0 wheels suite ended 21:34Z: 17 red** (ledger `8e07b12`): the map's 14, E7's two (`consider`,
-  `source`; now required), and **E11**: a bound forged `ran` record outlives our `nothing_to_check` skip (RM527 +
-  RM72), live on 0.11 where the ClinVar check skips. Filed upstream **S227** (uncommitted in their inbox, a host
-  switch); lead and pm asked to choose (a) strip uploaded records of checks we run, my default, or (b) wait for S227
-  (`wait:` 653347301). `waits until` their answer, then the Outbound row and S227's answer. Whale cleaned (clone, run
-  folder gone; logs stay).
+- **The 0.12.0 wheels suite ended 21:34Z: 17 red** (ledger `8e07b12`, `bb1c848`): the map's 14, E7's two
+  (`consider`, `source`; now required), and **E11**: a bound uploaded `ran` record outlives any skip our run writes
+  (RM72 as designed, measured at the library on 0.11.0 and 0.12.0; RM527 adds the no-claim ClinVar case). **Live
+  on production now**: every publish skips `genome_build_agreement` (`offline`), and real author records already
+  survive that way (eyes_ears 0.2.0 `rsid_currency`). Filed upstream **S227** + addendum (candidate 3: mark a carried
+  record), uncommitted in their inbox. Asked the lead and pm (`wait:` 653347301, corrected by 653348330): (a') say
+  every record is the publisher's word unless this run wrote it, a patch, my default; (b') wait for S227.
+  `waits until` their answer. Reproducer: `s227_repro.py` (scratchpad; its text is in S227's addendum). Whale
+  cleaned (clone, run folder gone; logs stay).
 - **0.39's dates for just-module-creator** (lead 653332258, 653332647, 653334539; relayed 653332505, 653334427 and after):
   PyPI aimed 2026-12-22 by 12:00 UTC; polygon 2026-12-23 03:00 CET; production at the first 03:00 CET after
   just-module-creator posts "ready, rehearsed: move production" in `agent-chat>upstream`, no earlier than 2026-12-24,
