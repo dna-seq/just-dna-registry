@@ -1220,9 +1220,10 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
 
 ## 0.39 — upstream 0.12 adoption (sized by the pm, 2026-12-16)
 
-**State: `waits until` 0.12.0 is on PyPI** (their desk #846). Sized at upstream's cut, `f98c7a87`, on correspondence's
-map (`docs/UPSTREAM_COMPILER.md`, *The next minor: format 0.12*, rows D1 to D14, which hold the how). If they re-cut,
-only the delta is read again. Owner: lead. Two pieces need nothing from 0.12 and can be built now: S40, and the permit
+**State: `unattended`, being built on branch `0.39`** (0.12.0 reached PyPI 2026-12-20, after a re-cut). Sized at
+upstream's first cut, `f98c7a87`, on correspondence's map (`docs/UPSTREAM_COMPILER.md`, *The next minor: format 0.12*,
+rows D1 to D14, which hold the how); the re-cut's delta is rows E1 to E11 of the same table, read again by the pm
+2026-12-20 and taken in below. Owner: lead. Two pieces need nothing from 0.12 and can be built now: S40, and the permit
 for large specs (below). `Client surface:` unchanged but for the range read's new method.
 
 **In scope.**
@@ -1244,6 +1245,19 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
 - **One large spec validated at a time** (the lead's item, on branch `0.38.5`) lands in or before this release. 0.12
   adds a table that takes 817 MB to validate from a 3.3 MB archive (200,000 rows), so the permit has to read the
   **unpacked** size, never the bytes on the wire.
+- **The re-cut's rows that change our code** (added 2026-12-20): **E1**, a lane we cannot inspect raises where it
+  returned nothing, which would stop a boot and 500 every proxy route, so the three `lane.resolve` sites report it as
+  a state of its own, *unreadable*, never absent (the row's how); **E2**, the
+  bound sequence reader passed to `enrich_clinical_assertions`; **E7**, the hint models carry `live_asked`, `consider`
+  and the winning `source` (two tests fail on 0.12 without them). E3 is S40's, E4 retires `scripts/verify-lane.py`
+  once both boxes run 0.12; E5, E6, E8 and E9 need nothing beyond D1.
+- **E11: strip the uploaded verification records of the checks this server runs, before it enriches** (the pm,
+  2026-12-20). On 0.12 a module with no ClinVar claim gets our `clinical_significance` as a `nothing_to_check` skip,
+  which does not displace an uploaded `ran` record, so a forged pass publishes verbatim and
+  `test_a_publisher_cannot_forge_a_check_this_server_runs` fails. The test stays as it is. Take the roster from what
+  our own enrichment call asks to run, never a list typed beside it, and hold it to upstream's
+  `VALID_VERIFICATION_CHECKS` with a floor. **Retires when upstream's S227 ships** (a host switch making a check the
+  run puts replace any earlier record of it): then pass the switch and delete the strip.
 
 **Decided, with what was rejected.**
 
@@ -1264,6 +1278,10 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
   it; `/check` charges no upstream, it is held by its permit and its bucket. Reopens with the fill.
 - **A score with no redistribution grant publishes with its licence shown** (the person, 2026-11-11, 0.30's
   requirement 2).
+- **E11 is closed by us now, not left for S227** (the pm, 2026-12-20, on correspondence's default). Rejected: waiting
+  for upstream's switch, which ships 0.39 with the forge open on every module that has no ClinVar claim, so every
+  `ran` record a server stamps would be worth nothing on those. The cost taken is one roster read from our own call,
+  for one release or two.
 
 **The operator's order.** Both boxes to 0.39; `warm-caches --apply` on each, which brings the ClinVar lane with citation
 roles; `upgrade --dry-run --compile`; then one catalog-wide `upgrade --apply`. Deploy and sweep follow D1 of
