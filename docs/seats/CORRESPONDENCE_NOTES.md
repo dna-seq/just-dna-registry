@@ -47,25 +47,28 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 
 ## Liaison part
 
-### Open now (2026-12-19)
+### Open now (2026-12-20)
 
-- **0.12 adoption map** done (`UPSTREAM_COMPILER.md`, "The next minor: format 0.12", D1 to D14), read at `f98c7a87`. No
-  package source moved from there to their `origin/main` `6226f120` (2026-12-16 21:00 CET), so it stands. Re-read only
-  the delta if they re-cut. `waits until` 0.12.0 is on PyPI (0.11.0 on 2026-12-16): tell the lead and the pm, then
-  RM514 to RM516 as below.
-- **Whale runs, 2026-12-19: both done.** (1) The 0.12 probe: 16 red = the map's 14 + two not 0.12's, in the ledger
-  (`6a1fd12`), lead and pm told (652062760). (2) The weekly bump: local branch `deps-2026-12-17` (`6b3048e` = `52e71df`
-  + lock, eleven movers, uvicorn 0.58.0 the largest), 1072 passed, 1 deadline flake, ruff and console verify clean;
-  handed to the lead (652074232) with the `init_db` race (roadmap `e3e5457`); `done deps` marked. Whale cleared of
-  both runs' clones, run folders, the cache copy and the 010/011/012 probes; logs and the two suite scripts stay.
-  Next: four shards in one fresh clone race on `init_db` until the roadmap item lands: start them apart.
-  **October shuts down Mon 2026-12-21 08:50 CET** (power cut, 651754929): push everything by 08:30. Its /data is
-  failing (read-write again since chkdsk): run suites and temp files off it (`--basetemp` under `/tmp`, an ext4 now).
-- **S43, S44 done 2026-12-19** (`a89816f`, archived; next inbox id S45). Follow-ups, each `waits until`: (1) 0.38.6
-  deployed → a second `**Status —**` on both in the history, just-module-creator/liaison told; (2) upstream **S219**
-  answered 2026-12-19 as their **RM583**, a minor proposed, unsized; ledger and roadmap state `dea11eb`,
-  just-module-creator told 652042036. `waits until` their pm places RM583: tell just-module-creator the release. Roadmap: S43's `licence` item and S44's `start`-alone item, both minors, owner lead,
-  unsized by the pm.
+- **Format 0.12.0 on PyPI 2026-12-20 19:41Z, tag `v0.12.0` = the re-cut `62f9664e`** (their D22: 0.13's 26 built items
+  and RM580-RM582 folded in, 138 source files past the map's `f98c7a87`). Delta read into the ledger (`01ef7f2`,
+  "Format 0.12.0 as published", E1-E10); lead and pm told twice (653330751, 653331438). **E1 (RM509) breaks boot**:
+  an unreadable lane raises `LaneInspectionError` out of `available_references`/`lane_presence`, measured on whale
+  (0.11 returns `None`). The adoption is the lead's (0.39). **Their sources are under `schema/ compiler/ enricher/`**:
+  a `git diff -- packages` measures nothing, and earlier "no package source moved" lines here came from it.
+- **Running: the full suite on the PyPI wheels, whale**, from 19:49Z, `b675292` (0.38.7) with the probe pins
+  (`runs-2026-12-20/` in the local state folder), clone `/home/seats/liaison-probe012pypi`, run folder
+  `-run`, cache `~/liaison-cache` (removed by the script). Waiter: `scripts/detached-run.py wait --host whale-seats
+  --log /home/seats/liaison-probe012pypi.log`. On its end: the figure into the ledger's re-cut section, lead and pm
+  told, compared with the first cut's 16 red; then remove the clone and the run folder (logs stay).
+- **S43, S44 closed out** (`4f7516c`): shipped in 0.38.6, both boxes on 0.38.7; second Status written,
+  just-module-creator/liaison told (653331537). Inbox empty, next id S45.
+- **RM583 sized** (their pm `0522ac3f`): candidate 1, the even minor after 0.12; roadmap and ledger say so (`4f7516c`).
+  `waits until` that minor ships: tell just-module-creator, the lead serves `licence`.
+- **S40's follow-up**: 0.12 carries RM575 (`ClinVarDraftResult.withheld` by `CLINVAR_WITHHELD_REASONS`, ledger E3);
+  S40 is the lead's 0.39 item. `waits until` a release carries it: second Status, just-module-creator told.
+- **S37's follow-up**: `waits until` the registry release that floors at 0.12 (D10, `variants_in_region`).
+- **October shuts down Mon 2026-12-21 08:50 CET**: push by 08:30. Its /data stalls on writes: check the committed
+  blob for NULs (`git show HEAD:F | tr -d -c '\000' | wc -c`), never `grep -c $'\x00'`, which counts every line.
 - **Kit v0.1.385+**: the correspondence role holds `upstream-read` itself; once this clone pins it, drop
   `duties = "upstream-read"` and its comment from `[seat.correspondence]` (builder, 650878559). The pin is the lead's.
 - **The 27 `reflect after` lines below** are overdue and nothing closes them here, since this seat has no nightly retro:
