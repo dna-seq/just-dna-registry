@@ -94,6 +94,13 @@ the changelog and the roadmap.
   holds the branch's 0.12 lock.
 - Notes and kit commands: `git -C /data/sources/just-dna-registry`, never from the worktree (it is branch 0.39).
 
+## Now: 0.38.8, E11 (a') (2026-12-20)
+
+- The pm's ruling 3c4b587: a check record is the publisher's word unless our run wrote it; never strip. Built in
+  `.worktrees/0.38.8` (own venv `/just-dna-cache/venvs/0.38.8`), d23db7b merged to main, cut 6c23e57 (`cut` needs
+  the heading `## [X] — unreleased`). Suite on whale started ~22:30 UTC, waiter running. Then `publish 0.38.8 --commit
+  <C> --push --deploy` (patch: ungated), merge main into 0.39 (fixes 0.39's red forge test), unlock the worktree.
+
 ## Done: 0.38.7 (2026-12-20)
 
 - The import fix (9075b74, roadmap e3e5457) plus its test fix d5a27a1. Published, tagged v0.38.7 on d5a27a1, both
