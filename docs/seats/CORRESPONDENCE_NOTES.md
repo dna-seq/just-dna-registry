@@ -60,9 +60,12 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   (RM72 as designed, measured at the library on 0.11.0 and 0.12.0; RM527 adds the no-claim ClinVar case). **Live
   on production now**: every publish skips `genome_build_agreement` (`offline`), and real author records already
   survive that way (eyes_ears 0.2.0 `rsid_currency`). Filed upstream **S227** + addendum (candidate 3: mark a carried
-  record), uncommitted in their inbox. **Ruled (a')** (pm `3c4b587`, 653348599): a patch, the lead's,
-  saying a record is the publisher's word unless our run wrote it; never strip. Next: when S227 is triaged, its
-  answer into the Outbound row and to the pm (their minor waits on it). Reproducer: `s227_repro.py` (scratchpad; its text is in S227's addendum). Whale
+  record). **Ruled (a')** (pm `3c4b587`, 653348599): a patch, the lead's,
+  saying a record is the publisher's word unless our run wrote it; never strip. **S227 answered** (their
+  `e3d11890`): **RM613**, a minor for their pm (0.13), five candidates, plus a set-aside/restore probe usable today
+  (ledger row, `eaf19d6`). Told them S227 does not block 0.39 (653349913); pm and lead given the pick, build the
+  minor on the probe or wait for RM613 (653350008). `waits until` their pm sizes RM613 and picks a candidate: then
+  the ledger row and the pm. Reproducer: `s227_repro.py` (scratchpad; its text is in S227's addendum). Whale
   cleaned (clone, run folder gone; logs stay).
 - **0.39's dates for just-module-creator** (lead 653332258, 653332647, 653334539; relayed 653332505, 653334427 and after):
   PyPI aimed 2026-12-22 by 12:00 UTC; polygon 2026-12-23 03:00 CET; production at the first 03:00 CET after
