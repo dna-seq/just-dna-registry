@@ -389,6 +389,27 @@ def test_gnomad_stays_shut_to_the_proxy_unless_the_operator_opened_it(tmp_path) 
     assert opened == {"gnomad": 4}
 
 
+def test_the_gnomad_estimate_counts_the_model_terms_the_pass_asks_about() -> None:
+    """0.39 (format 0.12): the frequencies pass asks gnomAD about every model term too, authored and Catalog, and an
+    unplaced term costs up to three lookups (upstream RM574). Without this a genome-wide score was estimated at its
+    `variants.csv` alone and refused only after it had spent the allowance."""
+    from just_dna_enricher.model_frequencies import model_frequencies
+
+    from just_dna_registry.config import Settings
+    from just_dna_registry.services.passes import MODEL_TERM_TABLES, estimate_charges
+
+    assert model_frequencies  # the anchor: the pass that asks about model terms is upstream's, and exists
+    uploads = {
+        "variants.csv": b"rsid,gene\nrs1,A\n",
+        "model_terms.csv": b"model,rsid,chrom,start,effect_allele\nm,rs2,1,100,A\nm,rs3,,,G\nm,,,,\n",
+        "derived/catalog_score_terms.csv": b"pgs_id,rsid,chrom,start,effect_allele\nPGS1,rs4,,,T\n",
+    }
+    assert set(MODEL_TERM_TABLES) == {"model_terms.csv", "catalog_score_terms.csv"}
+    # rs1: 1; rs2 placed: 1; rs3 unplaced: 3; the row with no effect allele: 0; rs4 unplaced: 3.
+    assert estimate_charges(uploads, ["frequencies"], Settings(hint_allow_gnomad=True)) == {"gnomad": 8}
+    assert "gnomad" not in estimate_charges(uploads, ["frequencies"], Settings())
+
+
 _EXPR = ("alphagenome expression",)
 _INTERVAL = {"gene": "CYP2C19", "chrom": "10", "start": "94762000", "end": "94772000"}
 

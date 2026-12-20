@@ -41,6 +41,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   it, judged first by the score's stated size and then by the downloaded file, nothing is parsed: the score stays
   unverifiable with that reason and the terms the spec carries are kept. Upstream sets no limit before its RM574, and
   one published score holds 6.6 million terms.
+- **`POST .../derived?passes=frequencies` charges the model terms it will ask gnomAD about** (D4): since format 0.12
+  the pass asks about every term in `model_terms.csv` and `catalog_score_terms.csv`, one lookup for a placed term and
+  up to three for an unplaced one, so a large score is refused by the caller's allowance before any request.
 - **A bound polygenic score's `catalog_score_terms.csv` is the author's to upload** (D3): a `pgs.csv` row naming a
   `model` without it is `invalid_spec` at publish, `check` and `/derived`, and no route here fetches the PGS
   Catalog's terms. `docs/CLIENT.md` says how to produce the table; the proxy-coverage guard names the exemption.
