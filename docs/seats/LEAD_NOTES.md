@@ -65,7 +65,16 @@ the changelog and the roadmap.
   production" (they rehearse on the polygon, release within the hour after production moves), no earlier than
   2026-12-24 03:00 CET; backstop 2026-12-26 03:00 CET without it. The 48 h cap is dropped. File the minor's
   desk item (non-blocking, default: deploy + sweep as above) when PyPI lands, saying why production may wait a night.
-- **Done so far**: main merged into 0.39 (d4d0cf1, pushed); worktree locked. Nothing of 0.12 built yet.
+- **Done so far** (branch 0.39, pushed): D1 21f4319 + 66703e1 (13 new warning codes, measured), D2 4516333, D5 9a98dc0
+  (`REDERIVE_REQUIRED_LANES` keeps the sweep's gate), D3 9d96d66 (exempt producer + CLIENT.md), E1 bb405f1 (`unreadable`
+  state, `enrich.resolve_lane`; proven: the pre-E1 tree raises at boot). Baseline on D1 alone: 16 failed in the local list,
+  all expected. **Next**: E7 + E11 (added 2026-12-20 by correspondence's whale run on the 0.12 wheels, 17 failed; pm ruled
+  E11 (a): strip uploaded records of the checks we run, roster read from our own enrich call, retired when S227 ships;
+  not live on either box on 0.11, checked), then D4, D6, D9, D10, E2.
+- **Venv trap (2026-12-20)**: `.worktrees/0.38.5`, `0.38.6` and `0.39` had `.venv -> ../../.venv`, main's venv. A
+  `uv sync` in the worktree put 0.12 and the branch into main's venv for 11 minutes, until a peer's `uv run` put 0.11
+  back (and silently invalidated my running tests). Told the seats (653347374). 0.39 now has its own venv,
+  `.venv -> /just-dna-cache/venvs/0.39`. Check `readlink .venv` before any sync in a worktree.
 - **Build order**: D1 floors first (`>=0.12.0,<0.13` on all three, `uv lock -P` the three; 0.12.0 is the newest on
   PyPI 2026-12-20), and print the installed enricher version before trusting any test run (a `--no-sync` run on
   the old venv tests 0.11). Then D2 + D5 (most of the map's red tests), E1, D4 + the gnomAD estimate, D6, D9, D10,
