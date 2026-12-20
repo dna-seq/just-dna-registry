@@ -183,9 +183,9 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
   (`.worktrees/0.39`, d0d27dc, 0.38.5 merged in whole, b138996). After 0.39: S24's
   currency signal; S2's route list is a docs patch.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
-- Repo auto-mode rule 1 (docs/AUTOMODE.md, 767bfa8) covers box ops; its `--approve` + `--apply` were refused to the
-  seat, so they are the person's to run (desk #833, a Your move).
-- Kit pin: still v0.1.355 in this clone (batch v0.1.387); waits for the /data swap (`findmnt /data` showed the Intenso disk 2026-12-19).
+- Repo auto-mode rule 1 (docs/AUTOMODE.md, 767bfa8) covers box ops: approved and installed by the person 2026-12-20
+  (desk #833, taken); `automode.py --check` reads it current.
+- Kit pin: still v0.1.355 in this clone (batch v0.1.397); waits for the /data swap (`findmnt /data` showed the Intenso disk 2026-12-20).
 - Branches held only by worktrees the person must remove: 0.34 to 0.38 (older ones deleted 2026-12-14); `git branch -d` once gone.
 
 ## Retro
