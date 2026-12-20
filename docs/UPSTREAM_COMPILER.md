@@ -11,7 +11,7 @@ commit to `docs/CHANGELOG.md` on the coming minor's branch (`main` between the 0
 
 ## Read mark
 
-**`v0.11.0`** read (2026-12-10: all three at 0.11.0 on PyPI 14:49Z, tag `v0.11.0` at their merge `16c0734f`, cut `65c7dd08`; read through their `docs/INTEGRATION_0_11.md` and the full suite run against it on whale, see *The next minor: format 0.11* below). **`v0.9.0`** read (2026-11-26: all three at 0.9.0, cut `93160691` on their `cut/v0.9.0-2`, tagged `v0.9.0` at that commit; all three on PyPI 2026-11-26 21:11Z; read through their `docs/INTEGRATION_0_9.md` and the full suite run against it, see *The coming minor: format 0.9* below). **`v0.8.10`** read (2026-11-19: all three at 0.8.10, cut `65cfa25b`; all three on PyPI 2026-11-26 11:11Z, tagged `v0.8.10` at that commit shortly after; carries RM453, RM455, RM456). **`v0.8.9`** read (2026-11-18: all three at 0.8.9, cut `13b3be36`; all three on PyPI 2026-11-18 22:45Z, still untagged at 22:54Z; carries RM446-RM449, RM451, RM452). **`v0.8.8`** read (2026-11-16: enricher only, cut `655f1ebc`, untagged and not on PyPI when read; tagged at that commit and on PyPI 2026-11-17 02:17Z; carries RM445 alone; format and compiler stay 0.8.6). **`v0.8.7`** read (2026-11-14: enricher only, cut `3b65ab7a`, untagged and not on PyPI when read; tagged at that commit and on PyPI 2026-11-15 16:01Z; format and compiler stay 0.8.6). **`v0.8.6`** read (2026-11-13: tagged `2f03ab4`, the commit read at the cut, all three on PyPI). **`v0.8.5`** read (2026-11-12: tagged `c036c70`, the commit read at the cut, all three on PyPI). **`v0.8.4`** read (2026-11-11: tagged `36cbc20`, the commit read at the cut, all three on PyPI; installed by
+**`v0.12.0`** read (2026-12-20: all three at 0.12.0 on PyPI 19:41Z, tag `v0.12.0` at the re-cut `62f9664e`, past the first cut `f98c7a87` the map below was read at; the delta read through `INTEGRATION_0_12.md`'s re-cut sections and the source diff `f98c7a87..v0.12.0`, see *Format 0.12.0 as published: the re-cut* below). **`v0.11.0`** read (2026-12-10: all three at 0.11.0 on PyPI 14:49Z, tag `v0.11.0` at their merge `16c0734f`, cut `65c7dd08`; read through their `docs/INTEGRATION_0_11.md` and the full suite run against it on whale, see *The next minor: format 0.11* below). **`v0.9.0`** read (2026-11-26: all three at 0.9.0, cut `93160691` on their `cut/v0.9.0-2`, tagged `v0.9.0` at that commit; all three on PyPI 2026-11-26 21:11Z; read through their `docs/INTEGRATION_0_9.md` and the full suite run against it, see *The coming minor: format 0.9* below). **`v0.8.10`** read (2026-11-19: all three at 0.8.10, cut `65cfa25b`; all three on PyPI 2026-11-26 11:11Z, tagged `v0.8.10` at that commit shortly after; carries RM453, RM455, RM456). **`v0.8.9`** read (2026-11-18: all three at 0.8.9, cut `13b3be36`; all three on PyPI 2026-11-18 22:45Z, still untagged at 22:54Z; carries RM446-RM449, RM451, RM452). **`v0.8.8`** read (2026-11-16: enricher only, cut `655f1ebc`, untagged and not on PyPI when read; tagged at that commit and on PyPI 2026-11-17 02:17Z; carries RM445 alone; format and compiler stay 0.8.6). **`v0.8.7`** read (2026-11-14: enricher only, cut `3b65ab7a`, untagged and not on PyPI when read; tagged at that commit and on PyPI 2026-11-15 16:01Z; format and compiler stay 0.8.6). **`v0.8.6`** read (2026-11-13: tagged `2f03ab4`, the commit read at the cut, all three on PyPI). **`v0.8.5`** read (2026-11-12: tagged `c036c70`, the commit read at the cut, all three on PyPI). **`v0.8.4`** read (2026-11-11: tagged `36cbc20`, the commit read at the cut, all three on PyPI; installed by
 registry 0.29.1). **`v0.8.3`** read (2026-11-10: tagged `725eb2b`, the commit read at the cut on 2026-11-09, all three packages at 0.8.3 on PyPI; RM425 to RM427 are past it). **`v0.8.2`** read (2026-11-08: all three packages at 0.8.2 on PyPI, tag `b98f7e9`, read commit by commit in the
 backlog below). **`v0.8.1`** read (2026-11-07: enricher 0.8.1 on PyPI 16:47 UTC, tag `6330f90`, read at its recut below; format and compiler stay 0.8.0). **`v0.8.0`** read (2026-11-05): all three packages at 0.8.0, on PyPI since 19:56 UTC; the tag is `e97339a3` on
 `main`, whose package sources are byte-identical to `edf2661c` on `0.8` (only `docs/` differs), so the map below,
@@ -481,6 +481,31 @@ State, 2026-11-04: the lead filed C4, C1 and C2 on `docs/ROADMAP.md` (fcd2589, c
 unattended patches in that order), with the 0.8 map's M2 folded into C4's derivation. C3 was folded into the
 roadmap's older column-release entry, now unattended too (f96eca4).
 
+## Format 0.12.0 as published: the re-cut (2026-12-20)
+
+**The tag is not the cut the map below was read at.** Their D22 re-cut 0.12.0 on 2026-12-20 with the 26 items built on
+`0.13` and the patches built after the first cut (RM580 to RM582 among them): 269 commits and 138 source files under
+`schema/`, `compiler/` and `enricher/` past `f98c7a87`. D1 to D14 still stand; the rows below are what the re-cut adds.
+**A correction to this ledger and our notes**: "no package source moved past `f98c7a87`" (above, and in our notes for
+`6226f120`) came from `git diff -- packages`, a path that does not exist in their tree, so it measured nothing. Their
+sources live in `schema/`, `compiler/` and `enricher/`; the same diff over those three moved 138 files.
+
+| # | Item | What it does to us | Adoption |
+|---|---|---|---|
+| E1 | **RM509: a lane resolver raises `LaneInspectionError` (an `OSError`, `just_dna_enricher.lane_io`) when it cannot inspect a lane**, where it logged and returned `None` | **Measured on whale, 2026-12-20**: one lane directory we cannot read makes `available_references` and `lane_presence` raise on 0.12.0 (`could not inspect snapshot at …/manifest.json: [Errno 13]`); on 0.11.0 both return `None` for it. Our three `lane.resolve` calls (`services/enrich.py:575`, `:599`, `:1178`) catch nothing, and their callers include the boot check (`startup.py:157`), `GET /caches`, the keyed lane routes (`services/lanes.py:210`), hints, drafts and `warm-caches`. So one unreadable lane stops the server booting and turns every proxy route into a 500. The message carries the path | Catch `LaneInspectionError` at the three sites and report the lane as a state of its own (*unreadable*, beside *partial*), never as absent; the path goes through `PathScrubber`. A test that `chmod 000`s a lane, as the probe did. The suite cannot see this: no lane is unreadable there |
+| E2 | **RM523: `enrich_clinical_assertions` takes `sequences=`** | `services/passes.py:160` passes none, so `/derived?passes=assertions` offline asks ClinVar no right-shifted indel, where the same box's `enrich()` does | Pass `enrich.shared_sequences()`'s reader when it is bound |
+| E3 | **RM575: `ClinVarDraftResult.withheld` is read by `CLINVAR_WITHHELD_REASONS`**; an empty mapping means no counts, the method-only count is `None` without role information | This is what S40's roadmap item (0.39) reads; `services/drafting._pack` reads no `withheld` today | Build S40 against the roster, never a list of ours; `None` is *cannot say*, never 0 |
+| E4 | **RM541: `just-dna-enricher cache verify [--only LANE] [--repair]`** (our S197) | `scripts/verify-lane.py` was the stopgap | The lead retires the script once both boxes run 0.12 |
+| E5 | **RM507: `compilation.resolution_misses`**, a manifest field outside the Merkle root; RM588 reads it for an `update` override | Added on recompile; no parquet, digest or `content_signature` moves. The release record calls it an `addition`, so our sweep does not act on it | Nothing |
+| E6 | **Two new warning codes**, `variant_without_study` (RM539) and `population_without_ancestry` (RM557), closed members | Part of D1's lockstep. Seven of their 24 reference modules gain one on recompile, so ours will too after the sweep | Nothing beyond D1; the sweep's summary counts them as `other` until the table names them |
+| E7 | **RM528, RM529, RM558** on the lookups: `VariantHint`'s winning source (`dbsnp`, `cache`, `clinvar`); `RsidStatus.live_asked` (`False` = history answered during an eutils outage); `TraitStatus.consider` | Our hint models carry neither `live_asked` nor `consider`, so an outage-time history answer reads as a live one, which is *a field produced by two histories* without its sibling | Carry `live_asked` and `consider` through `services/hints.py`; a minor |
+| E8 | **Derivation record**: `resolution.csv` now names RM506 and RM569 too, `sources.csv` and both concordance tables RM570 | Tables already declared in the first cut, so D7's one PATCH per module stands; it does not add a table | Nothing |
+| E9 | **RM584, RM589**: refusal and skip sentences reworded | We match one phrase, the one upstream pins (`tests/test_preflight_api.py:486`), and no sentence of RM589's | Nothing |
+| E10 | **RM527, RM586**: `nothing_to_check` replaces a `ran` with zero subjects in `verification.json` | Changes the file's bytes once on a re-enrichment; we render the record's `skipped` as given | Nothing |
+
+**The full suite on the published wheels**: running on whale from 2026-12-20 19:49Z (`b675292` = 0.38.7, the three tiers
+`>=0.12.0,<0.13` from PyPI, nothing else in the lock moved). Result below when it ends.
+
 ## The next minor: format 0.12 (adoption map, 2026-12-16)
 
 **Read at the cut `f98c7a87`** (merged to their main 2026-12-16; PyPI shows 0.11.0, the publish is their person's), from
@@ -541,13 +566,18 @@ placed from the dbSNP archive (`6:56464724 C>A`, `authority=dbsnp`, `rsid_status
 then refuses the compile in both modes, 0.12 compiles in both and warns `rsid_retracted_but_placed`. Only that rsID was
 run: pathogenic's other 204,000 rows are unproven until the full re-derive (`upgrade --dry-run --compile`).
 
-**Not measured, waits on whale** (closed to test runs until 2026-12-17 00:00 CET): the full suite on the cut. **Their
+**The full suite on the cut, measured 2026-12-19 on whale** (`541dff5` = 0.38.5, the three packages pinned to `f98c7a87`,
+real lanes, four niced shards): 16 failed, 1056 passed, 21 skipped. Fourteen are the 15 above less D14's, fixed in 0.38.5;
+nothing else of 0.12's. The other two are not 0.12's: `test_deploy.py::test_a_folder_that_is_not_a_clone_runs_from_pypi_on_the_releases_own_lock`
+(the probe's git pins, as in the preview) and `test_publish_recovery.py::test_a_version_that_never_appears_gives_up_at_the_deadline_and_says_so`
+(the timing flake: one poll inside 0.3 s on a loaded box; it failed the same way on the current lock that morning).
+Their package sources had not moved past `f98c7a87` (`origin/main` `53d312e4`). **Their
 first patch after 0.12** carries RM569: a plain `enrich` drops `resolution.csv` rows for variants no table names, hand
 placements included, silently. 0.11 does the same, so it blocks nothing; take the patch if it is out by the adoption.
 
 **Filed upstream 2026-12-16**, after two fresh readers (one over their docs, one over their trackers): **S213** (D3: their
 RM378, a code on refusals, has its unpark condition met; that both modes refuse is their recorded decision, so we did not
-ask for a warning), **S214** (D4: no size limit), **S215** (the pm's: `ClinVarDraftResult` carries no `withheld` counts). **Answered the same day** (Outbound): S213's phrase is contract in 0.12.0, so validate → enrich → validate is possible for D3 now.
+ask for a warning), **S214** (D4: no size limit), **S215** (the pm's: `ClinVarDraftResult` carries no `withheld` counts). **Answered the same day** (Outbound): S213's phrase is contract in 0.12.0, so validate → enrich → validate is possible for D3 now. **D3 kept for 0.39** by the pm (`0430ba5`): the author uploads; the fill is a roadmap item of its own.
 
 ## Format 0.12: consumer preview (2026-12-11)
 
@@ -797,6 +827,37 @@ lock (1.44.2, 1.5.5, 2.3.3).
 | `shared_lookup_clients()` eager construction | nothing (C2) | C2 built | 2026-11-04 |
 
 ## Outbound
+
+### Still open upstream
+
+Every RM number below checked against the headings of their `ROADMAP.md` and `ROADMAP_HISTORY.md` at `origin/main`
+(`6226f120`, 2026-12-16): these seven are ours and open, the rest shipped or were declined. The
+rank is the kit's (`classes/liaison/REPORTS.md`, D319): 1 no workaround, 2 fires in our code or a real run, 3 found by
+reading code, 4 made-up data only; a request has none. A bug leaves this table when it no longer fires on the current
+release, never by silence. No report waits unposted, here or for fastapi and huggingface-hub.
+
+| Ours | Theirs | Rank | Last seen firing | Their state | Ours meanwhile, and next |
+|---|---|---|---|---|---|
+| S197 | RM541 | 2 | 2026-12-13, their `main`, a flipped byte; on our disk 2026-12-08 | a minor, 0.13 | `scripts/verify-lane.py`; when 0.13 is adopted the script goes |
+| S133 | RM402 | 2 | 2026-12-16, enricher 0.11.0: 37 rejected rsIDs asked again live, none placed, 2 POSTs, 39.6 s (about 600 s for 38 on 0.8.0) | a patch, waited on this re-measure; closing it as superseded by RM401 is their pm's | none needed at this cost; our last word is to let it close (below, S133) |
+| S214 | RM574 | 3 | 2026-12-16, `f98c7a87` | the even minor after 0.12 | the author uploads a bound score's terms (D3); tell the pm when it ships |
+| S129, S213 | RM378 | request | | the even minor after 0.12 | match the published phrases |
+| S215 | RM575 | request | | **shipped in 0.12.0** (the re-cut; their b912d72f, 653331449) | S40 (0.39) reads `withheld` by `CLINVAR_WITHHELD_REASONS` (E3); the row leaves this table when S40 ships |
+| S219 | RM583 | request | | a minor in the even minor after 0.12, sized 2026-12-20 (`0522ac3f`, 653029577): candidate 1, a `CacheLane` field of licence keys (several allowed, a reason only when empty) served beside `terms`; candidate 2 not built | `terms` described as the gate (0.38.6); serve `licence` when it ships (roadmap, S43) |
+| S131 | RM396 | request | | parked; unparks when we need a second client's pace | read `pgs._REQUEST_INTERVAL` |
+| S133 | RM405 | request | | parked | none needed |
+
+### Each filing
+
+- **S219** (filed 2026-12-19, for our S43; uncommitted in their inbox, their correspondence seat told 652014215): a
+  `CacheLane` field naming the licence a lane's rows are taken under, beside `terms` (the declared-use gate), so `/lanes`
+  can serve MITOMAP's CC BY instead of `terms: null`. Gates (D319): docs reader 2026-12-19, amend; trackers reader
+  2026-12-19, amend (no prior item; `release_lanes` covers 6 of the 12 null lanes, `release.json`'s `license` 4, a
+  snapshot's `LICENSE.txt` is missing on 4 of 9), both applied before filing.
+  **Answered** 2026-12-19 as **RM583** (`b2cb60b5`, 652024136): reproduced on their `main`; a minor, proposed, the shape
+  the pm's (both our candidates in the entry with their shortfalls). One fact for us: `LaneStatus` carries `release` and no
+  licence, so a filled `release.json` would not reach us through a lane's status either. Their half done now:
+  `docs/CACHE_SURFACE.md` says `terms=None` is no statement about terms. They pass on the release when the pm places it.
 
 - **S213, S214, S215** (filed 2026-12-16 from the 0.12 map, read at `f98c7a87`; uncommitted in their inbox, their
   correspondence seat told): see the map, *Filed upstream*. All low; none blocks the 0.12 adoption.
@@ -1058,6 +1119,10 @@ lock (1.44.2, 1.5.5, 2.3.3).
   **RM405** (the offline floor) parked. Lowering the retry floor is declined until RM401 ships and is re-measured;
   the lead re-measures then. On `multimorbidity_aging_v3`, enrich already warns that 38 rejected genotypes fit the
   other strand; the lead passes that to its author.
+  **RM402 re-measured 2026-12-16** (enricher 0.11.0, one run): `data/input/multimorbidity_aging_v3.zip`, its CSVs only,
+  `enrich(rederive=True, write=False, use_gnomad=False, answer_store=False)`, every verify pass off, local Ensembl and
+  ClinVar snapshots, a resolver timing `resolve_rsids_batched`. The live link asked the 37 rsIDs the snapshot had
+  answered and the hosting rule rejected; all 37 answered, all rejected again. The whole run took 280 s.
 
 Before S129, upstream's inbox held nothing from the registry open. The
 registry's filings named in CLAUDE.md (S38, S81, S90, S92, S93) are answered in its history; S81, S90, S92 and S93

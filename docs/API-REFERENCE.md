@@ -1486,11 +1486,15 @@ refusal or unestablished (`pharmvar`, `pubmind`, `mane`, `acmg`). The maintainer
 serving a lane means handing out its whole snapshot, and that any keyed subslice is a derivative. So the
 refusal covers the snapshot: no route hands one of those lanes out whole, and the bounds above are what
 keep paging through keys from rebuilding it. Since 0.32 (S29) both routes say the terms beside the rows,
-verbatim from the enricher's lane registry: `terms` is the source's licence record (`source`, `license`,
+verbatim from the enricher's lane registry: `terms` is the source's terms record (`source`, `license`,
 `license_url`, `attribution`, `notice`, `share_alike`, `commercial_use`, `redistribution`, and whatever
 upstream adds), and `unpublished` is the lane's reason no snapshot of it is published (the same sentence
-as `route_reason`; `null` when one is). **`terms: null` means none are stated, never "unrestricted"**:
-`mane` and `acmg` state none, and their `unpublished` says redistribution was never established. The
+as `route_reason`; `null` when one is). **Upstream's field is the lane's declared-use gate, not its
+licence** (S43, corrected in 0.38.6; this paragraph said "licence record" until then). So `terms: null`
+has two histories: a licence that refuses no declared use (ClinVar, MITOMAP, CIViC, STRchive, gnomAD
+constraint under CC0, CC BY or public domain), or no terms stated (`mane` and `acmg`, whose `unpublished`
+says redistribution was never established). It is never "unrestricted" and never "no licence": a CC BY
+lane's attribution duty holds although `terms` is `null`, and the licence itself is not served yet. The
 terms bind what a caller does with the rows; honouring them is the caller's. An older server omits both
 keys. (The ruling is requirement 2 of the 0.30 section of ROADMAP.md.)
 

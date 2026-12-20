@@ -1235,6 +1235,9 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
 - **The gnomAD estimate counts what the pass will ask.** `passes.estimate_charges` calls itself an upper bound and
   reads `variants.csv` only; on 0.12 the `frequencies` pass also asks about the terms in `model_terms.csv` and
   `catalog_score_terms.csv`. Count them, and the existing allowance refuses a genome-wide score before any request.
+  **Count three lookups for each term with no placement** (added 2026-12-16, from upstream's RM574): the pass asks by
+  rsID, then with the two alleles in either order. They measured 3,000 lookups for 1,000 unplaced terms; one per term
+  would make our upper bound a third of the real cost.
 - **D5** `dbsnp_history_cache` passed instead of exported, with the sweep's gate on that lane kept, as the row says.
 - **D6** the reworded `fatal` and `rsid_warnings` in the report, `registry-client check` and the console.
 - **D9** the import. **D10** the Ensembl range read (S37, its own item below). **S40** (its own item below).
@@ -1249,14 +1252,16 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
   already names the remedy, so we add no hint keyed on its wording; the publishing docs say it. The producer goes into
   `EXEMPT_PRODUCERS` with that reason. Rejected: filling it, which means enriching before the gate that exists to
   refuse a broken spec cheaply, around a fetch with no upstream size limit, for a kind of module nobody has published
-  or asked for. **Reopens** when an author asks, or when upstream answers S213 (a code on the refusal) and S214 (a
-  size limit).
+  or asked for. **Reopened and kept, 2026-12-16**, when upstream answered S213 and S214. S213 removes the first
+  reason: `needs catalog_score_terms.csv rows` is contract in 0.12.0, so validate, enrich, validate again is possible.
+  The other two stand: the size limit (their RM574) comes in their even minor after 0.12, and nobody has asked. The
+  fill is now its own item, *Fill a bound score's terms*, under *Next registry version*.
 - **D11: the `scoring` block is not shown on a module's page yet.** The manifest route serves it whole. Reopens with
   the first published module that carries one.
 - **D12: no `/drafts` source for `draft-model-terms`.** `/drafts` lends out snapshots an author lacks, and this drafter
   reads the author's own file.
 - **No per-caller charge for the PGS Catalog.** Only `/hint/*` and `/derived` charge the ledger, and neither reaches
-  it; `/check` charges no upstream, it is held by its permit and its bucket. Reopens with D3.
+  it; `/check` charges no upstream, it is held by its permit and its bucket. Reopens with the fill.
 - **A score with no redistribution grant publishes with its licence shown** (the person, 2026-11-11, 0.30's
   requirement 2).
 
@@ -1272,6 +1277,53 @@ on a box without the dbSNP lane still refuses to re-derive; both boxes swept, wi
 Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is taken if it is out by then.
 
 ## Next registry version (post-0.11)
+
+- **Importing `api/app.py` builds an app against the working copy's own `data/registry.db`** (found by correspondence
+  2026-12-19 on whale; **severity low, unattended**, owner: lead; a patch). `app = create_app()` at module level
+  (`api/app.py:237`) runs `connect` + `init_db` on the default `db_path` at import, and `tests/conftest.py` imports the
+  module, so every test process creates or migrates the clone's `data/registry.db` before any fixture runs. Fired
+  2026-12-19: four shards started together in one fresh clone, three died at collection with `sqlite3.OperationalError:
+  database is locked` from `init_db`'s `executescript` (exit 4), the fourth green. `registry serve` is one process, so
+  production meets it only as a fresh catalog opened by two processes at once. Shape is the lead's: `uvicorn.run(
+  "...api.app:create_app", factory=True)` (`cli.py:243`) and no module-level app would end it, but ROADMAP's
+  `uv run uvicorn just_dna_registry.api.app:app` line documents the name. Workaround meanwhile: start shards apart.
+  **Done in 0.38.7**: no module-level app, `serve` hands uvicorn the factory, a test imports the module in a fresh
+  process and finds no catalog created.
+
+- **The lane answers serve the lane's licence as `licence`, beside `terms`** (proposed by S43, just-module-creator,
+  2026-12-19; **severity medium, unattended**, owner: lead; filed by correspondence; a minor, not sized by the pm yet).
+  **State: `waits until` upstream ships a lane-to-licence field (their RM583, from our S219: sized by their pm 2026-12-20 (`0522ac3f`) as candidate 1, a `CacheLane` field holding licence keys beside `terms`, in the even minor after 0.12).** `terms` on
+  `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}` is upstream's `CacheLane.terms`, the declared-use gate, so it is
+  `null` on twelve lanes, CC BY MITOMAP among them (0.38.6 says so in the schema; no value moved). Nothing upstream
+  joins every lane to its `SourceTerms` today: `release_lanes` covers six of the twelve and `release.json`'s `license`
+  four, so a map kept here would be a guess. When the field ships: `licence` on both routes from it, a list where a
+  lane has several (`mitomap_miss`), upstream's reason where there is none, `null` meaning "none stated"; the
+  renderer and `registry-client lane` print it. Done means: MITOMAP's answers carry CC-BY-3.0 with its attribution,
+  `acmg`'s carry upstream's reason, and `terms` is unchanged. `Client surface:` unchanged (a new response field).
+
+- **A lane table with no `chrom` column answers `start` alone** (proposed by S44, just-module-creator, 2026-12-19;
+  **severity low, unattended**, owner: lead; filed by correspondence; a minor, not sized by the pm yet). 0.38.6 stopped
+  listing `start` on such a table, since `lookup` refused it alone (`position_needs_both`) and refused `chrom` beside
+  it (`unknown_key`). MITOMAP's `mmutation` and `rtmutation` are the two today: upstream keys them on `start` with no
+  contig because every row is chrMT by construction (`mitomap.py` ~326, the comment on the join). The more complete
+  behaviour: `position_needs_both` applies only where the table has a `chrom` column; on one without, `start` is a key
+  of its own, listed again, and `chrom` stays an `unknown_key` there. Read the absence off the table's columns, never
+  off a list of single-contig lanes kept here. Done means: a lookup with `start: [3243]` on `mitomap-mmutation`
+  returns MITOMAP's m.3243 rows, the listing offers `start` there again, and a table with `chrom` still refuses
+  `start` alone. `Client surface:` unchanged.
+
+- **Fill a bound score's terms** (split from 0.39's D3 by the pm, 2026-12-16; severity low, a minor, owner: lead).
+  **State: `waits until` an author asks for it, or a published module binds a score.** The asking half:
+  `grep -c -E 'catalog_score_terms|bound score' docs/CONSUMER_SUGGESTIONS.md docs/CONSUMER_SUGGESTIONS_HISTORY.md`
+  gave 0 and 0 (run 2026-12-16). The published half is a manifest with a `scoring` block, which only 0.12 writes, so it
+  can be read once 0.39 is deployed; that day 6 of production's 27 modules carried a `pgs.csv`, the ones that could
+  bind one. **Shape: `/derived` fills, the author uploads.** The caller sends the spec with `offline=false`, our gate
+  lets it through only when every error carries upstream's phrase `needs catalog_score_terms.csv rows`, the terms pass
+  runs, the spec is validated again, and the table goes back to the author. Publish and `/check` keep refusing, so
+  no publish waits on a download. It needs three things: the caller's `offline` reaching that pass (`enrich` follows
+  `REGISTRY_ENRICH_OFFLINE` there today), a charge for the PGS Catalog in the ledger, and a size limit, which is
+  0.39's own cap until upstream's RM574 ships. Match the phrase, never the rest of the sentence, and move to the code
+  once their RM378 ships one.
 
 - ✅ **A draft's report carries the drafter's `withheld`, and says the run consulted no live source** (**built on branch 0.39, 2026-12-16**; proposed by
   S40, just-module-creator, 2026-12-15; **severity low, unattended**, owner: lead; filed by triage; **sized by the pm
@@ -1828,8 +1880,11 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
   (run 2026-12-16; the same files' `RemoteProtocolError` hits are S26 itself, so the search does reach archived
   items). That settles the reported half only; a drop nobody reports is counted nowhere. One fact moved the same
   day: the upload limit is 100 MiB on both boxes (the person; tested through the public address, lead notes), so
-  specs four times the old 25 MiB are admitted and hold the connection longer. *Raise `max_upload_bytes`* below
-  still stands, since the setting still mirrors the proxy's cap; its `pathogenic` figure is from the 25 MiB days.
+  specs four times the old 25 MiB are admitted and hold the connection longer (shipped as the default in 0.38.5).
+  *Raise `max_upload_bytes`* below rested on a premise that was wrong: our servers have no proxy body cap (corrected
+  2026-12-19 from 0.38.5's changelog; the pm wrote otherwise on 2026-12-16). What stays is that the setting never
+  exceeds a cap in front where there is one. This item is unchanged by it: the failure S26 describes is the proxy
+  closing a long *connection*, not refusing a large *body*.
   The `/check` queue and the online variant tier are `after` this item: one subsystem, built once.
 
   **Candidates, and what is wrong with the ones that are wrong.**
@@ -1859,8 +1914,10 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
 
 - ✅ **Large specs do not add up in memory** (**in 0.38.5**; the correspondence seat's measurement, 2026-12-16: 6.8 GB
   for 199 MB unpacked). Built as a bound on the sum of unpacked bytes in flight (`services/spec_budget.py`), not as
-  "one large spec at a time": with a threshold, forty specs just under it are as bad as the case it was for. Left: the
-  peak measured on whale, which says whether `max_inflight_spec_bytes` and `max_extracted_bytes` stay at 512 MiB.
+  "one large spec at a time": with a threshold, forty specs just under it are as bad as the case it was for. Measured
+  on whale 2026-12-19 (`validate_spec` alone, `/usr/bin/time -v`, the stored 2.0.0 spec): 6.7 GiB peak, 183 s, about
+  35 times the unpacked size. So 512 MiB in flight is about 18 GB per box, 36 GB with both of whale's boxes full,
+  against 57 GB available: both defaults stay at 512 MiB.
 
 - **Tell a catalog reader that a module's source has published since it was drafted** (**severity
   medium, open — not scheduled**; motivated by **S24**, relayed from just-dna-format's RM85). Enricher
@@ -2240,4 +2297,5 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
   namespace → `403`.
 - **End-to-end (MVP done):** publish a fixture spec → appears in `GET /modules` with correct stats →
   download in a second client → `verify_manifest` passes → tamper one byte → verification detects the
-  digest mismatch. Run the API with `uv run uvicorn just_dna_registry.api.app:app`.
+  digest mismatch. Run the API with `uv run registry serve` (by hand: `uv run uvicorn --factory
+  just_dna_registry.api.app:create_app`; a module-level `app` existed through 0.38.6).

@@ -14,9 +14,13 @@ the log's size), so nothing is left looping on the host when the waiter is stopp
 command line, as a `pgrep -f` does (2026-12-07: a replaced waiter kept looping on whale for an hour). It ends,
 which wakes the seat, on whichever comes first:
 
-- the run ended: the log's tail, exit 0 when the run's own `EXIT` is 0, else 1;
+- the run ended: the log's tail, exit 0 when the run's own `EXIT` is 0, else 1; when the run was a catalog sweep
+  (the log names an `upgrade` run folder), `scripts/sweep-ledger.py` adds its row to the lead's notes (desk #794);
 - the log has not grown for --stall-minutes (default 15): one line saying so, exit 7, and the run is left alone
   (a slow test can be quiet that long; 2026-12-08: a run stalled four hours on a failing disk and nothing noticed).
+
+A run that ended before `start` read its start time leaves LOG.pid with a pid alone, which `wait` and `stop`
+read as ended: never as alive, since the pid may have been reused (2026-12-19: such a run was waited on forever).
 
 `stop` ends the run's whole process group (through `env kill`: dash's builtin refuses a group), and only when LOG.pid still names the process `start` made.
 
@@ -30,6 +34,7 @@ import shlex
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 POLL_SECONDS = 30
 
@@ -70,7 +75,7 @@ def probe(host: str | None, log: str) -> tuple[bool, int, str]:
     q = shlex.quote
     script = (
         f"set -- $(cat {q(log + '.pid')} 2>/dev/null); alive=0; "
-        f'[ -n "$1" ] && [ "$({start_time("$1")})" = "$2" ] && alive=1; '
+        f'[ -n "$1" ] && [ -n "$2" ] && [ "$({start_time("$1")})" = "$2" ] && alive=1; '
         f'echo "$alive $(stat -c %s {q(log)} 2>/dev/null || echo 0)"; tail -n 1 {q(log)} 2>/dev/null'
     )
     done = sh(host, script)
@@ -100,6 +105,8 @@ def wait(host: str | None, log: str, stall_minutes: float) -> int:
             size_seen, grown_at = size, time.monotonic()
         if not alive:
             print(sh(host, f"tail -n 15 {shlex.quote(log)}").stdout.rstrip())
+            if sh(host, f"grep -q -E '^run: .*-upgrade$' {shlex.quote(log)}").returncode == 0:
+                ledger()
             return 0 if last == "EXIT 0" else 1
         quiet = (time.monotonic() - grown_at) / 60
         if quiet >= stall_minutes:
@@ -110,11 +117,25 @@ def wait(host: str | None, log: str, stall_minutes: float) -> int:
         time.sleep(POLL_SECONDS)
 
 
+def ledger() -> None:
+    """The run was a catalog sweep (`registry upgrade` printed its run folder): its row goes into the lead's notes
+    (desk #794), from the main checkout, where the project environment and `.env` are."""
+    here = Path(__file__).resolve().parent
+    common = subprocess.run(
+        ["git", "-C", str(here), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    command = ["uv", "run", "--no-sync", "python", str(here / "sweep-ledger.py")]
+    if not common or subprocess.run(command, cwd=Path(common).parent).returncode != 0:
+        print(f"the sweep's row was not written: run `{shlex.join(command)}` from the main checkout")
+
+
 def stop(host: str | None, log: str) -> int:
     q = shlex.quote
     script = (
         f"set -- $(cat {q(log + '.pid')} 2>/dev/null); "
-        f'if [ -n "$1" ] && [ "$({start_time("$1")})" = "$2" ]; then env kill -s TERM -- -$1 && echo "stopped group $1"; '
+        f'if [ -n "$1" ] && [ -n "$2" ] && [ "$({start_time("$1")})" = "$2" ]; then env kill -s TERM -- -$1 && echo "stopped group $1"; '
         f"else echo 'not running (or the pid now names another process): nothing stopped'; fi"
     )
     done = sh(host, script)

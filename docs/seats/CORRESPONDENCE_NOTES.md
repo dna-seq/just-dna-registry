@@ -47,19 +47,40 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 
 ## Liaison part
 
-### Open now (2026-12-16)
+### Open now (2026-12-20)
 
-- **0.12 adoption map** done (`UPSTREAM_COMPILER.md`, "The next minor: format 0.12", D1 to D14), read at `f98c7a87`, lead and
-  pm told (650685921). **Next, mine**: the full suite on the cut, on whale, from 2026-12-17 00:00 CET; re-read only the
-  delta if they re-cut. `waits until` 0.12.0 is on PyPI: tell the lead and the pm, then RM514 to RM516 as below.
-- **0.39 is sized** on the map (ROADMAP, "0.39"; 650695588), waiting on 0.12.0 at PyPI. D3 decided: the author uploads a
-  bound score's terms. It reopens on an author's request or on S213 and S214, so tell the pm when those are answered. D14 is in
-  the lead's 0.38.5 branch (650688102). The upload-limit memory note (650686011) is on the lead's roadmap: one large
-  validation at a time, measured on whale after midnight (650688156).
-- **S213 to S215 answered** 2026-12-16 (ledger Outbound): RM378 and RM574 in their even minor after 0.12, RM575 in
-  0.13. Our pm told D3 reopens (650698045). Their edits sat uncommitted in their clone; the compiler pm took them for
-  mine, told it is their correspondence seat's (650697977).
-- **The weekly bump** is due from Thursday 2026-12-17, on whale, by the recipe below; it picks up fastapi 0.168.1.
+- **Format 0.12.0 on PyPI 2026-12-20 19:41Z, tag `v0.12.0` = the re-cut `62f9664e`** (their D22: 0.13's 26 built items
+  and RM580-RM582 folded in, 138 source files past the map's `f98c7a87`). Delta read into the ledger (`01ef7f2`,
+  "Format 0.12.0 as published", E1-E10); lead and pm told twice (653330751, 653331438). **E1 (RM509) breaks boot**:
+  an unreadable lane raises `LaneInspectionError` out of `available_references`/`lane_presence`, measured on whale
+  (0.11 returns `None`). The adoption is the lead's (0.39). **Their sources are under `schema/ compiler/ enricher/`**:
+  a `git diff -- packages` measures nothing, and earlier "no package source moved" lines here came from it.
+- **Running: the full suite on the PyPI wheels, whale**, from 19:49Z, `b675292` (0.38.7) with the probe pins
+  (`runs-2026-12-20/` in the local state folder), clone `/home/seats/liaison-probe012pypi`, run folder
+  `-run`, cache `~/liaison-cache` (removed by the script). Waiter: `scripts/detached-run.py wait --host whale-seats
+  --log /home/seats/liaison-probe012pypi.log`. On its end: the figure into the ledger's re-cut section, lead and pm
+  told, compared with the first cut's 16 red; then remove the clone and the run folder (logs stay).
+- **S43, S44 closed out** (`4f7516c`): shipped in 0.38.6, both boxes on 0.38.7; second Status written,
+  just-module-creator/liaison told (653331537). Inbox empty, next id S45.
+- **RM583 sized** (their pm `0522ac3f`): candidate 1, the even minor after 0.12; roadmap and ledger say so (`4f7516c`).
+  `waits until` that minor ships: tell just-module-creator, the lead serves `licence`.
+- **S40's follow-up**: 0.12 carries RM575 (`ClinVarDraftResult.withheld` by `CLINVAR_WITHHELD_REASONS`, ledger E3);
+  S40 is the lead's 0.39 item. `waits until` a release carries it: second Status, just-module-creator told.
+- **S37's follow-up**: `waits until` the registry release that floors at 0.12 (D10, `variants_in_region`).
+- **October shuts down Mon 2026-12-21 08:50 CET**: push by 08:30. Its /data stalls on writes: check the committed
+  blob for NULs (`git show HEAD:F | tr -d -c '\000' | wc -c`), never `grep -c $'\x00'`, which counts every line.
+- **Kit v0.1.385+**: the correspondence role holds `upstream-read` itself; once this clone pins it, drop
+  `duties = "upstream-read"` and its comment from `[seat.correspondence]` (builder, 650878559). The pin is the lead's.
+- **The 27 `reflect after` lines below** are overdue and nothing closes them here, since this seat has no nightly retro:
+  kit [#1328](https://github.com/winternewt/agent-seat-blueprints/issues/1328). Kept until it answers.
+- **Kit 0.1.378 read against this seat** 2026-12-16: every commit ends `Seat: just-dna-registry/correspondence`. Its liaison
+  role no longer gates a reaction upstream (D299, the person, 2026-12-13): an overlapping issue is upvoted and watched
+  without asking. This seat's priming still lists a reaction among what needs the person's word, and the nearer rule
+  wins, so none is given until the priming changes (skill `change-priming`). Nothing waits on it: no overlap is open.
+- **0.39 is sized**, waiting on 0.12.0 at PyPI. D3 was reopened and kept (`0430ba5`): the author uploads a bound score's
+  terms; the fill is its own roadmap item, waiting on an author or a published module that binds a score.
+- **S213 to S215 answered** 2026-12-16. What is still open upstream is the table at the top of the ledger's Outbound.
+- **RM402 re-measured** 2026-12-16 (40 s, was 600 s) and told to the compiler's pm, whose call closing it is.
 
 ### Now (2026-12-15; first seating 2026-11-04, on october)
 

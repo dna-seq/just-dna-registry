@@ -1377,7 +1377,7 @@ class RegistryClient:
         `{"chrom": ["22"], "start": [17000001]}`. Keyed and bounded per request; `truncated` says more
         matched than the server returns. Read from the server's snapshot, or remotely from the lane's
         published repo when the server does not hold it. Since 0.32 the answer carries the lane source's
-        `terms` (upstream's licence fields; `null` = none stated, not "unrestricted") and `unpublished`
+        `terms` (upstream's declared-use gate in licence fields; `null` = no gate, never "unrestricted") and `unpublished`
         (upstream's reason no snapshot is published, e.g. `refused: ...`); absent from an older server. Since
         0.33 it says which release it read: `release` (the lane's label, as `caches` reads it; it names a
         release, never the bytes), `release_unreadable`, and `revision`, the hub commit a remote read was read

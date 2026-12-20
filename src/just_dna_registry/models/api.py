@@ -1115,8 +1115,9 @@ class LiteratureCheck(BaseModel):
         description=(
             "PMIDs whose `provenance_quote` is the cited article's own title. A title appears in its "
             "own fulltext, so the quote check cannot fail on one: these PMIDs are counted in "
-            "`quotes_found` while nothing about the claim has been grounded. A warning about the "
-            "evidence, never a publish gate"
+            "`quotes_found` where the article's text was retrieved, and in `quotes_unchecked` where it "
+            "was not (the title is compared from the summary either way). Nothing about the claim has "
+            "been grounded. A warning about the evidence, never a publish gate"
         ),
     )
     skipped_offline: bool = False

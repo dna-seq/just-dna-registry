@@ -46,6 +46,38 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
+## Now: 0.39, format 0.12 adoption (started 2026-12-20 20:00 UTC)
+
+- 0.12.0 on PyPI 2026-12-20 19:41 UTC (a re-cut, 62f9664e). Scope: ROADMAP "0.39" D1-D14 plus correspondence's
+  E1-E10 (`docs/UPSTREAM_COMPILER.md`, "Format 0.12.0 as published", 01ef7f2). **E1 first**: a lane resolver raises
+  `LaneInspectionError` (an OSError) on an unreadable lane where 0.11 returned None; our `lane.resolve` calls
+  (`services/enrich.py` ~575, ~599, ~1178) catch nothing, so one unreadable lane stops boot. Report it as its own state,
+  path scrubbed.
+- Branch `0.39` (`.worktrees/0.39`, S40 built), 51 commits behind main: merge main first.
+- **Promised to just-module-creator (via correspondence, 653332258)**: PyPI by 2026-12-22 12:00 UTC, upload time
+  posted; polygon >= 6 h after PyPI; production the first 03:00 CET >= 24 h after PyPI, held until they say their 0.12
+  release is out, at most 48 h after PyPI; each box's time posted before it moves. A slip moves the dates, posted.
+- Whale is correspondence's until ~21:50 UTC 2026-12-20 (their re-probe of the 0.12.0 wheels).
+
+## Done: 0.38.7 (2026-12-20)
+
+- The import fix (9075b74, roadmap e3e5457) plus its test fix d5a27a1. Published, tagged v0.38.7 on d5a27a1, both
+  boxes `/health` 0.38.7 at 03:35 UTC through `serve`'s factory. First run red on 614ebfb (a probe that relied on the
+  import); lesson: grep tests for a subprocess probe before removing a side effect.
+
+## Done: 0.38.6, the first patch through `release-tail.py` (2026-12-19)
+
+- Published, tagged v0.38.6 on c1705f1, both boxes `/health` 0.38.6 (17:58 UTC), one `publish --deploy` call.
+  Suite green with one flaky timing test under load
+  (`test_publish_recovery::test_a_version_that_never_appears_gives_up_at_the_deadline_and_says_so`; passed alone).
+  The tooling caught a real defect on its first run: keep running the suite on the commit you tag.
+
+- 0.38.6 = S44 lane keys, S43 terms docs, the weekly deps bump (851f165). Cut 2cde445 by `cut`, changelog line
+  9d7c4e5. Suite on 9d7c4e5 red (16:10 UTC): 1 of 1081, `test_every_tracked_script_is_committed_executable`, real:
+  that commit carries `whale-suite.sh` as 100644, fixed in d5ace93 (kept as `~/lead-run-0.38.6-red-9d7c4e5`).
+  Rerun on c1705f1 from 16:15 UTC. Green: `publish 0.38.6 --commit c1705f1 --push --deploy` (a notes-only commit
+  after it leaves the gate's trees alone). Red: read `~/lead-run-0.38.6/N.log`. Correspondence told whale is busy.
+
 ## Done: the cache moved off /data (the person, 2026-12-14)
 
 "For just-dna-cache we have on data, recreate one (full) in /just-dna-cache (msi disk) and repoint to it. Compare
@@ -152,29 +184,42 @@ upgrade (cardio/cancer/pathogenic re-derive offline), polygon 48/48, none held; 
   just-dna-seq key from 2026-12-14 still works; retiring it is the person's call.
 - **0.38.4 deployed** to both boxes 2026-12-15 22:08/22:10 UTC (the sysadmin lifted whale's freeze for it; merge
   1c6a84d, tag v0.38.4). `/health` 0.38.4 on both, a production search 200. Ops commands on production are safe again.
-- **0.38.5 started** (`.worktrees/0.38.5`, branch 0.38.5, locked): 60200d1 `deploy --wait` rides out the proxy's
-  502 (production's move crashed the client while it deployed). Also C19, the
-  ClinVar count descriptions. Next: full suite on whale once its demo freeze ends (2026-12-17 00:00 CET), then stamp,
-  merge, publish, deploy both boxes.
-  The worktree uses main's `.venv` by symlink: run its tests with `PYTHONPATH=$PWD/src`, or they test main's code.
+- **0.38.5 done 2026-12-19** (uploads to 100 MiB, spec memory budget, `deploy --wait` through a restart): suite on whale
+  1072 passed, 21 skipped; merged af167e6, published (files = dists by sha256), tagged v0.38.5, deployed polygon then
+  production (`/health` 0.38.5 each; production's `--wait` followed the restart cleanly). `REGISTRY_MAX_UPLOAD_BYTES`
+  removed from both boxes' `.env` (default is the same 100 MiB). Pathogenic's validation peak on whale 6.7 GiB, 183 s:
+  512 MiB defaults stay (ROADMAP, ddc7e59). Whale leftovers removed, correspondence told whale is free; 0.38.5 merged
+  into 0.39 (b138996, pushed). `.worktrees/0.38.5` and `.worktrees/0.38.6` unlocked; branches 0.38.5/0.38.6 merged,
+  `git branch -d` once the person removes the worktrees. Whale clone `~/lead-0.38.3` kept for the next suite.
 - Seats, 2026-12-16: correspondence holds triage's and the liaison's work (D2); LEAD.md and CLAUDE.md name it.
-- Upload limit 100 MiB (the person, 2026-12-16): live on both boxes by `REGISTRY_MAX_UPLOAD_BYTES=104857600` in each
-  `.env`, tested through the public address; the default follows in 0.38.5 (c0ffcf2), after which the lines can go.
-- **Tonight (2026-12-17 after 00:00 CET), on whale, in this order** (branch 0.38.5 already holds 0.38.6, the spec memory budget,
-  `services/spec_budget.py`, one release): full suite (clone `~/lead-0.38.3`); measure the peak memory of
-  validating `pathogenic` there (6.8 GB on october), which settles the 512 MiB defaults; stamp, merge, publish, deploy
-  both boxes. Timer `b50hryf0j` wakes this session at 00:02 CET.
-- 0.39 (upstream 0.12) is sized by the pm (ROADMAP, "0.39"), waits for 0.12.0 on PyPI. Free now: S40. After it: S24's
+- 0.39 (upstream 0.12) is sized by the pm (ROADMAP, "0.39"), waits for 0.12.0 on PyPI. **S40 is built** on branch 0.39
+  (`.worktrees/0.39`, d0d27dc, 0.38.5 merged in whole, b138996). After 0.39: S24's
   currency signal; S2's route list is a docs patch.
-- October is off from Fri 2026-12-18 08:20 CET until the person starts it (after 15:00): all pushed and no long job
-  by 08:15 that day. Whale is not affected.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
-- Repo auto-mode rule 1 (docs/AUTOMODE.md, 767bfa8) covers box ops; its `--approve` + `--apply` were refused to the
-  seat, so they are the person's to run (desk #833, a Your move).
-- Kit pin: still v0.1.355 in this clone; waits for the /data swap (`findmnt /data` showed the Intenso disk 2026-12-14).
+- Repo auto-mode rule 1 (docs/AUTOMODE.md, 767bfa8) covers box ops: approved and installed by the person 2026-12-20
+  (desk #833, taken); `automode.py --check` reads it current.
+- Kit pin: still v0.1.355 in this clone (batch v0.1.397); waits for the /data swap (`findmnt /data` showed the Intenso disk 2026-12-20).
 - Branches held only by worktrees the person must remove: 0.34 to 0.38 (older ones deleted 2026-12-14); `git branch -d` once gone.
 
 ## Retro
+
+Fourth lead retro 2026-12-19 over 2026-12-14..16: epic #874; #875 (habit: act on an obvious reading of a request,
+or ask first). #875 withdrawn 2026-12-19 as no real fork (builder's D327 hand run); the habit now: act on the
+obvious reading on the polygon at once, say which reading was taken, production waits for the person's word. Kept without a question: answer first and carry only what changed; ask a
+measurement's owner before raising a limit that sizes memory or cost; check the evidence again before asking the person
+to authorise a step; any run over 10 minutes detached, with a waiter.
+
+## Retro items
+
+- #793 done 2026-12-19 (7520e35, d5ace93), residuals: none. A patch: `python3 scripts/release-tail.py cut X --push`
+  (stamp, `uv lock` on whale refusing any dependency move, changelog dated, commit by path), `suite X [--commit C]`
+  (whale clone `/home/seats/lead-suite`, committed `scripts/whale-suite.sh`, log `/home/seats/lead-run-X.log`, wait
+  with `detached-run.py wait ... --stall-minutes 30`), then `uv run --no-sync python scripts/release-tail.py publish X
+  --commit M --push --deploy` (suite gate on the src/tests/pyproject/uv.lock trees, build from `git archive`, upload,
+  tag, polygon then production to `/health` X). Each step skips what is done. A minor: stamp by hand, `deploy --minor`.
+- #794 done 2026-12-19 (d5ace93), residuals: none. `## Sweeps` below, appended by `scripts/sweep-ledger.py` from the
+  boxes' run records (29 backfilled); `detached-run.py wait` runs it when a sweep ends. Keep the section on rewrites.
+- Filed as kit #1362 (2026-12-19): a stable kit entry point instead of the versioned plugin path.
 
 Third lead retro 2026-12-14 over 2026-12-13: epic #792; #793 (`release-tail.py cut X` + `deploy X`, whale extras and
 test cache built in) and #794 (each server sweep appends box, command, minutes, counts to a table in these notes),
@@ -185,4 +230,39 @@ Second lead retro 2026-12-10 over 2026-12-07/08: epic #683; #684 (habit: does a 
 
 First lead retro 2026-12-06 over 2026-11-27, -29, -30: epic #609, process items #610-#613, all closed on their defaults 2026-12-09; #610 and #612 are Standing lines above, #611 is `tests/test_changelog_stamp.py`, #613 is `scripts/catalog-census.py`.
 
+## Sweeps
 
+Every `registry upgrade` on a box, appended by `scripts/sweep-ledger.py` (desk #794) from the box's own run
+records; `detached-run.py wait` runs it when a sweep ends. Kept whole when these notes are rewritten.
+
+| started (UTC) | box | minutes | command | outcome | counts | run |
+|---|---|---|---|---|---|---|
+| 2026-11-07 13:36:35 | polygon | 0.5 | `upgrade --apply --online --accept-drift -n test-sheep -m test_clawbio_pgx_cyp2c9` | ok | no sweep kept | `20261107T133635.089251Z-upgrade` |
+| 2026-11-07 13:37:05 | polygon | 0.5 | `upgrade --apply --online --accept-drift -n test-sheep -m test_clawbio_pgx_cyp2d6` | ok | no sweep kept | `20261107T133705.340191Z-upgrade` |
+| 2026-11-07 13:37:36 | polygon | 0.5 | `upgrade --apply --online --accept-drift -n test-sheep -m test_clawbio_pgx_cyp3a5` | ok | no sweep kept | `20261107T133736.185140Z-upgrade` |
+| 2026-11-07 13:38:06 | polygon | 0.6 | `upgrade --apply --online --accept-drift -n test-sheep -m test_clawbio_pgx_nudt15` | ok | no sweep kept | `20261107T133805.940919Z-upgrade` |
+| 2026-11-07 13:38:41 | polygon | 2.5 | `upgrade --apply --online --accept-drift -n test-jds-modules-2026 -m coronary` | ok | no sweep kept | `20261107T133841.405676Z-upgrade` |
+| 2026-11-07 13:41:13 | polygon | 4.6 | `upgrade --apply --online --accept-drift -n test-jds-modules-2026 -m lipidmetabolism` | ok | no sweep kept | `20261107T134113.127280Z-upgrade` |
+| 2026-11-07 13:45:52 | polygon | 4.3 | `upgrade --apply --online --accept-drift -n test-jds-modules-2026 -m vo2max` | ok | no sweep kept | `20261107T134551.966621Z-upgrade` |
+| 2026-11-07 13:50:10 | polygon | 1.8 | `upgrade --apply --online --accept-drift -n test-jds-modules-2026 -m thrombophilia` | ok | no sweep kept | `20261107T135010.453945Z-upgrade` |
+| 2026-11-11 01:37:08 | production | 1.4 | `upgrade --dry-run` | failed: KeyboardInterrupt | no sweep kept | `20261111T013708.456160Z-upgrade` |
+| 2026-11-11 01:38:48 | production | 1792.8 | `upgrade --apply --online` | ok | 19 published, 5 refused | `20261111T013848.277377Z-upgrade` |
+| 2026-11-13 17:19:08 | production | ? | `upgrade --apply --online` | never ended, no record kept | no sweep kept | `20261113T171855.576426Z-upgrade` |
+| 2026-11-17 01:04:11 | production | 809.6 | `upgrade --apply --online` | ok | 2 published, 3 refused, 19 unchanged | `20261117T010358.609114Z-upgrade` |
+| 2026-11-17 01:38:31 | polygon | 3.2 | `upgrade --apply --online` | ok | 6 published, 42 unchanged | `20261117T013831.396722Z-upgrade` |
+| 2026-11-28 01:06:20 | polygon | 0.1 | `upgrade --dry-run` | ok | 48 would upgrade | `20261128T010619.972207Z-upgrade` |
+| 2026-11-28 01:10:25 | production | 2.3 | `upgrade --dry-run` | ok | 3 held, 21 would upgrade | `20261128T011012.029528Z-upgrade` |
+| 2026-12-06 23:43:35 | polygon | 0.1 | `upgrade --dry-run` | ok | 48 would upgrade | `20261206T234334.817305Z-upgrade` |
+| 2026-12-06 23:43:48 | production | 2.3 | `upgrade --dry-run` | ok | 24 would upgrade | `20261206T234334.817305Z-upgrade` |
+| 2026-12-12 12:18:59 | polygon | 9.5 | `upgrade --dry-run --compile --online` | ok | 1 unchanged, 47 would upgrade | `20261212T121858.582653Z-upgrade` |
+| 2026-12-12 12:30:04 | polygon | 9.3 | `upgrade --apply --online` | failed: Exit (exit 1) | 1 failed, 46 published, 1 unchanged | `20261212T123003.760782Z-upgrade` |
+| 2026-12-12 12:39:58 | polygon | 0.1 | `upgrade --apply --online -n test-jds-modules-2026 -m vo2max` | ok | 1 published | `20261212T123958.213153Z-upgrade` |
+| 2026-12-12 12:40:36 | production | 71.6 | `upgrade --dry-run --compile --online` | ok | 1 refused, 23 would upgrade | `20261212T124022.734115Z-upgrade` |
+| 2026-12-12 13:52:55 | production | 45.9 | `upgrade --apply --online` | failed: Exit (exit 1) | 1 failed, 22 published, 1 refused | `20261212T135241.851523Z-upgrade` |
+| 2026-12-12 14:39:32 | production | 5.4 | `upgrade --apply --online -n just-dna-seq -m cancer -j 1` | ok | 1 published | `20261212T143916.626773Z-upgrade` |
+| 2026-12-13 16:06:55 | polygon | 23.4 | `upgrade --dry-run --compile --online` | ok | 51 would upgrade | `20261213T160654.265569Z-upgrade` |
+| 2026-12-13 16:31:04 | polygon | 10.4 | `upgrade --apply --online` | ok | 51 published | `20261213T163103.582421Z-upgrade` |
+| 2026-12-13 16:44:03 | production | 58.9 | `upgrade --dry-run --compile --online` | ok | 1 refused, 23 would upgrade | `20261213T164333.557129Z-upgrade` |
+| 2026-12-13 17:43:40 | production | 34.5 | `upgrade --apply --online` | failed: Exit (exit 1) | 2 failed, 21 published, 1 refused | `20261213T174322.479541Z-upgrade` |
+| 2026-12-13 18:18:59 | production | 0.6 | `upgrade --apply --online -n eric-mods -m lactose_tolerance -j 1` | ok | 1 published | `20261213T181841.510253Z-upgrade` |
+| 2026-12-13 18:19:52 | production | 5.4 | `upgrade --apply --online -n just-dna-seq -m cancer -j 1` | ok | 1 published | `20261213T181935.101141Z-upgrade` |

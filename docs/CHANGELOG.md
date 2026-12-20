@@ -16,6 +16,33 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   could place add a sentence to `next_step` on how to try them from your own machine. `registry-client draft` prints
   the reasons that held something back, and now prints the next step on a dry run too.
 
+## [0.38.7] — 2026-12-20
+
+**Client surface:** unchanged.
+
+- Importing `just_dna_registry.api.app` no longer builds an app. The module ended in `app = create_app()`, which
+  opened and initialised the default catalog at import, so test processes started together in one fresh clone
+  migrated its `data/registry.db` at once and died with `database is locked`; a server started twice against a
+  fresh catalog could do the same. `registry serve` hands uvicorn the factory instead. By hand, the server is
+  `uv run uvicorn --factory just_dna_registry.api.app:create_app`; `just_dna_registry.api.app:app` no longer exists.
+
+## [0.38.6] — 2026-12-19
+
+**Client surface:** unchanged.
+
+- `GET /lanes/{lane}` no longer lists `start` as a key of a table with no `chrom` column. A position is `chrom` and
+  `start` together, so every lookup by it was refused: `position_needs_both` alone, `unknown_key` with `chrom`
+  (MITOMAP's `mmutation` and `rtmutation`; S44). Answering `start` alone on such a table is on the roadmap.
+- The lane answers' `terms` is described as what upstream's field is: the lane's declared-use gate, not its licence
+  (S43). It is `null` on a lane whose licence refuses no declared use (ClinVar, MITOMAP and others under CC0, CC BY
+  or public domain) as well as on one stating none, so a CC BY lane's attribution duty holds although `terms` is
+  `null`. The schema, the reference, the client's docstring and `registry-client lane` said "none stated"; no value
+  changes. Serving the licence itself waits on upstream.
+- `titles_as_quotes` says where those PMIDs are counted: in `quotes_found` when the article's text was retrieved,
+  else in `quotes_unchecked` (S43).
+- Carries the weekly dependency bump of 2026-12-17 (uvicorn 0.58.0, fastapi 0.168.1, typer 0.29.4, duckdb 1.5.6,
+  urllib3 2.8.1 and six smaller); the format packages stay below 0.12.
+
 ## [0.38.5] — 2026-12-17
 
 **Client surface:** unchanged.

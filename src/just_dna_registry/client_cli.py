@@ -860,7 +860,10 @@ def _lane_terms_lines(found: dict) -> list[str]:
         return []
     terms = found["terms"]
     if terms is None:
-        lines = ["terms: none stated by the lane registry (not a statement that the lane is unrestricted)"]
+        lines = [
+            "terms: no declared-use gate in the lane registry (its licence is not shown here; "
+            "not a statement that the lane is unrestricted)"
+        ]
     else:
         axes = ", ".join(
             f"{axis.replace('_', ' ')}: {'yes' if terms.get(axis) else 'no'}"

@@ -220,7 +220,7 @@ def serve(
     `--mode` here is the same flag the root callback takes (`registry --mode test serve` works too),
     kept on the command because it predates the callback and deployments have it written down. Both go
     through `_apply_mode`, which sets `REGISTRY_MODE` rather than handing a value to the app — it has
-    to: uvicorn imports the application by string, so `create_app()` runs in the worker and builds its
+    to: uvicorn imports the factory by string, so `create_app()` runs in the worker and builds its
     own `Settings` from the environment, and with `--reload` that worker is a whole other process.
     Mutating a `Settings` object here would configure the CLI and nothing that serves a request.
 
@@ -240,7 +240,7 @@ def serve(
     if settings.log_file is not None:
         typer.echo(f"logging to {settings.log_file} as well as stdout")
     uvicorn.run(
-        "just_dna_registry.api.app:app", host=host, port=resolved, reload=reload,
+        "just_dna_registry.api.app:create_app", factory=True, host=host, port=resolved, reload=reload,
         log_config=uvicorn_log_config(settings),
     )
 
