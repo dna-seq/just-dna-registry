@@ -80,8 +80,11 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
 - **0.39 sized** (2026-12-16): the upstream 0.12 adoption, ROADMAP "0.39", on correspondence's map at their cut
-  `f98c7a87`. Handed to the lead. `waits until` 0.12.0 is on PyPI (their desk #846; 0.11.0 read 2026-12-16 ~11:50Z). Pm's
-  part after it: re-read only a delta if they re-cut; after the sweep, check the forecast (`pathogenic`, `pharmgkb`), mark
+  `f98c7a87`. Handed to the lead. 0.12.0 reached PyPI 2026-12-20 after a re-cut; the delta (ledger rows E1 to E11) read
+  and taken in the same day (147aa5d): E1, E2, E7 in scope; E11 (an uploaded check record survives any check we
+  skip; live today, RM72 as designed) revised the same evening on bb1c848: not stripped (authors' real runs, e.g.
+  `eyes_ears`), a patch saying records are the publisher's word, then *Say which check records this server's run
+  wrote*, `waits until` S227's addendum is triaged. Pm's part left: after the sweep, check the forecast (`pathogenic`, `pharmgkb`), mark
   the heading, milestone, state. D3 reopened and kept the same day (S213/S214
   answered, 650698045): the author uploads a bound score's terms; the fill is its own item, *Fill a bound score's terms*,
   waiting on an author or a published `scoring` block. The gnomAD estimate must count three lookups per unplaced term.

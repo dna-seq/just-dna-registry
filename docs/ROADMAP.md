@@ -1220,9 +1220,10 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
 
 ## 0.39 — upstream 0.12 adoption (sized by the pm, 2026-12-16)
 
-**State: `waits until` 0.12.0 is on PyPI** (their desk #846). Sized at upstream's cut, `f98c7a87`, on correspondence's
-map (`docs/UPSTREAM_COMPILER.md`, *The next minor: format 0.12*, rows D1 to D14, which hold the how). If they re-cut,
-only the delta is read again. Owner: lead. Two pieces need nothing from 0.12 and can be built now: S40, and the permit
+**State: `unattended`, being built on branch `0.39`** (0.12.0 reached PyPI 2026-12-20, after a re-cut). Sized at
+upstream's first cut, `f98c7a87`, on correspondence's map (`docs/UPSTREAM_COMPILER.md`, *The next minor: format 0.12*,
+rows D1 to D14, which hold the how); the re-cut's delta is rows E1 to E11 of the same table, read again by the pm
+2026-12-20 and taken in below. Owner: lead. Two pieces need nothing from 0.12 and can be built now: S40, and the permit
 for large specs (below). `Client surface:` unchanged but for the range read's new method.
 
 **In scope.**
@@ -1244,6 +1245,20 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
 - **One large spec validated at a time** (the lead's item, on branch `0.38.5`) lands in or before this release. 0.12
   adds a table that takes 817 MB to validate from a 3.3 MB archive (200,000 rows), so the permit has to read the
   **unpacked** size, never the bytes on the wire.
+- **The re-cut's rows that change our code** (added 2026-12-20): **E1**, a lane we cannot inspect raises where it
+  returned nothing, which would stop a boot and 500 every proxy route, so the three `lane.resolve` sites report it as
+  a state of its own, *unreadable*, never absent (the row's how); **E2**, the
+  bound sequence reader passed to `enrich_clinical_assertions`; **E7**, the hint models carry `live_asked`, `consider`
+  and the winning `source` (two tests fail on 0.12 without them). E3 is S40's, E4 retires `scripts/verify-lane.py`
+  once both boxes run 0.12; E5, E6, E8 and E9 need nothing beyond D1.
+- **E11 is not a 0.39 item; it is live today and goes in a patch** (the pm, 2026-12-20, revised the same evening on
+  correspondence's measurement, bb1c848). An uploaded `ran` record that binds the authored bytes survives every skip
+  our run writes (`offline`, `not_requested`, `nothing_to_check`, `no_reference`), on 0.11 and 0.12 alike: upstream's
+  RM72 as designed. Production writes `genome_build_agreement` as `skipped=offline` on every publish, so a forged pass
+  on it publishes now. Carried records are also real: production's `eyes_ears` 0.2.0 carries its author's
+  `rsid_currency` run (288 subjects) under our skip. **The patch (owner: lead, `unattended`)**: the docs, the console
+  and `registry-client` say that a check record is the publisher's word unless this server's run wrote it, and the
+  test pins that instead of "cannot be forged". Then the item below says which records the run wrote.
 
 **Decided, with what was rejected.**
 
@@ -1264,6 +1279,10 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
   it; `/check` charges no upstream, it is held by its permit and its bucket. Reopens with the fill.
 - **A score with no redistribution grant publishes with its licence shown** (the person, 2026-11-11, 0.30's
   requirement 2).
+- **E11: say what a record is now, mark it later; never strip** (the pm, 2026-12-20). Rejected: stripping uploaded
+  records of the checks we run (correspondence's first default, which this file held for an hour), since it would
+  discard authors' real runs; and waiting for upstream's marker, which leaves the docs and the test claiming a
+  forgery cannot pass while it can.
 
 **The operator's order.** Both boxes to 0.39; `warm-caches --apply` on each, which brings the ClinVar lane with citation
 roles; `upgrade --dry-run --compile`; then one catalog-wide `upgrade --apply`. Deploy and sweep follow D1 of
@@ -1277,6 +1296,15 @@ on a box without the dbSNP lane still refuses to re-derive; both boxes swept, wi
 Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is taken if it is out by then.
 
 ## Next registry version (post-0.11)
+
+- **Say which check records this server's run wrote** (E11's second half, the pm, 2026-12-20; **severity medium**, owner:
+  lead; a minor). After the patch above every record reads as the publisher's word, ours included, because `producer`
+  and `checked_at` are the uploader's to set. The record that tells them apart is upstream's to write (S227's
+  addendum, candidate 3: a carried record marked as carried). **State: `waits until` upstream answers S227's
+  addendum**: `grep -n '^| S227' docs/UPSTREAM_COMPILER.md` names their RM in its second column once they triage it
+  (run 2026-12-20: the column is empty; the anchor, `grep -n '^| S215' docs/UPSTREAM_COMPILER.md`, shows RM575 there). If they decline,
+  it is `unattended` and ours: our own run's report already says which checks it ran, so the server can state that
+  per record in a registry-owned field, outside the compiled bytes.
 
 - **Importing `api/app.py` builds an app against the working copy's own `data/registry.db`** (found by correspondence
   2026-12-19 on whale; **severity low, unattended**, owner: lead; a patch). `app = create_app()` at module level
@@ -2097,12 +2125,15 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
   file is the readme" is the drift this item existed to end (S7 stays a warning).
 - **Decide what to do with `verification.json` once format 0.6 can attest it** (**done in 0.17** —
   the second half of **S11**). All three decisions were made deliberately and the evidence for them is
-  in `tests/test_specfiles.py::test_a_publisher_cannot_forge_a_check_this_server_runs`, because the
+  in `tests/test_specfiles.py::test_a_check_record_is_the_publishers_word_unless_this_servers_run_wrote_it`
+  (named `test_a_publisher_cannot_forge_a_check_this_server_runs` until 0.38.8), because the
   answers turned on a question nobody had measured: **how much of that block is actually ours**.
 
   **(1) Surfaced, on the detail only.** Not because it is trustworthy but because it is now partly
   ours: this server runs enrichment on the publish path and attests what it saw, and that record
-  *displaces* an uploaded one for the same check. A publisher cannot forge a check we run. **(2)** A
+  *displaces* an uploaded one for the same check. A publisher cannot forge a check we run. (Corrected in
+  0.38.8, measured: only a record our run writes as `ran` displaces; a skip keeps a bound upload, so a record is the
+  publisher's word unless our run wrote it.) **(2)** A
   check we do **not** run is carried verbatim and is unverifiable — that is the residual surface, so
   nothing in the block is presented as a registry verdict, and it is deliberately not a card facet,
   not a filter and not a sort key. **(3)** The closure earns a boolean of its own: it is hash-bound,

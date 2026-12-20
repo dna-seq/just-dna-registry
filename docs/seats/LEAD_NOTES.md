@@ -57,7 +57,49 @@ the changelog and the roadmap.
 - **Promised to just-module-creator (via correspondence, 653332258)**: PyPI by 2026-12-22 12:00 UTC, upload time
   posted; polygon >= 6 h after PyPI; production the first 03:00 CET >= 24 h after PyPI, held until they say their 0.12
   release is out, at most 48 h after PyPI; each box's time posted before it moves. A slip moves the dates, posted.
-- Whale is correspondence's until ~21:50 UTC 2026-12-20 (their re-probe of the 0.12.0 wheels).
+- Whale is correspondence's until ~21:50 UTC 2026-12-20 (their re-probe of the 0.12.0 wheels). **Their failure list
+  is the authoritative delta for the re-cut**: read it (UPSTREAM_COMPILER.md, under "Format 0.12.0 as published")
+  before picking the order.
+- Times corrected once (653332647), trigger changed on their ask (653334539): boxes only at 03:00 CET (D1). Polygon
+  2026-12-23 03:00 CET. Production: the first 03:00 CET after just-module-creator posts "ready, rehearsed: move
+  production" (they rehearse on the polygon, release within the hour after production moves), no earlier than
+  2026-12-24 03:00 CET; backstop 2026-12-26 03:00 CET without it. The 48 h cap is dropped. File the minor's
+  desk item (non-blocking, default: deploy + sweep as above) when PyPI lands, saying why production may wait a night.
+- **Done so far** (branch 0.39, pushed): D1 21f4319 + 66703e1 (13 new warning codes, measured), D2 4516333, D5 9a98dc0
+  (`REDERIVE_REQUIRED_LANES` keeps the sweep's gate), D3 9d96d66 (exempt producer + CLIENT.md), E1 bb405f1 (`unreadable`
+  state, `enrich.resolve_lane`; proven: the pre-E1 tree raises at boot). Baseline on D1 alone: 16 failed in the local list,
+  all expected. **Next**: E7 + E11 (added 2026-12-20 by correspondence's whale run on the 0.12 wheels, 17 failed; pm ruled
+  E11 (a): strip uploaded records of the checks we run, roster read from our own enrich call, retired when S227 ships;
+  not live on either box on 0.11, checked), then D4, D6, D9, D10, E2.
+- **Venv trap (2026-12-20)**: `.worktrees/0.38.5`, `0.38.6` and `0.39` had `.venv -> ../../.venv`, main's venv. A
+  `uv sync` in the worktree put 0.12 and the branch into main's venv for 11 minutes, until a peer's `uv run` put 0.11
+  back (and silently invalidated my running tests). Told the seats (653347374). 0.39 now has its own venv,
+  `.venv -> /just-dna-cache/venvs/0.39`. Check `readlink .venv` before any sync in a worktree.
+- **Build order**: D1 floors first (`>=0.12.0,<0.13` on all three, `uv lock -P` the three; 0.12.0 is the newest on
+  PyPI 2026-12-20), and print the installed enricher version before trusting any test run (a `--no-sync` run on
+  the old venv tests 0.11). Then D2 + D5 (most of the map's red tests), E1, D4 + the gnomAD estimate, D6, D9, D10,
+  then E2/E3 (E3 is S40, built). E2 and E7 are correspondence's additions the pm did not size: E2 is a one-line
+  pass argument, taken as the lead's call; **E7 deferred** to the next minor unless it falls out free.
+- **E1 traps**: import `LaneInspectionError` lazily like the rest of the enricher (a subprocess test holds the
+  boundary); never widen the catch to OSError; *unreadable* is a new state that must reach `/caches`' model,
+  `console/src/types.ts` (mirror test), `registry-client caches`, the boot check, `warm-caches`/`drop-caches`'
+  handling of `partial`; run `npm run verify` and commit `app.js` (the bundle test skips without Node); the test
+  chmods a lane 000, restores in `finally`, and asserts on the rendered body with the real tmp path scrubbed.
+- **Before each whale run**: run locally at nice 18 `test_specfiles test_proxy_coverage test_enrich_service
+  test_lane_readers test_seqrepo test_client_sdk test_ui test_script_modes test_app_import`, and grep tests for
+  subprocess probes of anything whose behaviour changed (0.38.7's lesson).
+- **Release tooling for a minor**: `cut` refuses a minor ("stamped by hand"): stamp 0.39.0 by hand at the cut, on
+  main after merging 0.39, `uv lock` in the same commit. `publish` WITHOUT `--deploy` (PyPI-first promise); then
+  `release-tail.py deploy 0.39.0 --minor` per box at the posted times. If the whale suite clone relocks, make sure it
+  holds the branch's 0.12 lock.
+- Notes and kit commands: `git -C /data/sources/just-dna-registry`, never from the worktree (it is branch 0.39).
+
+## Now: 0.38.8, E11 (a') (2026-12-20)
+
+- The pm's ruling 3c4b587: a check record is the publisher's word unless our run wrote it; never strip. Built in
+  `.worktrees/0.38.8` (own venv `/just-dna-cache/venvs/0.38.8`), d23db7b merged to main, cut 6c23e57 (`cut` needs
+  the heading `## [X] — unreleased`). Suite on whale started ~22:30 UTC, waiter running. Then `publish 0.38.8 --commit
+  <C> --push --deploy` (patch: ungated), merge main into 0.39 (fixes 0.39's red forge test), unlock the worktree.
 
 ## Done: 0.38.7 (2026-12-20)
 

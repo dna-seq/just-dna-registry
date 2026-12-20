@@ -1835,9 +1835,14 @@ value compared with the source it was copied from, where agreement proves nothin
 only a disagreement says something (the source moved); `null` when it cannot be said, which includes a
 member upstream adds later.
 
-**How much of this block is the registry's word, measured rather than asserted.** A check *this
-server runs* cannot be forged — publish runs enrichment itself and its record displaces whatever
-arrived under the same name. A check *this server does not run* is carried **verbatim from the
+**How much of this block is the registry's word, measured rather than asserted: none of it can be told
+apart.** A check record is the publisher's word unless this server's run wrote it, and nothing in the
+block says which (0.38.8; through 0.38.7 this said a check this server runs "cannot be forged", which was
+false). Publish runs enrichment itself, and a record it writes as `ran` displaces whatever arrived under
+the same name; a record it writes as *skipped* (`offline`, `not_requested`, `nothing_to_check`,
+`no_reference`) does not, so an uploaded `ran` that binds the uploaded bytes publishes as sent. Every
+publish here skips `genome_build_agreement` offline. `producer` and `checked_at` are the uploader's to set
+as well. A check *this server does not run* is carried **verbatim from the
 upload** and is unverifiable, provided the uploaded document binds to the uploaded bytes (since enricher
 0.8.3, RM423, records bound to other bytes do not outlive the server's own run). `closed` is
 **hash-bound, not signed**: the compiler recomputes the binding against the authored bytes and drops the

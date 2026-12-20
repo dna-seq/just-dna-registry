@@ -1823,6 +1823,9 @@
           "div",
           {},
           h("h3", {}, "Verification"),
+          // 0.38.8: a skip our run writes keeps an uploaded `ran` record (upstream RM72), and nothing in the
+          // block says which records our run wrote, so every row is shown as the publisher's word.
+          v ? h("p", { class: "small muted" }, "Each record is the publisher's word unless this server's own run wrote it, and nothing here says which: a check this server skipped keeps whatever record was uploaded for it.") : null,
           v ? h(
             "div",
             { class: "stack" },

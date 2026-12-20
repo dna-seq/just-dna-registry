@@ -55,11 +55,23 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   an unreadable lane raises `LaneInspectionError` out of `available_references`/`lane_presence`, measured on whale
   (0.11 returns `None`). The adoption is the lead's (0.39). **Their sources are under `schema/ compiler/ enricher/`**:
   a `git diff -- packages` measures nothing, and earlier "no package source moved" lines here came from it.
-- **Running: the full suite on the PyPI wheels, whale**, from 19:49Z, `b675292` (0.38.7) with the probe pins
-  (`runs-2026-12-20/` in the local state folder), clone `/home/seats/liaison-probe012pypi`, run folder
-  `-run`, cache `~/liaison-cache` (removed by the script). Waiter: `scripts/detached-run.py wait --host whale-seats
-  --log /home/seats/liaison-probe012pypi.log`. On its end: the figure into the ledger's re-cut section, lead and pm
-  told, compared with the first cut's 16 red; then remove the clone and the run folder (logs stay).
+- **The 0.12.0 wheels suite ended 21:34Z: 17 red** (ledger `8e07b12`, `bb1c848`): the map's 14, E7's two
+  (`consider`, `source`; now required), and **E11**: a bound uploaded `ran` record outlives any skip our run writes
+  (RM72 as designed, measured at the library on 0.11.0 and 0.12.0; RM527 adds the no-claim ClinVar case). **Live
+  on production now**: every publish skips `genome_build_agreement` (`offline`), and real author records already
+  survive that way (eyes_ears 0.2.0 `rsid_currency`). Filed upstream **S227** + addendum (candidate 3: mark a carried
+  record). **Ruled (a')** (pm `3c4b587`, 653348599): a patch, the lead's,
+  saying a record is the publisher's word unless our run wrote it; never strip. **S227 answered** (their
+  `e3d11890`): **RM613**, a minor for their pm (0.13), five candidates, plus a set-aside/restore probe usable today
+  (ledger row, `eaf19d6`; the probe re-run here on five shapes, right in each, `fbb695d`, script on the overlay `e762467`). Told them S227 does not block 0.39 (653349913); pm and lead given the pick, build the
+  minor on the probe or wait for RM613 (653350008). `waits until` their pm sizes RM613 and picks a candidate: then
+  the ledger row and the pm. Reproducer: `s227_repro.py` (scratchpad; its text is in S227's addendum). Whale
+  cleaned (clone, run folder gone; logs stay).
+- **0.39's dates for just-module-creator** (lead 653332258, 653332647, 653334539; relayed 653332505, 653334427 and after):
+  PyPI aimed 2026-12-22 by 12:00 UTC; polygon 2026-12-23 03:00 CET; production at the first 03:00 CET after
+  just-module-creator posts "ready, rehearsed: move production" in `agent-chat>upstream`, no earlier than 2026-12-24,
+  backstop 2026-12-26 03:00 CET. Their release follows within the hour of production moving. Relay each time the lead
+  posts, and relay their "ready" to the lead at once.
 - **S43, S44 closed out** (`4f7516c`): shipped in 0.38.6, both boxes on 0.38.7; second Status written,
   just-module-creator/liaison told (653331537). Inbox empty, next id S45.
 - **RM583 sized** (their pm `0522ac3f`): candidate 1, the even minor after 0.12; roadmap and ledger say so (`4f7516c`).

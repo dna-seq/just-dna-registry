@@ -418,7 +418,7 @@ def test_an_attestation_survives_the_rebuild_that_used_to_drop_it(client, api_ke
     copy is a *merge* and byte equality is the wrong question — asserting it would only pin that we
     had not adopted the feature. What must stay true is that the file survives the storage round-trip
     into the rebuild, which is what this test exists for; who wrote which record inside it is
-    `test_a_publisher_cannot_forge_a_check_this_server_runs` below.
+    `test_a_check_record_is_the_publishers_word_unless_this_servers_run_wrote_it` below.
     """
     from just_dna_registry.services.upgrade import prepare_version_upgrade
 
@@ -472,33 +472,28 @@ def test_an_attestation_survives_the_rebuild_that_used_to_drop_it(client, api_ke
     assert with_it["content_signature"] == without["content_signature"]
 
 
-def test_a_publisher_cannot_forge_a_check_this_server_runs(client, api_key, tmp_path) -> None:
+def test_a_check_record_is_the_publishers_word_unless_this_servers_run_wrote_it(client, api_key, tmp_path) -> None:
     """Exactly how much of `manifest.verification` is the publisher's word, measured rather than assumed.
 
-    The 0.17 decision to surface this block at all turned on this question, and the ROADMAP's worry —
-    "a forged pass is worse than silence" — is *half* answered by the format, in a way that is much
-    better than it looks from the models alone. Both halves are pinned here because the surface's
-    wording depends on them, and a change in either would make our own documentation false.
+    **This test said "a publisher cannot forge a check this server runs" until 0.38.8, and that was false**
+    (the correspondence seat's E11, measured 2026-12-20 on enricher 0.11.0 and 0.12.0). Upstream's RM72 keeps an
+    uploaded `ran` record that binds the authored bytes under *any* skip our own run writes (`offline`,
+    `not_requested`, `nothing_to_check`, `no_reference`); only a record our run writes as `ran` displaces it.
+    Production writes `genome_build_agreement` as `skipped=offline` on every publish, so a forged pass on it
+    publishes. Carried records are also real (`just-dna-seq/eyes_ears` 0.2.0 carries its author's
+    `rsid_currency` under our skip), so nothing is stripped (the pm, 3c4b587): the surface says a record is
+    the publisher's word unless this server's run wrote it, and the item *Say which check records this
+    server's run wrote* waits on upstream's RM613. Which check our run writes as `ran` depends on the
+    enricher and the box (0.12 skips `clinical_significance` for a module with no ClinVar claim), so this
+    pins the two arms that do not move: a skip keeps the upload, and a check we never run is carried.
 
-    **Half one: a check this server runs cannot be forged.** The publish path runs enrichment itself
-    and attests what it saw, and that record displaces whatever arrived under the same name. Here an
-    upload claims `clinical_significance` ran over 999 subjects and found nothing; what publishes is
-    this server's own `skipped` record for a deployment with no ClinVar snapshot.
-
-    **Half two: a check this server does *not* run survives verbatim, and is unverifiable, when the
-    document binds to the uploaded bytes.** Nothing in this deployment produces
-    `acmg_secondary_findings`, so a fabricated record whose `module_hash` is the binding of the authored
-    files is carried into the manifest exactly as sent. That is the residual surface, it is why every
-    field in the block is presented as the publisher's claim, and it is why an absent block must read as
-    *nothing was said* rather than as *nothing was found*. Since enricher 0.8.3 (RM423) a document bound
-    to *other* bytes keeps none of its records past this server's own run, so a forger has to compute
-    the binding, which anyone holding the files can: the surface is narrower, not gone.
+    **The stale half: a document bound to other bytes keeps none of its records** past this server's own
+    run (enricher 0.8.3, RM423), so a forger has to compute the binding, which anyone holding the files can.
 
     A third property is pinned beside them: the **closure is hash-bound, not signed**. A closure whose
     `module_hash` does not match the authored bytes is dropped rather than republished, so it cannot
     outlive an edit; but one whose `module_hash` is the binding publishes as sent, so `closed` is the
-    publisher's word like the rest of the block (measured 2026-11-10: the earlier wording, "cannot be
-    claimed by editing a JSON file", held only because this test used a hash that bound nothing).
+    publisher's word like the rest of the block (measured 2026-11-10).
     """
     authored = tmp_path / "authored"
     authored.mkdir()
@@ -507,27 +502,24 @@ def test_a_publisher_cannot_forge_a_check_this_server_runs(client, api_key, tmp_
         (authored / fname).write_text(text)
     bound = module_binding(authored_input_entries(authored))
 
-    def forged(module_hash: str) -> bytes:
-        return _forged_verification(module_hash)
-
-    stale, stale_closure = _publish_with(client, api_key, "1.0.0", forged("sha256:" + "0" * 64))
+    stale, stale_closure = _publish_with(client, api_key, "1.0.0", _forged_verification("sha256:" + "0" * 64))
     assert stale_closure is None
     # RM423: bound to other bytes, the upload's records do not outlive this server's own run.
     assert "acmg_secondary_findings" not in stale, sorted(stale)
-    assert stale["clinical_significance"].detail != "everything is perfect"
+    assert all(record.detail != "everything is perfect" for record in stale.values()), stale
+    # The anchor for the skip arm below: this server's own run records the build check, and records it skipped.
+    ours = stale["genome_build_agreement"]
+    assert ours.skipped is not None and ours.subjects != 999, ours
 
-    published, closure = _publish_with(client, api_key, "1.0.1", forged(bound))
+    published, closure = _publish_with(client, api_key, "1.0.1", _forged_verification(bound))
     assert closure is not None and closure.closed_by == "a person who says it is fine", closure
 
-    # Displacement is the property, not the verdict: this fixture *has* a ClinVar snapshot, so the
-    # check really runs and reports `subjects=0` against a spec whose one variant it found nothing
-    # for. What matters is that none of the forged cells survived — not the count, not the prose, and
-    # not the invented release, which is replaced by the snapshot actually read.
-    ours = published["clinical_significance"]
-    assert ours.subjects == 0 and ours.detail != "everything is perfect", (
-        "a forged 'ran' record displaced this server's own"
+    # A check this server's run skipped: the bound upload's `ran` record publishes as sent.
+    carried = published["genome_build_agreement"]
+    assert carried.subjects == 999 and carried.skipped is None and carried.detail == "everything is perfect", (
+        "a skip displaced an uploaded record: upstream's RM72 moved, re-read the surface's wording"
     )
-    assert ours.release != "2026-01"
+    # A check this server never runs: carried verbatim too.
     theirs = published["acmg_secondary_findings"]
     assert theirs.subjects == 999 and theirs.skipped is None, (
         "the unverifiable half changed shape — re-read the surface's wording before changing this"
@@ -561,6 +553,7 @@ def _forged_verification(module_hash: str) -> bytes:
                 }
                 for check, source in (
                     ("clinical_significance", "clinvar"),
+                    ("genome_build_agreement", "ensembl"),
                     ("acmg_secondary_findings", "acmg"),
                 )
             ],
