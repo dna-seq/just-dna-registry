@@ -1025,6 +1025,8 @@
       ["no variation at that rsID", listOrNone(e.non_nucleotide_rsids), n(e.non_nucleotide_rsids) > 0],
       ["rejected by the reference", listOrNone(e.reference_rejected_loci), n(e.reference_rejected_loci) > 0],
       ["stale rsIDs", listOrNone(e.stale_rsids.map((s) => `${s.rsid} ${s.state}${s.current ? "→" + s.current : ""}`)), n(e.stale_rsids) > 0],
+      // 0.39 (format 0.12): a warning that does not refuse; `?? []` for a server before 0.39.
+      ["rsID warnings", listOrNone((e.rsid_warnings ?? []).map((w) => `${w.rsid} (${w.state}): ${w.warning}`)), n(e.rsid_warnings ?? []) > 0],
       ["PAR twins dropped", listOrNone(e.par_twins_dropped)],
       ["ref mismatches", listOrNone(e.ref_mismatches.map((r) => `${r.variant_key} claimed ${r.claimed} actual ${r.actual}`)), n(e.ref_mismatches) > 0]
     ]));

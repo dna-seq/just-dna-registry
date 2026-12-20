@@ -1769,6 +1769,9 @@ def check(
         for stale in e.stale_rsids:
             colour = typer.colors.RED if stale.fatal else typer.colors.YELLOW
             typer.secho(f"  {'✗' if stale.fatal else '!'} rsID {stale.rsid} is {stale.state}", fg=colour)
+        # 0.39 (format 0.12): served or still placed, with a warning that does not refuse. Absent from an older server.
+        for warned in getattr(e, "rsid_warnings", None) or []:
+            typer.secho(f"  ! rsID {warned.rsid} ({warned.state}): {warned.warning}", fg=typer.colors.YELLOW)
         # Before any pass's findings, because it decides how to read them. A pass that reached
         # nothing reports nothing, which is indistinguishable on screen from a pass that found
         # nothing — and unlike `unreachable_rsids` above, this one is not visible in any other line:

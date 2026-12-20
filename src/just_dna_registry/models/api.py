@@ -1044,8 +1044,25 @@ class StaleRsidEntry(BaseModel):
     state: str = Field(description="live | merged | absent | withdrawn")
     current: str | None = Field(default=None, description="The surviving rsID, when merged")
     fatal: bool = Field(
-        default=False, description="`withdrawn` only: refuses in both modes, not just strict"
+        default=False,
+        description=(
+            "Refuses in both modes, not just strict: a `withdrawn` rsID with no placement. Since format 0.12 "
+            "(RM546) a withdrawn rsID that Ensembl or the dbSNP history lane still places does not refuse; it is "
+            "reported in `rsid_warnings` instead"
+        ),
     )
+
+
+class RsidWarningEntry(BaseModel):
+    """An rsID dbSNP still serves with a warning attached (format 0.12, RM546/RM547): served without a placement,
+    retracted but still placed, or a live answer that disagrees with the history lane. It does not refuse."""
+
+    rsid: str
+    state: str = Field(description="live | merged | absent | withdrawn, as the currency check read it")
+    code: str | None = Field(
+        default=None, description="The warning's code, a member of upstream's `VALID_WARNING_CODES`"
+    )
+    warning: str = Field(description="The warning in upstream's words")
 
 
 class VrsCoverage(BaseModel):
@@ -1522,6 +1539,13 @@ class EnrichmentReport(BaseModel):
         ),
     )
     stale_rsids: list[StaleRsidEntry] = Field(default_factory=list)
+    rsid_warnings: list[RsidWarningEntry] = Field(
+        default_factory=list,
+        description=(
+            "rsIDs the currency check answered with a warning that does not refuse (0.39, format 0.12). Empty "
+            "offline, where no currency check runs (`verify_rsids`), as well as when nothing was found"
+        ),
+    )
     par_twins_dropped: list[str] = Field(
         default_factory=list, description="Y pseudoautosomal spellings folded onto their X twin"
     )

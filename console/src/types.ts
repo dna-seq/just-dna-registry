@@ -295,6 +295,13 @@ export interface StaleRsidEntry {
   fatal: boolean;
 }
 
+export interface RsidWarningEntry {
+  rsid: string;
+  state: string;
+  code: string | null;
+  warning: string;
+}
+
 export interface VrsCoverage {
   alleles: number;
   identified: number;
@@ -424,6 +431,7 @@ export interface EnrichmentReport {
   clin_sig_conflicts: ClinSigConflictEntry[];
   clin_sig_not_checked: string | null;
   stale_rsids: StaleRsidEntry[];
+  rsid_warnings: RsidWarningEntry[];
   par_twins_dropped: string[];
   vrs: VrsCoverage;
   sources: string[];

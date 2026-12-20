@@ -44,6 +44,10 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **`POST .../derived?passes=frequencies` charges the model terms it will ask gnomAD about** (D4): since format 0.12
   the pass asks about every term in `model_terms.csv` and `catalog_score_terms.csv`, one lookup for a placed term and
   up to three for an unplaced one, so a large score is refused by the caller's allowance before any request.
+- **A withdrawn rsID that Ensembl still places warns instead of refusing** (D6, upstream RM546). The report's
+  `stale_rsids[].fatal` now says so, and a new `rsid_warnings` list carries every rsID dbSNP answered with a warning
+  that does not refuse (served without a placement, retracted but placed, a live answer the history disagrees with),
+  shown by `/check`, `registry-client check` and the console.
 - **A bound polygenic score's `catalog_score_terms.csv` is the author's to upload** (D3): a `pgs.csv` row naming a
   `model` without it is `invalid_spec` at publish, `check` and `/derived`, and no route here fetches the PGS
   Catalog's terms. `docs/CLIENT.md` says how to produce the table; the proxy-coverage guard names the exemption.

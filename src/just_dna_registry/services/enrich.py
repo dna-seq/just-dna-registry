@@ -55,6 +55,7 @@ from just_dna_registry.models.api import (
     PgxCheck,
     PlacementSummary,
     RefMismatchEntry,
+    RsidWarningEntry,
     SpecStats,
     SpellingSummary,
     StaleRsidEntry,
@@ -2058,6 +2059,13 @@ def _run_enrichment_passes(
                 rsid=s.rsid, state=s.state, current=s.current, fatal=s.is_fatal
             )
             for s in result.stale_rsids
+        ],
+        rsid_warnings=[
+            RsidWarningEntry(
+                rsid=s.rsid, state=s.state, code=getattr(s.warning, "code", None), warning=str(s.warning)
+            )
+            for s in result.rsid_warnings
+            if s.warning is not None
         ],
         par_twins_dropped=[f"{rsid} {chrom}:{start}" for rsid, chrom, start in result.par_twins_dropped],
         notes=notes,
