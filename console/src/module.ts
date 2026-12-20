@@ -206,6 +206,9 @@ function trustPanel(m: ModuleDetail): HTMLDivElement {
           ["attributions", l.attributions.length ? h("ul", { class: "small", style: "margin:0;padding-left:18px" }, l.attributions.map((a) => h("li", {}, a))) : h("span", { class: "faint" }, "none")],
         ])),
       h("div", {}, h("h3", {}, "Verification"),
+        // 0.38.8: a skip our run writes keeps an uploaded `ran` record (upstream RM72), and nothing in the
+        // block says which records our run wrote, so every row is shown as the publisher's word.
+        v ? h("p", { class: "small muted" }, "Each record is the publisher's word unless this server's own run wrote it, and nothing here says which: a check this server skipped keeps whatever record was uploaded for it.") : null,
         v ? h("div", { class: "stack" },
           kv([["closed", yesNo(v.closed)], ["closed by", v.closed_by], ["closed at", v.closed_at], ["producer", v.producer], ["produced at", v.produced_at]]),
           v.checks.length

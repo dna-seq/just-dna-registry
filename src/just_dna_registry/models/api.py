@@ -247,11 +247,17 @@ class VerificationInfo(BaseModel):
     longer matches the bytes it was made against, which reads correctly the same way.
 
     **How much of this is ours, measured rather than assumed** (pinned by
-    `tests/test_specfiles.py::test_a_publisher_cannot_forge_a_check_this_server_runs`):
+    `tests/test_specfiles.py::test_a_check_record_is_the_publishers_word_unless_this_servers_run_wrote_it`):
 
-    * A check **this server runs** cannot be forged. Publish runs enrichment itself and attests what
-      it saw, and that record displaces whatever arrived under the same name — an upload claiming
-      `clinical_significance` ran over 999 subjects publishes as our own record instead.
+    * **Every record is the publisher's word unless this server's run wrote it, and nothing here says
+      which** (0.38.8; through 0.38.7 this said a check this server runs "cannot be forged", which was
+      false). Publish runs enrichment itself, and a record it writes as `ran` displaces whatever arrived
+      under the same name. A record it writes as *skipped* (`offline`, `not_requested`,
+      `nothing_to_check`, `no_reference`) does not: an uploaded `ran` record that binds the authored
+      bytes publishes as sent (upstream's RM72). Production skips `genome_build_agreement` offline on
+      every publish, so that one is always the uploader's when it says `ran`. Such records are also
+      real answers (an author's own live `rsid_currency` run), so none is stripped. `producer` and
+      `checked_at` are the uploader's to set too, so neither tells the two apart.
     * A check **this server does not run** survives verbatim and is unverifiable. Nothing here
       produces `acmg_secondary_findings`, so a fabricated one is carried into the manifest as sent.
       That is the residual surface and the reason nothing in this block is presented as a registry

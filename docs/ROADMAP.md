@@ -2125,12 +2125,15 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
   file is the readme" is the drift this item existed to end (S7 stays a warning).
 - **Decide what to do with `verification.json` once format 0.6 can attest it** (**done in 0.17** —
   the second half of **S11**). All three decisions were made deliberately and the evidence for them is
-  in `tests/test_specfiles.py::test_a_publisher_cannot_forge_a_check_this_server_runs`, because the
+  in `tests/test_specfiles.py::test_a_check_record_is_the_publishers_word_unless_this_servers_run_wrote_it`
+  (named `test_a_publisher_cannot_forge_a_check_this_server_runs` until 0.38.8), because the
   answers turned on a question nobody had measured: **how much of that block is actually ours**.
 
   **(1) Surfaced, on the detail only.** Not because it is trustworthy but because it is now partly
   ours: this server runs enrichment on the publish path and attests what it saw, and that record
-  *displaces* an uploaded one for the same check. A publisher cannot forge a check we run. **(2)** A
+  *displaces* an uploaded one for the same check. A publisher cannot forge a check we run. (Corrected in
+  0.38.8, measured: only a record our run writes as `ran` displaces; a skip keeps a bound upload, so a record is the
+  publisher's word unless our run wrote it.) **(2)** A
   check we do **not** run is carried verbatim and is unverifiable — that is the residual surface, so
   nothing in the block is presented as a registry verdict, and it is deliberately not a card facet,
   not a filter and not a sort key. **(3)** The closure earns a boolean of its own: it is hash-bound,

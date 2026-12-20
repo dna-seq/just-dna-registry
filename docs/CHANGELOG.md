@@ -6,6 +6,20 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+**Client surface:** unchanged.
+
+- **A module's check records no longer read as this registry's word.** The API reference, the model's description
+  and the console said a check this server runs "cannot be forged". That was false: only a record our own run writes
+  as `ran` replaces an uploaded one, and a check our run skips (every publish here skips `genome_build_agreement`
+  offline) keeps whatever record was uploaded for it, as upstream's RM72 intends. Such records are often real (an
+  author's own live `rsid_currency` run), so none is removed. Each record is now described as the publisher's word
+  unless this server's run wrote it, and the console says so above the table; nothing yet says which records our run
+  wrote (a later minor, waiting on upstream's RM613). `registry-client` prints no check records, so it has nothing
+  to correct. The test that claimed the opposite now pins the true behaviour (E11, measured by the correspondence
+  seat 2026-12-20).
+
 ## [0.38.7] — 2026-12-20
 
 **Client surface:** unchanged.
