@@ -67,4 +67,10 @@ def test_every_fact_table_has_a_producer_upstream() -> None:
 
 
 def test_the_enrich_producers_are_upstreams() -> None:
-    assert set(ENRICH_PRODUCERS) == {p for p in _producers() if p[1] == "enrich"}
+    """What `enrich()` writes is served by `/derived` or exempt with a reason (0.39: a bound score's
+    `catalog_score_terms.csv`, D3), and never both."""
+    upstream = {p for p in _producers() if p[1] == "enrich"}
+    exempt = {p for p in EXEMPT_PRODUCERS if p[1] == "enrich"}
+    assert len(upstream) >= 3, upstream  # the floor
+    assert not set(ENRICH_PRODUCERS) & exempt
+    assert set(ENRICH_PRODUCERS) | exempt == upstream, upstream ^ (set(ENRICH_PRODUCERS) | exempt)

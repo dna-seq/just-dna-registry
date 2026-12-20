@@ -21,6 +21,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **The `dbsnp_history` lane is passed to every enrichment and to the hints** (D5, upstream RM514/RM515), as every
   other lane is, instead of being exported into its own variable at boot. `/hint/variant` and `/hint/variants` now
   read it offline too. A sweep still refuses to re-derive on a box without it.
+- **A bound polygenic score's `catalog_score_terms.csv` is the author's to upload** (D3): a `pgs.csv` row naming a
+  `model` without it is `invalid_spec` at publish, `check` and `/derived`, and no route here fetches the PGS
+  Catalog's terms. `docs/CLIENT.md` says how to produce the table; the proxy-coverage guard names the exemption.
 - `POST /drafts`' report counts what the drafter held back (S40): `withheld`, reason to count, as upstream's drafter
   returns it (`null` for ClinVar, ClinPGx and CPIC, which keep no such account), MITOMAP's `withheld_brackets` beside
   it, and `offline: true`, since no live registry is asked here. CIViC rows that only the ClinGen Allele Registry
