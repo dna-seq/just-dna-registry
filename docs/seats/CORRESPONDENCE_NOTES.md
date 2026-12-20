@@ -63,7 +63,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   record). **Ruled (a')** (pm `3c4b587`, 653348599): a patch, the lead's,
   saying a record is the publisher's word unless our run wrote it; never strip. **S227 answered** (their
   `e3d11890`): **RM613**, a minor for their pm (0.13), five candidates, plus a set-aside/restore probe usable today
-  (ledger row, `eaf19d6`). Told them S227 does not block 0.39 (653349913); pm and lead given the pick, build the
+  (ledger row, `eaf19d6`; the probe re-run here on five shapes, right in each, `fbb695d`, script on the overlay `e762467`). Told them S227 does not block 0.39 (653349913); pm and lead given the pick, build the
   minor on the probe or wait for RM613 (653350008). `waits until` their pm sizes RM613 and picks a candidate: then
   the ledger row and the pm. Reproducer: `s227_repro.py` (scratchpad; its text is in S227's addendum). Whale
   cleaned (clone, run folder gone; logs stay).
