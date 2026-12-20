@@ -1251,13 +1251,14 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
   bound sequence reader passed to `enrich_clinical_assertions`; **E7**, the hint models carry `live_asked`, `consider`
   and the winning `source` (two tests fail on 0.12 without them). E3 is S40's, E4 retires `scripts/verify-lane.py`
   once both boxes run 0.12; E5, E6, E8 and E9 need nothing beyond D1.
-- **E11: strip the uploaded verification records of the checks this server runs, before it enriches** (the pm,
-  2026-12-20). On 0.12 a module with no ClinVar claim gets our `clinical_significance` as a `nothing_to_check` skip,
-  which does not displace an uploaded `ran` record, so a forged pass publishes verbatim and
-  `test_a_publisher_cannot_forge_a_check_this_server_runs` fails. The test stays as it is. Take the roster from what
-  our own enrichment call asks to run, never a list typed beside it, and hold it to upstream's
-  `VALID_VERIFICATION_CHECKS` with a floor. **Retires when upstream's S227 ships** (a host switch making a check the
-  run puts replace any earlier record of it): then pass the switch and delete the strip.
+- **E11 is not a 0.39 item; it is live today and goes in a patch** (the pm, 2026-12-20, revised the same evening on
+  correspondence's measurement, bb1c848). An uploaded `ran` record that binds the authored bytes survives every skip
+  our run writes (`offline`, `not_requested`, `nothing_to_check`, `no_reference`), on 0.11 and 0.12 alike: upstream's
+  RM72 as designed. Production writes `genome_build_agreement` as `skipped=offline` on every publish, so a forged pass
+  on it publishes now. Carried records are also real: production's `eyes_ears` 0.2.0 carries its author's
+  `rsid_currency` run (288 subjects) under our skip. **The patch (owner: lead, `unattended`)**: the docs, the console
+  and `registry-client` say that a check record is the publisher's word unless this server's run wrote it, and the
+  test pins that instead of "cannot be forged". Then the item below says which records the run wrote.
 
 **Decided, with what was rejected.**
 
@@ -1278,10 +1279,10 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
   it; `/check` charges no upstream, it is held by its permit and its bucket. Reopens with the fill.
 - **A score with no redistribution grant publishes with its licence shown** (the person, 2026-11-11, 0.30's
   requirement 2).
-- **E11 is closed by us now, not left for S227** (the pm, 2026-12-20, on correspondence's default). Rejected: waiting
-  for upstream's switch, which ships 0.39 with the forge open on every module that has no ClinVar claim, so every
-  `ran` record a server stamps would be worth nothing on those. The cost taken is one roster read from our own call,
-  for one release or two.
+- **E11: say what a record is now, mark it later; never strip** (the pm, 2026-12-20). Rejected: stripping uploaded
+  records of the checks we run (correspondence's first default, which this file held for an hour), since it would
+  discard authors' real runs; and waiting for upstream's marker, which leaves the docs and the test claiming a
+  forgery cannot pass while it can.
 
 **The operator's order.** Both boxes to 0.39; `warm-caches --apply` on each, which brings the ClinVar lane with citation
 roles; `upgrade --dry-run --compile`; then one catalog-wide `upgrade --apply`. Deploy and sweep follow D1 of
@@ -1295,6 +1296,15 @@ on a box without the dbSNP lane still refuses to re-derive; both boxes swept, wi
 Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is taken if it is out by then.
 
 ## Next registry version (post-0.11)
+
+- **Say which check records this server's run wrote** (E11's second half, the pm, 2026-12-20; **severity medium**, owner:
+  lead; a minor). After the patch above every record reads as the publisher's word, ours included, because `producer`
+  and `checked_at` are the uploader's to set. The record that tells them apart is upstream's to write (S227's
+  addendum, candidate 3: a carried record marked as carried). **State: `waits until` upstream answers S227's
+  addendum**: `grep -n '^| S227' docs/UPSTREAM_COMPILER.md` names their RM in its second column once they triage it
+  (run 2026-12-20: the column is empty; the anchor, `grep -n '^| S215' docs/UPSTREAM_COMPILER.md`, shows RM575 there). If they decline,
+  it is `unattended` and ours: our own run's report already says which checks it ran, so the server can state that
+  per record in a registry-owned field, outside the compiled bytes.
 
 - **Importing `api/app.py` builds an app against the working copy's own `data/registry.db`** (found by correspondence
   2026-12-19 on whale; **severity low, unattended**, owner: lead; a patch). `app = create_app()` at module level
