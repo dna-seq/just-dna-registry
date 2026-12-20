@@ -843,7 +843,7 @@ release, never by silence. No report waits unposted, here or for fastapi and hug
 | S214 | RM574 | 3 | 2026-12-16, `f98c7a87` | the even minor after 0.12 | the author uploads a bound score's terms (D3); tell the pm when it ships |
 | S129, S213 | RM378 | request | | the even minor after 0.12 | match the published phrases |
 | S215 | RM575 | request | | a minor, 0.13 | S40's draft report reads no ClinVar count until then |
-| S219 | RM583 | request | | a minor, proposed 2026-12-19 (`b2cb60b5`), both shapes kept as candidates; their pm sizes and places it | `terms` described as the gate (0.38.6); serve `licence` when it ships (roadmap, S43) |
+| S219 | RM583 | request | | a minor in the even minor after 0.12, sized 2026-12-20 (`0522ac3f`, 653029577): candidate 1, a `CacheLane` field of licence keys (several allowed, a reason only when empty) served beside `terms`; candidate 2 not built | `terms` described as the gate (0.38.6); serve `licence` when it ships (roadmap, S43) |
 | S131 | RM396 | request | | parked; unparks when we need a second client's pace | read `pgs._REQUEST_INTERVAL` |
 | S133 | RM405 | request | | parked | none needed |
 

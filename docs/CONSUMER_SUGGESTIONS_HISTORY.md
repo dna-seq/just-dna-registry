@@ -3664,6 +3664,8 @@ routes, `null` meaning "none stated". Until then the licence is in upstream's `l
 
 Your text point is taken as written: `titles_as_quotes` now says those PMIDs are counted in `quotes_found` when the
 article's text was retrieved, else in `quotes_unchecked`. `Client surface:` *unchanged*.
+**Status — shipped in 0.38.6, served by both boxes (2026-12-20; both read `0.38.7` at `/api/v1/version`).** The corrected wording is live. Serving the licence itself waits on upstream: their pm sized S219 as **RM583**, candidate 1, in the even minor after 0.12 (a `CacheLane` field holding licence keys, served beside `terms`); our roadmap item follows that release.
+
 <!-- triaged: 0.38.5 · sha b2906d05e40a -->
 
 ## S44 — two MITOMAP tables list `start` as a key, and every way of using it is refused
@@ -3685,4 +3687,6 @@ next-version section as its own item, a minor: on a table with no `chrom` column
 listed again. It is read off the table's columns, never off a list of single-contig lanes kept here; upstream keys
 these two on `start` alone because every row is chrMT by construction. Until then, ask these tables by `gene` or
 `allele`. The listing change reaches you from the server once 0.38.6 is deployed. `Client surface:` *unchanged*.
+**Status — shipped in 0.38.6, served by both boxes (2026-12-20; both read `0.38.7` at `/api/v1/version`).** A table with no `chrom` column no longer lists `start`. Answering `start` alone is still the roadmap's minor, unsized.
+
 <!-- triaged: 0.38.5 · sha a424576b0e01 -->

@@ -1292,7 +1292,7 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
 
 - **The lane answers serve the lane's licence as `licence`, beside `terms`** (proposed by S43, just-module-creator,
   2026-12-19; **severity medium, unattended**, owner: lead; filed by correspondence; a minor, not sized by the pm yet).
-  **State: `waits until` upstream ships a lane-to-licence field (their RM583, from our S219: a minor, proposed 2026-12-19, not sized by their pm yet).** `terms` on
+  **State: `waits until` upstream ships a lane-to-licence field (their RM583, from our S219: sized by their pm 2026-12-20 (`0522ac3f`) as candidate 1, a `CacheLane` field holding licence keys beside `terms`, in the even minor after 0.12).** `terms` on
   `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}` is upstream's `CacheLane.terms`, the declared-use gate, so it is
   `null` on twelve lanes, CC BY MITOMAP among them (0.38.6 says so in the schema; no value moved). Nothing upstream
   joins every lane to its `SourceTerms` today: `release_lanes` covers six of the twelve and `release.json`'s `license`
