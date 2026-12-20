@@ -1315,6 +1315,10 @@ def hint_variant(
         typer.secho(f"  rsID is {report.rsid_state}" +
                     (f" — current is {report.rsid_current}" if report.rsid_current else ""),
                     fg=typer.colors.YELLOW)
+    if report.rsid_live_asked is False:
+        # 0.39: the live batch failed and the history lane answered; the state may be older than dbSNP's.
+        typer.secho("  rsID state from the dbSNP history lane: the live dbSNP batch did not answer",
+                    fg=typer.colors.YELLOW)
     for locus in report.loci:
         typer.echo(f"  {locus.get('chrom')}:{locus.get('start')} {locus.get('ref')}>{locus.get('alts')}")
     if report.ambiguous:
@@ -1386,6 +1390,9 @@ def hint_trait(
         typer.echo(f"  {report.label}")
     if report.replaced_by:
         typer.secho(f"  replaced by {report.replaced_by}", fg=typer.colors.YELLOW)
+    elif report.consider:
+        typer.secho(f"  no replacement recorded; consider {', '.join(report.consider)} (candidates, not a successor)",
+                    fg=typer.colors.YELLOW)
     _echo_cost(report.cost)
 
 

@@ -1838,6 +1838,23 @@ class VariantHintReport(BaseModel):
     rsid_current: str | None = Field(
         default=None, description="The id this one was merged into — reported, never written"
     )
+    rsid_live_asked: bool | None = Field(
+        default=None,
+        description=(
+            "Whether `rsid_state` came from a live dbSNP batch (0.39, enricher 0.12 RM529): `true` a "
+            "completed live batch, `false` the live batch failed and the dbSNP history lane answered "
+            "instead (an outage), `null` no live batch was asked (an offline lookup). The same state "
+            "from two opposite histories, so this is its sibling."
+        ),
+    )
+    source: str | None = Field(
+        default=None,
+        description=(
+            "The resolution link that supplied the final `loci` (0.39, enricher 0.12 RM528), e.g. "
+            "`dbsnp`, `cache`, `clinvar`; other links can still appear in `cost.served_from`. "
+            "`null` when nothing placed the variant."
+        ),
+    )
     loci: list[dict] = Field(default_factory=list)
     rsid_candidates: list[str] = Field(default_factory=list)
     populations: list[dict] = Field(default_factory=list)
@@ -1919,6 +1936,14 @@ class TraitHintReport(BaseModel):
     state: str | None = None
     label: str | None = None
     replaced_by: str | None = None
+    consider: list[str] = Field(
+        default_factory=list,
+        description=(
+            "An obsolete term's OBO `consider` CURIEs, in the record's order (0.39, enricher 0.12 "
+            "RM558): candidates to review, never a successor, so never folded into `replaced_by`. "
+            "Empty when the record names none or the term is not obsolete."
+        ),
+    )
     cost: HintCost = Field(default_factory=HintCost)
 
 
