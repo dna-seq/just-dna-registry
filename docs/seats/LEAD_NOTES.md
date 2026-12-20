@@ -46,6 +46,19 @@ the changelog and the roadmap.
   those lines until it is fixed.
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
+## Now: 0.39, format 0.12 adoption (started 2026-12-20 20:00 UTC)
+
+- 0.12.0 on PyPI 2026-12-20 19:41 UTC (a re-cut, 62f9664e). Scope: ROADMAP "0.39" D1-D14 plus correspondence's
+  E1-E10 (`docs/UPSTREAM_COMPILER.md`, "Format 0.12.0 as published", 01ef7f2). **E1 first**: a lane resolver raises
+  `LaneInspectionError` (an OSError) on an unreadable lane where 0.11 returned None; our `lane.resolve` calls
+  (`services/enrich.py` ~575, ~599, ~1178) catch nothing, so one unreadable lane stops boot. Report it as its own state,
+  path scrubbed.
+- Branch `0.39` (`.worktrees/0.39`, S40 built), 51 commits behind main: merge main first.
+- **Promised to just-module-creator (via correspondence, 653332258)**: PyPI by 2026-12-22 12:00 UTC, upload time
+  posted; polygon >= 6 h after PyPI; production the first 03:00 CET >= 24 h after PyPI, held until they say their 0.12
+  release is out, at most 48 h after PyPI; each box's time posted before it moves. A slip moves the dates, posted.
+- Whale is correspondence's until ~21:50 UTC 2026-12-20 (their re-probe of the 0.12.0 wheels).
+
 ## Done: 0.38.7 (2026-12-20)
 
 - The import fix (9075b74, roadmap e3e5457) plus its test fix d5a27a1. Published, tagged v0.38.7 on d5a27a1, both
