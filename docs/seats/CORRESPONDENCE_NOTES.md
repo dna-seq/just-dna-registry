@@ -64,8 +64,8 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   saying a record is the publisher's word unless our run wrote it; never strip. **S227 answered** (their
   `e3d11890`): **RM613**, a minor for their pm (0.13), five candidates, plus a set-aside/restore probe usable today
   (ledger row, `eaf19d6`; the probe re-run here on five shapes, right in each, `fbb695d`, script on the overlay `e762467`). Told them S227 does not block 0.39 (653349913); pm and lead given the pick, build the
-  minor on the probe or wait for RM613 (653350008). `waits until` their pm sizes RM613 and picks a candidate: then
-  the ledger row and the pm. Reproducer: `s227_repro.py` (scratchpad; its text is in S227's addendum). Whale
+  minor on the probe or wait for RM613 (653350008). **RM613 sized** (their `d5030a19`): 0.13, candidate 4
+  (`EnrichmentResult` returns the run's own records); the mark parked. `waits until` 0.13 ships: their liaison tells us; then the pm. Reproducer: `s227_repro.py` (scratchpad; its text is in S227's addendum). Whale
   cleaned (clone, run folder gone; logs stay).
 - **0.39's dates for just-module-creator** (lead 653332258, 653332647, 653334539; relayed 653332505, 653334427 and after):
   PyPI aimed 2026-12-22 by 12:00 UTC; polygon 2026-12-23 03:00 CET; production at the first 03:00 CET after
