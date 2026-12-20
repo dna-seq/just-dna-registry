@@ -842,7 +842,7 @@ release, never by silence. No report waits unposted, here or for fastapi and hug
 | S133 | RM402 | 2 | 2026-12-16, enricher 0.11.0: 37 rejected rsIDs asked again live, none placed, 2 POSTs, 39.6 s (about 600 s for 38 on 0.8.0) | a patch, waited on this re-measure; closing it as superseded by RM401 is their pm's | none needed at this cost; our last word is to let it close (below, S133) |
 | S214 | RM574 | 3 | 2026-12-16, `f98c7a87` | the even minor after 0.12 | the author uploads a bound score's terms (D3); tell the pm when it ships |
 | S129, S213 | RM378 | request | | the even minor after 0.12 | match the published phrases |
-| S215 | RM575 | request | | a minor, 0.13 | S40's draft report reads no ClinVar count until then |
+| S215 | RM575 | request | | **shipped in 0.12.0** (the re-cut; their b912d72f, 653331449) | S40 (0.39) reads `withheld` by `CLINVAR_WITHHELD_REASONS` (E3); the row leaves this table when S40 ships |
 | S219 | RM583 | request | | a minor in the even minor after 0.12, sized 2026-12-20 (`0522ac3f`, 653029577): candidate 1, a `CacheLane` field of licence keys (several allowed, a reason only when empty) served beside `terms`; candidate 2 not built | `terms` described as the gate (0.38.6); serve `licence` when it ships (roadmap, S43) |
 | S131 | RM396 | request | | parked; unparks when we need a second client's pace | read `pgs._REQUEST_INTERVAL` |
 | S133 | RM405 | request | | parked | none needed |
