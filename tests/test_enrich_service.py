@@ -288,7 +288,7 @@ def test_the_server_exports_the_ladder_lanes_at_boot(tmp_path: Path) -> None:
         "REGISTRY_DB_PATH": str(tmp_path / "registry.db"),
         "REGISTRY_LOCAL_STORAGE_DIR": str(tmp_path / "storage"),
     }
-    probe = f"import os, just_dna_registry.api.app; print(os.environ.get({var!r}))"
+    probe = f"import os; from just_dna_registry.api.app import create_app; create_app(); print(os.environ.get({var!r}))"
     out = subprocess.run(
         [sys.executable, "-c", probe], cwd=tmp_path, env=env, capture_output=True, text=True, check=True
     )
