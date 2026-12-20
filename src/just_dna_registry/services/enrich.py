@@ -420,8 +420,11 @@ def shared_lookup_clients(settings: Settings | None = None) -> Any:
 _pgs_gate: Any = None
 
 
-def pgs_catalog_client() -> Any:
-    """A fresh PGS Catalog client for one check, paced by the process's one gate.
+def pgs_catalog_client(settings: Settings | None = None) -> Any:
+    """A fresh PGS Catalog client for one check or one enrichment, paced by the process's one gate.
+
+    Since 0.39 it is `pgs_limit.BoundedPgsCatalogClient`, which refuses a scoring file over `pgs_max_rows`
+    (format 0.12: an online `enrich()` fetches a bound score's terms through it).
 
     The pace is shared the way `shared_lookup_clients` shares it, so N concurrent checks wait on one
     spacing rather than egressing N times as fast. The client itself is not shared: upstream calls its
@@ -434,12 +437,14 @@ def pgs_catalog_client() -> Any:
     from just_dna_enricher import pgs
     from just_dna_enricher.net import PacingGate
 
+    from just_dna_registry.services.pgs_limit import BoundedPgsCatalogClient
+
     global _pgs_gate
     if _pgs_gate is None:
         with _clients_lock:
             if _pgs_gate is None:
                 _pgs_gate = PacingGate(pgs._REQUEST_INTERVAL)
-    return pgs.PgsCatalogClient(gate=_pgs_gate)
+    return BoundedPgsCatalogClient(gate=_pgs_gate, max_rows=(settings or get_settings()).pgs_max_rows)
 
 
 def close_lookup_clients() -> None:
@@ -1329,6 +1334,9 @@ def enrich_spec(
     # every NCBI request in this process paces together and the rsID check runs concurrently. The
     # dataset half waits for upstream's RM419 (the same class beyond NCBI).
     serialized = not offline and settings.enrich_verify_datasets
+    # Format 0.12 (RM542): an online run fetches a bound score's terms. Our client, so the fetch is paced on the
+    # process's one PGS gate and refused over `pgs_max_rows`; built per run, since its score cache is per-run state.
+    pgs_client = None if offline else pgs_catalog_client(settings)
     if serialized:
         _UNSHARED_EGRESS.acquire()
 
@@ -1338,6 +1346,7 @@ def enrich_spec(
             mode=settings.enrich_mode,
             offline=offline,
             resolver=clients.ensembl if clients else None,
+            pgs_client=pgs_client,
             gnomad_client=clients.gnomad if clients else None,
             # The wrong-build diagnosis asks the GRCh37 service. Left out through 0.28.1, so every
             # online run built its own `Grch37Client` with a fresh `PacingGate` beside the bundle's:
@@ -1382,6 +1391,8 @@ def enrich_spec(
     finally:
         if serialized:
             _UNSHARED_EGRESS.release()
+        if pgs_client is not None:
+            pgs_client.close()
 
     outcome = EnrichOutcome(
         ran=True,
@@ -1934,6 +1945,7 @@ def _run_enrichment_passes(
     # Only reached online: with `offline=True` the enricher constructs neither a resolver nor a
     # gnomAD client, so there is nothing to share and nothing to pace.
     clients = None if offline else shared_lookup_clients()
+    pgs_client = None if offline else pgs_catalog_client(settings)  # as in `enrich_spec`
 
     try:
         result = enrich(
@@ -1941,6 +1953,7 @@ def _run_enrichment_passes(
             mode="best_effort",  # see EnrichmentReport.mode — strict raises, and this reports
             offline=offline,
             resolver=clients.ensembl if clients else None,
+            pgs_client=pgs_client,
             gnomad_client=clients.gnomad if clients else None,
             grch37_client=clients.grch37 if clients else None,  # as in `enrich_spec`
             **{f"{lane}_cache": caches[lane] for lane in ENRICH_LANES},  # as in `enrich_spec`: never omit a lane
@@ -1962,6 +1975,9 @@ def _run_enrichment_passes(
         raise PublishError(
             "enrichment_failed", errors=[part.strip() for part in str(exc).split(";")]
         ) from exc
+    finally:
+        if pgs_client is not None:
+            pgs_client.close()
 
     # A missing snapshot is a degradation to report, not a refusal. Offline it means nothing can be
     # resolved; online it only means the slower path was taken, since live Ensembl needs no snapshot.

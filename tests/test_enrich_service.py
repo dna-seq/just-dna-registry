@@ -322,6 +322,15 @@ def test_every_client_enrich_accepts_is_the_shared_bundles_own(
         members = [getattr(bundle, field) for field in vars(bundle)]
         for name in parameters:
             assert seen.get(name) is not None, f"{name} is not passed, so enrich() builds an unpaced one"
+            if name == "pgs_client":
+                # 0.39 (format 0.12): deliberately not a bundle member, since its score cache is per-run state;
+                # one per run, paced on the process's one PGS gate, and bounded (`pgs_limit`).
+                from just_dna_registry.services import enrich as enrich_service
+                from just_dna_registry.services.pgs_limit import BoundedPgsCatalogClient
+
+                assert isinstance(seen[name], BoundedPgsCatalogClient), type(seen[name])
+                assert seen[name]._gate is enrich_service._pgs_gate
+                continue
             assert any(seen[name] is member for member in members), f"{name} is not the bundle's client"
     finally:
         close_lookup_clients()

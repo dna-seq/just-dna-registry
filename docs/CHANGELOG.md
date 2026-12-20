@@ -36,6 +36,11 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **`POST .../derived?passes=assertions` reads the box's local reference** (E2, upstream RM523), once it binds, so an
   offline run asks ClinVar about a right-shifted indel at its left-aligned position, as every enrichment here already
   did.
+- **An online enrichment fetches a bound score's terms through this registry's own PGS Catalog client** (D4, upstream
+  RM542), paced on the process's one PGS gate and limited to `REGISTRY_PGS_MAX_ROWS` terms (default 1,000,000). Over
+  it, judged first by the score's stated size and then by the downloaded file, nothing is parsed: the score stays
+  unverifiable with that reason and the terms the spec carries are kept. Upstream sets no limit before its RM574, and
+  one published score holds 6.6 million terms.
 - **A bound polygenic score's `catalog_score_terms.csv` is the author's to upload** (D3): a `pgs.csv` row naming a
   `model` without it is `invalid_spec` at publish, `check` and `/derived`, and no route here fetches the PGS
   Catalog's terms. `docs/CLIENT.md` says how to produce the table; the proxy-coverage guard names the exemption.
