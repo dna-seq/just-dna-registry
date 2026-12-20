@@ -1189,12 +1189,11 @@ def snapshot_not_current(settings: Settings) -> str | None:
     from just_dna_enricher.locations import pull_record_repo
 
     pull = "registry warm-caches --apply"
-    unreadable: dict[str, str] = {}
-    lane = cache_lanes().get("ensembl")
-    cache = resolve_lane(lane, configured_caches(settings)["ensembl"], unreadable) if lane is not None else None
-    if "ensembl" in unreadable:
-        return f"the Ensembl snapshot is on this box but {unreadable['ensembl']}"
+    cache = available_references(settings)["ensembl"]
     if cache is None:
+        unreadable = lane_inspection(settings).unreadable.get("ensembl")  # 0.39: never "pull it" for this
+        if unreadable is not None:
+            return f"the Ensembl snapshot is on this box but {unreadable}"
         return f"no Ensembl snapshot is provisioned on this box; run `{pull}` first"
     if pull_record_repo(cache) is None:
         return (
