@@ -14,6 +14,10 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   reader refuses 0.12 output (thirteen new warning codes, 91 to 104, and other closed members), so the server,
   `registry-client` and the console move together. A registry before 0.39 and a 0.12 install refuse each other, as
   at every minor. No other dependency moved.
+- **Format 0.12's three new tables are carried** (D2): `model_terms.csv` (a prediction model's terms, a table kind of
+  its own), `score_references.csv` (published statistics of its score, authored) and `catalog_score_terms.csv` (the
+  PGS Catalog's terms behind a bound score, fetched). `revalidate` and `registry upgrade` rebuild a spec from these
+  lists, so before this a sweep would have dropped them and the compile would then have refused.
 - `POST /drafts`' report counts what the drafter held back (S40): `withheld`, reason to count, as upstream's drafter
   returns it (`null` for ClinVar, ClinPGx and CPIC, which keep no such account), MITOMAP's `withheld_brackets` beside
   it, and `offline: true`, since no live registry is asked here. CIViC rows that only the ClinGen Allele Registry

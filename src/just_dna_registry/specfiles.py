@@ -64,6 +64,9 @@ TABLE_KIND_CSVS: tuple[str, ...] = (
     "diplotypes.csv",
     "pgs.csv",
     "pharm_variants.csv",
+    # Format 0.12's prediction-model terms (RM542). A table kind, so a module may carry it alone and it
+    # counts as content; authored, so inside `content_signature`.
+    "model_terms.csv",
 )
 
 #: The licensing/attribution ledger: one row per `(source, layer)`, saying where the bytes came from
@@ -128,6 +131,11 @@ FACT_CSVS: tuple[str, ...] = (
     "colocalisations.csv",
     "consequences.csv",
     "ld_pairs.csv",
+    # Format 0.12's PGS Catalog terms behind a bound score (RM542): fetched by the enricher, so a fact
+    # table and outside `content_signature` (measured by the correspondence seat: the author pins the
+    # Catalog's weights with `pgs.csv`'s `scoring_digest`, which is inside it). Unlisted, a sweep would
+    # drop it and the compile would then refuse the bound score.
+    "catalog_score_terms.csv",
 )
 
 # The rsid↔coordinate table. Produced by the enricher (the only tier permitted to fetch) and
@@ -155,11 +163,17 @@ OVERRIDES_CSV: str = "overrides.csv"
 
 #: Every authored table that is not a table kind (upstream's `AUTHORED_NON_KIND_TABLES`, public from
 #: format 0.8): the overlay, and 0.8's `meta.csv` (meta-analysis rows) and `model_organisms.csv`
-#: (model-organism evidence). All three are authored and inside `content_signature`, so a rebuild that
+#: (model-organism evidence), and 0.12's `score_references.csv` (published statistics of a model's score
+#: distribution, RM542). All four are authored and inside `content_signature`, so a rebuild that
 #: dropped one would move the module's identity, not only shrink it. Hand-kept because this module
 #: must not import the compiler (`client_cli` imports it on a base install);
 #: `test_signature_inputs_match_the_compilers_input_set` ties it back.
-AUTHORED_NON_KIND_CSVS: tuple[str, ...] = (OVERRIDES_CSV, "meta.csv", "model_organisms.csv")
+AUTHORED_NON_KIND_CSVS: tuple[str, ...] = (
+    OVERRIDES_CSV,
+    "meta.csv",
+    "model_organisms.csv",
+    "score_references.csv",
+)
 
 # Optional structured provenance authored beside the spec. Shipped and hashed like a log, kept out
 # of `artifact.digest`.
