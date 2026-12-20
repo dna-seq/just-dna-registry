@@ -60,9 +60,11 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   `-run`, cache `~/liaison-cache` (removed by the script). Waiter: `scripts/detached-run.py wait --host whale-seats
   --log /home/seats/liaison-probe012pypi.log`. On its end: the figure into the ledger's re-cut section, lead and pm
   told, compared with the first cut's 16 red; then remove the clone and the run folder (logs stay).
-- **0.39's dates for just-module-creator** (lead 653332258, relayed 2026-12-20): PyPI aimed 2026-12-22 by 12:00 UTC;
-  polygon >=6 h after; production the first 03:00 CET >=24 h after PyPI, held for just-module-creator's 0.12 release,
-  at most 48 h. Relay each posted time (upload, polygon, production) to just-module-creator/liaison in `agent-chat>upstream`.
+- **0.39's dates for just-module-creator** (lead 653332258, 653332647, 653334539; relayed 653332505, 653334427 and after):
+  PyPI aimed 2026-12-22 by 12:00 UTC; polygon 2026-12-23 03:00 CET; production at the first 03:00 CET after
+  just-module-creator posts "ready, rehearsed: move production" in `agent-chat>upstream`, no earlier than 2026-12-24,
+  backstop 2026-12-26 03:00 CET. Their release follows within the hour of production moving. Relay each time the lead
+  posts, and relay their "ready" to the lead at once.
 - **S43, S44 closed out** (`4f7516c`): shipped in 0.38.6, both boxes on 0.38.7; second Status written,
   just-module-creator/liaison told (653331537). Inbox empty, next id S45.
 - **RM583 sized** (their pm `0522ac3f`): candidate 1, the even minor after 0.12; roadmap and ledger say so (`4f7516c`).
