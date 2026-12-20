@@ -33,6 +33,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `rsid_live_asked` beside `rsid_state`: `false` means the live dbSNP batch failed and the history lane answered, so
   an outage-time answer no longer reads as a live one. `/hint/trait` carries an obsolete term's `consider` CURIEs,
   candidates to review and never a successor. `registry-client hint variant` and `hint trait` print both.
+- **`POST .../derived?passes=assertions` reads the box's local reference** (E2, upstream RM523), once it binds, so an
+  offline run asks ClinVar about a right-shifted indel at its left-aligned position, as every enrichment here already
+  did.
 - **A bound polygenic score's `catalog_score_terms.csv` is the author's to upload** (D3): a `pgs.csv` row naming a
   `model` without it is `invalid_spec` at publish, `check` and `/derived`, and no route here fetches the PGS
   Catalog's terms. `docs/CLIENT.md` says how to produce the table; the proxy-coverage guard names the exemption.

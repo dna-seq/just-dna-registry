@@ -25,6 +25,7 @@ from typing import Any
 
 from just_dna_registry.config import Settings
 from just_dna_registry.models.api import ProxyLiveLeg
+from just_dna_registry.services.enrich import shared_sequences
 
 logger = logging.getLogger("registry.passes")
 
@@ -160,6 +161,9 @@ def _assertions(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcom
         result = enrich_clinical_assertions(
             spec_dir, mode=settings.enrich_mode, offline=offline, clinvar_cache=settings.clinvar_cache,
             download=False, write=True,
+            # 0.39 (enricher 0.12, RM523): the local reference, once bound, so an offline run asks ClinVar about a
+            # right-shifted indel at its left-aligned position too, as this box's `enrich()` already does.
+            sequences=shared_sequences(settings),
         )
     except ClinicalAssertionError as exc:
         return PassOutcome("assertions", "failed", str(exc))

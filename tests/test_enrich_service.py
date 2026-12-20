@@ -1423,6 +1423,33 @@ def test_both_call_sites_read_the_one_local_reference_once_every_contig_binds(
     assert proxy.offline, "an online one falls back to the public service for a contig the file lacks (RM504)"
 
 
+def test_the_assertions_pass_reads_the_same_local_reference(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """0.39 (enricher 0.12, RM523, the correspondence seat's E2): `enrich_clinical_assertions` takes `sequences=`,
+    and without it `/derived?passes=assertions` offline asked ClinVar about no right-shifted indel where this box's
+    `enrich()` did. It gets the process's one proxy once every contig binds, and `None` before, as `enrich()` does."""
+    import just_dna_enricher.assertions as upstream
+
+    from just_dna_registry.services import enrich as enrich_service
+    from just_dna_registry.services import passes
+
+    assert "sequences" in inspect.signature(upstream.enrich_clinical_assertions).parameters  # the anchor
+    seen: list[dict[str, object]] = []
+
+    def capture(spec_dir: Path, **kwargs: object) -> object:
+        seen.append(kwargs)
+        raise upstream.ClinicalAssertionError("stop here")
+
+    monkeypatch.setattr(upstream, "enrich_clinical_assertions", capture)
+    monkeypatch.setattr(enrich_service, "_shared_sequences", None)
+    target = tmp_path / "ref" / "x.fna"
+    settings = Settings(reference_fasta=target)
+    passes._assertions(tmp_path, settings, offline=True)
+    _bound_fasta(target)
+    passes._assertions(tmp_path, settings, offline=True)
+    assert seen[0]["sequences"] is None
+    assert seen[1]["sequences"] is not None and seen[1]["sequences"] is enrich_service.shared_sequences(settings)
+
+
 def test_the_shared_resolver_anchors_indels_on_the_same_local_reference(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
