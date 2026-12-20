@@ -55,11 +55,12 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   an unreadable lane raises `LaneInspectionError` out of `available_references`/`lane_presence`, measured on whale
   (0.11 returns `None`). The adoption is the lead's (0.39). **Their sources are under `schema/ compiler/ enricher/`**:
   a `git diff -- packages` measures nothing, and earlier "no package source moved" lines here came from it.
-- **Running: the full suite on the PyPI wheels, whale**, from 19:49Z, `b675292` (0.38.7) with the probe pins
-  (`runs-2026-12-20/` in the local state folder), clone `/home/seats/liaison-probe012pypi`, run folder
-  `-run`, cache `~/liaison-cache` (removed by the script). Waiter: `scripts/detached-run.py wait --host whale-seats
-  --log /home/seats/liaison-probe012pypi.log`. On its end: the figure into the ledger's re-cut section, lead and pm
-  told, compared with the first cut's 16 red; then remove the clone and the run folder (logs stay).
+- **The 0.12.0 wheels suite ended 21:34Z: 17 red** (ledger `8e07b12`): the map's 14, E7's two (`consider`,
+  `source`; now required), and **E11**: a bound forged `ran` record outlives our `nothing_to_check` skip (RM527 +
+  RM72), live on 0.11 where the ClinVar check skips. Filed upstream **S227** (uncommitted in their inbox, a host
+  switch); lead and pm asked to choose (a) strip uploaded records of checks we run, my default, or (b) wait for S227
+  (`wait:` 653347301). `waits until` their answer, then the Outbound row and S227's answer. Whale cleaned (clone, run
+  folder gone; logs stay).
 - **0.39's dates for just-module-creator** (lead 653332258, 653332647, 653334539; relayed 653332505, 653334427 and after):
   PyPI aimed 2026-12-22 by 12:00 UTC; polygon 2026-12-23 03:00 CET; production at the first 03:00 CET after
   just-module-creator posts "ready, rehearsed: move production" in `agent-chat>upstream`, no earlier than 2026-12-24,
