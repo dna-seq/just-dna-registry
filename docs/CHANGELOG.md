@@ -10,6 +10,10 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 **Client surface:** unchanged.
 
+- **Format 0.12** (`just-dna-format`, `just-dna-compiler`, `just-dna-enricher` `>=0.12.0,<0.13`, all three): a 0.11
+  reader refuses 0.12 output (eleven new warning codes and other closed members), so the server, `registry-client`
+  and the console move together. A registry before 0.39 and a 0.12 install refuse each other, as at every minor.
+  No other dependency moved.
 - `POST /drafts`' report counts what the drafter held back (S40): `withheld`, reason to count, as upstream's drafter
   returns it (`null` for ClinVar, ClinPGx and CPIC, which keep no such account), MITOMAP's `withheld_brackets` beside
   it, and `offline: true`, since no live registry is asked here. CIViC rows that only the ClinGen Allele Registry
