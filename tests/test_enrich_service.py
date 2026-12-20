@@ -244,55 +244,17 @@ def test_every_cache_enrich_takes_is_handed_the_configured_path(
         assert seen[name] == lanes[name.removesuffix("_cache")], name
 
 
-def test_a_lane_enrich_takes_no_path_for_is_exported_into_its_own_variable(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """0.38: `dbsnp_history` (format 0.11, RM501) is opened by `enrich()`'s own ladder, with no `*_cache`
-    parameter before upstream RM514, so a configured path reaches the run as the lane's own variable. An
-    operator's own export outranks the setting, and an unset path exports nothing. The variable is read off
-    upstream's lane, never spelled here."""
-    from just_dna_registry.services.enrich import ENRICH_LADDER_LANES, export_ladder_lanes
+def test_the_lanes_a_re_derivation_requires_are_lanes_enrich_is_handed() -> None:
+    """0.39 (format 0.12, RM514): `enrich()` takes `dbsnp_history_cache`, so the lane is passed with the rest
+    rather than exported at boot as 0.38 did. The re-derivation gate still names it (`REDERIVE_REQUIRED_LANES`):
+    a gate read off `ENRICH_LANES` would refuse a sweep over any optional lane, and an emptied tuple would let a
+    sweep re-derive without dbSNP history, which is final."""
+    from just_dna_registry.services.enrich import ENRICH_LANES, REDERIVE_REQUIRED_LANES
 
-    lanes = cache_lanes()
-    assert ENRICH_LADDER_LANES and set(ENRICH_LADDER_LANES) <= set(lanes)
+    assert "dbsnp_history" in REDERIVE_REQUIRED_LANES  # the floor: an emptied tuple passes the subset below
+    assert set(REDERIVE_REQUIRED_LANES) <= set(ENRICH_LANES) <= set(cache_lanes())
     takes = {n.removesuffix("_cache") for n in inspect.signature(_upstream_enrich()).parameters if n.endswith("_cache")}
-    assert len(takes) >= 5, takes  # floor: an emptied signature read would make the next line vacuous
-    # The day `enrich()` takes the parameter, the lane belongs in `ENRICH_LANES` and is passed, not exported.
-    assert not set(ENRICH_LADDER_LANES) & takes, sorted(set(ENRICH_LADDER_LANES) & takes)
-
-    var = lanes["dbsnp_history"].env_var
-    monkeypatch.setenv(var, "registered-for-restore")
-    monkeypatch.delenv(var)  # absent now, and restored to its state before the test at teardown
-    configured = tmp_path / "dbsnp_history"
-    assert export_ladder_lanes(Settings(dbsnp_history_cache=configured)) == {var: str(configured)}
-    assert os.environ[var] == str(configured)
-
-    mine = str(tmp_path / "operators")
-    monkeypatch.setenv(var, mine)
-    assert export_ladder_lanes(Settings(dbsnp_history_cache=configured)) == {}
-    assert os.environ[var] == mine
-
-    monkeypatch.delenv(var)
-    assert export_ladder_lanes(Settings(dbsnp_history_cache=None)) == {}
-    assert var not in os.environ
-
-
-def test_the_server_exports_the_ladder_lanes_at_boot(tmp_path: Path) -> None:
-    """`create_app` exports them before any request, never a worker thread mid-run. Asserted in a fresh
-    interpreter: the export is process-wide and first-write-wins (see `export_enricher_credentials`)."""
-    var = cache_lanes()["dbsnp_history"].env_var
-    configured = tmp_path / "dbsnp_history"
-    env = {k: v for k, v in os.environ.items() if k != var}
-    env |= {
-        "REGISTRY_DBSNP_HISTORY_CACHE": str(configured),
-        "REGISTRY_DB_PATH": str(tmp_path / "registry.db"),
-        "REGISTRY_LOCAL_STORAGE_DIR": str(tmp_path / "storage"),
-    }
-    probe = f"import os; from just_dna_registry.api.app import create_app; create_app(); print(os.environ.get({var!r}))"
-    out = subprocess.run(
-        [sys.executable, "-c", probe], cwd=tmp_path, env=env, capture_output=True, text=True, check=True
-    )
-    assert out.stdout.strip().splitlines()[-1] == str(configured), out.stderr
+    assert set(REDERIVE_REQUIRED_LANES) <= takes, sorted(set(REDERIVE_REQUIRED_LANES) - takes)
 
 
 def _upstream_enrich() -> object:

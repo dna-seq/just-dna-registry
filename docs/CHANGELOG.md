@@ -18,6 +18,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   its own), `score_references.csv` (published statistics of its score, authored) and `catalog_score_terms.csv` (the
   PGS Catalog's terms behind a bound score, fetched). `revalidate` and `registry upgrade` rebuild a spec from these
   lists, so before this a sweep would have dropped them and the compile would then have refused.
+- **The `dbsnp_history` lane is passed to every enrichment and to the hints** (D5, upstream RM514/RM515), as every
+  other lane is, instead of being exported into its own variable at boot. `/hint/variant` and `/hint/variants` now
+  read it offline too. A sweep still refuses to re-derive on a box without it.
 - `POST /drafts`' report counts what the drafter held back (S40): `withheld`, reason to count, as upstream's drafter
   returns it (`null` for ClinVar, ClinPGx and CPIC, which keep no such account), MITOMAP's `withheld_brackets` beside
   it, and `offline: true`, since no live registry is asked here. CIViC rows that only the ClinGen Allele Registry

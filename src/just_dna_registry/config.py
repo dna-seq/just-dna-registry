@@ -231,9 +231,8 @@ class Settings(BaseSettings):
     # every lane `enrich()` takes must be: omitted, the enricher would find one ambiently.
     clinvar_gkm_cache: Path | None = None
     # dbSNP history (format 0.11, RM501): offline `enrich()` places an rsID the Ensembl snapshot lacks
-    # (merged or unsupported in dbSNP) from it. `enrich()` takes no argument for it before upstream RM514, so
-    # this reaches the run as the lane's own variable, exported before each enrichment
-    # (`enrich.export_ladder_lanes`). `None` follows the lane's ladder under the shared cache base.
+    # (merged or unsupported in dbSNP) from it. Passed to `enrich()` and the hints as configured since 0.39
+    # (format 0.12, RM514); through 0.38 it was exported into the lane's own variable at boot.
     dbsnp_history_cache: Path | None = None
     constraint_cache: Path | None = None
     # The Open Targets lane (0.30): the caching proxy runs `opentargets enrich` from it. `None` follows the

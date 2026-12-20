@@ -256,7 +256,8 @@ class HintAnswer:
 
 
 #: The snapshot lanes the `/hint/*` lookups are handed. Read by `lane_readers` as "proxy: hints".
-HINT_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind")
+#: `dbsnp_history` since 0.39 (format 0.12, RM514/RM515): `lookup_variant` reads it offline too.
+HINT_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind", "dbsnp_history")
 
 
 def _caches(settings: Settings) -> dict[str, Path | None]:
