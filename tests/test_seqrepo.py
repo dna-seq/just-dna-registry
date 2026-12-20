@@ -334,3 +334,12 @@ def test_nuclear_repeat_indels_mint_the_same_through_the_registry_on_the_real_fa
         *_repeat_indels(read, "X", 1_000_000, 1_020_000),
     ]
     _sized_for(_mints_the_same_over_http(base, app, fasta, indels))
+
+
+def test_the_public_refseq_table_is_the_one_the_fasta_reader_names_contigs_by() -> None:
+    """0.39 (D9): the routes name contigs by the format's public `REFSEQ_GRCh38`; the enricher's FASTA reader still
+    reads its private copy, so the two are held equal, all 25 primaries."""
+    from just_dna_enricher._refseq import GRCH38_ACCESSIONS
+    from just_dna_format.vrs import REFSEQ_GRCh38
+
+    assert len(REFSEQ_GRCh38) >= 25 and dict(REFSEQ_GRCh38) == dict(GRCH38_ACCESSIONS)

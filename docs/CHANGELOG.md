@@ -48,6 +48,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `stale_rsids[].fatal` now says so, and a new `rsid_warnings` list carries every rsID dbSNP answered with a warning
   that does not refuse (served without a placement, retracted but placed, a live answer the history disagrees with),
   shown by `/check`, `registry-client check` and the console.
+- The `/seqrepo/1/*` routes name contigs by the format's public `REFSEQ_GRCh38` (D9, upstream RM516) instead of the
+  enricher's private table; the two are identical and a test holds them so.
 - **A bound polygenic score's `catalog_score_terms.csv` is the author's to upload** (D3): a `pgs.csv` row naming a
   `model` without it is `invalid_spec` at publish, `check` and `/derived`, and no route here fetches the PGS
   Catalog's terms. `docs/CLIENT.md` says how to produce the table; the proxy-coverage guard names the exemption.
