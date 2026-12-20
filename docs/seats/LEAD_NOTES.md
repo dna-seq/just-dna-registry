@@ -49,8 +49,8 @@ the changelog and the roadmap.
 ## Next: 0.38.7 (unattended)
 
 - Holds 9075b74 (roadmap e3e5457 done: no module-level app, `serve` passes the factory; test fails on the old module,
-  local `registry serve` answered `/health` through it). Cut when whale is idle, tonight by default:
-  `cut 0.38.7 --push`, `suite 0.38.7`, then `publish 0.38.7 --commit <cut or later> --push --deploy`.
+  local `registry serve` answered `/health` through it). Cut 614ebfb (2026-12-20 00:01 UTC); suite on whale from
+  00:02 UTC on 614ebfb. Green: `publish 0.38.7 --commit 614ebfb --push --deploy`. Red: `~/lead-run-0.38.7/N.log`.
 
 ## Done: 0.38.6, the first patch through `release-tail.py` (2026-12-19)
 
