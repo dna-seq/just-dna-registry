@@ -60,8 +60,10 @@ the changelog and the roadmap.
 - Whale is correspondence's until ~21:50 UTC 2026-12-20 (their re-probe of the 0.12.0 wheels). **Their failure list
   is the authoritative delta for the re-cut**: read it (UPSTREAM_COMPILER.md, under "Format 0.12.0 as published")
   before picking the order.
-- Times corrected once (653332647): boxes only at 03:00 CET (D1). Polygon 2026-12-23 03:00 CET, production 2026-12-24
-  03:00 CET or a night later if just-module-creator's 0.12 release is not out (<= 48 h after PyPI). File the minor's
+- Times corrected once (653332647), trigger changed on their ask (653334539): boxes only at 03:00 CET (D1). Polygon
+  2026-12-23 03:00 CET. Production: the first 03:00 CET after just-module-creator posts "ready, rehearsed: move
+  production" (they rehearse on the polygon, release within the hour after production moves), no earlier than
+  2026-12-24 03:00 CET; backstop 2026-12-26 03:00 CET without it. The 48 h cap is dropped. File the minor's
   desk item (non-blocking, default: deploy + sweep as above) when PyPI lands, saying why production may wait a night.
 - **Done so far**: main merged into 0.39 (d4d0cf1, pushed); worktree locked. Nothing of 0.12 built yet.
 - **Build order**: D1 floors first (`>=0.12.0,<0.13` on all three, `uv lock -P` the three; 0.12.0 is the newest on
