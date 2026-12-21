@@ -103,3 +103,14 @@ D5 stands with one change of hands. The correspondence seat watches upstream's b
 at a named commit, and what the probe measured. The pm sizes the adopting minor and keeps the preliminary ledger from
 that preview, and the lead builds from the pm's scope. Rejected: the pm watching upstream's branches itself, as D5
 first put it.
+
+## D7 — the registry's first integration note is a full baseline; amends D4 (2026-12-21)
+
+The person, in the pm's session: "When lead builds first integration doc for registry, make it cover current featureset
+of client and proxy we expose + what of enricher do we wrap".
+
+The first note written under D4 (0.39's) is not only 0.39's delta. It states the whole surface a consumer meets today:
+every `RegistryClient` method and `registry-client` command, every caching-proxy route (lanes, `/derived` passes,
+`/drafts` sources, `/hint/*`, `/seqrepo`) with its offline and online flavour, and which enricher entry points the
+registry wraps and which it does not. Later notes give the delta against it. Rejected: a delta-only first note, which
+would leave a consumer to reconstruct the baseline from thirty releases of changelog.
