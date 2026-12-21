@@ -17,6 +17,19 @@ the role's strategy, licensing and research list, this seat owns the scopes:
   adoption map in hand: that seat says what the new minor asks, this seat says what the registry's minor holds.
 - **The plans and proposals**, as records the lead may push back on, never plans it must follow unread.
 - **Not the build.** Executing a settled scope is the lead's; a patch on `main` is the correspondence seat's or the lead's.
+- **The integration ledger** (`docs/DECISIONS.md` D3, the person, 2026-12-21: "You own this duty and task lead with
+  backlogs if any are discovered"). Upstream's integration note for a minor (`docs/INTEGRATION_0_<n>.md` in
+  `../just-dna-format`, under `docs/history/` once archived) is read whole, at the tag we floor, and every item is
+  accounted for in `docs/INTEGRATION_LEDGER.md`: adopted (code and test named), not applicable (why), decided
+  against (where), or missing. Missing items go on the roadmap with a state, owner lead. Beside upstream's items, four
+  axes of ours: proxy parity (every lane and producer served or exempt with a reason), each pass's offline flavour
+  with `warm-caches` provisioning its snapshot, its online flavour reachable through the proxy, and the enricher's
+  entry points called with every argument we can fill. A minor that adopts a format minor is not marked done here,
+  nor its milestone posted as adopted, until its note is accounted for. Every "missing" is checked against the code,
+  with an anchor search on an item known to be adopted, before it reaches the lead (CLAUDE.md, *check the probe*).
+- **Our own integration notes are read against scope** (D4): a release that moves the client contract or adopts an
+  even upstream minor carries `docs/INTEGRATION_<minor>.md`, written by the lead; this seat checks it covers the
+  minor's scope and names the ones owed.
 
 ## Here
 
