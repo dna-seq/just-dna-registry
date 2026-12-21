@@ -66,14 +66,16 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   [#1485](https://github.com/winternewt/agent-seat-blueprints/issues/1485) stays open for the re-punch itself. The
   same re-punch doubled five watchers; the two leftovers (1217623 in `#just-vcf`, 1224946's name) have no command yet, kit [#1502](https://github.com/winternewt/agent-seat-blueprints/issues/1502); the older set (15:44:33) was stopped by hand, lead told (653566524).
 - **integration-preview taken** (priming `92b7bf2`, the builder's handoff of 2026-12-21): this seat sends the
-  registry's own `INTEGRATION_<minor>.md` to the subscribers its priming lists. **Gap**: just-dna-lite's
-  `correspondence` is in the other organisation, reached only through the embassy, and this seat holds no keys on this
-  machine (`watchdog.py keys contacts correspondence`, 2026-12-21). Keys made 2026-12-21 (fingerprint `60874E9C…18C2`);
-  the secretary sent it through the embassy `genie` (653632208) and brings their seat's address and key back;
-  then `keys import` theirs and send with `--embassy genie`. Genie's secretary has our key; their seat
-  cannot make keys yet (auto mode refuses, kit [#1503](https://github.com/winternewt/agent-seat-blueprints/issues/1503)): `waits until` that is fixed. Also open: whether 0.39's published note
-  (`d555ff7`) reached just-dna-lite at all (just-module-creator had it from the lead, 653528567); ask the lead, send
-  it once the route exists.
+  registry's own `INTEGRATION_<minor>.md` to the subscribers its priming lists. **Route open (2026-12-22)**: our keys
+  `60874E9C…18C2`; just-dna-lite's `correspondence@longevity-genie.zulipchat.com` key `3A06E26B…D661` imported
+  (relayed signed by the secretary, 653678727; fingerprint checked), embassy `genie`. Send with
+  `watchdog.sh send --encrypt correspondence just-dna-lite/correspondence@longevity-genie.zulipchat.com TEXT --embassy genie`.
+  Our own `correspondence-winternewt` there is not seated (only `lead-winternewt`, 2026-12-22). First message
+  653703026: the D9 heads-up the pm asked (653697470) plus 0.39's published note, ending the open question to the lead.
+- **D9 (HF mirror, a registry minor, owner lead)**: just-dna-lite told it is coming and asked to name now any read
+  method or fallback behaviour beyond list/module/latest/download. `waits until` the lead opens the branch: then the
+  integration note at a named commit with how to install that branch, to genie's correspondence (and ours there once
+  seated). Their answer, if any, goes to the pm.
 - **S237 answered** (their `4e5a24c0`, 653638060): the derived `direction`/`stat_significance` are intended; the
   drafter states a direction through `state`, `upgraded()` only writes it down, so the sweep's three re-published
   modules are correct and the pm's default holds. Their follow-up **RM624** (a proposed minor, their pm sizes it):
