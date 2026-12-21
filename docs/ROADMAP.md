@@ -1299,9 +1299,10 @@ back-population our sweep applies (the format's `VariantRow.upgraded()`, corresp
 `state=risk` + `pathogenic=true`; cardio 2.1.0 to 2.1.1 differs in `variants.csv` alone), first republished by this
 sweep. **The forecast method from now**: a module whose dry-run head line carries `data_gap` is forecast as a
 signature move. **Open upstream** (correspondence, 653633226): `clinvar_draft` declines `direction` as a rule
-while `upgraded()` derives `direction=risk` from the drafter's own `state=risk`, so those rows now project a risk
-claim with no `effect_allele` into the variant catalog. Default meanwhile: unchanged; their answer decides whether the
-sweep or the projector changes.
+while `upgraded()` derives `direction=risk` from the drafter's own `state=risk`, so the compiled parquet's `direction`
+went from null to `risk`. The variant catalog already projected `risk` from `state` before the sweep; only its
+`direction_source` moved from state to direction (correspondence, 653633514). Filed upstream as their S237. Default
+meanwhile: `upgraded()` applied as is; their answer decides whether the sweep changes.
 
 **Done means**: the suite passes on whale against the published 0.12.0; a spec with each new table round-trips through
 publish, download and sweep with the table kept; a test shows the estimate charging gnomAD for model terms; a sweep
