@@ -115,3 +115,17 @@ Partly refuted inside confirmed rows: V31 (pacing is shared through RM418; only 
 - Production's `/upgrade/status` reads 31 held, 2 behind, 0 current while the polygon reads 63 of 63 current: production's 0.39 `--apply` has not run (U4).
 - `0_12.md` says E6 "counted as `other`" is stale (`sweep_report.py:181-192` counts by code); not a gap.
 - The 0.9 report's notes (Hub reads unmetered in `pacing.UPSTREAMS`; `_chrom_forms` lacks `M`/`MT`; no end-to-end test of upstream's `RemoteSnapshots(proxy_url=)` against `/lanes`) were not verified: they are outside the note and the axes, and the first two are latent while every remote-eligible lane is held.
+
+## Added after the read (2026-12-21, the lead and correspondence, checked by the pm against the code)
+
+| id | gap | from | verdict | evidence | severity | size | fix |
+|---|---|---|---|---|---|---|---|
+| V55 | Single-key `/hint/variant` meters only `variant_charges` (ncbi, gnomad) before the run; the live-Ensembl unit `reconcile_ensembl` adds is computed in `run_variant` and never metered, while the batch route meters it | the lead, writing the 0.39 note (653561195) | confirmed by reading | `api/routers/hints.py:179-187` meters before `run_variant` and does not meter its answer's reconciled charges; `services/hints.py:294-296` reconciles | medium | patch | Meter the reconciled difference after the run, as the batch route does |
+| V56 | On a box with no bound FASTA an online assertions run reads bases from the public seqrepo service, uncharged | the lead (653561195), axis 3 row 4 | confirmed by the lead's reading; latent (both boxes bind 25/25) | `services/passes.py` assertions leg | low | patch | Charge it, or refuse online without a bound reference as `/seqrepo` does |
+| V57 | `CLAUDE.md` names two `NOT_A_RUN` commands; `maintenance.NOT_A_RUN` has three (`serve`, `supervise`, `prune-runs`) | the lead (653561195) | confirmed | `maintenance.py:101` | low | patch (docs) | Name `supervise` in CLAUDE.md |
+
+**Corrections to rows above.** V53 is not "none here": our offline `/hint/variant` passes `clients=None`
+(`services/hints.py:288`), so even once upstream's S235 (V53's filing, 0686bbe) ships, the lead must hand the
+sequence source offline; ours is a patch, after S235 (correspondence, 653579041). `axes.md` 2d puts the remote lane
+read under the offline flavour; it happens online only, since offline `run_variant` passes no clients (the lead). Axis
+3 row 13 says the single-key hint's Ensembl unit is reconciled; it is not metered (V55).

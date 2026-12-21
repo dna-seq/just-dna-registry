@@ -1306,7 +1306,8 @@ consumers what 0.39 asks of them and offers.
   **V3** (high, live: `_cpic` gets `sequences=`), **V1** (high: an offline `unreachable_rsids` is an unreadable lane to
   repair, never a re-run; the model doc, the hint, the `/check` note, the CLI, two reference docs and the test that
   pins the old premise); then V6, V7, V14, V16, V17, V18, V20, V21; then the low ones, V22, V23, V25, V27 to V47 (V26
-  stays as decided in 0.35 unless the lead reopens it), V49, V51, V52. Done when each id is built or answered in the
+  stays as decided in 0.35 unless the lead reopens it), V49, V51, V52; and V55 (medium), V56, V57, added after the
+  read. V53's half of ours (hand the sequence source to offline `/hint/variant`) `waits until` upstream's S235 ships. Done when each id is built or answered in the
   ledger's table.
 - **Integration ledger 2026-12-21, the minor** (the pm, D3; owner: lead; **`unattended`**, the first registry minor
   after 0.39, with our own integration note under D4). The gaps that add a response field, a status value or a
