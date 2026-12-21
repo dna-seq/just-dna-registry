@@ -104,8 +104,14 @@ the changelog and the roadmap.
   over clinvar_2026-11-29 on both boxes (its draft warns); fixed by V5's patch. UPGRADE.md 0.39: record the form run
   (box is a git clone, `uv run --no-sync registry`, not uvx).
 - **0.39.1 in progress** (`.worktrees/0.39.1`, branch pushed; own venv `/just-dna-cache/venvs/0.39.1`, since the 0.39
-  venv imports the 0.39 worktree's src): V3 dce80b1, V1 bb3ada7. Next from the roadmap's ledger patch list: V6, V7, V14,
-  V16, V17, V18, V20, V21, then the lows; then stamp, whale suite, publish + deploy (patch: ungated). V2/V4: next minor.
+  venv imports the 0.39 worktree's src): V3 dce80b1, V1 bb3ada7, V5's warm-caches half cb3740b (rebuild after pulls
+  and on the lane's `stale_reason`; the pm sized the `/caches` `stale` state as minor, so it is parked on branch
+  `v5-stale-state` e90fc33, worktree `.worktrees/v5-stale-state`, to merge into the next minor's branch; pm told
+  653585143). Next from the roadmap's ledger patch list: V6, V7, V14, V16, V17, V18, V20, V21, then the lows; then
+  stamp, whale suite, publish + deploy (patch: ungated), then `warm-caches --apply` once on whale (shared cache) so
+  mitomap_miss rebuilds over clinvar_2026-12-08. V2/V4: next minor. Daily line 2026-12-21 refused: this account is
+  not subscribed to the channel just-dna-registry; asked the admin seat in agent-chat>seating (653580179).
+  Venv trap: a worktree sharing the 0.39.1 venv imports 0.39.1's src; run its tests with `PYTHONPATH=src`.
 - **From the pm, 2026-12-21 (315ab5f, 653537101)**: D3, 0.39 is deployed but not done until upstream's
   INTEGRATION_0_12.md is accounted for whole (the pm audits, files missing items to the roadmap). D4, mine,
   `unattended`: write `docs/INTEGRATION_<minor>.md` for consumers, owed 0.39 first, then 0.37, 0.36; at every cut
