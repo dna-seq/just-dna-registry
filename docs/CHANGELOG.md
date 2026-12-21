@@ -33,6 +33,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `rsid_live_asked` beside `rsid_state`: `false` means the live dbSNP batch failed and the history lane answered, so
   an outage-time answer no longer reads as a live one. `/hint/trait` carries an obsolete term's `consider` CURIEs,
   candidates to review and never a successor. `registry-client hint variant` and `hint trait` print both.
+  `/hint/old-assembly` carries the GRCh37 service's own `service_error` and `starting_here`, the records at that
+  position with other alleles (shown for comparison, never candidates).
 - **`POST .../derived?passes=assertions` reads the box's local reference** (E2, upstream RM523), once it binds, so an
   offline run asks ClinVar about a right-shifted indel at its left-aligned position, as every enrichment here already
   did.

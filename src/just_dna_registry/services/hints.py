@@ -417,6 +417,8 @@ def run_old_assembly(
             "ref": recovery.ref, "alts": recovery.alts,
             "rsids": list(recovery.rsids), "candidates": list(recovery.candidates),
             "note": scrub.text(str(recovery.note)) if recovery.note else None,
+            "service_error": scrub.text(recovery.service_error) if recovery.service_error else None,
+            "starting_here": list(recovery.starting_here),
             "findings": _findings(hint, scrub),
             "alterations": _alterations(hint, scrub),
         },

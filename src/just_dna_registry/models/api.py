@@ -1994,6 +1994,17 @@ class OldAssemblyHintReport(BaseModel):
     rsids: list[str] = Field(default_factory=list)
     candidates: list[dict] = Field(default_factory=list)
     note: str | None = None
+    service_error: str | None = Field(
+        default=None,
+        description="The GRCh37 service's own error for a place it does not have, when it gave one (0.39, enricher 0.12)",
+    )
+    starting_here: list[dict] = Field(
+        default_factory=list,
+        description=(
+            "Records starting at this position with other alleles (0.39, enricher 0.12): shown for comparison, "
+            "never candidates"
+        ),
+    )
     findings: list[dict] = Field(default_factory=list)
     alterations: list[dict] = Field(default_factory=list)
     cost: HintCost = Field(default_factory=HintCost)
