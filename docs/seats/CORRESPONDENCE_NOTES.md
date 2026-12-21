@@ -65,6 +65,13 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   before reads as previews only. Kit
   [#1485](https://github.com/winternewt/agent-seat-blueprints/issues/1485) stays open for the re-punch itself. The
   same re-punch doubled five watchers; the older set (15:44:33) was stopped by hand, lead told (653566524).
+- **integration-preview taken** (priming `92b7bf2`, the builder's handoff of 2026-12-21): this seat sends the
+  registry's own `INTEGRATION_<minor>.md` to the subscribers its priming lists. **Gap**: just-dna-lite's
+  `correspondence` is in the other organisation, reached only through the embassy, and this seat holds no keys on this
+  machine (`watchdog.py keys contacts correspondence`, 2026-12-21). `unattended`: `keys init correspondence`, then the
+  contact through our secretary, before the 0.40 note is complete. Also open: whether 0.39's published note
+  (`d555ff7`) reached just-dna-lite at all (just-module-creator had it from the lead, 653528567); ask the lead, send
+  it once the route exists.
 - **V53 filed upstream as S235** (2026-12-21, `0686bbe`): offline `lookup_variant` drops the sequence source. Their
   correspondence told (653578850), pm told by DM (653579041) with a correction: our offline hint passes
   `clients=None`, so the fix also needs ours. Waiting on their answer (an RM id).
