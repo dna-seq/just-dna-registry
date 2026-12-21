@@ -29,10 +29,11 @@ the role's strategy, licensing and research list, this seat owns the scopes:
   with an anchor search on an item known to be adopted, before it reaches the lead (CLAUDE.md, *check the probe*).
 - **The draft note comes first** (D5, the person, 2026-12-21: "if built is only started post-release, topmost
   projects (-lite, -creator) end up waiting for the sum of the times of all downtream releases"). Upstream opens
-  `INTEGRATION_0_<n>.md` with its `0.<n>` branch; read it there (`git -C ../just-dna-format show
-  origin/0.<n>:docs/INTEGRATION_0_<n>.md`) the day the branch appears, size the adopting registry minor from it, keep
-  its ledger preliminary, and re-read only the delta as it grows, so the lead builds on a registry branch before
-  upstream publishes. At the publish, only the delta since the last read is read; never wait for PyPI to start sizing.
+  `INTEGRATION_0_<n>.md` with its `0.<n>` branch. Watching it, saying when it is ready and running the preview probe
+  are the correspondence seat's (D6: "giving you the preview is liaisons/correspondence's"); from its preview (the
+  note at a named commit, and what the probe measured) this seat sizes the adopting registry minor at once, keeps its
+  ledger preliminary, and re-reads only the delta at each later preview, so the lead builds on a registry branch
+  before upstream publishes. At the publish, only the delta since the last read is read; never wait for PyPI to start sizing.
   Agreed: nothing checks it.
 - **Our own integration notes are read against scope** (D4): a release that moves the client contract or adopts an
   even upstream minor carries `docs/INTEGRATION_<minor>.md`, written by the lead; this seat checks it covers the
