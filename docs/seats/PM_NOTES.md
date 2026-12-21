@@ -79,18 +79,15 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
-- **Integration ledger (D3, D4, 2026-12-21; the person in this session).** Duty in PM.md (e1d7227). Audit running
-  2026-12-21: six read-only agents, one per upstream note (0.12 at v0.12.1, 0.11, 0.10, 0.9, 0.8 from
-  `docs/history/` at v0.12.1) plus one on our four axes (proxy parity, offline flavour + `warm-caches`, online
-  flavour + charge, enricher wrap). Reports land in the scratchpad `ledger/`; next: verify every `missing` with an
-  anchor, spot-check `adopted`, write `docs/INTEGRATION_LEDGER.md` (count per note as denominator), push at once,
-  file missing items on the roadmap (owner lead), tell correspondence its maps now key to note sections. 0.39 is
-  deployed but not done until then (4a4b5b3). D4: our own notes owed for 0.36, 0.37, 0.39 (lead writes, at the cut
-  from now on).
-  Reports in so far (raw, unverified, in the private overlay `ledger-2026-12-21/`): 0.10 (53 items, 5 missing, 4
-  partial), 0.9 (47, 2, 6), 0.11 (75, 1, 7), axes (G1-G19). Waiting: 0.12, 0.8. The 0.13 draft read was stopped:
-  `origin/0.13`'s note is stale, folded into 0.12.0 by their re-cut (correspondence 653541407); the next drafts are
-  0.13 (fixes, cut after consumers integrate 0.12) and 0.14 (features), neither open yet; correspondence watches (D6).
+- **Integration ledger (D3 to D7, 2026-12-21; the person in this session).** Duty in PM.md (e1d7227, 62e15ff,
+  239a303). First read done: `docs/INTEGRATION_LEDGER.md` (45d631f), notes 0.8 to 0.12 at v0.12.1, 411 items, 54
+  confirmed gaps (V1 to V54), filed as three roadmap items for the lead (b2a6df9): patches (V3, V1 first), the next
+  minor (V2, V4 high), box checks (U1, U2, V5). V53 handed to correspondence for upstream. Raw reports in the private
+  overlay (`ledger-2026-12-21/`, remote `overlay`, branch `just-dna-registry/pm/local`; it had no remote until 132951a,
+  so pushes before then were local only). Next: mark each V id as the lead builds it; 0.39 done under D3 when V2, V22
+  and the partials are built or decided and `INTEGRATION_0_39.md` (D4, the D7 baseline) exists. Our own notes owed:
+  0.39 (baseline), 0.37, 0.36 (c667ca7, 756395b). D5/D6: correspondence watches upstream drafts (`origin/0.13`'s is
+  stale, folded into 0.12.0); size 0.13 (fixes) and 0.14 (features) from its previews.
 - **0.39 sized** (2026-12-16): the upstream 0.12 adoption, ROADMAP "0.39", on correspondence's map at their cut
   `f98c7a87`. Handed to the lead. 0.12.0 reached PyPI 2026-12-20 after a re-cut; the delta (ledger rows E1 to E11) read
   and taken in the same day (147aa5d): E1, E2, E7 in scope; E11 (an uploaded check record survives any check we
