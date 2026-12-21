@@ -69,7 +69,8 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   registry's own `INTEGRATION_<minor>.md` to the subscribers its priming lists. **Gap**: just-dna-lite's
   `correspondence` is in the other organisation, reached only through the embassy, and this seat holds no keys on this
   machine (`watchdog.py keys contacts correspondence`, 2026-12-21). Keys made 2026-12-21 (fingerprint `60874E9C…18C2`);
-  secretary asked to broker the contact and name the embassy (653632039, `wait:`). Then `keys import` theirs. Also open: whether 0.39's published note
+  the secretary sent it through the embassy `genie` (653632208) and brings their seat's address and key back;
+  then `keys import` theirs and send with `--embassy genie`. Also open: whether 0.39's published note
   (`d555ff7`) reached just-dna-lite at all (just-module-creator had it from the lead, 653528567); ask the lead, send
   it once the route exists.
 - **V53 filed upstream as S235** (2026-12-21, `0686bbe`): offline `lookup_variant` drops the sequence source. Their
