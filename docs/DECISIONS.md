@@ -92,3 +92,14 @@ Why: a registry release that starts building only once upstream is on PyPI adds 
 every project above it (`just-dna-lite`, `just-module-creator`), and their waits add up across the chain. Rejected:
 starting at the publish, which 0.39 half did (sized six days into the draft, built after), and which this decision
 replaces as the default.
+
+## D6 — the correspondence seat watches upstream's draft note and hands the pm the preview; amends D5 (2026-12-21)
+
+The person, in the pm's session, right after D5: "watching the integration doc emergence, communicationg on its
+readiness and giving you the preview is liaisons/correspondence's".
+
+D5 stands with one change of hands. The correspondence seat watches upstream's branches for a new or growing
+`INTEGRATION_0_<n>.md`, says when it is ready to read, runs the preview probe, and hands the pm the preview: the note
+at a named commit, and what the probe measured. The pm sizes the adopting minor and keeps the preliminary ledger from
+that preview, and the lead builds from the pm's scope. Rejected: the pm watching upstream's branches itself, as D5
+first put it.
