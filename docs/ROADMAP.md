@@ -1294,7 +1294,11 @@ production 33 of 33 current on `/upgrade/status`, compiler 0.12.1): `pathogenic`
 `pharmgkb` moved as forecast and so did `cancer`, `cardio` and `pathogenic`, the three with drift to read (2,287
 subjects); 29 unchanged. Why they moved is the lead's to read in the run log (a re-derived `sources.csv` is the
 likely root-level input); a moved signature on the same module claims no other name's slot, so nothing is broken, but
-the forecast method missed it.
+the forecast method missed it. **Answered by the lead (653589722)**: the three moved through our own 0.3
+back-population, not format 0.12 (`variants.csv` rows with `direction` and `stat_significance` blank filled from
+`state=risk` + `pathogenic=true`; cardio 2.1.0 to 2.1.1 differs in `variants.csv` alone), first republished by this
+sweep. **The forecast method from now**: a module whose dry-run head line carries `data_gap` is forecast as a
+signature move.
 
 **Done means**: the suite passes on whale against the published 0.12.0; a spec with each new table round-trips through
 publish, download and sweep with the table kept; a test shows the estimate charging gnomAD for model terms; a sweep
@@ -1313,7 +1317,8 @@ consumers what 0.39 asks of them and offers.
   repair, never a re-run; the model doc, the hint, the `/check` note, the CLI, two reference docs and the test that
   pins the old premise); then V6, V7, V14, V16, V17, V18, V20, V21; then the low ones, V22, V23, V25, V27 to V47 (V26
   stays as decided in 0.35 unless the lead reopens it), V49, V51, V52; and V55 (medium), V56, V57, added after the
-  read. V53's half of ours (hand the sequence source to offline `/hint/variant`) `waits until` upstream's S235 ships. Done when each id is built or answered in the
+  read. V53's half of ours (hand the sequence source to offline `/hint/variant`) `waits until` upstream's S235 ships (accepted
+  as their RM623, for enricher 0.12.3; 3fa9936). Done when each id is built or answered in the
   ledger's table.
 - **Integration ledger 2026-12-21, the minor** (the pm, D3; owner: lead; **`unattended`**, the first registry minor
   after 0.39, with our own integration note under D4). The gaps that add a response field, a status value or a
