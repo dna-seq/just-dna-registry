@@ -31,3 +31,27 @@ stay as `docs/seats/TRIAGE_NOTES.md`.
 Why: a consumer's symptom whose cause is upstream was a message from one seat to the other, and is now one case in one
 context. Where the two roles disagreed, the liaison's rule stands: a fix for an upstream's change goes to the lead
 past a bump's mechanical part, even when a consumer reported it. Rejected: keeping two seats.
+
+## D3 — an upstream minor is adopted only once its integration note is accounted for whole; the pm keeps that ledger (2026-12-21)
+
+The person, in the pm's session, quoting what they had told just-module-creator: "Integration docs are your go-to item
+when updating this library, adoption is not counted as complete untill the whole doc is accounted for, references
+match upstream schemes and routers cover the new features. Update your prompts, retro-check previous ones downto 0.8,
+backlog and build all the missing parts". Then: "This was for the module-creator, but applies to registry equaly. In
+our case we need to track proxy feature parity, online/offline flavors of enricher paired to caches warmup and
+proxying these requests, on top of wrapping enricher client properly. You own this duty and task lead with backlogs if
+any are discovered".
+
+Upstream's `docs/INTEGRATION_0_<minor>.md` (archived under `docs/history/` once the next minor is cut) is the checklist
+for adopting a format minor. A registry minor that adopts one is done only when every item in that note is accounted
+for: adopted, with code and test named; not applicable, with the reason; or decided against, where the decision is
+recorded. The reference docs and the client must match upstream's schemas, and the routes must cover what the minor
+adds. Four axes are this repository's own: the caching proxy serves every lane and producer upstream lists; each
+enricher pass has an offline flavour, whose snapshot `warm-caches` provisions, and an online flavour, both reachable
+through the proxy; and the enricher's entry points are called with every argument their signature takes that we can
+fill. The pm owns this ledger, re-checks every note back to 0.8, and files what is missing on the roadmap for the lead
+to build.
+
+Why: an adoption was counted done when its suite went green on a map built from the release's code, and a minor's own
+note to consumers was never read as a whole. Rejected: counting adoption by the correspondence seat's code map alone,
+which stays the map of how; the note is the list of what.
