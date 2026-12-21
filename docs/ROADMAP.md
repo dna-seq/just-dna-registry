@@ -1294,11 +1294,14 @@ production 33 of 33 current on `/upgrade/status`, compiler 0.12.1): `pathogenic`
 `pharmgkb` moved as forecast and so did `cancer`, `cardio` and `pathogenic`, the three with drift to read (2,287
 subjects); 29 unchanged. Why they moved is the lead's to read in the run log (a re-derived `sources.csv` is the
 likely root-level input); a moved signature on the same module claims no other name's slot, so nothing is broken, but
-the forecast method missed it. **Answered by the lead (653589722)**: the three moved through our own 0.3
-back-population, not format 0.12 (`variants.csv` rows with `direction` and `stat_significance` blank filled from
+the forecast method missed it. **Answered by the lead (653589722)**: the three moved through the 0.3
+back-population our sweep applies (the format's `VariantRow.upgraded()`, correspondence 653633331), not format 0.12 (`variants.csv` rows with `direction` and `stat_significance` blank filled from
 `state=risk` + `pathogenic=true`; cardio 2.1.0 to 2.1.1 differs in `variants.csv` alone), first republished by this
 sweep. **The forecast method from now**: a module whose dry-run head line carries `data_gap` is forecast as a
-signature move.
+signature move. **Open upstream** (correspondence, 653633226): `clinvar_draft` declines `direction` as a rule
+while `upgraded()` derives `direction=risk` from the drafter's own `state=risk`, so those rows now project a risk
+claim with no `effect_allele` into the variant catalog. Default meanwhile: unchanged; their answer decides whether the
+sweep or the projector changes.
 
 **Done means**: the suite passes on whale against the published 0.12.0; a spec with each new table round-trips through
 publish, download and sweep with the table kept; a test shows the estimate charging gnomAD for model terms; a sweep
