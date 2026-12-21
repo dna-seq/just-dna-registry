@@ -47,9 +47,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 
 ## Liaison part
 
-### Open now (2026-12-20)
+### Open now (2026-12-21)
 
-- **Format 0.12.1 on PyPI 2026-12-21 00:59Z** (tag `v0.12.1`, merge `6be71aa0`): read into the ledger (`d250461`, F1-F7). Told the lead before the 0.39 cut (653376584): floor and lock all three at 0.12.1, for RM597 on the sweep's re-derivation and RM577/RM578, which a measured-zero record never re-sweeps. The pick is the lead's. (a') is live on both boxes as 0.38.8 (653369283).
+- **Format 0.12.1 on PyPI 2026-12-21 00:59Z** (tag `v0.12.1`, merge `6be71aa0`): read into the ledger (`d250461`, F1-F7). Told the lead before the 0.39 cut (653376584): floor and lock all three at 0.12.1, for RM597 on the sweep's re-derivation and RM577/RM578, which a measured-zero record never re-sweeps. **Taken**: 0.39.0 floors and locks all three at 0.12.1 (`3f14356`). (a') is live on both boxes as 0.38.8 (653369283).
 - **Format 0.12.0 on PyPI 2026-12-20 19:41Z, tag `v0.12.0` = the re-cut `62f9664e`** (their D22: 0.13's 26 built items
   and RM580-RM582 folded in, 138 source files past the map's `f98c7a87`). Delta read into the ledger (`01ef7f2`,
   "Format 0.12.0 as published", E1-E10); lead and pm told twice (653330751, 653331438). **E1 (RM509) breaks boot**:
@@ -80,6 +80,8 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **S40's follow-up**: 0.12 carries RM575 (`ClinVarDraftResult.withheld` by `CLINVAR_WITHHELD_REASONS`, ledger E3);
   S40 is the lead's 0.39 item. `waits until` a release carries it: second Status, just-module-creator told.
 - **S37's follow-up**: `waits until` the registry release that floors at 0.12 (D10, `variants_in_region`).
+- **0.39's changelog carries both** (read 2026-12-21 01:10Z): S37 as `POST /lanes/ensembl/homo_sapiens/range` +
+  `lane_range`, S40 as `/drafts`' `withheld`. Both follow-ups fire when 0.39.0 is on PyPI (aimed 2026-12-22 12:00 UTC).
 - **October shuts down Mon 2026-12-21 08:50 CET**: push by 08:30. Its /data stalls on writes: check the committed
   blob for NULs (`git show HEAD:F | tr -d -c '\000' | wc -c`), never `grep -c $'\x00'`, which counts every line.
 - **Kit v0.1.385+**: the correspondence role holds `upstream-read` itself; once this clone pins it, drop
