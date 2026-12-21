@@ -78,8 +78,17 @@ the changelog and the roadmap.
   **Published 2026-12-21 04:37:27Z** (wheel; sdist 04:37:28Z), tag v0.39.0 on 8de71f4, no deploy; time posted to
   correspondence (653408892). Minor's desk item: desk #913 (default: polygon 2026-12-23 03:00 CET, production at the
   first 03:00 CET after just-module-creator's "ready, rehearsed: move production", not before 12-24, backstop 12-26).
-  `.worktrees/0.39` unlocked. **Next**: polygon deploy per #913 (`release-tail.py deploy 0.39.0 --minor`, then
-  `warm-caches --apply`, `upgrade --dry-run --compile`, `upgrade --apply`, all `--mode test`), its time posted first. UPGRADE.md 0.39 written (d822010).
+  `.worktrees/0.39` unlocked.
+- **Polygon moved early, 2026-12-21 13:44 UTC**, on the person's DM 653518725 ("Is the build integrating 0.12 ready?
+  Deploy + upgrade if so"); relayed to #913. Their Q why not before: I kept the fixed 12-23 date after publishing a
+  day early instead of the next 03:00 CET (my slip). Production asked back (653524993): (a) now, or (b) default,
+  after just-module-creator's "ready, rehearsed" (their released plugin pins format <0.12). Box runs from
+  `/home/seats/staging/just-dna-registry` (git clone at v0.39.0, `uv run --no-sync registry --mode test ...`), not uvx.
+  Shared cache: `warm-caches --apply --no-ensembl` pulled clinvar_2026-12-08 (old kept `clinvar.pre-0.12.1`, by
+  hand) and rebuilt mitomap_miss (kept `.pre-0.12.1`); production's ClinVar + mitomap-miss dry drafts checked after:
+  fine. Ensembl lane not compared yet. `upgrade --dry-run --compile` detached: `/home/seats/lead-upgrade-dry-polygon-0.39.log`.
+  **Next**: read the dry summary vs UPGRADE.md's forecast, then `--apply` detached, post counts on #913 and to
+  correspondence (rehearsal starts then); UPGRADE.md: record the form actually run. UPGRADE.md 0.39 written (d822010).
 - **Venv trap (2026-12-20)**: `.worktrees/0.38.5`, `0.38.6` and `0.39` had `.venv -> ../../.venv`, main's venv. A
   `uv sync` in the worktree put 0.12 and the branch into main's venv for 11 minutes, until a peer's `uv run` put 0.11
   back (and silently invalidated my running tests). Told the seats (653347374). 0.39 now has its own venv,
