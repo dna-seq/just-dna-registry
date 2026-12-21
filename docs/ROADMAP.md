@@ -1288,7 +1288,13 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
 roles; `upgrade --dry-run --compile`; then one catalog-wide `upgrade --apply`. Deploy and sweep follow D1 of
 `docs/DECISIONS.md`. **Forecast**: every module re-publishes one PATCH. `pharmgkb` alone gets a new
 `content_signature`. `pathogenic`, held since 0.37, should clear its retired rsID without a new authored version, but
-its other rows are unproven until the rehearsal.
+its other rows are unproven until the rehearsal. **Checked by the pm 2026-12-21 after both sweeps** (polygon 63 of 63,
+production 33 of 33 current on `/upgrade/status`, compiler 0.12.1): `pathogenic` cleared as forecast (published,
+`rsid_retracted_but_placed`). The signature half missed: comparing each production module's last two manifests,
+`pharmgkb` moved as forecast and so did `cancer`, `cardio` and `pathogenic`, the three with drift to read (2,287
+subjects); 29 unchanged. Why they moved is the lead's to read in the run log (a re-derived `sources.csv` is the
+likely root-level input); a moved signature on the same module claims no other name's slot, so nothing is broken, but
+the forecast method missed it.
 
 **Done means**: the suite passes on whale against the published 0.12.0; a spec with each new table round-trips through
 publish, download and sweep with the table kept; a test shows the estimate charging gnomAD for model terms; a sweep
