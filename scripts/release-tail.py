@@ -349,7 +349,9 @@ def date_heading(text: str, version: str, day: str) -> str:
     heading = re.compile(rf"^## \[{re.escape(version)}\] — (?P<when>.+)$", re.MULTILINE)
     found = heading.search(text)
     if found is None:
-        raise ValueError(f"docs/CHANGELOG.md has no ## [{version}] heading")
+        raise ValueError(
+            f"docs/CHANGELOG.md has no `## [{version}] — unreleased` heading (or one dated YYYY-MM-DD)"
+        )
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", found["when"]):
         return text
     if found["when"] != "unreleased":
