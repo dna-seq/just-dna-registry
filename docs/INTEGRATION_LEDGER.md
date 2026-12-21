@@ -1,0 +1,40 @@
+# Integration ledger
+
+Kept by the pm (`docs/DECISIONS.md` D3). Every item of upstream's integration note for each format minor the registry
+adopts is accounted for here: adopted (code and test named), not applicable (why), decided against (where), superseded
+(by what), or missing. Beside the notes, four axes of our own: the caching proxy serves every lane and producer
+upstream lists, each pass's offline flavour with `warm-caches` provisioning its snapshot, its online flavour through
+the proxy, and the enricher's entry points called with every argument we can fill. A format adoption is not done until
+its note is accounted for here.
+
+## Read of 2026-12-21: registry 0.39.0 against upstream 0.8 to 0.12, at v0.12.1
+
+Five read-only audits, one per note (read at upstream's v0.12.1; 0.8 to 0.11 from their `docs/history/`), and one on
+the four axes, then an independent verifier over every gap they reported: each re-read against the code, with an
+anchor search on an item known to be present before any absence was confirmed, and three adopted rows per note
+spot-checked (18 of 18 held). Per-item tables: [integration-ledger/](integration-ledger/) (`0_8.md` to `0_12.md`,
+`axes.md`), and the verified gap list, [verified.md](integration-ledger/verified.md), which is the one to build from.
+
+| note | items | adopted | not applicable | superseded | decided against | partial | missing |
+|---|---|---|---|---|---|---|---|
+| 0.8 | 90 | 49 | 29 | 4 | 0 | 6 | 2 |
+| 0.9 | 47 | 22 | 13 | 2 | 2 | 6 | 2 |
+| 0.10 | 53 | 27 | 12 | 5 | 0 | 4 | 5 |
+| 0.11 | 75 | 32 | 20 | 12 | 3 | 7 | 1 |
+| 0.12 | 146 | 77 | 47 | 0 | 4 | 16 | 2 |
+
+The gaps, merged across notes and axes (one fix each): **63**, of which **54 confirmed** (4 high, 17 medium, 33 low),
+**3 refuted**, **5 unverifiable by reading** (each with what would settle it). Seven confirmed gaps sit on a decision
+whose premise has since failed (map rows C7, C8, E9, M10, A8 of `docs/UPSTREAM_COMPILER.md`); they are reopened here.
+
+**High**: V1, an offline `unreachable_rsids` (an unreadable lane) is reported and advised as a live Ensembl outage;
+V2, a ClinVar cross-check that asked nothing reads as clean (`clin_sig_comparison` not carried); V3, the CPIC drafter
+gets no reference sequence, so its indel and repeat rows are withheld on boxes that hold one (live); V4, an allele
+gnomAD answered with an error lands in no list on `/check` (`unanswered` not carried).
+
+**What is filed**: the roadmap's *Integration ledger 2026-12-21* items under *Next registry version* (owner lead):
+one patch for the patch-sized gaps, one minor for the response fields, the operator checks, and V53 for upstream
+through correspondence.
+
+**0.39 under D3**: 0.12's note is accounted for (146 of 146). 0.39 is done once its two missing items (V2, V22) and
+its partial ones are built or decided, and `docs/INTEGRATION_0_39.md` (D4, D7) is written.
