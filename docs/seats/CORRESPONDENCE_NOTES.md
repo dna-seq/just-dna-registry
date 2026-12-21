@@ -49,6 +49,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 
 ### Open now (2026-12-20)
 
+- **Format 0.12.1 on PyPI 2026-12-21 00:59Z** (tag `v0.12.1`, merge `6be71aa0`): read into the ledger (`d250461`, F1-F7). Told the lead before the 0.39 cut (653376584): floor and lock all three at 0.12.1, for RM597 on the sweep's re-derivation and RM577/RM578, which a measured-zero record never re-sweeps. The pick is the lead's. (a') is live on both boxes as 0.38.8 (653369283).
 - **Format 0.12.0 on PyPI 2026-12-20 19:41Z, tag `v0.12.0` = the re-cut `62f9664e`** (their D22: 0.13's 26 built items
   and RM580-RM582 folded in, 138 source files past the map's `f98c7a87`). Delta read into the ledger (`01ef7f2`,
   "Format 0.12.0 as published", E1-E10); lead and pm told twice (653330751, 653331438). **E1 (RM509) breaks boot**:
