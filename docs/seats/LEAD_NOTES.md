@@ -87,7 +87,11 @@ the changelog and the roadmap.
   Shared cache: `warm-caches --apply --no-ensembl` pulled clinvar_2026-12-08 (old kept `clinvar.pre-0.12.1`, by
   hand) and rebuilt mitomap_miss (kept `.pre-0.12.1`); production's ClinVar + mitomap-miss dry drafts checked after:
   fine. Ensembl lane not compared yet. `upgrade --dry-run --compile` detached: `/home/seats/lead-upgrade-dry-polygon-0.39.log`.
-  **Next**: read the dry summary vs UPGRADE.md's forecast, then `--apply` detached, post counts on #913 and to
+  Ensembl compared later (accidental run 13:51, `nothing changed`: current).
+- **Production moved 2026-12-21 ~14:05 UTC** on the person's "Now" (option a; relayed to #913, posted to
+  correspondence 653528017). `/health` 0.39.0. Its dry run: `/home/seats/lead-upgrade-dry-prod-0.39.log`
+  (cwd `/home/seats/just-dna-marketplace`, `--mode prod`).
+  **Next**: read each dry summary vs UPGRADE.md's forecast, then `--apply` detached per box, post counts on #913 and to
   correspondence (rehearsal starts then); UPGRADE.md: record the form actually run. UPGRADE.md 0.39 written (d822010).
 - **Venv trap (2026-12-20)**: `.worktrees/0.38.5`, `0.38.6` and `0.39` had `.venv -> ../../.venv`, main's venv. A
   `uv sync` in the worktree put 0.12 and the branch into main's venv for 11 minutes, until a peer's `uv run` put 0.11
