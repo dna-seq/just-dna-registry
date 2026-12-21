@@ -55,10 +55,10 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S34** lane proxy replies name no release — shipped in 0.33.0 (`release`, `revision`)
 - **S35** an edit keeps the owner's highlight, so a verdict change can raise `curated` — shipped in 0.33.0
 - **S36** lane lookup compares a gene key exactly, so a folded or `;`-joined key comes back short — shipped in 0.35.0 (`compares`)
-- **S37** the keyed lane lookup cannot list the `ensembl` lane's records in a GRCh38 window — filed (minor), waits on upstream S168
+- **S37** the keyed lane lookup cannot list the `ensembl` lane's records in a GRCh38 window — shipped 0.39.0 (`lane_range`, upstream RM489)
 - **S38** `hint_variants` docs promised a live pass for misses without saying it needs `offline=false` and a token — docs fixed, shipped 0.37.0
 - **S39** `hint_variant(rsid=…)` sent an unset `start` as `start=` and got `422` — client drops `None` params, shipped 0.37.0
-- **S40** `/drafts` report drops the drafter's `withheld` and tells a remote caller to "re-run online" — on the roadmap for the next minor; live ClinGen lookup declined
+- **S40** `/drafts` report drops the drafter's `withheld` and tells a remote caller to "re-run online" — shipped 0.39.0 (`withheld`, `offline`); live ClinGen lookup declined
 - **S41** a publish sent and stored the publisher's `published.json` receipt — the server stores only what a rebuild or the manifest names, the client stops sending it, shipped 0.38.4
 - **S42** on the polygon the dry runs counted another account's copy as a duplicate the publish allows — one scoped query for gate and dry runs, shipped 0.38.4
 - **S43** `/lanes` serves the declared-use gate as a lane's licence — wording fixed for 0.38.6; serving the licence waits on upstream S219, on the roadmap
@@ -3367,6 +3367,8 @@ It waits on your S168, as you say. The route reads only through upstream's reade
 `variants_in_region`. It would be a new route with a `RegistryClient` method and a parity row, a minor, and the
 release's `Client surface:` line stays *unchanged*, since a new method breaks nobody. The pm places it once S168 has an answer.
 Meanwhile nothing on your side is wrong: the search waiting is the right call.
+**Status — shipped in 0.39.0, served by both boxes (2026-12-21; both read `0.39.0`, format `0.12.1`, at `/api/v1/version`).** `POST /lanes/ensembl/homo_sapiens/range` takes `chrom`, `start`, `end` (GRCh38, 1-based, inclusive) and answers through upstream's `variants_in_region` (their RM489, your S168): one row per nucleotide ALT in upstream's order, at most `limit` rows with `truncated`, no span limit. Every other lane stays keyed and answers `range_not_offered`. SDK: `RegistryClient.lane_range`. `Client surface:` *unchanged*, one new method.
+
 <!-- triaged: 0.35.0 · sha 9b46768375d1 -->
 
 ---
@@ -3524,6 +3526,8 @@ on `docs/ROADMAP.md` under the next registry version and with the lead. Severity
 already read `tables[]` and pass `warnings` through. Meanwhile, the count of CAID-only rows is the
 `caid_unresolved` figure from your local drafter, and those rows draft only from a local online run.
 `Client surface:` *unchanged* when it ships; `draft()` returns the same archive with two more keys in its report.
+**Status — shipped in 0.39.0, served by both boxes (2026-12-21; both read `0.39.0` at `/api/v1/version`).** The report carries `withheld`, reason to count, as the drafter returns it (`null` for ClinPGx and CPIC; ClinVar's counts the citation links it excluded, upstream RM575), MITOMAP's `withheld_brackets` beside it, and `offline: true`. CIViC rows only the ClinGen Allele Registry could place add a sentence to `next_step` on running the drafter yourself online. `registry-client draft` prints the reasons that held something back.
+
 <!-- triaged: 0.38.3 · sha ae120f40b3ae -->
 
 # Field notes from just-module-creator (liaison seat), 2026-12-15 (S41)
