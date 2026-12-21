@@ -6,6 +6,15 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.39.1] — unreleased
+
+**Client surface:** unchanged.
+
+- **`POST /drafts?source=cpic` reads this box's reference FASTA** (integration ledger V3), as `civic` already did. The
+  CPIC drafter was handed none, so on a box with a bound reference it withheld every deletion, insertion and repeat
+  row as reference-unreadable. A test now reads each upstream drafter's signature and fails when one that takes the
+  reference is not handed it.
+
 ## [0.39.0] — 2026-12-21
 
 **Client surface:** unchanged; one new method, `lane_range`.

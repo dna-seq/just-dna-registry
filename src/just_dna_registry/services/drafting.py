@@ -211,11 +211,14 @@ def _clinpgx(request: DraftRequest) -> Any:
 def _cpic(request: DraftRequest) -> Any:
     from just_dna_enricher.pgx_draft import draft_gene
 
+    # The bound reference, as `_civic` takes it: without one an offline drafter cannot read the bases a deletion,
+    # insertion or repeat row needs, and withholds those rows as reference-unreadable (integration ledger V3).
     return draft_gene(
         request.spec_dir, request.genes[0],
         drugs=list(request.drugs), alleles=list(request.alleles),
         population=request.population, declared_use=request.declared_use,
         dry_run=request.dry_run, offline=True, cpic_cache=request.snapshots["cpic"],
+        sequences=shared_sequences(),
     )
 
 

@@ -12,6 +12,8 @@ than our wiring, which is the same call `test_preflight_api` makes.
 """
 
 import dataclasses
+import importlib
+import inspect
 import io
 import json
 import tarfile
@@ -408,3 +410,45 @@ def test_mitomaps_brackets_stay_beside_the_account_not_in_it(tmp_path) -> None:
     report = _draft(_app(tmp_path, mitomap_miss_cache=_MITOMAP_MISS), "mitomap-miss", dry_run=True)
     assert report["withheld"] and isinstance(report["withheld_brackets"], dict)
     assert not set(report["withheld"]) & set(report["withheld_brackets"])
+
+
+# Each source's upstream drafter, as `drafting` calls it. The guard below reads their signatures, so a drafter that
+# starts taking the reference fails here until we hand it ours.
+_UPSTREAM_DRAFTERS = {
+    "clinvar": ("clinvar_draft", "draft_gene_panel"),
+    "pubmind": ("pubmind_draft", "draft_gene_panel_from_pubmind"),
+    "civic": ("civic_draft", "draft_panel_from_civic"),
+    "mitomap-miss": ("mitomap_draft", "draft_panel_from_mitomap_miss"),
+    "clinpgx": ("clinpgx_draft", "draft_pharm_variants"),
+    "cpic": ("pgx_draft", "draft_gene"),
+    "strchive": ("strchive_draft", "draft_repeat_loci"),
+}
+
+
+def test_every_drafter_that_reads_bases_is_handed_this_boxs_reference(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Integration ledger V3: CPIC's drafter takes `sequences` and was handed none, so on a box with a bound FASTA its
+    deletion, insertion and repeat rows were withheld as reference-unreadable. Every upstream drafter whose signature
+    takes `sequences` must receive the process's shared reader; the others must not be sent one."""
+    assert set(_UPSTREAM_DRAFTERS) == set(DRAFT_SOURCES), "every source we draft from is in the table"
+    sentinel = object()
+    monkeypatch.setattr(drafting, "shared_sequences", lambda: sentinel)
+    takes = 0
+    for source, (module_name, function_name) in _UPSTREAM_DRAFTERS.items():
+        module = importlib.import_module(f"just_dna_enricher.{module_name}")
+        wants = "sequences" in inspect.signature(getattr(module, function_name)).parameters
+        takes += wants
+        seen: dict = {}
+
+        def capture(*args, _seen=seen, **kwargs):
+            _seen.update(kwargs)
+            raise RuntimeError("stop after the call")
+
+        monkeypatch.setattr(module, function_name, capture)
+        lanes = ("clinvar", "pubmind", "civic", "mitomap_miss", "clinpgx", "cpic", "strchive")
+        request = drafting.DraftRequest(
+            spec_dir=tmp_path, genes=("CYP2C19",), snapshots=dict.fromkeys(lanes, tmp_path),
+        )
+        with pytest.raises(RuntimeError, match="stop after the call"):
+            drafting.DRAFT_SOURCES[source].run(request)
+        assert (seen.get("sequences") is sentinel) == wants, (source, wants, seen.get("sequences"))
+    assert takes >= 2, "civic and cpic take the reference at enricher 0.12.1; fewer means the signatures were not read"
