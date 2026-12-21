@@ -773,7 +773,11 @@ what it is for.
   (RM509) a resolver raises `LaneInspectionError` on a lane it cannot inspect, and one uncaught raise stopped
   the server booting. Every resolve goes through `enrich.resolve_lane`, which catches that type only (never
   `OSError`), and `lane_inspection` names the lane and why, without its path. Never list a lane directory
-  before asking it: `iterdir` raises on the same lane.
+  before asking it: `iterdir` raises on the same lane. A derived lane over parents that moved is asked of the
+  lane's own `stale_reason` (`enrich.lane_staleness`, 0.39.1), never worked out here, and only `warm-caches`
+  asks it (`/caches` gains `stale` with the next minor). `warm-caches` rebuilds derived lanes **after**
+  `prepare_caches`, re-reading staleness: through 0.39.0 it rebuilt first, so one run joined `mitomap_miss`
+  over the ClinVar it then replaced.
 - **An unregistered rate-limit category is silently unlimited.** `RateLimiter.take` answers
   *allowed* for a category nobody put in `CATEGORIES`, so a route that egresses must land its bucket
   in the same commit as the route. This line said "`hint` and `draft` are there" from 0.25.0 to

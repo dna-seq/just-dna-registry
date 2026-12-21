@@ -613,7 +613,9 @@ def resolve_lane(lane: Any, configured: Path | None, unreadable: dict[str, str] 
 def inspection_reason(exc: BaseException) -> str:
     """Why a lane could not be inspected, without the path upstream's message carries (it names the file).
     The operating system's own words for the cause (`Permission denied`), else the cause's type."""
-    cause = exc.__cause__ if isinstance(exc.__cause__, OSError) else None
+    # The chained cause for upstream's `LaneInspectionError`; the error itself for a plain `OSError` (0.39.1,
+    # `lane_staleness`). `strerror` never carries the path: that is `filename`, and it is not read.
+    cause = exc.__cause__ if isinstance(exc.__cause__, OSError) else exc if isinstance(exc, OSError) else None
     detail = (cause.strerror if cause is not None else None) or type(exc.__cause__ or exc).__name__
     return f"this server cannot read the lane's directory or a file in it ({detail}); fix its permissions"
 
@@ -637,6 +639,50 @@ def lane_inspection(settings: Settings) -> LaneInspection:
     unreadable: dict[str, str] = {}
     present = {name: resolve_lane(lane, configured.get(name), unreadable) for name, lane in lanes.items()}
     return LaneInspection(present, unreadable)
+
+
+@dataclass(frozen=True)
+class LaneStaleness:
+    """`lane_staleness`'s answer: present derived lanes over moved parents (`stale`), and those it could not
+    judge (`unreadable`), each with its reason and no path."""
+
+    stale: dict[str, str]
+    unreadable: dict[str, str]
+
+
+def lane_staleness(lanes: Mapping[str, Any], inspection: LaneInspection) -> LaneStaleness:
+    """Each present derived lane whose parents moved since it was built, and why, in upstream's words (0.39.1).
+
+    **Asked of the lane, never worked out here** (`CacheLane.stale_reason`, enricher 0.9, the state upstream's
+    own `lane_status` calls `stale`). Through 0.39.0 nothing here asked it, so `warm-caches` rebuilt a derived
+    lane only on its builder's version and did so before its pulls: on 2026-12-21 both boxes joined `mitomap_miss`
+    over the ClinVar the same run then replaced (integration ledger V5). Not part of `lane_inspection`, which
+    request paths call: only `warm-caches` reads this.
+
+    The parents are the paths this box resolved, `None` for one it does not hold, which upstream leaves out: a
+    parent it cannot compare did not move. As in upstream's own status projection, a lane whose parent is
+    unreadable is unreadable too, and so is one whose `stale_reason` raises `OSError` reading a parent's record;
+    that catch is at this call only, never around a resolve.
+    """
+    stale: dict[str, str] = {}
+    unreadable: dict[str, str] = {}
+    for name, lane in lanes.items():
+        where = inspection.present.get(name)
+        if where is None or getattr(lane, "stale_reason", None) is None:
+            continue
+        blocked = [parent for parent in lane.parents if parent in inspection.unreadable]
+        if blocked:
+            unreadable[name] = f"its parent {blocked[0]} cannot be read: {inspection.unreadable[blocked[0]]}"
+            continue
+        parents = {parent: inspection.present.get(parent) for parent in lane.parents}
+        try:
+            reason = lane.stale_reason(Path(where), parents)
+        except OSError as exc:
+            unreadable[name] = inspection_reason(exc)
+            continue
+        if reason:
+            stale[name] = reason
+    return LaneStaleness(stale, unreadable)
 
 
 def lane_presence(settings: Settings) -> dict[str, Path | None]:

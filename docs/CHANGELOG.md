@@ -21,6 +21,15 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `docs/CLIENT.md` all said a live request had failed and advised re-running, which against the same snapshot
   answers the same forever. Offline they now name the lane repair (`registry warm-caches`, then `drop-caches` and
   `warm-caches --apply --lane` for the lane it names); online is unchanged.
+- **`warm-caches` rebuilds a derived lane after its pulls, and when its parents moved** (integration ledger V5). On
+  2026-12-21 both boxes joined `mitomap_miss` over the previous ClinVar: this command rebuilt derived lanes before
+  `prepare_caches`, then pulled the new ClinVar, and decided staleness only from the builder's version. It now asks
+  each derived lane's own `stale_reason` (enricher 0.9), lists one over moved parents as stale, and rebuilds only after
+  the pulls, reading staleness again so a parent this run re-pulled counts too. A lane upstream builds only when named
+  (`ensembl_rsid_index`) is listed with its command and never rebuilt unasked. After deploying, one `registry
+  warm-caches --apply` per cache rebuilds `mitomap_miss` over the ClinVar it holds (the previous build is kept beside
+  it). `GET /caches` still reads such a lane `present`: the `stale` state is a contract change and waits for the next
+  minor.
 
 ## [0.39.0] — 2026-12-21
 
