@@ -1300,6 +1300,27 @@ consumers what 0.39 asks of them and offers.
 
 ## Next registry version (post-0.11)
 
+- **Integration ledger 2026-12-21, the patches** (`docs/INTEGRATION_LEDGER.md`, ids from
+  `docs/integration-ledger/verified.md`, which holds each gap's evidence and fix; the pm, D3; owner: lead;
+  **`unattended`, the two high ones first**). Every patch-sized confirmed gap, in as many patches as the lead likes:
+  **V3** (high, live: `_cpic` gets `sequences=`), **V1** (high: an offline `unreachable_rsids` is an unreadable lane to
+  repair, never a re-run; the model doc, the hint, the `/check` note, the CLI, two reference docs and the test that
+  pins the old premise); then V6, V7, V14, V16, V17, V18, V20, V21; then the low ones, V22, V23, V25, V27 to V47 (V26
+  stays as decided in 0.35 unless the lead reopens it), V49, V51, V52. Done when each id is built or answered in the
+  ledger's table.
+- **Integration ledger 2026-12-21, the minor** (the pm, D3; owner: lead; **`unattended`**, the first registry minor
+  after 0.39, with our own integration note under D4). The gaps that add a response field, a status value or a
+  route: **V2** (high: carry `clin_sig_comparison`, so a cross-check that asked nothing never reads clean), **V4**
+  (high: gnomAD's `unanswered`), V5 (a `stale` lane state, counted as a contract change here: a reader may treat the
+  state as closed; plus `warm-caches` pulling parents before rebuilding derived lanes), V8, V9, V10, V11, V12, V13,
+  V15 (a `retired` pass status, the more complete form), V19 and V50 (routes for upstream's three lane checks and
+  LitVar: the proxy serves every leg upstream offers, the person's parity), V24. V48 `waits until` the first
+  published module binds a score (the *Fill a bound score's terms* item's query).
+- **Integration ledger 2026-12-21, box checks** (owner: lead; **`unattended`**, read-only on both boxes): U1, a
+  catalog query for stored `overrides.csv` `suppress` keys ending `:None`; U2, the HLA allele names in the haplotype
+  and diplotype tables of the HLA-gene modules (if any, `ipd_imgt_hla` is built on whale); V5's cause, read from the
+  2026-12-21 `warm-caches` run log. Each answer goes into the ledger's table.
+
 - **Integration notes for our own consumers, owed for 0.39, 0.37 and 0.36** (`docs/DECISIONS.md` D4, the person,
   2026-12-21; **severity medium, `unattended`**, owner: lead; docs only, no release needed). `docs/INTEGRATION_0_39.md`
   (format 0.12, `lane_range`), `docs/INTEGRATION_0_37.md` (the seqrepo methods, `--dry-run --compile`),
