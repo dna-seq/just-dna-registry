@@ -55,3 +55,19 @@ to build.
 Why: an adoption was counted done when its suite went green on a map built from the release's code, and a minor's own
 note to consumers was never read as a whole. Rejected: counting adoption by the correspondence seat's code map alone,
 which stays the map of how; the note is the list of what.
+
+## D4 — the registry writes an integration note for its own consumers (2026-12-21)
+
+The person, in the pm's session, right after D3: "Frankly wee need to do integration docs for our packages too, for
+the ones changing client contract or harboring upstream's even versions (feature releses since 0.10)".
+
+A registry release that moves the client contract (a new or changed `RegistryClient` method, CLI command, response
+field, status or refusal code) or that adopts one of upstream's even minors (their feature releases, from format 0.10)
+ships `docs/INTEGRATION_<registry minor>.md`, written as upstream writes theirs: what a consumer
+(`just-dna-lite`, `just-module-creator`, an author's script) must change, may now use, and can ignore. The
+lead writes it at the cut, and it is part of the release. The pm reads it against the minor's scope under D3. Owed now,
+for releases already out: 0.36 (format 0.10), 0.37 (the seqrepo methods), 0.39 (format 0.12, `lane_range`).
+
+Why: our `**Client surface:**` line says whether a consumer's calls moved, never what the minor offers them or asks of
+them, so a consumer adopting a registry minor reads our changelog whole. Upstream's notes are what made the D3 ledger
+possible. Rejected: the changelog's client-surface line alone, which stays.
