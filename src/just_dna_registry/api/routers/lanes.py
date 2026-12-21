@@ -82,6 +82,32 @@ class LaneRowsResponse(BaseModel):
     )
 
 
+class LaneRangeQuery(BaseModel):
+    chrom: str = Field(description="GRCh38 chromosome, with or without `chr`")
+    start: int = Field(description="1-based, inclusive")
+    end: int = Field(description="1-based, inclusive; at least `start`")
+    limit: int | None = Field(default=None, description="Rows to return; default and maximum the server's per-request cap")
+
+
+class LaneRangeResponse(BaseModel):
+    lane: str
+    table: str
+    served_from: str = Field(description="Always `local`: upstream's range reader opens this box's copy only")
+    chrom: str
+    start: int
+    end: int
+    rows: list[dict[str, Any]] = Field(
+        description="`id`, `chrom`, `start`, `ref`, `alt`: one row per nucleotide ALT in its trimmed spelling"
+    )
+    order: str = Field(description="The rows' order, upstream's, in words")
+    limit: int = Field(description="The limit this answer was read at")
+    truncated: bool = Field(description="Another row follows the last one returned")
+    terms: dict[str, Any] | None = Field(default=None, description=_TERMS)
+    unpublished: str | None = Field(default=None, description=_UNPUBLISHED)
+    release: str | None = Field(default=None, description=_RELEASE)
+    release_unreadable: bool = Field(default=False, description=_RELEASE_UNREADABLE)
+
+
 class LaneTablesResponse(BaseModel):
     lane: str
     served_from: str
@@ -131,4 +157,27 @@ async def lane_rows(
         truncated=found.truncated, terms=said.terms, unpublished=said.unpublished,
         release=found.release, release_unreadable=found.release_unreadable, revision=found.revision,
         compares=found.compares,
+    )
+
+
+@router.post(
+    "/{lane}/{table}/range", response_model=LaneRangeResponse,
+    dependencies=[Depends(rate_limit("hint")), Depends(proxies(lanes=(lane_service.RANGE_LANE,)))],
+)
+async def lane_range(
+    request: Request, settings: SettingsDep, lane: str, table: str, body: LaneRangeQuery
+) -> LaneRangeResponse:
+    """The Ensembl lane's variants in one GRCh38 window (0.39, format 0.12's range reader, S37). This box's copy
+    only, bounded by rows; every other lane answers `range_not_offered` and stays keyed."""
+    try:
+        found = await run_in_threadpool(
+            lane_service.range_rows, lane, table, body.chrom, body.start, body.end, body.limit, settings
+        )
+    except lane_service.LaneLookupError as exc:
+        raise _refusal(request, exc) from exc
+    said = lane_service.lane_terms(lane)
+    return LaneRangeResponse(
+        lane=lane, table=table, served_from="local", chrom=body.chrom, start=body.start, end=body.end,
+        rows=found.rows, order=lane_service.RANGE_ORDER, limit=found.limit, truncated=found.truncated,
+        terms=said.terms, unpublished=said.unpublished, release=found.release, release_unreadable=found.release_unreadable,
     )

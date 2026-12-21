@@ -446,3 +446,73 @@ def _small_table_rows(table: LaneTable, keys: dict[str, list[Any]]) -> list[dict
         r for r in records if isinstance(r, dict)
         and str(r.get("gene") or r.get("symbol") or r.get("gene_symbol") or "").upper() in wanted
     ]
+
+
+#: The one lane and table upstream's range reader reads (0.39, format 0.12's RM489, our S168 / just-module-creator's
+#: S37): `resolver.variants_in_region` over a local Ensembl snapshot. Every other lane stays keyed.
+RANGE_LANE, RANGE_TABLE = "ensembl", "homo_sapiens"
+#: Upstream's row order, in words, for the reply: the reader's own, never re-sorted here.
+RANGE_ORDER = "by trimmed start, then id, then ALT, then ref; one row per nucleotide ALT in its trimmed spelling"
+
+
+@dataclass
+class LaneRange:
+    """One window of the Ensembl lane, as upstream's reader returns it."""
+
+    rows: list[dict]
+    truncated: bool
+    limit: int
+    release: str | None
+    release_unreadable: bool
+
+
+def range_rows(lane: str, table: str, chrom: str, start: int, end: int, limit: int | None, settings: Settings) -> LaneRange:
+    """The Ensembl lane's variants whose trimmed 1-based start lies in `[start, end]` on GRCh38 (0.39).
+
+    **Bounded by rows, not by span**, as upstream bounds it: measured 2026-12-21 on october, a whole chromosome 1 at
+    10,000 rows took 0.9 s and 460 MB of process, a 2.5 Mb window 1.3 s, so a span limit would refuse nothing a row
+    limit does not already make cheap. `limit` defaults to and may not exceed `lane_max_rows`. **This box's copy
+    only**: upstream's reader opens a local reference, so a box without the lane has no answer and says so, never a
+    remote read. A range is an enumeration of the window, which the keyed routes never are; the pm placed it for
+    this lane (0.30's requirement 2 bars it only where the lane's terms refuse or never established redistribution),
+    and the refusal below reads that from upstream's `unpublished`, never from a list of ours.
+    """
+    from just_dna_enricher.resolver import EnsemblReferenceUnavailable, variants_in_region
+    from just_dna_format.vrs import normalize_chrom
+
+    found = cache_lanes().get(lane)
+    if found is None:
+        raise LaneLookupError("unknown_lane", f"no lane named {lane!r}", status=404)
+    if lane != RANGE_LANE or table != RANGE_TABLE:
+        raise LaneLookupError(
+            "range_not_offered",
+            f"a range is read from {RANGE_LANE}/{RANGE_TABLE} only (upstream's range reader); ask {lane}/{table} by keys",
+            status=404,
+        )
+    if found.unpublished is not None:
+        raise LaneLookupError("range_not_offered", f"{lane}'s snapshot is not redistributable: {found.unpublished}")
+    cap = settings.lane_max_rows
+    limit = cap if limit is None else limit
+    if limit < 1 or limit > cap:
+        raise LaneLookupError("limit_out_of_range", f"limit must be 1 to {cap} on this server (got {limit})")
+    if start < 1 or end < start:
+        raise LaneLookupError("bad_window", f"a window is 1-based and inclusive, start <= end (got {start}-{end})")
+    contig = normalize_chrom(chrom)
+    if not contig:
+        raise LaneLookupError("bad_window", f"{chrom!r} is not a chromosome")
+    where = lane_presence(settings).get(lane)
+    if where is None:
+        raise LaneLookupError(
+            "lane_not_available", f"this box does not hold {lane}, and a range is read from a local copy only", status=404
+        )
+    try:
+        window = variants_in_region(Path(where), contig, start, end, limit=limit)
+    except EnsemblReferenceUnavailable as exc:
+        # Its message can name the file it could not read: the log keeps it, the reply does not.
+        logger.warning("range read on %s failed: %s", lane, exc)
+        raise LaneLookupError("lane_unreadable", f"this box's {lane} snapshot could not be read", status=503) from exc
+    release, unreadable = lane_release(found, Path(where))
+    return LaneRange(
+        rows=[dataclasses.asdict(row) for row in window.rows], truncated=window.truncated, limit=limit,
+        release=release, release_unreadable=unreadable,
+    )

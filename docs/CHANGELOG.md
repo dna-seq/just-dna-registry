@@ -8,7 +8,7 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 ## [Unreleased]
 
-**Client surface:** unchanged.
+**Client surface:** unchanged; one new method, `lane_range`.
 
 - **Format 0.12** (`just-dna-format`, `just-dna-compiler`, `just-dna-enricher` `>=0.12.0,<0.13`, all three): a 0.11
   reader refuses 0.12 output (thirteen new warning codes, 91 to 104, and other closed members), so the server,
@@ -50,6 +50,11 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   shown by `/check`, `registry-client check` and the console.
 - The `/seqrepo/1/*` routes name contigs by the format's public `REFSEQ_GRCh38` (D9, upstream RM516) instead of the
   enricher's private table; the two are identical and a test holds them so.
+- **`POST /lanes/ensembl/homo_sapiens/range` reads the Ensembl lane's variants in one GRCh38 window** (D10, upstream
+  RM489; asked as S37 by just-module-creator): `chrom`, `start`, `end`, 1-based and inclusive, one row per nucleotide
+  ALT in upstream's order, at most `limit` rows (the server's per-request cap) with `truncated`. No span limit: the
+  row limit bounds the work, and a whole chromosome reads in under a second. This box's copy only; every other lane
+  stays keyed (`range_not_offered`). SDK: `RegistryClient.lane_range`.
 - **A bound polygenic score's `catalog_score_terms.csv` is the author's to upload** (D3): a `pgs.csv` row naming a
   `model` without it is `invalid_spec` at publish, `check` and `/derived`, and no route here fetches the PGS
   Catalog's terms. `docs/CLIENT.md` says how to produce the table; the proxy-coverage guard names the exemption.

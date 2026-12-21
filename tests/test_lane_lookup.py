@@ -321,3 +321,46 @@ def test_a_key_is_compared_the_way_upstreams_reader_compares_it(tmp_path) -> Non
     # A lane and column upstream declares nothing for still compares the whole cell exactly, and says so.
     rows, compares = lanes._parquet_rows("alphagenome_avi", table, {"gene": ["cyp2c9"]}, settings, remote=False)
     assert rows == [] and compares == {"gene": "exactly"}
+
+
+_ENSEMBL = Path("/just-dna-cache/ensembl_variations")
+
+
+@pytest.mark.skipif(not (_ENSEMBL / "data").is_dir(), reason="needs this machine's Ensembl snapshot")
+def test_a_range_of_the_ensembl_lane_is_upstreams_window_bounded_by_rows(tmp_path) -> None:
+    """0.39 (format 0.12's `variants_in_region`, RM489; S37): the rows are upstream's, in upstream's order, every
+    start inside the window, capped at the request's limit with `truncated`; no path in the reply."""
+    from just_dna_enricher.resolver import variants_in_region
+
+    client = _client(tmp_path, ensembl_cache=_ENSEMBL)
+    sdk = RegistryClient("http://testserver", transport=sdk_transport(client), check_version=False)
+    found = sdk.lane_range("ensembl", "homo_sapiens", "chr10", 94762000, 94763000, limit=50)
+    direct = variants_in_region(_ENSEMBL, "10", 94762000, 94763000, limit=50)
+    assert found["rows"] and [r["id"] for r in found["rows"]] == [r.id for r in direct.rows]  # the anchor
+    assert all(94762000 <= r["start"] <= 94763000 for r in found["rows"])
+    assert len(found["rows"]) == 50 and found["truncated"] is True and found["limit"] == 50
+    assert found["served_from"] == "local" and str(_ENSEMBL) not in str(found)
+
+
+@pytest.mark.parametrize(
+    ("lane", "table", "body", "status", "code"),
+    [
+        ("constraint", "gnomad_constraint", {"chrom": "1", "start": 1, "end": 2}, 404, "range_not_offered"),
+        ("ensembl", "homo_sapiens", {"chrom": "1", "start": 5, "end": 4}, 422, "bad_window"),
+        ("ensembl", "homo_sapiens", {"chrom": "1", "start": 1, "end": 2, "limit": 1_001}, 422, "limit_out_of_range"),
+        ("no_such_lane", "t", {"chrom": "1", "start": 1, "end": 2}, 404, "unknown_lane"),
+    ],
+)
+def test_a_range_this_server_will_not_read_is_refused_by_code(tmp_path, lane, table, body, status, code) -> None:
+    resp = _client(tmp_path).post(f"/api/v1/lanes/{lane}/{table}/range", json=body)
+    assert resp.status_code == status and resp.json()["detail"]["error"] == code, resp.text
+
+
+def test_a_box_without_the_ensembl_lane_has_no_range_to_give(tmp_path) -> None:
+    empty = tmp_path / "no-ensembl"
+    empty.mkdir()
+    resp = _client(tmp_path, ensembl_cache=empty).post(
+        "/api/v1/lanes/ensembl/homo_sapiens/range", json={"chrom": "1", "start": 1, "end": 2}
+    )
+    assert resp.status_code == 404 and resp.json()["detail"]["error"] == "lane_not_available", resp.text
+    assert str(empty) not in resp.text

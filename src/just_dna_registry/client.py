@@ -1384,6 +1384,16 @@ class RegistryClient:
         at in full (`null` for the server's own copy)."""
         return self._json(self._http.post(f"/lanes/{lane}/{table}", json={"keys": keys}))
 
+    def lane_range(
+        self, lane: str, table: str, chrom: str, start: int, end: int, *, limit: int | None = None
+    ) -> dict:
+        """The Ensembl lane's variants in one GRCh38 window, 1-based and inclusive (0.39), e.g.
+        `lane_range("ensembl", "homo_sapiens", "10", 94762000, 94855547)`. One row per nucleotide ALT, in
+        upstream's order (`order`), at most `limit` (default and maximum the server's cap), with `truncated`
+        when more follow. The server's own copy only; every other lane answers `range_not_offered`."""
+        body = {"chrom": chrom, "start": start, "end": end, "limit": limit}
+        return self._json(self._http.post(f"/lanes/{lane}/{table}/range", json=body))
+
     def rename_namespace(
         self, namespace: str, name: str, *, dry_run: bool = True, allow_test_data: bool = False
     ) -> dict:
