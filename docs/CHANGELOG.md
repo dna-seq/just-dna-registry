@@ -14,6 +14,13 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   CPIC drafter was handed none, so on a box with a bound reference it withheld every deletion, insertion and repeat
   row as reference-unreadable. A test now reads each upstream drafter's signature and fails when one that takes the
   reference is not handed it.
+- **An offline `unreachable_rsids` sends the operator to the lane, never the publisher to re-run** (integration
+  ledger V1). Offline nothing is asked of live Ensembl, and since format 0.11 (RM508) the field lists the rsIDs the
+  box's own snapshots could not place: an unreadable Ensembl lane, or ClinVar as the only reference. The publish
+  hint, the `/check` note, `registry-client check`, the field's description, `docs/API-REFERENCE.md` and
+  `docs/CLIENT.md` all said a live request had failed and advised re-running, which against the same snapshot
+  answers the same forever. Offline they now name the lane repair (`registry warm-caches`, then `drop-caches` and
+  `warm-caches --apply --lane` for the lane it names); online is unchanged.
 
 ## [0.39.0] — 2026-12-21
 

@@ -906,10 +906,10 @@ def test_an_offline_check_carries_the_placement_and_spelling_passes(tmp_path: Pa
         assert e[withheld] == [], withheld
 
 
-def test_an_offline_run_reports_no_unreachable_rsids(tmp_path: Path) -> None:
-    """Nothing was asked, so nothing can be unanswered — the field is empty for the same reason
-    `unresolved` is full. Pinned because "empty" here must mean "no failed request", never "no failure
-    detected": the offline path asks Ensembl nothing at all."""
+def test_an_offline_run_with_no_snapshot_reports_no_unreachable_rsids(tmp_path: Path) -> None:
+    """With no snapshot at all, offline asks nothing, so nothing is unanswered: `unresolved` is full and this
+    empty. It is not empty offline by definition (integration ledger V1): since format 0.11 an rsID a held
+    snapshot could not place is listed here, which the hint tests below cover."""
     code, body = _check(
         _app(tmp_path), offline=True, spec={"variants": _VARIANTS_RSID_ONLY}
     )

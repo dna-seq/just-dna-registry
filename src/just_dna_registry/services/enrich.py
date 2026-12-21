@@ -236,7 +236,9 @@ class EnrichOutcome:
     #: rsIDs live Ensembl could not be asked about (enricher 0.5.4 / S20). Structured beside the note
     #: in `notes`, because `unresolved_hint` branches on it: the advice for "no snapshot, no egress" and
     #: the advice for "Ensembl 5xx'd" have nothing in common, and the second is a re-run rather than a
-    #: fix. Always empty offline.
+    #: fix. Offline it is never a live failure: since format 0.11 (RM508) it holds the rsIDs this box's
+    #: snapshots could not place (an unreadable Ensembl lane, or ClinVar the only reference), whose
+    #: remedy is the operator's lane repair, never a re-run (integration ledger V1).
     unreachable_rsids: list[str] = field(default_factory=list)
     #: Format 0.8's three answered-but-withheld states (upstream RM272) and the placement comparison's
     #: withheld rsIDs (RM267). Each is a subset of `unresolved`, and `unresolved_hint` branches on them:
@@ -1119,7 +1121,26 @@ def clin_sig_skip_note(reason: str | None) -> str | None:
     return f"clin_sig cross-check did not run: {reason}"
 
 
-def _render_notes(result: Any) -> list[str]:
+def offline_unreachable_sentence(rsids: list[str]) -> str:
+    """What an offline `unreachable_rsids` means, and who fixes it (integration ledger V1).
+
+    Offline nothing is asked of live Ensembl, so a key upstream reports as unreachable there was left
+    unplaced by this box's own snapshots: an Ensembl lane it could not read, or ClinVar answering alone
+    (format 0.11, RM508). A re-run against the same snapshot gives the same answer, so the remedy is the
+    operator's lane repair, and the sentence names it rather than sending a publisher round again.
+    """
+    listed = ", ".join(rsids[:5]) + (f" … ({len(rsids)} total)" if len(rsids) > 5 else "")
+    return (
+        f"{len(rsids)} rsID(s) could not be placed from this box's snapshots ({listed}): the run was offline, so "
+        f"nothing was asked of live Ensembl, and their absence is unchecked rather than established. The cause is "
+        f"a snapshot that could not answer (an unreadable Ensembl lane, or ClinVar as the only reference), which "
+        f"is the operator's to repair: `registry warm-caches` shows which lane is unreadable or absent; drop an "
+        f"unreadable one with `registry drop-caches --lane <lane> --apply`, then `registry warm-caches --apply "
+        f"--lane <lane>`. Re-running against the same snapshot gives the same answer."
+    )
+
+
+def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     """Flatten an `EnrichmentResult`'s findings into one line each.
 
     Every one of these is reported-never-repaired by design, so they stay prose. The ref-mismatch
@@ -1155,7 +1176,9 @@ def _render_notes(result: Any) -> list[str]:
     if skipped:
         notes.append(skipped)
     unreachable = list(result.unreachable_rsids)
-    if unreachable:
+    if unreachable and offline:
+        notes.append(offline_unreachable_sentence(unreachable))
+    elif unreachable:
         # Never folded into the unresolved count. That count says how many keys have no position; this
         # says that for some of them nobody established there is none — the request failed. An
         # empty-answer and a no-answer are indistinguishable in `unresolved`, and only one of them is
@@ -1417,7 +1440,7 @@ def enrich_spec(
         allele_mismatches=[m.rsid for m in result.allele_mismatches],
         strand_flipped=[m.rsid for m in result.allele_mismatches if m.strand_flip],
         sources=list(result.sources),
-        notes=_render_notes(result),
+        notes=_render_notes(result, offline=offline),
         vrs=result.vrs,
         rederived=rederive,
         filled=sorted(fill) if fill else [],
@@ -1521,6 +1544,12 @@ def unresolved_hint(outcome: EnrichOutcome, settings: Settings) -> str:
         return (
             f"no resolution table was produced ({outcome.skipped_reason}), so any variant authored "
             f"by rsID alone has no position."
+        )
+    if outcome.unreachable_rsids and outcome.offline:
+        return (
+            f"the enricher left {len(outcome.unresolved)} variant(s) unresolved. "
+            + offline_unreachable_sentence(outcome.unreachable_rsids)
+            + " Re-publishing before that repair cannot help, and nothing in the module is at fault."
         )
     if outcome.unreachable_rsids:
         count = len(outcome.unreachable_rsids)
@@ -2021,7 +2050,9 @@ def _run_enrichment_passes(
     # Said in prose as well as in the field, for the reader who is looking at an unresolved list and
     # deciding what to do about it. Deliberately not merged with the missing-snapshot lines above: those
     # say resolution took a slower route, this says a question came back with no answer at all.
-    if result.unreachable_rsids:
+    if result.unreachable_rsids and offline:
+        notes.append(offline_unreachable_sentence(list(result.unreachable_rsids)))
+    elif result.unreachable_rsids:
         notes.append(
             f"live Ensembl could not be reached for {len(result.unreachable_rsids)} rsID(s) "
             f"({', '.join(result.unreachable_rsids[:5])}"

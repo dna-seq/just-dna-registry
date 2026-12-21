@@ -1534,3 +1534,18 @@ def test_an_rsid_warning_reaches_the_report_with_its_code() -> None:
         ("rs1", "withdrawn", "rsid_retracted_but_placed", "rs1 is placed")
     ]
 
+
+
+def test_offline_unreachable_rsids_send_the_operator_to_the_lane_never_the_publisher_to_rerun() -> None:
+    """Integration ledger V1. Offline nothing is asked of live Ensembl, so upstream's `unreachable_rsids` there
+    are rsIDs this box's snapshots could not place (an unreadable Ensembl lane, or ClinVar alone, RM508). The
+    hint and the note name the lane repair and say a re-run answers the same; the online case keeps re-run."""
+    offline = EnrichOutcome(ran=True, offline=True, unresolved=["rs6567160"], unreachable_rsids=["rs6567160"])
+    hint = unresolved_hint(offline, Settings())
+    assert "rs6567160" in hint and "warm-caches" in hint and "drop-caches" in hint
+    assert "Re-publish before changing anything" not in hint and "transient" not in hint
+    note = _render_notes(_findings(unreachable_rsids=["rs6567160"]), offline=True)
+    assert len(note) == 1 and "warm-caches" in note[0] and "live Ensembl" in note[0]
+    assert "could not be asked of live Ensembl" not in note[0], "the online sentence must not reach an offline run"
+    online = EnrichOutcome(ran=True, offline=False, unresolved=["rs6567160"], unreachable_rsids=["rs6567160"])
+    assert "Re-publish" in unresolved_hint(online, Settings())
