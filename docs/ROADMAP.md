@@ -1300,6 +1300,13 @@ consumers what 0.39 asks of them and offers.
 
 ## Next registry version (post-0.11)
 
+- **Integration notes for our own consumers, owed for 0.39, 0.37 and 0.36** (`docs/DECISIONS.md` D4, the person,
+  2026-12-21; **severity medium, `unattended`**, owner: lead; docs only, no release needed). `docs/INTEGRATION_0_39.md`
+  (format 0.12, `lane_range`), `docs/INTEGRATION_0_37.md` (the seqrepo methods, `--dry-run --compile`),
+  `docs/INTEGRATION_0_36.md` (format 0.10, the bound reference FASTA), written as upstream writes theirs: what a
+  consumer must change, may now use, can ignore. 0.39's first, since a consumer is adopting it now. From here on the
+  note is part of every release that moves the client contract or adopts an even upstream minor, written at the cut.
+
 - **Say which check records this server's run wrote** (E11's second half, the pm, 2026-12-20; **severity medium**, owner:
   lead; a minor). After the 0.38.8 patch every record reads as the publisher's word, ours included, because `producer`
   and `checked_at` are the uploader's to set. Upstream took S227 as **RM613**, sized into their 0.13 as candidate 4:
