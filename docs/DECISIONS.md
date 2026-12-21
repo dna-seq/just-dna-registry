@@ -143,8 +143,8 @@ fetured), if catalog is down, it downloads same from hugging. Once built, I need
 copies can be then retired to save space, polygon remains on disk storage, but these levers (storage type and test/prod)
 are not to be welded together".
 
-Decided: production's artifact store moves from disk to a HuggingFace dataset repo (`HfStorage`, built in 0.4, never
-run on either box). The repo also carries an index the registry regenerates from its catalog, so a client given the
+Decided: production's artifact store moves from disk to a HuggingFace dataset repo (`HfStorage`, built in 0.4; neither
+box runs on it today). The repo also carries an index the registry regenerates from its catalog, so a client given the
 repo's URL lists modules, finds each one's latest version and downloads and verifies it with no registry running:
 read-only, no publish. Every version stays its own folder, so history is a path; the commit that wrote it is recorded
 too. `just-dna-lite` installs its starter modules from the registry and from the mirror when the registry is down,

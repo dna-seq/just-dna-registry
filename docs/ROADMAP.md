@@ -1318,8 +1318,8 @@ consumers what 0.39 asks of them and offers.
 Owner: lead. **`unattended`**, a registry minor (new client surface), with or after the ledger's minor at the lead's
 choice. Production moves its artifact store to a HuggingFace dataset repo, and that repo becomes a catalog a client
 reads with no registry running. Measured 2026-12-22: both boxes answer `storage: local`; the anonymous hub API answers
-401 for `just-dna-seq/registry` (missing or private, it cannot say which); production features **0** modules, and its
-19 in `just-dna-seq` are exactly `just-dna-lite`'s 19 `default_modules`.
+401 for `just-dna-seq/registry` (missing or private, it cannot say which); production features **no namespace**, and its
+19 modules in `just-dna-seq` are exactly `just-dna-lite`'s 19 `default_modules`.
 
 1. **The index is the missing piece.** Storage holds one folder per version and nothing lists them. The registry
    writes an index into the repo, **regenerated from the catalog, never patched**: in the same commit as a publish's
@@ -1340,16 +1340,18 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
    refuses by name. `RegistryClient` given a mirror falls back to it for reads when the registry does not answer, and
    says it did, never silently. Offline there is no version handshake, so the reader checks the index's format version
    with `version.contract_compatible` and refuses as the server would. CLI and the `Client surface:` line beside it.
-4. **The starter set.** "Featured in `just-dna-seq`" is empty today. The lead features the 19 on production (the
-   admin `feature` command), so the catalog says what `just-dna-lite` now keeps in its own yaml, and the index carries
-   it. Which set `just-dna-lite` installs stays its call.
+4. **The starter set.** "Featured in `just-dna-seq`" is empty today: featuring is per namespace (0.4), and no
+   namespace on production is featured (`group=featured` answers 0). The lead features `just-dna-seq` on production
+   (the admin `feature` command), which marks exactly the 19 `just-dna-lite` now keeps in its own yaml, and the index
+   carries the flag. Which set `just-dna-lite` installs stays its call.
 5. **The levers stay apart.** `storage_backend` and `REGISTRY_MODE` are read independently, and a test boots each mode
    on each backend. The index is written because the backend is `hf`, never because the mode is `prod`. One weld to
    remove: `hf_repo_id` defaults to `just-dna-seq/registry`, so a test box switched to `hf` would write into
    production's mirror; when the backend is `hf` the repo is named explicitly, or boot refuses.
 6. **The repo is public**, or `resolve` URLs need a token. `validate_hf_access` creates the repo with the hub's default
    visibility (`create_repo(exist_ok=True)`); it states `private=False` and refuses to boot over a private repo.
-7. **Rehearse live first.** `HfStorage` has never run against a real repo on either box. A test-mode instance on a
+7. **Rehearse live first.** Neither box has run on `HfStorage` (both `local` as of 2026-12-22), and
+   `copy_module`, `list_files` and `remove_file` came after the 0.4 test against a real repo. A test-mode instance on a
    scratch repo publishes, re-publishes, yanks, renames, reverts a run and reads every result back through the
    offline reader, before production moves.
 8. **The move is a `registry` command**, so a maintenance run with a row in `test_maintenance_commands.py`: it copies

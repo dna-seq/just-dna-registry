@@ -79,6 +79,11 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
+- **HuggingFace store and read-only mirror (D9, 2026-12-22; the person in this session).** Requirements in ROADMAP,
+  'The HuggingFace store and its read-only mirror' (7485a40). Lead tasked by DM 2026-12-22, correspondence asked to
+  give just-dna-lite's liaison a heads-up and send the preview when the branch opens. Next for the pm: check the
+  lead took it; read the branch's index schema and fallback against items 1 to 5; disk retirement only on the
+  person's word at that time.
 - **Integration ledger (D3 to D7, 2026-12-21; the person in this session).** Duty in PM.md (e1d7227, 62e15ff,
   239a303). First read done: `docs/INTEGRATION_LEDGER.md` (45d631f), notes 0.8 to 0.12 at v0.12.1, 411 items, 54
   confirmed gaps (V1 to V54), filed as three roadmap items for the lead (b2a6df9): patches (V3, V1 first), the next
