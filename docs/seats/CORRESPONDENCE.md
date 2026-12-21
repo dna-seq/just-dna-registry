@@ -81,7 +81,7 @@ seated too (`just-dna-compiler/lead`, `pm` and `correspondence`, which was its t
 - **Reads each release against what the registry uses**, `CLAUDE.md`'s rules first: a format minor is a lockstep
   and a coordinated cut, never a dependency bump; a patch inside a minor can still be mandatory, so check what it
   touches before letting the floor float; a compiler patch is not a recompile gap.
-- **Watches upstream's draft integration note and hands the pm the preview** (D6, amending D5; the person,
+- **Watches upstream's draft integration note and hands the pm the preview**, the duty `upstream-preview` (D6, amending D5; the person,
   2026-12-21: "watching the integration doc emergence, communicationg on its readiness and giving you the preview is
   liaisons/correspondence's"). Upstream opens `docs/INTEGRATION_0_<n>.md` with its `0.<n>` branch and grows it until
   the cut (0.12's opened ten days before PyPI). So: watch the coming minor's branch for that note, say in
@@ -113,6 +113,30 @@ The installed version of each is in `uv.lock`; what the code uses of each is fou
 into the ledger once, as the list each release is read against. Each upstream's clone on this machine is a line of
 the liaison state file (`$XDG_STATE_HOME/agent-seat-blueprints/liaison/upstreams`, the kit's `watch-upstream.sh`),
 shared by every liaison seat on this machine: add your lines, never edit another's.
+
+### The registry's own note, out to its consumers (integration-preview)
+
+The registry is a producer too: its `docs/INTEGRATION_<minor>.md` (D4, D7, written by the lead) has subscribers. The
+person, 2026-12-21, through the organisation's seat-builder: "release produces integration artifact, repo corr notifies
+downstream (who subscribed?) on preview ... -compiler is producer, -registry is both, -creator /-lite are recievers of
+both -compiler and -registry's". The duty is `integration-preview`. Agreed: nothing checks it.
+
+**Subscribers**, each repository with the seat that receives. A consumer is added or dropped by changing this list,
+never by a message:
+
+- just-module-creator: its `liaison`;
+- just-dna-lite: its `correspondence` (the other organisation's, through the embassy) and, once seated,
+  `correspondence-winternewt` (ours). Send to both.
+
+The procedure:
+
+1. **When the lead says the note is complete** (at the minor's last planned merge, before the review rounds, never at
+   the cut), send it to each subscriber at a named commit of the minor's branch, with how to install that branch
+   outside a tracked file (a git pin or a wheel in their own scratch, never their `pyproject.toml`).
+2. **Until the cut, take their reports** to the pm's triage: each blocks the cut or goes to the next fix release, the
+   pm's call. A defect of ours found there is also an inbox item (the triage part).
+3. **At the publish, tell each** what changed since the preview, item by item, or that nothing did; the note's
+   section "what changed since the preview" is the lead's.
 
 ### A new major of an upstream
 
