@@ -73,6 +73,12 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   then `keys import` theirs and send with `--embassy genie`. Also open: whether 0.39's published note
   (`d555ff7`) reached just-dna-lite at all (just-module-creator had it from the lead, 653528567); ask the lead, send
   it once the route exists.
+- **Asked upstream (653633226, `wait:`)**, for the pm's 653632396: should a ClinVar-drafted row's blank
+  `direction`/`stat_significance` stay blank? `clinvar_draft` declines `direction` as a rule, yet writes
+  `state=risk` for a pathogenic call, and the format's `VariantRow.upgraded()` (which our `services/upgrade.py`
+  applies) derives `direction=risk` and `stat_significance=unknown` from it; the compiler writes `direction`
+  verbatim, so the 0.39 sweep moved three modules' compiled `direction` from null to `risk` (the catalog's claim was
+  already `risk` from `state`, source only). The pm's default: keep applying `upgraded()`. Relay their answer to the pm.
 - **V53 filed upstream as S235** (2026-12-21, `0686bbe`): offline `lookup_variant` drops the sequence source. Their
   correspondence told (653578850), pm told by DM (653579041) with a correction: our offline hint passes
   `clients=None`, so the fix also needs ours. Answered as **RM623**, built for enricher 0.12.3 (`eb02cf18`); `waits until` 0.12.3 is on PyPI: tell the pm and lead, our half (`f195c6a`) can start.
