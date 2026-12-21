@@ -1,5 +1,36 @@
 # Contract upgrades & the stale-module procedure
 
+## 0.39 — format 0.12 (operator note — warm the lanes, rehearse, then one sweep per box)
+
+A coordinated cut: all three tiers at 0.12.0. A 0.11 reader refuses 0.12 output, so both boxes move before anyone
+is told a fresh `registry-client` works against them. Under the deploy rule (`docs/DECISIONS.md` D1) the boxes move
+at 03:00 CET, the polygon first; production follows on the night its desk item names. Move a box to 0.39.0
+(`registry-client deploy 0.39.0 --wait` on a supervised box; `scripts/release-tail.py deploy 0.39.0 --minor`), then
+on the box, from the folder `supervise` runs in:
+
+```
+uvx --from 'just-dna-registry[server]==0.39.0' registry warm-caches --apply
+uvx --from 'just-dna-registry[server]==0.39.0' registry upgrade --dry-run --compile
+uvx --from 'just-dna-registry[server]==0.39.0' registry upgrade --apply
+```
+
+Not yet run as written. The polygon adds `--mode test` after `registry`; both instances share one cache base on
+whale, so `warm-caches` runs from one of them only. `warm-caches --apply` brings the new ClinVar lane
+(`clinvar_2026-12-08`, with citation roles, RM495); until it is pulled `/drafts?source=clinvar` writes 0.11's rows.
+The dry run with `--compile` runs every gate and keeps what it re-derived, so the apply does not pay twice.
+
+What the sweep should do (the pm's forecast, to be checked against the dry run): every module republishes one PATCH,
+since upstream declares a change to how `resolution.csv` is derived over 0.11 → 0.12, and it converges after one run.
+`just-dna-seq/pharmgkb` alone gets a new `content_signature` (keys compared by their canonical form, RM543).
+`just-dna-seq/pathogenic`, held since 0.37 on a retired rsID, should publish without a new authored version: 0.12
+places rs2152382691 from the dbSNP archive and warns `rsid_retracted_but_placed` instead of refusing (RM546). Its
+other rows are unproven until the dry run. Seven of upstream's 24 reference modules gained a warning code on
+recompile (`variant_without_study`, `population_without_ancestry`); the summary counts them under `other`, by code.
+Two things change on the boxes with no command: a cache lane the server cannot read is reported `unreadable` and no
+longer stops the server booting, and an online enrichment fetches a bound score's PGS Catalog terms only up to
+`REGISTRY_PGS_MAX_ROWS` (default 1,000,000). Once both boxes run 0.12, `scripts/verify-lane.py` retires in favour of
+`just-dna-enricher cache verify` (upstream RM541).
+
 ## 0.38 — format 0.11 (operator note — one new lane, then one sweep per box)
 
 A coordinated cut: all three tiers at 0.11.0, format first. A 0.10 reader refuses 0.11 output, so move both boxes
