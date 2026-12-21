@@ -52,8 +52,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **D3, D5, D6 (2026-12-21)**: the person confirmed in this session ("confirm (the duty changes)"); priming `0e7a0f3`.
   This seat watches upstream's next-minor branch for its draft `INTEGRATION_0_<n>.md`, says in `#just-dna-registry>roadmap`
   when it is ready and when it grows, runs the preview probe, and hands the pm the note at a named commit with what
-  the probe measured. Watcher `compiler-next` now also takes `--path 'docs/INTEGRATION_*.md'` (`84288d0`); its
-  state line moved to `branch=0.13`. **`origin/0.13` is stale** (`e2c7eef5`, an ancestor of main since their D22
+  the probe measured. Watcher `compiler-next` now also takes `--path docs/INTEGRATION_0_13.md --path
+  docs/INTEGRATION_0_14.md` (`3600a4e`; literal: watch-remote.sh refuses a glob, `84288d0`'s exited 2); armed
+  15:50 CET. Its state line moved to `branch=0.13`. **`origin/0.13` is stale** (`e2c7eef5`, an ancestor of main since their D22
   re-cut folded it into 0.12.0; `e9816ac8` deleted its note): told the pm (653541407). Next upstream minors: 0.13, a
   fix minor gated by their D24 on our, -creator's and -lite's integration of 0.12; 0.14 the feature minor. If 0.14's
   branch opens before 0.13 moves, move the state line to it: the watcher follows one branch. 0.12.2 is cut
