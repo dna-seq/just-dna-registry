@@ -112,6 +112,12 @@ the changelog and the roadmap.
   mitomap_miss rebuilds over clinvar_2026-12-08. V2/V4: next minor. Daily line 2026-12-21 refused: this account is
   not subscribed to the channel just-dna-registry; asked the admin seat in agent-chat>seating (653580179).
   Venv trap: a worktree sharing the 0.39.1 venv imports 0.39.1's src; run its tests with `PYTHONPATH=src`.
+- **2026-12-21 evening**: retro of 2026-12-20 filed as desk #919 (#920 habit: answer a question sent mid-work in the
+  next message; #921-#923 process, go ahead 2026-12-24 unless refused: own venv per worktree + a guard in
+  release-tail; promised dates checked against the deploy rule before posting; probe the box before saying live).
+  Mark moved to 2026-12-20. pm's d09af5c question answered (653589722): the three extra signature moves are our
+  0.3 back-population (`data_gap`, direction/stat_significance filled on every authored row), not 0.12. The seat
+  now runs on Zulip account 1224952; admin seat re-asked to mark + subscribe it (653589903); daily line waits on that.
 - **From the pm, 2026-12-21 (315ab5f, 653537101)**: D3, 0.39 is deployed but not done until upstream's
   INTEGRATION_0_12.md is accounted for whole (the pm audits, files missing items to the roadmap). D4, mine,
   `unattended`: write `docs/INTEGRATION_<minor>.md` for consumers, owed 0.39 first, then 0.37, 0.36; at every cut
