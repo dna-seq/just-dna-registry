@@ -70,15 +70,14 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   `correspondence` is in the other organisation, reached only through the embassy, and this seat holds no keys on this
   machine (`watchdog.py keys contacts correspondence`, 2026-12-21). Keys made 2026-12-21 (fingerprint `60874E9C…18C2`);
   the secretary sent it through the embassy `genie` (653632208) and brings their seat's address and key back;
-  then `keys import` theirs and send with `--embassy genie`. Also open: whether 0.39's published note
+  then `keys import` theirs and send with `--embassy genie`. Genie's secretary has our key; their seat
+  cannot make keys yet (auto mode refuses, kit [#1503](https://github.com/winternewt/agent-seat-blueprints/issues/1503)): `waits until` that is fixed. Also open: whether 0.39's published note
   (`d555ff7`) reached just-dna-lite at all (just-module-creator had it from the lead, 653528567); ask the lead, send
   it once the route exists.
-- **Asked upstream (653633226, `wait:`)**, for the pm's 653632396: should a ClinVar-drafted row's blank
-  `direction`/`stat_significance` stay blank? `clinvar_draft` declines `direction` as a rule, yet writes
-  `state=risk` for a pathogenic call, and the format's `VariantRow.upgraded()` (which our `services/upgrade.py`
-  applies) derives `direction=risk` and `stat_significance=unknown` from it; the compiler writes `direction`
-  verbatim, so the 0.39 sweep moved three modules' compiled `direction` from null to `risk` (the catalog's claim was
-  already `risk` from `state`, source only). Taken upstream as **S237** (`25729441`, 653633817); they call our default safe (the documented re-publish path) and answer after a reset there. The pm's default stands; relay their answer.
+- **S237 answered** (their `4e5a24c0`, 653638060): the derived `direction`/`stat_significance` are intended; the
+  drafter states a direction through `state`, `upgraded()` only writes it down, so the sweep's three re-published
+  modules are correct and the pm's default holds. Their follow-up **RM624** (a proposed minor, their pm sizes it):
+  should a fresh draft start flagged `needs_upgrade` (recommended: drafters write the axes their fold implies). Pm told.
 - **V53 filed upstream as S235** (2026-12-21, `0686bbe`): offline `lookup_variant` drops the sequence source. Their
   correspondence told (653578850), pm told by DM (653579041) with a correction: our offline hint passes
   `clients=None`, so the fix also needs ours. Answered as **RM623**, built for enricher 0.12.3 (`eb02cf18`); `waits until` 0.12.3 is on PyPI: tell the pm and lead, our half (`f195c6a`) can start.
