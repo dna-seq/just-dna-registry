@@ -91,8 +91,15 @@ the changelog and the roadmap.
 - **Production moved 2026-12-21 ~14:05 UTC** on the person's "Now" (option a; relayed to #913, posted to
   correspondence 653528017). `/health` 0.39.0. Its dry run: `/home/seats/lead-upgrade-dry-prod-0.39.log`
   (cwd `/home/seats/just-dna-marketplace`, `--mode prod`).
-  **Next**: read each dry summary vs UPGRADE.md's forecast, then `--apply` detached per box, post counts on #913 and to
-  correspondence (rehearsal starts then); UPGRADE.md: record the form actually run. UPGRADE.md 0.39 written (d822010).
+  just-module-creator released v0.48.46 (format 0.12) at once on my go (653540322); the rehearsal step is void.
+  Polygon dry: 63/63 would upgrade, compiled and kept, none held (45 min). Polygon `--apply` detached:
+  `/home/seats/lead-upgrade-apply-polygon-0.39.log`. **Next**: prod dry summary vs UPGRADE.md's forecast, prod
+  `--apply`, counts on #913 + correspondence; UPGRADE.md: record the form actually run.
+- **From the pm, 2026-12-21 (315ab5f, 653537101)**: D3, 0.39 is deployed but not done until upstream's
+  INTEGRATION_0_12.md is accounted for whole (the pm audits, files missing items to the roadmap). D4, mine,
+  `unattended`: write `docs/INTEGRATION_<minor>.md` for consumers, owed 0.39 first, then 0.37, 0.36; at every cut
+  that moves the client contract or adopts an even upstream minor from now on. D5 (67420d3): 0.13 adoption sized
+  from upstream's draft note; expect a branch-ready scope from the pm. UPGRADE.md 0.39 written (d822010).
 - **Venv trap (2026-12-20)**: `.worktrees/0.38.5`, `0.38.6` and `0.39` had `.venv -> ../../.venv`, main's venv. A
   `uv sync` in the worktree put 0.12 and the branch into main's venv for 11 minutes, until a peer's `uv run` put 0.11
   back (and silently invalidated my running tests). Told the seats (653347374). 0.39 now has its own venv,
@@ -330,3 +337,4 @@ records; `detached-run.py wait` runs it when a sweep ends. Kept whole when these
 | 2026-12-13 17:43:40 | production | 34.5 | `upgrade --apply --online` | failed: Exit (exit 1) | 2 failed, 21 published, 1 refused | `20261213T174322.479541Z-upgrade` |
 | 2026-12-13 18:18:59 | production | 0.6 | `upgrade --apply --online -n eric-mods -m lactose_tolerance -j 1` | ok | 1 published | `20261213T181841.510253Z-upgrade` |
 | 2026-12-13 18:19:52 | production | 5.4 | `upgrade --apply --online -n just-dna-seq -m cancer -j 1` | ok | 1 published | `20261213T181935.101141Z-upgrade` |
+| 2026-12-21 13:49:46 | polygon | 45.2 | `upgrade --dry-run --compile` | ok | 63 would upgrade | `20261221T134945.302741Z-upgrade` |
