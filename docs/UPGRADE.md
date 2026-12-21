@@ -2,7 +2,7 @@
 
 ## 0.39 — format 0.12 (operator note — warm the lanes, rehearse, then one sweep per box)
 
-A coordinated cut: all three tiers at 0.12.0. A 0.11 reader refuses 0.12 output, so both boxes move before anyone
+A coordinated cut: all three tiers at 0.12.1 (0.12.1, not 0.12.0, for what the sweep writes; see the changelog). A 0.11 reader refuses 0.12 output, so both boxes move before anyone
 is told a fresh `registry-client` works against them. Under the deploy rule (`docs/DECISIONS.md` D1) the boxes move
 at 03:00 CET, the polygon first; production follows on the night its desk item names. Move a box to 0.39.0
 (`registry-client deploy 0.39.0 --wait` on a supervised box; `scripts/release-tail.py deploy 0.39.0 --minor`), then

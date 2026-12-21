@@ -115,7 +115,12 @@ dependencies = [
     # models (RM542: `model_terms.csv`, `score_references.csv`, `catalog_score_terms.csv`), keys compared by
     # their canonical form (RM543) and dbSNP retractions kept beside a placement (RM515, RM546, RM547). No
     # third-party dependency moves with it. The cap moves to `<0.13` for the reason 0.38 gave.
-    "just-dna-format>=0.12.0,<0.13",
+    # **0.12.1, all three** (0.39.0, taken before the release on the correspondence seat's read): the hard kind,
+    # because of what the 0.39 sweep writes for good. RM597: a re-derivation on 0.12.0 can drop a licence row from
+    # `sources.csv` that a hand placement still cites. RM577/RM578: `RS`-spelled keys and a study-joined
+    # `effect_unit`. 0.12.1's release record declares no change, so a module swept under 0.12.0 would never be
+    # re-swept for them before 0.13. No reader of 0.12.0 output refuses 0.12.1's.
+    "just-dna-format>=0.12.1,<0.13",
 ]
 
 [project.optional-dependencies]
@@ -167,10 +172,10 @@ dependencies = [
 # `REGISTRY_DEPLOY_EXTRAS="server compat"` for `registry supervise`. Probe, on the box:
 # `uv run python -c "import polars._plr as p; print(p.__name__)"` names `_polars_runtime_compat...` once it is in.
 compat = [
-    "just-dna-compiler[compat]>=0.12.0,<0.13",  # upstream's own extra since 0.9.0 (INTEGRATION_0_9 § 1.15)
+    "just-dna-compiler[compat]>=0.12.1,<0.13",  # upstream's own extra since 0.9.0 (INTEGRATION_0_9 § 1.15)
 ]
 compiler = [
-    "just-dna-compiler>=0.12.0,<0.13",  # lockstep with the format floor and cap above
+    "just-dna-compiler>=0.12.1,<0.13",  # lockstep with the format floor and cap above
 ]
 # Everything needed to RUN the registry: FastAPI app, server-side enrich+recompile, storage, admin
 # CLI. `just-dna-enricher` is the only tier permitted to fetch (CONSTITUTION Principle 2); it lives
@@ -442,8 +447,8 @@ server = [
     # parameters this service now passes rather than exports (`dbsnp_history_cache`, RM514/RM515;
     # `pgs_client`, RM542), and `LaneInspectionError` (RM509), which a lane resolver raises where 0.11
     # returned `None`.
-    "just-dna-compiler>=0.12.0,<0.13",  # lockstep with the format floor and cap above
-    "just-dna-enricher>=0.12.0,<0.13",  # the offline sequence source, see the 0.10.0 note above
+    "just-dna-compiler>=0.12.1,<0.13",  # lockstep with the format floor and cap above
+    "just-dna-enricher>=0.12.1,<0.13",  # the offline sequence source, see the 0.10.0 note above
 ]
 
 [build-system]

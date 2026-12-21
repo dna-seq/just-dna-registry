@@ -10,10 +10,12 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 **Client surface:** unchanged; one new method, `lane_range`.
 
-- **Format 0.12** (`just-dna-format`, `just-dna-compiler`, `just-dna-enricher` `>=0.12.0,<0.13`, all three): a 0.11
+- **Format 0.12** (`just-dna-format`, `just-dna-compiler`, `just-dna-enricher` `>=0.12.1,<0.13`, all three): a 0.11
   reader refuses 0.12 output (thirteen new warning codes, 91 to 104, and other closed members), so the server,
   `registry-client` and the console move together. A registry before 0.39 and a 0.12 install refuse each other, as
-  at every minor. No other dependency moved.
+  at every minor. No other dependency moved. The floor is 0.12.1, not 0.12.0, for what the catalog sweep writes for
+  good: 0.12.0 can drop a licence row a hand placement still cites (RM597) and mishandles `RS`-spelled keys (RM577,
+  RM578), and nothing would re-sweep a module for them before format 0.13.
 - **Format 0.12's three new tables are carried** (D2): `model_terms.csv` (a prediction model's terms, a table kind of
   its own), `score_references.csv` (published statistics of its score, authored) and `catalog_score_terms.csv` (the
   PGS Catalog's terms behind a bound score, fetched). `revalidate` and `registry upgrade` rebuild a spec from these
