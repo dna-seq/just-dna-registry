@@ -84,7 +84,7 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   and taken in the same day (147aa5d): E1, E2, E7 in scope; E11 (an uploaded check record survives any check we
   skip; live today, RM72 as designed) revised the same evening on bb1c848: not stripped (authors' real runs, e.g.
   `eyes_ears`), a patch saying records are the publisher's word, then *Say which check records this server's run
-  wrote*, `waits until` S227's addendum is triaged. Pm's part left: after the sweep, check the forecast (`pathogenic`, `pharmgkb`), mark
+  wrote*, `waits until` upstream's RM613 ships (their 0.13; S227 answered 2026-12-20). Building now on their probe rejected 2026-12-21 (a38dd1f). The 0.38.8 patch is the lead's. Pm's part left: after the sweep, check the forecast (`pathogenic`, `pharmgkb`), mark
   the heading, milestone, state. D3 reopened and kept the same day (S213/S214
   answered, 650698045): the author uploads a bound score's terms; the fill is its own item, *Fill a bound score's terms*,
   waiting on an author or a published `scoring` block. The gnomAD estimate must count three lookups per unplaced term.
