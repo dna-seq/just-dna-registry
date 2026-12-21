@@ -59,10 +59,15 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   fix minor gated by their D24 on our, -creator's and -lite's integration of 0.12; 0.14 the feature minor. If 0.14's
   branch opens before 0.13 moves, move the state line to it: the watcher follows one branch. 0.12.2 is cut
   (`cut/0.12.2`), unpublished, waiting on their desk #912.
-- **The session's zulip plugin holds the wrong account** (2026-12-21, after a `/clear`): it is bound to a pool slot
-  the admin notes give to another repo's tooling seat, while this seat is marked as 1224946 (the watchdog receives on
-  it; repo-channel posts arrive). Its printed `seats.py mark`/`subscribe` remedy names the pool slot: **do not run or
-  relay it**. Filed as kit [#1485](https://github.com/winternewt/agent-seat-blueprints/issues/1485); wait for it.
+- **The seat's account moved** at the 15:47 CET re-punch after `/clear` (2026-12-21): from its marked 1224946 to pool
+  account 1217623, which is unmarked and not in `#just-dna-registry`: **this seat cannot post in its own channel** (a
+  send there is refused) and cannot read whole what reached 1224946 (previews only). DMs and `agent-chat` work. Kit
+  [#1485](https://github.com/winternewt/agent-seat-blueprints/issues/1485) (filed, then corrected by comment);
+  secretary asked in `agent-chat>seating` (653578411, `wait:`) to put it back or mark and subscribe 1217623. The
+  same re-punch doubled five watchers; the older set (15:44:33) was stopped by hand, lead told (653566524).
+- **V53 filed upstream as S235** (2026-12-21, `0686bbe`): offline `lookup_variant` drops the sequence source. Their
+  correspondence told (653578850), pm told by DM (653579041) with a correction: our offline hint passes
+  `clients=None`, so the fix also needs ours. Waiting on their answer (an RM id).
 - **Format 0.12.1 on PyPI 2026-12-21 00:59Z** (tag `v0.12.1`, merge `6be71aa0`): read into the ledger (`d250461`, F1-F7). Told the lead before the 0.39 cut (653376584): floor and lock all three at 0.12.1, for RM597 on the sweep's re-derivation and RM577/RM578, which a measured-zero record never re-sweeps. **Taken**: 0.39.0 floors and locks all three at 0.12.1 (`3f14356`). (a') is live on both boxes as 0.38.8 (653369283).
 - **Format 0.12.0 on PyPI 2026-12-20 19:41Z, tag `v0.12.0` = the re-cut `62f9664e`** (their D22: 0.13's 26 built items
   and RM580-RM582 folded in, 138 source files past the map's `f98c7a87`). Delta read into the ledger (`01ef7f2`,
