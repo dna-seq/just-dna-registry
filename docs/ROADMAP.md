@@ -1220,7 +1220,7 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
 
 ## 0.39 — upstream 0.12 adoption (sized by the pm, 2026-12-16)
 
-**State: `unattended`, being built on branch `0.39`** (0.12.0 reached PyPI 2026-12-20, after a re-cut). Sized at
+**State: published and deployed (0.39.0, both boxes 2026-12-21, floored at 0.12.1); not yet done under D3**: the pm's ledger of `INTEGRATION_0_12.md` and the registry's own `docs/INTEGRATION_0_39.md` (D4) are open (0.12.0 reached PyPI 2026-12-20, after a re-cut). Sized at
 upstream's first cut, `f98c7a87`, on correspondence's map (`docs/UPSTREAM_COMPILER.md`, *The next minor: format 0.12*,
 rows D1 to D14, which hold the how); the re-cut's delta is rows E1 to E11 of the same table, read again by the pm
 2026-12-20 and taken in below. Owner: lead. Two pieces need nothing from 0.12 and can be built now: S40, and the permit
@@ -1294,6 +1294,9 @@ its other rows are unproven until the rehearsal.
 publish, download and sweep with the table kept; a test shows the estimate charging gnomAD for model terms; a sweep
 on a box without the dbSNP lane still refuses to re-derive; both boxes swept, with the forecast checked against it.
 Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is taken if it is out by then.
+**And, since 2026-12-21 (`docs/DECISIONS.md` D3, D4)**: every item of upstream's `INTEGRATION_0_12.md` at v0.12.1 is
+accounted for in `docs/INTEGRATION_LEDGER.md`, with what is missing filed; and `docs/INTEGRATION_0_39.md` tells our
+consumers what 0.39 asks of them and offers.
 
 ## Next registry version (post-0.11)
 
