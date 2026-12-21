@@ -79,6 +79,14 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
+- **Integration ledger (D3, D4, 2026-12-21; the person in this session).** Duty in PM.md (e1d7227). Audit running
+  2026-12-21: six read-only agents, one per upstream note (0.12 at v0.12.1, 0.11, 0.10, 0.9, 0.8 from
+  `docs/history/` at v0.12.1) plus one on our four axes (proxy parity, offline flavour + `warm-caches`, online
+  flavour + charge, enricher wrap). Reports land in the scratchpad `ledger/`; next: verify every `missing` with an
+  anchor, spot-check `adopted`, write `docs/INTEGRATION_LEDGER.md` (count per note as denominator), push at once,
+  file missing items on the roadmap (owner lead), tell correspondence its maps now key to note sections. 0.39 is
+  deployed but not done until then (4a4b5b3). D4: our own notes owed for 0.36, 0.37, 0.39 (lead writes, at the cut
+  from now on).
 - **0.39 sized** (2026-12-16): the upstream 0.12 adoption, ROADMAP "0.39", on correspondence's map at their cut
   `f98c7a87`. Handed to the lead. 0.12.0 reached PyPI 2026-12-20 after a re-cut; the delta (ledger rows E1 to E11) read
   and taken in the same day (147aa5d): E1, E2, E7 in scope; E11 (an uploaded check record survives any check we
