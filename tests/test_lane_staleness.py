@@ -24,8 +24,10 @@ from just_dna_registry.services.enrich import (
     lane_inspection,
     lane_presence,
     lane_staleness,
+    lane_status,
     rebuild_derived_lane,
 )
+from just_dna_registry.services.lane_readers import lane_readers
 from just_dna_registry.version import installed_enricher
 
 
@@ -266,3 +268,19 @@ def test_warm_caches_rebuilds_a_derived_lane_after_its_pulls(
         assert "stale: the clinvar parent has moved; rebuilt after any pull" in result.output, result.output
     else:
         assert "mitomap_miss: stale after this run's pulls" in result.output, result.output
+
+
+def test_caches_reads_a_derived_lane_over_a_moved_parent_as_stale(tmp_path: Path) -> None:
+    """`GET /caches`' projection: `stale` with the lane's own reason, still read locally, release still named; and
+    the box's own lane reads what upstream's status says of it."""
+    copy, pinned = _backdated_copy(tmp_path)
+    readers = lane_readers()
+
+    own = {lane.name: lane for lane in lane_status(Settings(), readers).lanes}["mitomap_miss"]
+    assert (own.state == "stale") is _upstream_says_stale(Settings())
+
+    moved = Settings(mitomap_miss_cache=copy)
+    lane = {lane.name: lane for lane in lane_status(moved, readers).lanes}["mitomap_miss"]
+    assert lane.state == "stale" and lane.stale_reason is not None and pinned in lane.stale_reason
+    assert lane.stale_reason == lane_staleness(cache_lanes(), lane_inspection(moved)).stale["mitomap_miss"]
+    assert lane.proxied == "local" and pinned in (lane.release or "")

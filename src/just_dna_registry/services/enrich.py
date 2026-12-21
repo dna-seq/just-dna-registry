@@ -963,6 +963,9 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
 
     inspection = lane_inspection(settings)
     present = inspection.present
+    # `stale` (V5): a derived lane over parents that moved, and one whose staleness cannot be read is unreadable.
+    moved = lane_staleness(lanes, inspection)
+    unreadable_reasons = {**inspection.unreadable, **moved.unreadable}
     configured = lane_destinations(settings)
     statuses: list[CacheLaneStatus] = []
     # A lane the box does not hold is still answered by the caching proxy when it has a repo to read
@@ -974,8 +977,12 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
         where = present.get(name)
         release: str | None = None
         unreadable = False
-        if where is not None:
-            state = "present"
+        if name in moved.unreadable:
+            state = "unreadable"
+        elif where is not None:
+            # `stale`: on disk over parents that moved since it was built. The release is still read: its label
+            # names the parent release it was joined over.
+            state = "stale" if name in moved.stale else "present"
             release, unreadable = lane_release(lane, where)
         elif name in inspection.unreadable:
             # Before any probe of our own: listing a directory the server may not read raises too (0.39).
@@ -1015,7 +1022,8 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             state=state,
             release=release or None,
             release_unreadable=unreadable,
-            unreadable_reason=inspection.unreadable.get(name),
+            unreadable_reason=unreadable_reasons.get(name),
+            stale_reason=moved.stale.get(name),
             route=route,
             route_reason=reason,
             build_command=lane.build_command,
@@ -1023,7 +1031,7 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             licence_skip=skip,
             read_here=bool(readers.get(name)),
             readers=list(readers.get(name, ())),
-            proxied="local" if state == "present" else "remote" if name in published else "unavailable",
+            proxied="local" if state in ("present", "stale") else "remote" if name in published else "unavailable",
             group=LANE_GROUPS.get(name),
             configured=configured.get(name) is not None,
             parents=list(lane.parents),

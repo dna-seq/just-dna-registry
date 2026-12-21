@@ -565,6 +565,7 @@
   function stateBadge(lane) {
     if (lane.state === "present") return badge("good", "present");
     if (lane.state === "partial") return badge("bad", "partial");
+    if (lane.state === "stale") return badge("warn", "stale");
     if (lane.state === "unreadable") return badge("bad", "unreadable");
     return badge("warn", "absent");
   }
@@ -589,6 +590,16 @@
         "div",
         { class: "note warn" },
         "The directory holds no readable snapshot. Provisioning refuses rather than deleting, so move it aside (or prune it) before pulling."
+      ));
+    }
+    if (lane.state === "stale") {
+      notes.push(h(
+        "div",
+        { class: "note warn" },
+        lane.stale_reason ?? "Its parents moved since it was built.",
+        " ",
+        h("code", {}, "registry warm-caches --apply"),
+        " rebuilds it."
       ));
     }
     if (lane.state === "unreadable") {

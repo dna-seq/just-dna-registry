@@ -6,6 +6,16 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [next minor] — unreleased (branch `v5-stale-state`, to merge into the minor's branch)
+
+**Client surface:** unchanged.
+
+- **`GET /caches` reads a derived lane over parents that moved as `state: stale`, with `stale_reason`** (integration
+  ledger V5, the contract half; 0.39.1 carried the `warm-caches` half). The lane's own `stale_reason` in upstream's
+  words, naming each parent's pinned and current release. `registry-client caches` and the console render it; a
+  lane whose staleness cannot be read is `unreadable`. A client before this version renders an unknown state as
+  absent, which is why it waits for a minor.
+
 ## [0.39.1] — unreleased
 
 **Client surface:** unchanged.

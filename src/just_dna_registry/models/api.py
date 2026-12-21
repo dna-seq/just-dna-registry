@@ -1629,7 +1629,10 @@ class CacheLaneStatus(BaseModel):
     #: operator to run a pull that will not fix it. **`unreadable`** (0.39, format 0.12 RM509) is a lane this
     #: server may not read at all, so it cannot even tell which of the other three it is; a pull would meet
     #: the same directory, so it is never folded into `absent` either.
-    state: str = Field(description="present | partial | absent | unreadable")
+    #: **`stale`** (0.39.1, upstream's state since enricher 0.9) is a derived lane present on disk over parents
+    #: that moved since it was built: a `mitomap_miss` joined over last month's ClinVar. Upstream's readers
+    #: refuse it and its drafter warns, so it is not called present; `registry warm-caches --apply` rebuilds it.
+    state: str = Field(description="present | stale | partial | absent | unreadable")
     release: str | None = Field(
         default=None,
         description=(
@@ -1651,6 +1654,14 @@ class CacheLaneStatus(BaseModel):
         description=(
             "Why the lane could not be inspected, beside `state: unreadable` (0.39): the operating "
             "system's words for the cause and the remedy, never the path. `null` for every other state."
+        ),
+    )
+    stale_reason: str | None = Field(
+        default=None,
+        description=(
+            "Why a derived lane no longer matches its parents, beside `state: stale` (0.39.1): the lane's own "
+            "`stale_reason` in upstream's words, naming each moved parent with the release it was built over "
+            "and the one present now. `null` for every other state. `registry warm-caches --apply` rebuilds it."
         ),
     )
     route: str = Field(

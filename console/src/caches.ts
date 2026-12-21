@@ -9,12 +9,14 @@ import { api, ROUTES, errorText } from "./api";
 import { badge, h, put, spinner } from "./dom";
 import type { CacheLaneStatus, CacheStatusReport } from "./types";
 
-/** present / partial / unreadable / absent, as a badge whose colour matches what the operator has to do. */
+/** present / stale / partial / unreadable / absent, as a badge whose colour matches what the operator has to do. */
 function stateBadge(lane: CacheLaneStatus): HTMLSpanElement {
   if (lane.state === "present") return badge("good", "present");
   // Not "bad" by accident: a partial lane is the one provisioning refuses to touch, so it needs the
   // loudest badge on the page — it is the only state where the obvious next move is wrong.
   if (lane.state === "partial") return badge("bad", "partial");
+  // 0.39.1: on disk, over parents that moved since it was built; a rebuild, not a pull.
+  if (lane.state === "stale") return badge("warn", "stale");
   // 0.39: the server may not read it at all, so a pull is the wrong move here too.
   if (lane.state === "unreadable") return badge("bad", "unreadable");
   return badge("warn", "absent");
@@ -36,6 +38,11 @@ function laneRow(lane: CacheLaneStatus): HTMLElement {
   if (lane.state === "partial") {
     notes.push(h("div", { class: "note warn" },
       "The directory holds no readable snapshot. Provisioning refuses rather than deleting, so move it aside (or prune it) before pulling."));
+  }
+  if (lane.state === "stale") {
+    notes.push(h("div", { class: "note warn" },
+      lane.stale_reason ?? "Its parents moved since it was built.", " ",
+      h("code", {}, "registry warm-caches --apply"), " rebuilds it."));
   }
   if (lane.state === "unreadable") {
     notes.push(h("div", { class: "note warn" },
