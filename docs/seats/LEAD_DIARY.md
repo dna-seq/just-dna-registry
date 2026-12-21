@@ -25,7 +25,7 @@
 - 2026-12-14: 0.38.1 to 0.38.3 published by the lead and deployed; the enricher cache rebuilt on the MSI disk and repointed.
 - 2026-12-15: 0.38.4 (the catalog lock fix, S41, S42) published and deployed; Anton and Winternewt made owners of just-dna-seq.
 - 2026-12-16: uploads up to 100 MiB on both servers; 0.38.5 built with a memory bound for large specs; S40 built for 0.39.
-- 2026-12-17: quiet; 0.38.5's large-spec memory bound in review, no release.
-- 2026-12-18: quiet; no release.
+- 2026-12-17: quiet; the person did not steer the seat.
+- 2026-12-18: quiet; the person did not steer the seat.
 - 2026-12-19: 0.38.5 and 0.38.6 published and deployed on both servers; the sweep ledger began.
 - 2026-12-20: 0.38.7 published and deployed; 0.38.8 cut; work on 0.39 (format 0.12) began and most of its items were built overnight.
