@@ -71,3 +71,24 @@ for releases already out: 0.36 (format 0.10), 0.37 (the seqrepo methods), 0.39 (
 Why: our `**Client surface:**` line says whether a consumer's calls moved, never what the minor offers them or asks of
 them, so a consumer adopting a registry minor reads our changelog whole. Upstream's notes are what made the D3 ledger
 possible. Rejected: the changelog's client-surface line alone, which stays.
+
+## D5 — adoption is built from upstream's draft note, before upstream publishes (2026-12-21)
+
+The person, in the pm's session: "The integration doc is usually ready before the release is cut. So prelimintary
+work in branches may and should take place before the upstream publishes. We've done this before with previews. Dig
+transcripts as needed and materiallize patter into your prompts/duty. This is needed to save downtime on release, if
+built is only started post-release, topmost projects (-lite, -creator) end up waiting for the sum of the times of all
+downtream releases, which can be reduced this way".
+
+Upstream opens `docs/INTEGRATION_0_<n>.md` with its `0.<n>` branch, as a draft that grows until the cut (0.12's opened
+on 2026-12-10, ten days before PyPI; 0.13's on 2026-12-16). The pm reads the draft as soon as the branch opens and
+again as it grows, keeps a preliminary D3 ledger for it, and sizes the registry minor that will adopt it from the
+draft. The lead builds that minor on a registry branch against upstream's branch, tested through the correspondence
+seat's probe (git pins or wheels outside any tracked file, as the 0.10 and 0.12 previews were run). Our own D4 note is
+drafted on the same branch. When upstream publishes, what remains is the delta since the last read, the floors and the
+lock, the suite and the cut.
+
+Why: a registry release that starts building only once upstream is on PyPI adds its whole build time to the wait of
+every project above it (`just-dna-lite`, `just-module-creator`), and their waits add up across the chain. Rejected:
+starting at the publish, which 0.39 half did (sized six days into the draft, built after), and which this decision
+replaces as the default.
