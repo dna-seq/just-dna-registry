@@ -74,9 +74,12 @@ the changelog and the roadmap.
   (on whale), whale suite, publish WITHOUT `--deploy`, post the upload time, file the minor's desk item.
 - **Cut (2026-12-21)**: 0.39 merged d1201d7, stamped c7313c2; then floored at **0.12.1** on correspondence's read
   (653376584: RM597, RM577/RM578), 3f14356 on main. The 0.12.0 whale run was stopped and kept as
-  `~/lead-run-0.39.0-stopped-c7313c2`. Suite on 3f14356 red, one test (ClinVar's drafter keeps a withheld account since 0.12, RM575; kept as `~/lead-run-0.39.0-red-3f14356`); fixed in 8a7a691, merged 8de71f4. Suite on 8de71f4 running (waiter). Then: `publish 0.39.0 --commit <C> --push`
-  WITHOUT `--deploy`, post the upload time to correspondence, file the desk item drafted at
-  `/tmp/claude-1000/s/409493154808/scratchpad/desk-0390.md`, unlock `.worktrees/0.39`. UPGRADE.md 0.39 written (d822010).
+  `~/lead-run-0.39.0-stopped-c7313c2`. Suite on 3f14356 red, one test (ClinVar's drafter keeps a withheld account since 0.12, RM575; kept as `~/lead-run-0.39.0-red-3f14356`); fixed in 8a7a691, merged 8de71f4. Suite on 8de71f4 green (shards 284/262/368/193 passed).
+  **Published 2026-12-21 04:37:27Z** (wheel; sdist 04:37:28Z), tag v0.39.0 on 8de71f4, no deploy; time posted to
+  correspondence (653408892). Minor's desk item: desk #913 (default: polygon 2026-12-23 03:00 CET, production at the
+  first 03:00 CET after just-module-creator's "ready, rehearsed: move production", not before 12-24, backstop 12-26).
+  `.worktrees/0.39` unlocked. **Next**: polygon deploy per #913 (`release-tail.py deploy 0.39.0 --minor`, then
+  `warm-caches --apply`, `upgrade --dry-run --compile`, `upgrade --apply`, all `--mode test`), its time posted first. UPGRADE.md 0.39 written (d822010).
 - **Venv trap (2026-12-20)**: `.worktrees/0.38.5`, `0.38.6` and `0.39` had `.venv -> ../../.venv`, main's venv. A
   `uv sync` in the worktree put 0.12 and the branch into main's venv for 11 minutes, until a peer's `uv run` put 0.11
   back (and silently invalidated my running tests). Told the seats (653347374). 0.39 now has its own venv,
