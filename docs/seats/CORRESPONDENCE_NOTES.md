@@ -59,6 +59,10 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   fix minor gated by their D24 on our, -creator's and -lite's integration of 0.12; 0.14 the feature minor. If 0.14's
   branch opens before 0.13 moves, move the state line to it: the watcher follows one branch. 0.12.2 is cut
   (`cut/0.12.2`), unpublished, waiting on their desk #912.
+- **The session's zulip plugin holds the wrong account** (2026-12-21, after a `/clear`): it is bound to a pool slot
+  the admin notes give to another repo's tooling seat, while this seat is marked as 1224946 (the watchdog receives on
+  it; repo-channel posts arrive). Its printed `seats.py mark`/`subscribe` remedy names the pool slot: **do not run or
+  relay it**. Filed as kit [#1485](https://github.com/winternewt/agent-seat-blueprints/issues/1485); wait for it.
 - **Format 0.12.1 on PyPI 2026-12-21 00:59Z** (tag `v0.12.1`, merge `6be71aa0`): read into the ledger (`d250461`, F1-F7). Told the lead before the 0.39 cut (653376584): floor and lock all three at 0.12.1, for RM597 on the sweep's re-derivation and RM577/RM578, which a measured-zero record never re-sweeps. **Taken**: 0.39.0 floors and locks all three at 0.12.1 (`3f14356`). (a') is live on both boxes as 0.38.8 (653369283).
 - **Format 0.12.0 on PyPI 2026-12-20 19:41Z, tag `v0.12.0` = the re-cut `62f9664e`** (their D22: 0.13's 26 built items
   and RM580-RM582 folded in, 138 source files past the map's `f98c7a87`). Delta read into the ledger (`01ef7f2`,
