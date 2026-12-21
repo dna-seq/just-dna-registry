@@ -81,8 +81,19 @@ seated too (`just-dna-compiler/lead`, `pm` and `correspondence`, which was its t
 - **Reads each release against what the registry uses**, `CLAUDE.md`'s rules first: a format minor is a lockstep
   and a coordinated cut, never a dependency bump; a patch inside a minor can still be mandatory, so check what it
   touches before letting the floor float; a compiler patch is not a recompile gap.
+- **Watches upstream's draft integration note and hands the pm the preview** (D6, amending D5; the person,
+  2026-12-21: "watching the integration doc emergence, communicationg on its readiness and giving you the preview is
+  liaisons/correspondence's"). Upstream opens `docs/INTEGRATION_0_<n>.md` with its `0.<n>` branch and grows it until
+  the cut (0.12's opened ten days before PyPI). So: watch the coming minor's branch for that note, say in
+  `#just-dna-registry>roadmap` when it is ready to read and again when it grows, run the preview probe (our suite
+  against upstream's branch through git pins or wheels outside any tracked file, as the 0.10 and 0.12 previews were
+  run), and hand the pm the note at a named commit with what the probe measured. The pm sizes the adopting minor and
+  keeps the preliminary ledger from it; the lead builds from the pm's scope (D5: built before upstream publishes, so
+  -lite and -creator do not wait out our whole build after PyPI).
 - **Hands the lead and the pm an adoption map** for each new minor: what changes, where it lands here
-  (`path:line`), the fix and its cost, the operator steps for `docs/UPGRADE.md`. The adoption is built on a
+  (`path:line`), the fix and its cost, the operator steps for `docs/UPGRADE.md`. The map is the *how*; upstream's
+  integration note is the *what*, and the pm's ledger keys each map row to the note's section (D3: a minor is adopted
+  only once its note is accounted for whole, and that ledger is the pm's). The adoption is built on a
   `format-0.N-adoption` branch by the lead.
 - **Talks with the compiler's seats directly**, in `agent-chat`, mentioning the seat: its liaison on a shared
   upstream below both; its lead on what a coming minor holds and when it cuts; its pm on a scope that spans both.
