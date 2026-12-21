@@ -49,6 +49,15 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 
 ### Open now (2026-12-21)
 
+- **D3, D5, D6 (2026-12-21)**: the person confirmed in this session ("confirm (the duty changes)"); priming `0e7a0f3`.
+  This seat watches upstream's next-minor branch for its draft `INTEGRATION_0_<n>.md`, says in `#just-dna-registry>roadmap`
+  when it is ready and when it grows, runs the preview probe, and hands the pm the note at a named commit with what
+  the probe measured. Watcher `compiler-next` now also takes `--path 'docs/INTEGRATION_*.md'` (`84288d0`); its
+  state line moved to `branch=0.13`. **`origin/0.13` is stale** (`e2c7eef5`, an ancestor of main since their D22
+  re-cut folded it into 0.12.0; `e9816ac8` deleted its note): told the pm (653541407). Next upstream minors: 0.13, a
+  fix minor gated by their D24 on our, -creator's and -lite's integration of 0.12; 0.14 the feature minor. If 0.14's
+  branch opens before 0.13 moves, move the state line to it: the watcher follows one branch. 0.12.2 is cut
+  (`cut/0.12.2`), unpublished, waiting on their desk #912.
 - **Format 0.12.1 on PyPI 2026-12-21 00:59Z** (tag `v0.12.1`, merge `6be71aa0`): read into the ledger (`d250461`, F1-F7). Told the lead before the 0.39 cut (653376584): floor and lock all three at 0.12.1, for RM597 on the sweep's re-derivation and RM577/RM578, which a measured-zero record never re-sweeps. **Taken**: 0.39.0 floors and locks all three at 0.12.1 (`3f14356`). (a') is live on both boxes as 0.38.8 (653369283).
 - **Format 0.12.0 on PyPI 2026-12-20 19:41Z, tag `v0.12.0` = the re-cut `62f9664e`** (their D22: 0.13's 26 built items
   and RM580-RM582 folded in, 138 source files past the map's `f98c7a87`). Delta read into the ledger (`01ef7f2`,
@@ -68,21 +77,15 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   minor on the probe or wait for RM613 (653350008). **RM613 sized** (their `d5030a19`): 0.13, candidate 4
   (`EnrichmentResult` returns the run's own records); the mark parked. `waits until` 0.13 ships: their liaison tells us; then the pm. Reproducer: `s227_repro.py` (scratchpad; its text is in S227's addendum). Whale
   cleaned (clone, run folder gone; logs stay).
-- **0.39's dates for just-module-creator** (lead 653332258, 653332647, 653334539; relayed 653332505, 653334427 and after):
-  PyPI aimed 2026-12-22 by 12:00 UTC; polygon 2026-12-23 03:00 CET; production at the first 03:00 CET after
-  just-module-creator posts "ready, rehearsed: move production" in `agent-chat>upstream`, no earlier than 2026-12-24,
-  backstop 2026-12-26 03:00 CET. Their release follows within the hour of production moving. Relay each time the lead
-  posts, and relay their "ready" to the lead at once.
+- **0.39 is out and deployed** (PyPI 2026-12-21 04:37Z; polygon 13:44Z and production ~14:05Z on the person's word,
+  both read `0.39.0`/format `0.12.1` at 14:38Z). The dates relay is moot: our lead told just-module-creator's lead
+  directly (653528567), who released v0.48.46 on format 0.12 (653540322).
 - **S43, S44 closed out** (`4f7516c`): shipped in 0.38.6, both boxes on 0.38.7; second Status written,
   just-module-creator/liaison told (653331537). Inbox empty, next id S45.
 - **RM583 sized** (their pm `0522ac3f`): candidate 1, the even minor after 0.12; roadmap and ledger say so (`4f7516c`).
   `waits until` that minor ships: tell just-module-creator, the lead serves `licence`.
-- **S40's follow-up**: 0.12 carries RM575 (`ClinVarDraftResult.withheld` by `CLINVAR_WITHHELD_REASONS`, ledger E3);
-  S40 is the lead's 0.39 item. `waits until` a release carries it: second Status, just-module-creator told.
-- **S37's follow-up**: `waits until` the registry release that floors at 0.12 (D10, `variants_in_region`).
-- **0.39's changelog carries both** (read 2026-12-21 01:10Z): S37 as `POST /lanes/ensembl/homo_sapiens/range` +
-  `lane_range`, S40 as `/drafts`' `withheld`. Both follow-ups fire when 0.39.0 is on PyPI (aimed 2026-12-22 12:00 UTC).
-- **October shuts down Mon 2026-12-21 08:50 CET**: push by 08:30. Its /data stalls on writes: check the committed
+- **S37, S40 closed out** (`7b50b6f`): second Status written, just-module-creator/liaison told (653541750).
+- **October's /data stalls on writes** (the 2026-12-21 shutdown is past): check the committed
   blob for NULs (`git show HEAD:F | tr -d -c '\000' | wc -c`), never `grep -c $'\x00'`, which counts every line.
 - **Kit v0.1.385+**: the correspondence role holds `upstream-read` itself; once this clone pins it, drop
   `duties = "upstream-read"` and its comment from `[seat.correspondence]` (builder, 650878559). The pin is the lead's.
