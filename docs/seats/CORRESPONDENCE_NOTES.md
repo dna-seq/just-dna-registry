@@ -78,7 +78,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   `state=risk` for a pathogenic call, and the format's `VariantRow.upgraded()` (which our `services/upgrade.py`
   applies) derives `direction=risk` and `stat_significance=unknown` from it; the compiler writes `direction`
   verbatim, so the 0.39 sweep moved three modules' compiled `direction` from null to `risk` (the catalog's claim was
-  already `risk` from `state`, source only). The pm's default: keep applying `upgraded()`. Relay their answer to the pm.
+  already `risk` from `state`, source only). Taken upstream as **S237** (`25729441`, 653633817); they call our default safe (the documented re-publish path) and answer after a reset there. The pm's default stands; relay their answer.
 - **V53 filed upstream as S235** (2026-12-21, `0686bbe`): offline `lookup_variant` drops the sequence source. Their
   correspondence told (653578850), pm told by DM (653579041) with a correction: our offline hint passes
   `clients=None`, so the fix also needs ours. Answered as **RM623**, built for enricher 0.12.3 (`eb02cf18`); `waits until` 0.12.3 is on PyPI: tell the pm and lead, our half (`f195c6a`) can start.
