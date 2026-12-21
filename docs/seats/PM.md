@@ -27,6 +27,13 @@ the role's strategy, licensing and research list, this seat owns the scopes:
   entry points called with every argument we can fill. A minor that adopts a format minor is not marked done here,
   nor its milestone posted as adopted, until its note is accounted for. Every "missing" is checked against the code,
   with an anchor search on an item known to be adopted, before it reaches the lead (CLAUDE.md, *check the probe*).
+- **The draft note comes first** (D5, the person, 2026-12-21: "if built is only started post-release, topmost
+  projects (-lite, -creator) end up waiting for the sum of the times of all downtream releases"). Upstream opens
+  `INTEGRATION_0_<n>.md` with its `0.<n>` branch; read it there (`git -C ../just-dna-format show
+  origin/0.<n>:docs/INTEGRATION_0_<n>.md`) the day the branch appears, size the adopting registry minor from it, keep
+  its ledger preliminary, and re-read only the delta as it grows, so the lead builds on a registry branch before
+  upstream publishes. At the publish, only the delta since the last read is read; never wait for PyPI to start sizing.
+  Agreed: nothing checks it.
 - **Our own integration notes are read against scope** (D4): a release that moves the client contract or adopts an
   even upstream minor carries `docs/INTEGRATION_<minor>.md`, written by the lead; this seat checks it covers the
   minor's scope and names the ones owed.
