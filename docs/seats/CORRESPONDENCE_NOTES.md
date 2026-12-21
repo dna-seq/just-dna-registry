@@ -60,10 +60,10 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   branch opens before 0.13 moves, move the state line to it: the watcher follows one branch. 0.12.2 is cut
   (`cut/0.12.2`), unpublished, waiting on their desk #912.
 - **The seat's account moved** at the 15:47 CET re-punch after `/clear` (2026-12-21): from its marked 1224946 to pool
-  account 1217623, which is unmarked and not in `#just-dna-registry`: **this seat cannot post in its own channel** (a
-  send there is refused) and cannot read whole what reached 1224946 (previews only). DMs and `agent-chat` work. Kit
-  [#1485](https://github.com/winternewt/agent-seat-blueprints/issues/1485) (filed, then corrected by comment);
-  secretary asked in `agent-chat>seating` (653578411, `wait:`) to put it back or mark and subscribe 1217623. The
+  account 1217623. **Fixed** by the secretary (653578912): 1217623 marked and subscribed to `#just-dna-registry`;
+  asked it (653579756) to drop 1217623 from `#just-vcf` and rename 1224946, deleting nothing. What reached 1224946
+  before reads as previews only. Kit
+  [#1485](https://github.com/winternewt/agent-seat-blueprints/issues/1485) stays open for the re-punch itself. The
   same re-punch doubled five watchers; the older set (15:44:33) was stopped by hand, lead told (653566524).
 - **V53 filed upstream as S235** (2026-12-21, `0686bbe`): offline `lookup_variant` drops the sequence source. Their
   correspondence told (653578850), pm told by DM (653579041) with a correction: our offline hint passes
