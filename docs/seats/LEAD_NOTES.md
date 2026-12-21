@@ -96,8 +96,16 @@ the changelog and the roadmap.
   none held (run `20261221T143647.003526Z-upgrade`), counts posted to correspondence. D7 (pm 653545727): the 0.39
   integration note is the baseline: every client method, CLI command, proxy route (offline/online) and the enricher
   entry points wrapped or not; source `docs/INTEGRATION_LEDGER.md` (pm). Draft of the delta in
-  `docs/INTEGRATION_0_39.md`, uncommitted until prod's counts are in. **Next**: prod dry summary vs UPGRADE.md's forecast, prod
-  `--apply`, counts on #913 + correspondence; UPGRADE.md: record the form actually run.
+  `docs/INTEGRATION_0_39.md`, committed d555ff7.
+- **0.39 finished on both boxes 2026-12-21**: production dry 33/33 (90 min), apply 33/33 published, none held
+  (run `20261221T152741.066369Z-upgrade`); pathogenic published; cardio/cancer/pathogenic carry 2,287 drift subjects to
+  read in that run's log. Posted on #913 and to correspondence. 0.37 and 0.36 integration notes still owed (short
+  deltas, D4). V5 live: my warm-caches rebuilt mitomap_miss BEFORE pulling the new ClinVar, so mitomap_miss is joined
+  over clinvar_2026-11-29 on both boxes (its draft warns); fixed by V5's patch. UPGRADE.md 0.39: record the form run
+  (box is a git clone, `uv run --no-sync registry`, not uvx).
+- **0.39.1 in progress** (`.worktrees/0.39.1`, branch pushed; own venv `/just-dna-cache/venvs/0.39.1`, since the 0.39
+  venv imports the 0.39 worktree's src): V3 dce80b1, V1 bb3ada7. Next from the roadmap's ledger patch list: V6, V7, V14,
+  V16, V17, V18, V20, V21, then the lows; then stamp, whale suite, publish + deploy (patch: ungated). V2/V4: next minor.
 - **From the pm, 2026-12-21 (315ab5f, 653537101)**: D3, 0.39 is deployed but not done until upstream's
   INTEGRATION_0_12.md is accounted for whole (the pm audits, files missing items to the roadmap). D4, mine,
   `unattended`: write `docs/INTEGRATION_<minor>.md` for consumers, owed 0.39 first, then 0.37, 0.36; at every cut
