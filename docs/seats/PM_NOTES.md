@@ -87,6 +87,10 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   file missing items on the roadmap (owner lead), tell correspondence its maps now key to note sections. 0.39 is
   deployed but not done until then (4a4b5b3). D4: our own notes owed for 0.36, 0.37, 0.39 (lead writes, at the cut
   from now on).
+  Reports in so far (raw, unverified, in the private overlay `ledger-2026-12-21/`): 0.10 (53 items, 5 missing, 4
+  partial), 0.9 (47, 2, 6), 0.11 (75, 1, 7), axes (G1-G19). Waiting: 0.12, 0.8. The 0.13 draft read was stopped:
+  `origin/0.13`'s note is stale, folded into 0.12.0 by their re-cut (correspondence 653541407); the next drafts are
+  0.13 (fixes, cut after consumers integrate 0.12) and 0.14 (features), neither open yet; correspondence watches (D6).
 - **0.39 sized** (2026-12-16): the upstream 0.12 adoption, ROADMAP "0.39", on correspondence's map at their cut
   `f98c7a87`. Handed to the lead. 0.12.0 reached PyPI 2026-12-20 after a re-cut; the delta (ledger rows E1 to E11) read
   and taken in the same day (147aa5d): E1, E2, E7 in scope; E11 (an uploaded check record survives any check we
