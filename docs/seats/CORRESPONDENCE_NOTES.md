@@ -64,7 +64,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   asked it (653579756) to drop 1217623 from `#just-vcf` and rename 1224946, deleting nothing. What reached 1224946
   before reads as previews only. Kit
   [#1485](https://github.com/winternewt/agent-seat-blueprints/issues/1485) stays open for the re-punch itself. The
-  same re-punch doubled five watchers; the older set (15:44:33) was stopped by hand, lead told (653566524).
+  same re-punch doubled five watchers; the two leftovers (1217623 in `#just-vcf`, 1224946's name) have no command yet, kit [#1502](https://github.com/winternewt/agent-seat-blueprints/issues/1502); the older set (15:44:33) was stopped by hand, lead told (653566524).
 - **integration-preview taken** (priming `92b7bf2`, the builder's handoff of 2026-12-21): this seat sends the
   registry's own `INTEGRATION_<minor>.md` to the subscribers its priming lists. **Gap**: just-dna-lite's
   `correspondence` is in the other organisation, reached only through the embassy, and this seat holds no keys on this
@@ -74,7 +74,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   it once the route exists.
 - **V53 filed upstream as S235** (2026-12-21, `0686bbe`): offline `lookup_variant` drops the sequence source. Their
   correspondence told (653578850), pm told by DM (653579041) with a correction: our offline hint passes
-  `clients=None`, so the fix also needs ours. Waiting on their answer (an RM id).
+  `clients=None`, so the fix also needs ours. Answered as **RM623**, built for enricher 0.12.3 (`eb02cf18`); `waits until` 0.12.3 is on PyPI: tell the pm and lead, our half (`f195c6a`) can start.
 - **Format 0.12.1 on PyPI 2026-12-21 00:59Z** (tag `v0.12.1`, merge `6be71aa0`): read into the ledger (`d250461`, F1-F7). Told the lead before the 0.39 cut (653376584): floor and lock all three at 0.12.1, for RM597 on the sweep's re-derivation and RM577/RM578, which a measured-zero record never re-sweeps. **Taken**: 0.39.0 floors and locks all three at 0.12.1 (`3f14356`). (a') is live on both boxes as 0.38.8 (653369283).
 - **Format 0.12.0 on PyPI 2026-12-20 19:41Z, tag `v0.12.0` = the re-cut `62f9664e`** (their D22: 0.13's 26 built items
   and RM580-RM582 folded in, 138 source files past the map's `f98c7a87`). Delta read into the ledger (`01ef7f2`,
