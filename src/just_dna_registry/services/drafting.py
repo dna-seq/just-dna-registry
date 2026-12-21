@@ -480,7 +480,10 @@ def _pack(
     })
 
     # What the drafter found and would not write, by upstream's own reason. `None` is a drafter that keeps no such
-    # account (ClinVar, ClinPGx, CPIC), which is not the same as one that withheld nothing: that one sends zeros.
+    # account (ClinPGx, CPIC), which is not the same as one that withheld nothing: that one sends zeros. Since format
+    # 0.12 (RM575) ClinVar counts the citation links it excluded, and two of its shapes are its own: a reason counted
+    # `None` could not be measured (a role-blind build cannot see assertion methods), and an empty account means the
+    # citation table was not consulted. Both pass through as upstream sent them.
     withheld = getattr(result, "withheld", None)
 
     report = {
