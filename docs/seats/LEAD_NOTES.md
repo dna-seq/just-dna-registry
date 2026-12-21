@@ -65,12 +65,13 @@ the changelog and the roadmap.
   production" (they rehearse on the polygon, release within the hour after production moves), no earlier than
   2026-12-24 03:00 CET; backstop 2026-12-26 03:00 CET without it. The 48 h cap is dropped. File the minor's
   desk item (non-blocking, default: deploy + sweep as above) when PyPI lands, saying why production may wait a night.
-- **Done so far** (branch 0.39, pushed): D1 21f4319 + 66703e1 (13 new warning codes, measured), D2 4516333, D5 9a98dc0
-  (`REDERIVE_REQUIRED_LANES` keeps the sweep's gate), D3 9d96d66 (exempt producer + CLIENT.md), E1 bb405f1 (`unreadable`
-  state, `enrich.resolve_lane`; proven: the pre-E1 tree raises at boot). Baseline on D1 alone: 16 failed in the local list,
-  all expected. **Next**: E7 + E11 (added 2026-12-20 by correspondence's whale run on the 0.12 wheels, 17 failed; pm ruled
-  E11 (a): strip uploaded records of the checks we run, roster read from our own enrich call, retired when S227 ships;
-  not live on either box on 0.11, checked), then D4, D6, D9, D10, E2.
+- **Done so far** (branch 0.39, pushed, as of 2026-12-21 ~00:05 UTC): D1 21f4319+66703e1, D2 4516333, D5 9a98dc0,
+  D3 9d96d66, E1 bb405f1+88b5dc5, E7 cee9750, E2 9af33c9, main (0.38.8) merged ef67ade, D4 390dcb7 (bounded PGS client,
+  `REGISTRY_PGS_MAX_ROWS`) + 564a63f (gnomAD estimate counts model terms), D6 634c8da, D9 29344e4, D10 1ffddae (range
+  route; no span limit, measured: chr1 whole at 10,000 rows 0.9 s). E11 is NOT a 0.39 item (pm 3c4b587): it shipped as
+  0.38.8. **Every scoped item is built.** Residual: D6 has no test of the `rsid_warnings` mapping itself (renderer and
+  mirror guards pass). **Next**: the whole local list again, then merge 0.39 into main, stamp 0.39.0 by hand + `uv lock`
+  (on whale), whale suite, publish WITHOUT `--deploy`, post the upload time, file the minor's desk item.
 - **Venv trap (2026-12-20)**: `.worktrees/0.38.5`, `0.38.6` and `0.39` had `.venv -> ../../.venv`, main's venv. A
   `uv sync` in the worktree put 0.12 and the branch into main's venv for 11 minutes, until a peer's `uv run` put 0.11
   back (and silently invalidated my running tests). Told the seats (653347374). 0.39 now has its own venv,
@@ -99,7 +100,7 @@ the changelog and the roadmap.
 - The pm's ruling 3c4b587: a check record is the publisher's word unless our run wrote it; never strip. Built in
   `.worktrees/0.38.8` (own venv `/just-dna-cache/venvs/0.38.8`), d23db7b merged to main, cut 6c23e57 (`cut` needs
   the heading `## [X] — unreleased`). Suite on whale started ~22:30 UTC, waiter running. Then `publish 0.38.8 --commit
-  <C> --push --deploy` (patch: ungated), merge main into 0.39 (fixes 0.39's red forge test), unlock the worktree.
+  <C> --push --deploy` (patch: ungated), then unlock `.worktrees/0.38.8`. Main already merged into 0.39 (ef67ade).
 
 ## Done: 0.38.7 (2026-12-20)
 
