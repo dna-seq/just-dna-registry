@@ -85,7 +85,9 @@ cmd = "sh kit:classes/liaison/watch-upstream.sh just-dna-compiler --tags"
 duty = "upstream-read"
 
 [seat.correspondence.watch.compiler-next]
-cmd = "sh kit:classes/liaison/watch-upstream.sh just-dna-compiler-next --path docs/CHANGELOG.md"
+# Also each minor's draft integration note, which upstream opens with the branch and grows until the cut: watching
+# its emergence and handing the pm the preview is this seat's (D6, the person, 2026-12-21).
+cmd = "sh kit:classes/liaison/watch-upstream.sh just-dna-compiler-next --path docs/CHANGELOG.md --path 'docs/INTEGRATION_*.md'"
 duty = "upstream-read"
 
 # The libraries under the server: busy upstreams, tags only.
