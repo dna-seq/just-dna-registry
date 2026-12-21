@@ -29,7 +29,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from just_dna_format.vrs import REFGET_GRCh38, refget_accession
+from just_dna_format.vrs import REFGET_GRCh38, REFSEQ_GRCh38, refget_accession
 
 from just_dna_registry.config import Settings
 from just_dna_registry.services.enrich import enricher_available, shared_sequences
@@ -70,13 +70,11 @@ class SequenceMetadata:
 def _refseq_names() -> dict[str, str]:
     """`{NC_ accession: chromosome}` for GRCh38's primaries, upstream's own table.
 
-    Imported here, not at module level, as `services/enrich.py` and `services/reference.py` import the
-    enricher: the tier is an optional extra. It is the table `just_dna_enricher.fasta` names a FASTA's
-    contigs by, so a name served here is one that reader accepts as a header.
+    The format's public `REFSEQ_GRCh38` since 0.39 (format 0.12, RM516, our S187); through 0.38 this imported the
+    enricher's private `_refseq.GRCH38_ACCESSIONS`, the table `just_dna_enricher.fasta` names a FASTA's contigs by.
+    `test_seqrepo.py` holds the two equal, so a name served here is still one that reader accepts as a header.
     """
-    from just_dna_enricher._refseq import GRCH38_ACCESSIONS
-
-    return dict(GRCH38_ACCESSIONS)
+    return dict(REFSEQ_GRCh38)
 
 
 def accession_for(identifier: str) -> str | None:

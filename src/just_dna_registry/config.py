@@ -200,6 +200,11 @@ class Settings(BaseSettings):
     # server cannot meter. Off, the verification record says `dataset_currency: not_requested`, which
     # is true. An operator who wants the check turns it on and accepts the unmetered requests.
     enrich_verify_datasets: bool = False
+    # The most terms an online enrichment may fetch for one bound polygenic score (0.39, format 0.12's RM542).
+    # Upstream sets no limit before its RM574, and a score can hold millions (PGS000013: 6.6 million, about
+    # 14 GB to parse by extrapolation). Over it the score stays unverifiable with the reason and the terms the
+    # spec carries are kept (`services/pgs_limit.py`). A starting value, to be settled on the box.
+    pgs_max_rows: int = 1_000_000
     enrich_keep_par_twin: bool = False  # record a pseudoautosomal locus once, on X
 
     # The local GRCh38 reference FASTA (0.36; upstream 0.10's RM385 and our S166). A re-derivation that
@@ -231,9 +236,8 @@ class Settings(BaseSettings):
     # every lane `enrich()` takes must be: omitted, the enricher would find one ambiently.
     clinvar_gkm_cache: Path | None = None
     # dbSNP history (format 0.11, RM501): offline `enrich()` places an rsID the Ensembl snapshot lacks
-    # (merged or unsupported in dbSNP) from it. `enrich()` takes no argument for it before upstream RM514, so
-    # this reaches the run as the lane's own variable, exported before each enrichment
-    # (`enrich.export_ladder_lanes`). `None` follows the lane's ladder under the shared cache base.
+    # (merged or unsupported in dbSNP) from it. Passed to `enrich()` and the hints as configured since 0.39
+    # (format 0.12, RM514); through 0.38 it was exported into the lane's own variable at boot.
     dbsnp_history_cache: Path | None = None
     constraint_cache: Path | None = None
     # The Open Targets lane (0.30): the caching proxy runs `opentargets enrich` from it. `None` follows the

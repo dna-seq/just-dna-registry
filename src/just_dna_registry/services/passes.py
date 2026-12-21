@@ -25,6 +25,7 @@ from typing import Any
 
 from just_dna_registry.config import Settings
 from just_dna_registry.models.api import ProxyLiveLeg
+from just_dna_registry.services.enrich import shared_sequences
 
 logger = logging.getLogger("registry.passes")
 
@@ -160,6 +161,9 @@ def _assertions(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcom
         result = enrich_clinical_assertions(
             spec_dir, mode=settings.enrich_mode, offline=offline, clinvar_cache=settings.clinvar_cache,
             download=False, write=True,
+            # 0.39 (enricher 0.12, RM523): the local reference, once bound, so an offline run asks ClinVar about a
+            # right-shifted indel at its left-aligned position too, as this box's `enrich()` already does.
+            sequences=shared_sequences(settings),
         )
     except ClinicalAssertionError as exc:
         return PassOutcome("assertions", "failed", str(exc))
@@ -208,6 +212,30 @@ def _csv_column(data: bytes | None, column: str) -> set[str]:
     return {value.strip() for row in rows if (value := (row.get(column) or "").strip())}
 
 
+#: The model-term tables the gnomAD pass asks about on format 0.12 (upstream's `model_frequencies`, RM542/RM574): the
+#: author's `model_terms.csv` and the PGS Catalog's `catalog_score_terms.csv`. Their names, not their rows' models.
+MODEL_TERM_TABLES: tuple[str, ...] = ("model_terms.csv", "catalog_score_terms.csv")
+
+#: gnomAD lookups one model term with no position can cost: its rsID, then the two alleles in either order
+#: (upstream RM574: 3,000 lookups measured for 1,000 unplaced terms). A placed term costs one.
+UNPLACED_TERM_LOOKUPS = 3
+
+
+def _model_term_lookups(data: bytes | None) -> int:
+    """An upper bound on the gnomAD lookups one model-term table costs (0.39). A term with no effect allele is not
+    asked about; one with a `chrom` and `start` costs one, and one without costs `UNPLACED_TERM_LOOKUPS`, since a
+    placement `resolution.csv` would supply cannot be known before the run."""
+    if not data:
+        return 0
+    total = 0
+    for row in csv.DictReader(io.StringIO(data.decode("utf-8", errors="replace"))):
+        if not (row.get("effect_allele") or "").strip():
+            continue
+        placed = (row.get("chrom") or "").strip() and (row.get("start") or "").strip()
+        total += 1 if placed else UNPLACED_TERM_LOOKUPS
+    return total
+
+
 def estimate_charges(uploads: dict[str, bytes], commands: list[str], settings: Settings) -> dict[str, int]:
     """What the requested passes' live legs will spend, per `pacing.UPSTREAMS` budget, read off the spec
     before anything runs, so a caller past their allowance is told before the work rather than after.
@@ -230,7 +258,9 @@ def estimate_charges(uploads: dict[str, bytes], commands: list[str], settings: S
     if "gwas" in commands:
         add("gwas_catalog", len(rsids))
     if "frequencies" in commands and leg_open(settings, "gnomad"):
-        add("gnomad", len(rsids))
+        # Since format 0.12 the pass also asks about every model term (0.39), so a genome-wide score is refused by
+        # the allowance before any request rather than after its first thousand.
+        add("gnomad", len(rsids) + sum(_model_term_lookups(table(name)) for name in MODEL_TERM_TABLES))
     if "gene-metrics" in commands and leg_open(settings, "gnomad"):
         add("gnomad", len(genes))
     if "dosage" in commands:

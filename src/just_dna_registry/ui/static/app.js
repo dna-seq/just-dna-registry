@@ -565,6 +565,7 @@
   function stateBadge(lane) {
     if (lane.state === "present") return badge("good", "present");
     if (lane.state === "partial") return badge("bad", "partial");
+    if (lane.state === "unreadable") return badge("bad", "unreadable");
     return badge("warn", "absent");
   }
   function routeLine(lane) {
@@ -588,6 +589,13 @@
         "div",
         { class: "note warn" },
         "The directory holds no readable snapshot. Provisioning refuses rather than deleting, so move it aside (or prune it) before pulling."
+      ));
+    }
+    if (lane.state === "unreadable") {
+      notes.push(h(
+        "div",
+        { class: "note warn" },
+        lane.unreadable_reason ?? "This server cannot inspect the lane. A pull would meet the same directory; fix its permissions."
       ));
     }
     if (lane.route_reason) notes.push(h("div", { class: "note" }, lane.route_reason));
@@ -1017,6 +1025,8 @@
       ["no variation at that rsID", listOrNone(e.non_nucleotide_rsids), n(e.non_nucleotide_rsids) > 0],
       ["rejected by the reference", listOrNone(e.reference_rejected_loci), n(e.reference_rejected_loci) > 0],
       ["stale rsIDs", listOrNone(e.stale_rsids.map((s) => `${s.rsid} ${s.state}${s.current ? "→" + s.current : ""}`)), n(e.stale_rsids) > 0],
+      // 0.39 (format 0.12): a warning that does not refuse; `?? []` for a server before 0.39.
+      ["rsID warnings", listOrNone((e.rsid_warnings ?? []).map((w) => `${w.rsid} (${w.state}): ${w.warning}`)), n(e.rsid_warnings ?? []) > 0],
       ["PAR twins dropped", listOrNone(e.par_twins_dropped)],
       ["ref mismatches", listOrNone(e.ref_mismatches.map((r) => `${r.variant_key} claimed ${r.claimed} actual ${r.actual}`)), n(e.ref_mismatches) > 0]
     ]));

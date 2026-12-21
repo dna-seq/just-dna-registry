@@ -337,7 +337,7 @@ def test_the_sweep_refuses_to_re_derive_against_anything_but_the_new_snapshot(
     if record is not None:
         (cache / "pull-record.json").write_text(record)
     monkeypatch.setattr(enrich_service, "available_references", lambda _s: {"ensembl": cache})
-    monkeypatch.setattr(enrich_service, "missing_ladder_lane", lambda _s: None)  # its own test below
+    monkeypatch.setattr(enrich_service, "missing_rederive_lane", lambda _s: None)  # its own test below
     answer = snapshot_not_current(settings)
     if refused is None:
         assert answer is None
@@ -826,16 +826,6 @@ def test_the_plan_carries_a_declared_derivation_and_acts_on_it(
     prep = prepare_version_upgrade(app.state.storage, _NS, _NAME, "1.0.0", manifest)
     assert prep is not None and prep.rederive_reasons.get(REDERIVE_DECLARED_DERIVATION)
     assert prep.rederive and prep.rederive_acts
-
-
-def test_every_registry_command_exports_the_ladder_lanes_before_it_runs(settings: Settings, monkeypatch) -> None:
-    """The CLI half of the boot export (0.38): the root callback exports before the command, so a sweep's
-    `--jobs` workers never write `os.environ` themselves."""
-    seen: list[Settings] = []
-    monkeypatch.setattr(cli, "export_ladder_lanes", lambda s: seen.append(s) or {})
-    monkeypatch.setattr(cli, "snapshot_not_current", lambda _s: None)
-    _sweep(settings, monkeypatch, "--dry-run")
-    assert len(seen) == 1 and seen[0].db_path == settings.db_path
 
 
 def test_a_declared_change_to_how_a_table_is_derived_is_a_reason_and_converges() -> None:

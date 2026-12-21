@@ -6,6 +6,66 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+**Client surface:** unchanged; one new method, `lane_range`.
+
+- **Format 0.12** (`just-dna-format`, `just-dna-compiler`, `just-dna-enricher` `>=0.12.0,<0.13`, all three): a 0.11
+  reader refuses 0.12 output (thirteen new warning codes, 91 to 104, and other closed members), so the server,
+  `registry-client` and the console move together. A registry before 0.39 and a 0.12 install refuse each other, as
+  at every minor. No other dependency moved.
+- **Format 0.12's three new tables are carried** (D2): `model_terms.csv` (a prediction model's terms, a table kind of
+  its own), `score_references.csv` (published statistics of its score, authored) and `catalog_score_terms.csv` (the
+  PGS Catalog's terms behind a bound score, fetched). `revalidate` and `registry upgrade` rebuild a spec from these
+  lists, so before this a sweep would have dropped them and the compile would then have refused.
+- **The `dbsnp_history` lane is passed to every enrichment and to the hints** (D5, upstream RM514/RM515), as every
+  other lane is, instead of being exported into its own variable at boot. `/hint/variant` and `/hint/variants` now
+  read it offline too. A sweep still refuses to re-derive on a box without it.
+- **A snapshot lane the server may not read no longer stops it booting** (E1, upstream RM509). Since format 0.12 a
+  lane resolver raises on a lane it cannot inspect, where 0.11 answered "not here"; one such lane stopped the server
+  booting and made `/caches`, the keyed lane routes and the hints fail. It is now a state of its own, `unreadable`,
+  with `unreadable_reason` beside it (the operating system's words, never the path), shown by `/caches`,
+  `registry-client caches`, the console, the boot check, `warm-caches` (never queued for a pull) and `drop-caches`
+  (never removed). A sweep refuses to re-derive with the reason. Enrichment runs on without the lane, as upstream's
+  own `enrich()` does.
+- **The hints say more of what upstream knows** (E7, upstream RM528, RM529, RM558). `/hint/variant` and
+  `/hint/variants` carry `source` (the resolution link that placed the variant: `dbsnp`, `cache`, `clinvar`) and
+  `rsid_live_asked` beside `rsid_state`: `false` means the live dbSNP batch failed and the history lane answered, so
+  an outage-time answer no longer reads as a live one. `/hint/trait` carries an obsolete term's `consider` CURIEs,
+  candidates to review and never a successor. `registry-client hint variant` and `hint trait` print both.
+  `/hint/old-assembly` carries the GRCh37 service's own `service_error` and `starting_here`, the records at that
+  position with other alleles (shown for comparison, never candidates).
+- **`POST .../derived?passes=assertions` reads the box's local reference** (E2, upstream RM523), once it binds, so an
+  offline run asks ClinVar about a right-shifted indel at its left-aligned position, as every enrichment here already
+  did.
+- **An online enrichment fetches a bound score's terms through this registry's own PGS Catalog client** (D4, upstream
+  RM542), paced on the process's one PGS gate and limited to `REGISTRY_PGS_MAX_ROWS` terms (default 1,000,000). Over
+  it, judged first by the score's stated size and then by the downloaded file, nothing is parsed: the score stays
+  unverifiable with that reason and the terms the spec carries are kept. Upstream sets no limit before its RM574, and
+  one published score holds 6.6 million terms.
+- **`POST .../derived?passes=frequencies` charges the model terms it will ask gnomAD about** (D4): since format 0.12
+  the pass asks about every term in `model_terms.csv` and `catalog_score_terms.csv`, one lookup for a placed term and
+  up to three for an unplaced one, so a large score is refused by the caller's allowance before any request.
+- **A withdrawn rsID that Ensembl still places warns instead of refusing** (D6, upstream RM546). The report's
+  `stale_rsids[].fatal` now says so, and a new `rsid_warnings` list carries every rsID dbSNP answered with a warning
+  that does not refuse (served without a placement, retracted but placed, a live answer the history disagrees with),
+  shown by `/check`, `registry-client check` and the console.
+- The `/seqrepo/1/*` routes name contigs by the format's public `REFSEQ_GRCh38` (D9, upstream RM516) instead of the
+  enricher's private table; the two are identical and a test holds them so.
+- **`POST /lanes/ensembl/homo_sapiens/range` reads the Ensembl lane's variants in one GRCh38 window** (D10, upstream
+  RM489; asked as S37 by just-module-creator): `chrom`, `start`, `end`, 1-based and inclusive, one row per nucleotide
+  ALT in upstream's order, at most `limit` rows (the server's per-request cap) with `truncated`. No span limit: the
+  row limit bounds the work, and a whole chromosome reads in under a second. This box's copy only; every other lane
+  stays keyed (`range_not_offered`). SDK: `RegistryClient.lane_range`.
+- **A bound polygenic score's `catalog_score_terms.csv` is the author's to upload** (D3): a `pgs.csv` row naming a
+  `model` without it is `invalid_spec` at publish, `check` and `/derived`, and no route here fetches the PGS
+  Catalog's terms. `docs/CLIENT.md` says how to produce the table; the proxy-coverage guard names the exemption.
+- `POST /drafts`' report counts what the drafter held back (S40): `withheld`, reason to count, as upstream's drafter
+  returns it (`null` for ClinVar, ClinPGx and CPIC, which keep no such account), MITOMAP's `withheld_brackets` beside
+  it, and `offline: true`, since no live registry is asked here. CIViC rows that only the ClinGen Allele Registry
+  could place add a sentence to `next_step` on how to try them from your own machine. `registry-client draft` prints
+  the reasons that held something back, and now prints the next step on a dry run too.
+
 ## [0.38.8] — 2026-12-20
 
 **Client surface:** unchanged.

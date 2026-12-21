@@ -1044,8 +1044,25 @@ class StaleRsidEntry(BaseModel):
     state: str = Field(description="live | merged | absent | withdrawn")
     current: str | None = Field(default=None, description="The surviving rsID, when merged")
     fatal: bool = Field(
-        default=False, description="`withdrawn` only: refuses in both modes, not just strict"
+        default=False,
+        description=(
+            "Refuses in both modes, not just strict: a `withdrawn` rsID with no placement. Since format 0.12 "
+            "(RM546) a withdrawn rsID that Ensembl or the dbSNP history lane still places does not refuse; it is "
+            "reported in `rsid_warnings` instead"
+        ),
     )
+
+
+class RsidWarningEntry(BaseModel):
+    """An rsID dbSNP still serves with a warning attached (format 0.12, RM546/RM547): served without a placement,
+    retracted but still placed, or a live answer that disagrees with the history lane. It does not refuse."""
+
+    rsid: str
+    state: str = Field(description="live | merged | absent | withdrawn, as the currency check read it")
+    code: str | None = Field(
+        default=None, description="The warning's code, a member of upstream's `VALID_WARNING_CODES`"
+    )
+    warning: str = Field(description="The warning in upstream's words")
 
 
 class VrsCoverage(BaseModel):
@@ -1522,6 +1539,13 @@ class EnrichmentReport(BaseModel):
         ),
     )
     stale_rsids: list[StaleRsidEntry] = Field(default_factory=list)
+    rsid_warnings: list[RsidWarningEntry] = Field(
+        default_factory=list,
+        description=(
+            "rsIDs the currency check answered with a warning that does not refuse (0.39, format 0.12). Empty "
+            "offline, where no currency check runs (`verify_rsids`), as well as when nothing was found"
+        ),
+    )
     par_twins_dropped: list[str] = Field(
         default_factory=list, description="Y pseudoautosomal spellings folded onto their X twin"
     )
@@ -1599,8 +1623,10 @@ class CacheLaneStatus(BaseModel):
     #: something that is not a readable snapshot (a build that died after its downloads, a payload
     #: deleted beside its `release.json`, a stray `.part`), and it is the one state where
     #: provisioning refuses to act rather than overwriting. Folding it into `absent` would send an
-    #: operator to run a pull that will not fix it.
-    state: str = Field(description="present | partial | absent")
+    #: operator to run a pull that will not fix it. **`unreadable`** (0.39, format 0.12 RM509) is a lane this
+    #: server may not read at all, so it cannot even tell which of the other three it is; a pull would meet
+    #: the same directory, so it is never folded into `absent` either.
+    state: str = Field(description="present | partial | absent | unreadable")
     release: str | None = Field(
         default=None,
         description=(
@@ -1615,6 +1641,13 @@ class CacheLaneStatus(BaseModel):
             "A `release.json` is present and could not be parsed. The snapshot is still usable, so "
             "this is reported beside `state: present` rather than downgrading it — a provenance "
             "failure is not a data failure."
+        ),
+    )
+    unreadable_reason: str | None = Field(
+        default=None,
+        description=(
+            "Why the lane could not be inspected, beside `state: unreadable` (0.39): the operating "
+            "system's words for the cause and the remedy, never the path. `null` for every other state."
         ),
     )
     route: str = Field(
@@ -1835,6 +1868,23 @@ class VariantHintReport(BaseModel):
     rsid_current: str | None = Field(
         default=None, description="The id this one was merged into — reported, never written"
     )
+    rsid_live_asked: bool | None = Field(
+        default=None,
+        description=(
+            "Whether `rsid_state` came from a live dbSNP batch (0.39, enricher 0.12 RM529): `true` a "
+            "completed live batch, `false` the live batch failed and the dbSNP history lane answered "
+            "instead (an outage), `null` no live batch was asked (an offline lookup). The same state "
+            "from two opposite histories, so this is its sibling."
+        ),
+    )
+    source: str | None = Field(
+        default=None,
+        description=(
+            "The resolution link that supplied the final `loci` (0.39, enricher 0.12 RM528), e.g. "
+            "`dbsnp`, `cache`, `clinvar`; other links can still appear in `cost.served_from`. "
+            "`null` when nothing placed the variant."
+        ),
+    )
     loci: list[dict] = Field(default_factory=list)
     rsid_candidates: list[str] = Field(default_factory=list)
     populations: list[dict] = Field(default_factory=list)
@@ -1916,6 +1966,14 @@ class TraitHintReport(BaseModel):
     state: str | None = None
     label: str | None = None
     replaced_by: str | None = None
+    consider: list[str] = Field(
+        default_factory=list,
+        description=(
+            "An obsolete term's OBO `consider` CURIEs, in the record's order (0.39, enricher 0.12 "
+            "RM558): candidates to review, never a successor, so never folded into `replaced_by`. "
+            "Empty when the record names none or the term is not obsolete."
+        ),
+    )
     cost: HintCost = Field(default_factory=HintCost)
 
 
@@ -1936,6 +1994,17 @@ class OldAssemblyHintReport(BaseModel):
     rsids: list[str] = Field(default_factory=list)
     candidates: list[dict] = Field(default_factory=list)
     note: str | None = None
+    service_error: str | None = Field(
+        default=None,
+        description="The GRCh37 service's own error for a place it does not have, when it gave one (0.39, enricher 0.12)",
+    )
+    starting_here: list[dict] = Field(
+        default_factory=list,
+        description=(
+            "Records starting at this position with other alleles (0.39, enricher 0.12): shown for comparison, "
+            "never candidates"
+        ),
+    )
     findings: list[dict] = Field(default_factory=list)
     alterations: list[dict] = Field(default_factory=list)
     cost: HintCost = Field(default_factory=HintCost)

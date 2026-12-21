@@ -184,6 +184,12 @@ def test_every_field_the_enricher_reports_about_a_variant_survives_the_proxy() -
         "a field of the enricher's variant hint is not reported by the proxy"
     )
     assert {"rsid_state", "rsid_current"} <= ours, "rsid_status was flattened into nothing"
+    # 0.39 (enricher 0.12, RM529): `live_asked` is the sibling that says which history produced the state, so
+    # it is flattened too. Read off upstream's dataclass, so the day it renames the field this fails.
+    from just_dna_enricher.identifiers import RsidStatus
+
+    assert "live_asked" in {f.name for f in dataclasses.fields(RsidStatus)}
+    assert "rsid_live_asked" in ours
     assert "cost" in ours
 
 

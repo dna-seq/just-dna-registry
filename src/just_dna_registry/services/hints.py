@@ -256,7 +256,8 @@ class HintAnswer:
 
 
 #: The snapshot lanes the `/hint/*` lookups are handed. Read by `lane_readers` as "proxy: hints".
-HINT_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind")
+#: `dbsnp_history` since 0.39 (format 0.12, RM514/RM515): `lookup_variant` reads it offline too.
+HINT_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind", "dbsnp_history")
 
 
 def _caches(settings: Settings) -> dict[str, Path | None]:
@@ -299,6 +300,8 @@ def run_variant(
             "rsid": hint.rsid,
             "rsid_state": status.state if status else None,
             "rsid_current": status.current if status else None,
+            "rsid_live_asked": status.live_asked if status else None,
+            "source": hint.source,
             "loci": list(hint.loci),
             "rsid_candidates": list(hint.rsid_candidates),
             "populations": list(hint.populations),
@@ -384,7 +387,7 @@ def run_trait(*, curie: str) -> HintAnswer:
     return HintAnswer(
         payload={
             "curie": status.curie, "state": status.state,
-            "label": status.label, "replaced_by": status.replaced_by,
+            "label": status.label, "replaced_by": status.replaced_by, "consider": list(status.consider),
         },
         charges={"ontology": 1},
         served_from=[],
@@ -414,6 +417,8 @@ def run_old_assembly(
             "ref": recovery.ref, "alts": recovery.alts,
             "rsids": list(recovery.rsids), "candidates": list(recovery.candidates),
             "note": scrub.text(str(recovery.note)) if recovery.note else None,
+            "service_error": scrub.text(recovery.service_error) if recovery.service_error else None,
+            "starting_here": list(recovery.starting_here),
             "findings": _findings(hint, scrub),
             "alterations": _alterations(hint, scrub),
         },

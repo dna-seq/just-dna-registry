@@ -43,6 +43,7 @@ from just_dna_registry.services.enrich import (
     _lane_directory,
     cache_lanes,
     lane_destinations,
+    lane_inspection,
     lane_presence,
 )
 from just_dna_registry.services.lane_readers import lane_readers
@@ -89,6 +90,9 @@ class DropPlan:
     drops: list[LaneDrop] = field(default_factory=list)
     #: Selected lanes with nothing on disk.
     absent: list[str] = field(default_factory=list)
+    #: Selected lanes this server may not read (0.39, format 0.12 RM509), with why. Never planned: a removal
+    #: would stop partway through a directory it cannot list, and the remedy is its permissions.
+    unreadable: dict[str, str] = field(default_factory=dict)
 
     @property
     def size(self) -> int:
@@ -116,10 +120,13 @@ def _route(lane: Any) -> str:
     return "build" if lane.rebuild is not None else "none"
 
 
-def _state(where: Path, present: Path | None) -> str | None:
-    """`present`, `partial` (a directory holding something that is not a readable snapshot), or `None`."""
+def _state(where: Path, present: Path | None, unreadable: bool = False) -> str | None:
+    """`present`, `unreadable` (the server may not inspect it, 0.39), `partial` (a directory holding something
+    that is not a readable snapshot), or `None`. `unreadable` comes before any listing, which would raise."""
     if present is not None:
         return "present"
+    if unreadable:
+        return "unreadable"
     if where.is_dir() and not where.is_symlink() and any(where.iterdir()):
         return "partial"
     return None
@@ -135,10 +142,10 @@ def inner_leftovers(where: Path) -> list[Path]:
 
 def partial_lanes(settings: Settings) -> dict[str, Path]:
     """Every lane whose directory holds files and does not resolve as a snapshot."""
-    present = lane_presence(settings)
+    inspection = lane_inspection(settings)
     return {
         name: where for name, where in lane_directories(settings).items()
-        if _state(where, present.get(name)) == "partial"
+        if _state(where, inspection.present.get(name), name in inspection.unreadable) == "partial"
     }
 
 
@@ -184,14 +191,18 @@ def plan_drops(settings: Settings, names: list[str], *, leftovers: bool) -> Drop
     Reads only. `names` must be lane names `cache_lanes()` knows; the CLI checks before calling.
     """
     lanes = cache_lanes()
-    present = lane_presence(settings)
+    inspection = lane_inspection(settings)
+    present = inspection.present
     directories = lane_directories(settings)
     readers_of = lane_readers()
     plan = DropPlan()
     for name in names:
         lane = lanes[name]
         where = directories.get(name)
-        state = None if where is None else _state(where, present.get(name))
+        state = None if where is None else _state(where, present.get(name), name in inspection.unreadable)
+        if state == "unreadable":
+            plan.unreadable[name] = inspection.unreadable[name]
+            continue
         if where is None or state is None:
             plan.absent.append(name)
             continue
@@ -230,7 +241,9 @@ def plan_drops(settings: Settings, names: list[str], *, leftovers: bool) -> Drop
                 path for pattern in LEFTOVER_PATTERNS
                 for path in sorted(where.parent.glob(pattern.format(name=where.name)))
             ]
-            state = _state(where, present.get(name))
+            state = _state(where, present.get(name), name in inspection.unreadable)
+            if state == "unreadable":
+                continue  # never listed: the listing itself would raise
             if state == "present":
                 found += inner_leftovers(where)
             elif state == "partial" and where not in planned:

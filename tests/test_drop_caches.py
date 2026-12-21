@@ -64,6 +64,8 @@ def box(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     for module in (enrich, cache_drop):
         monkeypatch.setattr(module, "cache_lanes", lambda: lanes)
         monkeypatch.setattr(module, "lane_presence", presence)
+        # 0.39: the listing asks `lane_inspection` (presence plus the lanes it may not read); none here.
+        monkeypatch.setattr(module, "lane_inspection", lambda settings: enrich.LaneInspection(presence(settings), {}))
         monkeypatch.setattr(module, "lane_destinations", lambda settings: dict.fromkeys(lanes))
     monkeypatch.setattr(enrich, "enricher_available", lambda: True)
     monkeypatch.setenv("REGISTRY_DB_PATH", str(tmp_path / "data" / "registry.db"))

@@ -165,6 +165,8 @@ def cache_status(
     readable snapshot, and it is the one state provisioning declines to act on rather than
     overwriting — so it needs a different move from the operator than `absent` does. Printing it as a
     plain cross is how a renderer comes to say "run a pull" about a pull that is going to refuse.
+    `unreadable` (0.39) is a fourth: the server may not read the lane at all, and the remedy is its
+    permissions, never a pull.
     """
     with _client(url, None) as c:
         report = c.cache_status()
@@ -209,6 +211,14 @@ def cache_status(
             typer.secho(
                 f"  ! {lane.name:14} partial  {tag} — holds no readable snapshot; provisioning "
                 f"refuses rather than deleting, so move it aside first",
+                fg=typer.colors.RED,
+            )
+            continue
+        if lane.state == "unreadable":
+            # 0.39: a pull would meet the same directory, so this is never printed as a cross to pull.
+            typer.secho(
+                f"  ! {lane.name:14} unreadable  {tag} — "
+                f"{lane.unreadable_reason or 'the server cannot inspect it'}",
                 fg=typer.colors.RED,
             )
             continue
@@ -1305,6 +1315,10 @@ def hint_variant(
         typer.secho(f"  rsID is {report.rsid_state}" +
                     (f" — current is {report.rsid_current}" if report.rsid_current else ""),
                     fg=typer.colors.YELLOW)
+    if report.rsid_live_asked is False:
+        # 0.39: the live batch failed and the history lane answered; the state may be older than dbSNP's.
+        typer.secho("  rsID state from the dbSNP history lane: the live dbSNP batch did not answer",
+                    fg=typer.colors.YELLOW)
     for locus in report.loci:
         typer.echo(f"  {locus.get('chrom')}:{locus.get('start')} {locus.get('ref')}>{locus.get('alts')}")
     if report.ambiguous:
@@ -1376,6 +1390,9 @@ def hint_trait(
         typer.echo(f"  {report.label}")
     if report.replaced_by:
         typer.secho(f"  replaced by {report.replaced_by}", fg=typer.colors.YELLOW)
+    elif report.consider:
+        typer.secho(f"  no replacement recorded; consider {', '.join(report.consider)} (candidates, not a successor)",
+                    fg=typer.colors.YELLOW)
     _echo_cost(report.cost)
 
 
@@ -1505,12 +1522,15 @@ def _echo_draft(report: dict, *, dry_run: bool) -> None:
                     f"      differs on {name}: authored {pair.get('authored')!r} vs source "
                     f"{pair.get('source')!r} (left unchanged)"
                 )
+    for key, label in (("withheld", "held back"), ("withheld_brackets", "rated in a bracket the drafter does not map")):
+        for reason, count in sorted((report.get(key) or {}).items()):
+            if count:
+                typer.secho(f"  {label}: {count} {reason}", fg=typer.colors.YELLOW)
     for warning in report.get("warnings", []):
         typer.secho(f"  ! {warning}", fg=typer.colors.YELLOW)
 
     if dry_run or report.get("dry_run"):
         typer.secho("dry run — nothing was written", fg=typer.colors.YELLOW)
-        return
     typer.secho(report.get("next_step", ""), fg=typer.colors.CYAN)
 
 
@@ -1749,6 +1769,9 @@ def check(
         for stale in e.stale_rsids:
             colour = typer.colors.RED if stale.fatal else typer.colors.YELLOW
             typer.secho(f"  {'✗' if stale.fatal else '!'} rsID {stale.rsid} is {stale.state}", fg=colour)
+        # 0.39 (format 0.12): served or still placed, with a warning that does not refuse. Absent from an older server.
+        for warned in getattr(e, "rsid_warnings", None) or []:
+            typer.secho(f"  ! rsID {warned.rsid} ({warned.state}): {warned.warning}", fg=typer.colors.YELLOW)
         # Before any pass's findings, because it decides how to read them. A pass that reached
         # nothing reports nothing, which is indistinguishable on screen from a pass that found
         # nothing — and unlike `unreachable_rsids` above, this one is not visible in any other line:

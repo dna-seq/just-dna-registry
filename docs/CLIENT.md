@@ -388,6 +388,12 @@ afterwards discernible as published-by-you (identity + `published_at`). `--pack`
 as one compressed archive, and `SPEC_DIR` may also be a `.tar.gz`/`.zip` (not stamped, since there is
 no directory to stamp). Every file travels either way, `logo.png` included (0.27).
 
+**A bound polygenic score brings its own terms** (0.39, format 0.12). A `pgs.csv` row naming a `model` needs
+`catalog_score_terms.csv` beside it, and this server does not fetch it for you: without the table, publish,
+`check` and `/derived` all answer `invalid_spec`. Run the enricher on your own machine (`just-dna-enricher enrich`)
+and upload the table it writes. The Catalog's weights stay outside the module's `content_signature`; the pin
+inside it is `pgs.csv`'s `scoring_digest`.
+
 **A dropped connection is not a failed publish.** On a large spec the server may still be compiling
 when a proxy closes the connection (`httpx.RemoteProtocolError: Server disconnected`), and it indexes
 the version when it finishes. Since 0.28 the client waits for it (`--recover-within`, default 600

@@ -590,6 +590,7 @@ _WRAPPED_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {
     ("GET", "/api/v1/variants"): ("variant_claims",),
     ("GET", "/api/v1/genes/{symbol}/claims"): ("gene_claims",),
     ("POST", "/api/v1/lanes/{lane}/{table}"): ("lane_rows",),
+    ("POST", "/api/v1/lanes/{lane}/{table}/range"): ("lane_range",),
     ("GET", "/api/v1/seqrepo/1/ping"): ("seqrepo_ping",),
     ("GET", "/api/v1/seqrepo/1/metadata/{identifier}"): ("seqrepo_metadata",),
     ("GET", "/api/v1/seqrepo/1/sequence/{identifier}"): ("seqrepo_sequence",),

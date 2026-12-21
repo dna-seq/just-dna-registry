@@ -7,6 +7,7 @@ recorded reason for an absent lane, and the fact that no filesystem path leaves 
 """
 
 import json
+import os
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,6 +16,7 @@ from just_dna_registry.api.app import create_app
 from just_dna_registry.api.routers import caches as caches_router
 from just_dna_registry.config import Settings
 from just_dna_registry.services import enrich
+from just_dna_registry.services.cache_drop import plan_drops
 from just_dna_registry.services.lane_readers import lane_readers
 
 pytestmark = pytest.mark.skipif(
@@ -305,3 +307,53 @@ def test_an_absent_lane_says_what_provisioning_it_costs_here(settings: Settings,
     monkeypatch.setattr(enrich, "cache_lanes", lambda: unsized)
     again = {lane.name: lane for lane in enrich.lane_status(settings, lane_readers()).lanes}
     assert again[derived.name].provision_mb is None and again[derived.name].provision_lanes == fetch
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads a directory whatever its mode")
+def test_an_unreadable_lane_is_its_own_state_and_stops_nothing(tmp_path, capsys) -> None:
+    """0.39 (format 0.12, RM509, the correspondence seat's E1): a resolver raises `LaneInspectionError` on a lane
+    it cannot inspect, where 0.11 answered `None`. Measured on whale before this: one such lane stopped the
+    server booting and made `/caches` a 500. Now the server boots, the lane is `unreadable` (never `absent`,
+    whose remedy is a pull that meets the same directory), its reason names no path, and the sweep's gates
+    refuse with that reason rather than raising. Driven through the real resolver: the directory is mode 000."""
+    locked = tmp_path / "locked-lane"
+    locked.mkdir()
+    settings = Settings(
+        db_path=tmp_path / "registry.db", storage_backend="local", storage_root=tmp_path / "artifacts",
+        ensembl_cache=locked, dbsnp_history_cache=locked,
+    )
+    locked.chmod(0)
+    try:
+        lane = enrich.cache_lanes()["ensembl"]
+        with pytest.raises(OSError):  # the anchor: upstream really raises here, so the rest is not vacuous
+            lane.resolve(locked)
+
+        capsys.readouterr()
+        app = create_app(settings)  # boots: the offline boot check reads this lane
+        # `configure_logging` writes the registry's records to stdout and does not propagate them.
+        boot = " ".join(line for line in capsys.readouterr().out.splitlines() if "enrichment is offline" in line)
+        assert "ensembl snapshot is here but" in boot and "Permission denied" in boot, boot
+        assert "not provisioned: ensembl" not in boot  # the remedy for absent is the wrong one
+        with TestClient(app) as client:
+            raw = client.get("/api/v1/caches")
+            assert raw.status_code == 200, raw.text
+            lanes = {item["name"]: item for item in raw.json()["lanes"]}
+        assert lanes["ensembl"]["state"] == "unreadable"
+        assert lanes["dbsnp_history"]["state"] == "unreadable"
+        assert "Permission denied" in lanes["ensembl"]["unreadable_reason"]
+        assert str(locked) not in raw.text and str(tmp_path) not in raw.text
+        assert "ensembl" not in lanes["ensembl"]["provision_lanes"]  # nothing to fetch: a pull is the wrong move
+        assert lanes["clinvar"]["state"] != "unreadable"  # only the locked lanes
+
+        assert enrich.lane_presence(settings)["ensembl"] is None
+        assert set(enrich.lane_inspection(settings).unreadable) >= {"ensembl", "dbsnp_history"}
+        why = enrich.snapshot_not_current(settings)
+        assert why is not None and "cannot read" in why and str(locked) not in why
+        why = enrich.missing_rederive_lane(settings)
+        assert why is not None and "dbsnp_history" in why and "cannot read" in why
+
+        plan = plan_drops(settings, ["ensembl", "clinvar"], leftovers=True)  # lists, never raises
+        assert set(plan.unreadable) == {"ensembl"} and "clinvar" not in plan.unreadable
+        assert all(drop.lane not in {"ensembl", "dbsnp_history"} for drop in plan.drops)
+    finally:
+        locked.chmod(0o755)

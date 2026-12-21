@@ -769,7 +769,11 @@ what it is for.
   of one lane registry is the drift `CACHE_LANES` and `6ddd430` each exist to end. And `absent` is
   three states, not one: `partial` (a directory holding something that is not a readable snapshot) is
   the one provisioning *refuses* to act on rather than overwriting, so reporting it as absent tells an
-  operator to run a pull that is going to decline.
+  operator to run a pull that is going to decline. **`unreadable`** (0.39) is the fourth: since format 0.12
+  (RM509) a resolver raises `LaneInspectionError` on a lane it cannot inspect, and one uncaught raise stopped
+  the server booting. Every resolve goes through `enrich.resolve_lane`, which catches that type only (never
+  `OSError`), and `lane_inspection` names the lane and why, without its path. Never list a lane directory
+  before asking it: `iterdir` raises on the same lane.
 - **An unregistered rate-limit category is silently unlimited.** `RateLimiter.take` answers
   *allowed* for a category nobody put in `CATEGORIES`, so a route that egresses must land its bucket
   in the same commit as the route. This line said "`hint` and `draft` are there" from 0.25.0 to

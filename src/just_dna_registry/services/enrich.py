@@ -55,6 +55,7 @@ from just_dna_registry.models.api import (
     PgxCheck,
     PlacementSummary,
     RefMismatchEntry,
+    RsidWarningEntry,
     SpecStats,
     SpellingSummary,
     StaleRsidEntry,
@@ -129,15 +130,15 @@ REFERENCE_NAMES: tuple[str, ...] = (
 #: reads (a publish, `/check`, `POST .../derived`). `enrich_spec` passes exactly these, and a test holds
 #: the tuple to `enrich()`'s signature, so a lane upstream adds fails a test rather than resolving
 #: ambiently.
-ENRICH_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind", "civic", "clinvar_gkm")
+#: `dbsnp_history` (format 0.11, RM501: an offline run places an rsID the Ensembl snapshot lacks from it) joined
+#: in 0.39, when `enrich()` took its parameter (format 0.12, RM514). Through 0.38 it had none, so the configured
+#: path was exported into the lane's own variable at boot.
+ENRICH_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind", "civic", "clinvar_gkm", "dbsnp_history")
 
-#: The snapshot lanes `enrich()` opens **by its own ladder**, with no `<lane>_cache` parameter to hand it a
-#: path (0.38). `dbsnp_history` (format 0.11, RM501) is read by an offline run for an Ensembl-snapshot miss.
-#: A configured path reaches it as the lane's variable, exported at boot (`export_ladder_lanes`); unset, the
-#: ladder finds it under the shared base, where `warm-caches` puts it. A lane leaves this tuple for
-#: `ENRICH_LANES` when `enrich()` takes its parameter (upstream RM514): a test fails on the day it does,
-#: since passing a path beats exporting one.
-ENRICH_LADDER_LANES: tuple[str, ...] = ("dbsnp_history",)
+#: The lanes a re-derivation must not run without (0.38), named rather than read off `ENRICH_LANES`: a
+#: re-derivation stamps the installed enricher into `verification.json`, so a table written without one of
+#: these has converged without its answers and nothing re-derives it again. `missing_rederive_lane` walks it.
+REDERIVE_REQUIRED_LANES: tuple[str, ...] = ("dbsnp_history",)
 
 
 def cache_lanes() -> dict[str, Any]:
@@ -420,8 +421,11 @@ def shared_lookup_clients(settings: Settings | None = None) -> Any:
 _pgs_gate: Any = None
 
 
-def pgs_catalog_client() -> Any:
-    """A fresh PGS Catalog client for one check, paced by the process's one gate.
+def pgs_catalog_client(settings: Settings | None = None) -> Any:
+    """A fresh PGS Catalog client for one check or one enrichment, paced by the process's one gate.
+
+    Since 0.39 it is `pgs_limit.BoundedPgsCatalogClient`, which refuses a scoring file over `pgs_max_rows`
+    (format 0.12: an online `enrich()` fetches a bound score's terms through it).
 
     The pace is shared the way `shared_lookup_clients` shares it, so N concurrent checks wait on one
     spacing rather than egressing N times as fast. The client itself is not shared: upstream calls its
@@ -434,12 +438,14 @@ def pgs_catalog_client() -> Any:
     from just_dna_enricher import pgs
     from just_dna_enricher.net import PacingGate
 
+    from just_dna_registry.services.pgs_limit import BoundedPgsCatalogClient
+
     global _pgs_gate
     if _pgs_gate is None:
         with _clients_lock:
             if _pgs_gate is None:
                 _pgs_gate = PacingGate(pgs._REQUEST_INTERVAL)
-    return pgs.PgsCatalogClient(gate=_pgs_gate)
+    return BoundedPgsCatalogClient(gate=_pgs_gate, max_rows=(settings or get_settings()).pgs_max_rows)
 
 
 def close_lookup_clients() -> None:
@@ -572,10 +578,63 @@ def available_references(settings: Settings) -> dict[str, Path | None]:
     lanes = cache_lanes()
     configured = configured_caches(settings)
     return {
-        name: lanes[name].resolve(configured[name])
+        name: resolve_lane(lanes[name], configured[name])
         for name in REFERENCE_NAMES
         if name in lanes
     }
+
+
+def resolve_lane(lane: Any, configured: Path | None, unreadable: dict[str, str] | None = None) -> Path | None:
+    """`lane.resolve(configured)`, with a lane this server cannot inspect answered as `None` (0.39).
+
+    **Every resolve here goes through this.** Since format 0.12 (RM509) a resolver raises
+    `LaneInspectionError` when it cannot inspect a lane (a directory or file the server's user may not read),
+    where 0.11 logged and answered `None`. Uncaught, one such lane stopped the server booting and turned
+    `/caches`, the keyed lane routes, the hints and `warm-caches` into failures. Upstream's own `enrich()`
+    catches it and runs on without the lane, so a pass answers the same.
+
+    `None` alone would say *absent*, and the remedy for absent (pull it) is wrong here: a pull would meet the
+    same unreadable directory. So the reason is recorded in `unreadable` when the caller asks, keyed by lane,
+    in words that carry no path (`inspection_reason`). Only that type is caught: a wider `OSError` would hide
+    a fault upstream has not classified.
+    """
+    from just_dna_enricher.lane_io import LaneInspectionError
+
+    try:
+        return lane.resolve(configured)
+    except LaneInspectionError as exc:
+        if unreadable is not None:
+            unreadable[lane.name] = inspection_reason(exc)
+        return None
+
+
+def inspection_reason(exc: BaseException) -> str:
+    """Why a lane could not be inspected, without the path upstream's message carries (it names the file).
+    The operating system's own words for the cause (`Permission denied`), else the cause's type."""
+    cause = exc.__cause__ if isinstance(exc.__cause__, OSError) else None
+    detail = (cause.strerror if cause is not None else None) or type(exc.__cause__ or exc).__name__
+    return f"this server cannot read the lane's directory or a file in it ({detail}); fix its permissions"
+
+
+@dataclass(frozen=True)
+class LaneInspection:
+    """Every provisionable lane resolved once: where it is (`present`, `None` for not here) and, for each lane
+    that could not be inspected at all, why (`unreadable`). `lane_presence` is the first half."""
+
+    present: dict[str, Path | None]
+    unreadable: dict[str, str]
+
+
+def lane_inspection(settings: Settings) -> LaneInspection:
+    """`lane_presence` with the unreadable lanes named (0.39). `lane_status`, the boot check, the sweep's
+    gate and `warm-caches` read the second half, so a lane that cannot be read is never reported absent."""
+    lanes = cache_lanes()
+    if not lanes:
+        return LaneInspection(dict.fromkeys(provisionable_lanes()), {})
+    configured = lane_destinations(settings)
+    unreadable: dict[str, str] = {}
+    present = {name: resolve_lane(lane, configured.get(name), unreadable) for name, lane in lanes.items()}
+    return LaneInspection(present, unreadable)
 
 
 def lane_presence(settings: Settings) -> dict[str, Path | None]:
@@ -591,12 +650,10 @@ def lane_presence(settings: Settings) -> dict[str, Path | None]:
     so a lane genuinely provisioned on disk could never render as present, and under `--all` it
     rendered as *missing* and was queued for a download of bytes already there. Same class of defect
     as the one that command was rewritten to fix, arriving through the map rather than the list.
+
+    An unreadable lane is `None` here, as a pass sees it; `lane_inspection` says which.
     """
-    lanes = cache_lanes()
-    if not lanes:
-        return dict.fromkeys(provisionable_lanes())
-    configured = lane_destinations(settings)
-    return {name: lane.resolve(configured.get(name)) for name, lane in lanes.items()}
+    return lane_inspection(settings).present
 
 
 def derived_tables(names: Iterable[str]) -> list[str]:
@@ -856,7 +913,8 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
     from just_dna_enricher.caches import provisioning_closure
     from just_dna_enricher.licensing import LicenseRefusal, check_declared_use
 
-    present = lane_presence(settings)
+    inspection = lane_inspection(settings)
+    present = inspection.present
     configured = lane_destinations(settings)
     statuses: list[CacheLaneStatus] = []
     # A lane the box does not hold is still answered by the caching proxy when it has a repo to read
@@ -871,6 +929,9 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
         if where is not None:
             state = "present"
             release, unreadable = lane_release(lane, where)
+        elif name in inspection.unreadable:
+            # Before any probe of our own: listing a directory the server may not read raises too (0.39).
+            state = "unreadable"
         else:
             directory = _lane_directory(lane, configured.get(name))
             occupied = directory is not None and directory.is_dir() and any(directory.iterdir())
@@ -888,7 +949,10 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
 
         # What a pull costs on this box (the liaison's C15, upstream RM229/S97): the lane's closure, parents
         # first, less what is already present. `mitomap_miss` stores under a megabyte; its closure is ClinVar.
-        fetch = [member.name for member in provisioning_closure(lane) if present.get(member.name) is None]
+        fetch = [
+            member.name for member in provisioning_closure(lane)
+            if present.get(member.name) is None and member.name not in inspection.unreadable
+        ]
 
         if lane.ensure is not None:
             route, reason = "pullable", None
@@ -903,6 +967,7 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             state=state,
             release=release or None,
             release_unreadable=unreadable,
+            unreadable_reason=inspection.unreadable.get(name),
             route=route,
             route_reason=reason,
             build_command=lane.build_command,
@@ -947,26 +1012,6 @@ def export_lane_locations(settings: Settings) -> dict[str, str]:
     lanes = cache_lanes()
     for name, path in lane_destinations(settings).items():
         lane = lanes.get(name)
-        if lane is None or path is None or os.environ.get(lane.env_var):
-            continue
-        os.environ[lane.env_var] = str(path)
-        exported[lane.env_var] = str(path)
-    return exported
-
-
-def export_ladder_lanes(settings: Settings) -> dict[str, str]:
-    """Export the configured path of each `ENRICH_LADDER_LANES` lane into the variable its resolver reads,
-    so a run that cannot be handed the path finds it there. Called at boot (`create_app`, the CLI's root
-    callback), never per run: the first run would otherwise write `os.environ` from a threadpool or `--jobs`
-    worker while another thread's resolver reads it. Like `export_lane_locations` and
-    `export_enricher_credentials` it never overwrites an operator's own export, so it is process-wide and
-    first-write-wins, and it sets nothing for an unset path or a lane the installed enricher does not
-    register. Returns what it set."""
-    lanes = cache_lanes()
-    configured = configured_caches(settings)
-    exported: dict[str, str] = {}
-    for name in ENRICH_LADDER_LANES:
-        lane, path = lanes.get(name), configured.get(name)
         if lane is None or path is None or os.environ.get(lane.env_var):
             continue
         os.environ[lane.env_var] = str(path)
@@ -1131,9 +1176,19 @@ def _render_notes(result: Any) -> list[str]:
     return notes
 
 
+def rsid_warning_entries(statuses: Iterable[Any]) -> list[RsidWarningEntry]:
+    """Upstream's `EnrichmentResult.rsid_warnings` (format 0.12, RM546/RM547) as the report carries them: the
+    warning's sentence and its code, which a `CodedWarning` holds and a plain string does not."""
+    return [
+        RsidWarningEntry(rsid=s.rsid, state=s.state, code=getattr(s.warning, "code", None), warning=str(s.warning))
+        for s in statuses
+        if s.warning is not None
+    ]
+
+
 def snapshot_not_current(settings: Settings) -> str | None:
     """Why this box's Ensembl snapshot is not the release a re-derivation must read, or a lane it reads
-    is missing (`missing_ladder_lane`, 0.38), or `None`.
+    is missing (`missing_rederive_lane`, 0.38), or `None`.
 
     Asked once, before `registry upgrade` re-derives anything (M12). Re-deriving against the old
     release reads the old answers back, and every module it re-publishes is a PATCH that has to be
@@ -1152,6 +1207,9 @@ def snapshot_not_current(settings: Settings) -> str | None:
     pull = "registry warm-caches --apply"
     cache = available_references(settings)["ensembl"]
     if cache is None:
+        unreadable = lane_inspection(settings).unreadable.get("ensembl")  # 0.39: never "pull it" for this
+        if unreadable is not None:
+            return f"the Ensembl snapshot is on this box but {unreadable}"
         return f"no Ensembl snapshot is provisioned on this box; run `{pull}` first"
     if pull_record_repo(cache) is None:
         return (
@@ -1161,11 +1219,11 @@ def snapshot_not_current(settings: Settings) -> str | None:
     elsewhere = pulled_from_elsewhere("ensembl", cache)
     if elsewhere is not None:
         return f"the Ensembl snapshot at {cache} was pulled from {elsewhere}, the old release; run `{pull}` first"
-    return missing_ladder_lane(settings)
+    return missing_rederive_lane(settings)
 
 
-def missing_ladder_lane(settings: Settings) -> str | None:
-    """Why a re-derivation would run without a lane `enrich()` opens by its own ladder, or `None` (0.38).
+def missing_rederive_lane(settings: Settings) -> str | None:
+    """Why a re-derivation would run without a lane it must read, or `None` (0.38).
 
     Part of `snapshot_not_current`, for the same reason: a re-derivation stamps the installed enricher into
     `verification.json`, and from then on the table has converged, so one run without `dbsnp_history` (format
@@ -1173,9 +1231,12 @@ def missing_ladder_lane(settings: Settings) -> str | None:
     nothing would re-derive it again until a later release declared another change. The enricher only logs
     the lane's absence, at INFO."""
     lanes, configured = cache_lanes(), configured_caches(settings)
-    for name in ENRICH_LADDER_LANES:
+    for name in REDERIVE_REQUIRED_LANES:
         lane = lanes.get(name)
-        if lane is not None and lane.resolve(configured.get(name)) is None:
+        unreadable: dict[str, str] = {}
+        if lane is not None and resolve_lane(lane, configured.get(name), unreadable) is None:
+            if name in unreadable:
+                return f"the {name} snapshot is on this box but {unreadable[name]}; a re-derivation run without it is final"
             return (
                 f"the {name} snapshot is not provisioned on this box, and a re-derivation run without it is "
                 f"final; run `registry warm-caches --apply --lane {name}` first"
@@ -1284,6 +1345,9 @@ def enrich_spec(
     # every NCBI request in this process paces together and the rsID check runs concurrently. The
     # dataset half waits for upstream's RM419 (the same class beyond NCBI).
     serialized = not offline and settings.enrich_verify_datasets
+    # Format 0.12 (RM542): an online run fetches a bound score's terms. Our client, so the fetch is paced on the
+    # process's one PGS gate and refused over `pgs_max_rows`; built per run, since its score cache is per-run state.
+    pgs_client = None if offline else pgs_catalog_client(settings)
     if serialized:
         _UNSHARED_EGRESS.acquire()
 
@@ -1293,6 +1357,7 @@ def enrich_spec(
             mode=settings.enrich_mode,
             offline=offline,
             resolver=clients.ensembl if clients else None,
+            pgs_client=pgs_client,
             gnomad_client=clients.gnomad if clients else None,
             # The wrong-build diagnosis asks the GRCh37 service. Left out through 0.28.1, so every
             # online run built its own `Grch37Client` with a fresh `PacingGate` beside the bundle's:
@@ -1337,6 +1402,8 @@ def enrich_spec(
     finally:
         if serialized:
             _UNSHARED_EGRESS.release()
+        if pgs_client is not None:
+            pgs_client.close()
 
     outcome = EnrichOutcome(
         ran=True,
@@ -1889,6 +1956,7 @@ def _run_enrichment_passes(
     # Only reached online: with `offline=True` the enricher constructs neither a resolver nor a
     # gnomAD client, so there is nothing to share and nothing to pace.
     clients = None if offline else shared_lookup_clients()
+    pgs_client = None if offline else pgs_catalog_client(settings)  # as in `enrich_spec`
 
     try:
         result = enrich(
@@ -1896,13 +1964,10 @@ def _run_enrichment_passes(
             mode="best_effort",  # see EnrichmentReport.mode — strict raises, and this reports
             offline=offline,
             resolver=clients.ensembl if clients else None,
+            pgs_client=pgs_client,
             gnomad_client=clients.gnomad if clients else None,
             grch37_client=clients.grch37 if clients else None,  # as in `enrich_spec`
-            ensembl_cache=caches["ensembl"],
-            clinvar_cache=caches["clinvar"],
-            pubmind_cache=caches["pubmind"],  # as in `enrich_spec`: never omit a lane
-            civic_cache=caches["civic"],
-            clinvar_gkm_cache=caches["clinvar_gkm"],
+            **{f"{lane}_cache": caches[lane] for lane in ENRICH_LANES},  # as in `enrich_spec`: never omit a lane
             use_clinvar=settings.enrich_use_clinvar,
             use_gnomad=settings.enrich_use_gnomad,  # `offline` gates it inside `enrich()`
             download=False,  # never provision a multi-hundred-MB snapshot inside a request
@@ -1921,6 +1986,9 @@ def _run_enrichment_passes(
         raise PublishError(
             "enrichment_failed", errors=[part.strip() for part in str(exc).split(";")]
         ) from exc
+    finally:
+        if pgs_client is not None:
+            pgs_client.close()
 
     # A missing snapshot is a degradation to report, not a refusal. Offline it means nothing can be
     # resolved; online it only means the slower path was taken, since live Ensembl needs no snapshot.
@@ -2002,6 +2070,7 @@ def _run_enrichment_passes(
             )
             for s in result.stale_rsids
         ],
+        rsid_warnings=rsid_warning_entries(result.rsid_warnings),
         par_twins_dropped=[f"{rsid} {chrom}:{start}" for rsid, chrom, start in result.par_twins_dropped],
         notes=notes,
         vrs=vrs_coverage(result.vrs),

@@ -16,6 +16,7 @@ import json
 import tarfile
 
 import pytest
+from fastapi.testclient import TestClient
 from test_preflight_api import (  # noqa: F401 — the two autouse fixtures register for this module
     _AUTH,
     _app,
@@ -24,6 +25,8 @@ from test_preflight_api import (  # noqa: F401 — the two autouse fixtures regi
     pinned_environment,
 )
 
+from just_dna_registry import client_cli
+from just_dna_registry.services import drafting
 from just_dna_registry.services.drafting import DRAFT_SOURCES
 from just_dna_registry.specfiles import DRAFT_REPORT_FILE
 
@@ -38,6 +41,8 @@ def _real_snapshot(lane: str):
 
 
 _CLINVAR = _real_snapshot("clinvar")
+_CIVIC = _real_snapshot("civic")
+_MITOMAP_MISS = _real_snapshot("mitomap_miss")
 
 
 def _members(blob: bytes) -> dict[str, bytes]:
@@ -305,3 +310,77 @@ def test_a_dry_run_returns_the_report_and_writes_no_spec_files(tmp_path) -> None
     assert report["needs_curation"] == []
     assert "dry_run" in report["next_step"] or "Preview" in report["next_step"]
     assert "will not pass /validate" not in report["next_step"]
+
+
+# ── What a drafter held back (S40) ────────────────────────────────────────────
+
+
+def _draft(client: TestClient, source: str, **params) -> dict:
+    resp = client.post(_URL, params={"source": source, **params}, files=_parts(), headers=_AUTH)
+    assert resp.status_code == 200, resp.text
+    return json.loads(_members(resp.content)[DRAFT_REPORT_FILE])
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_rows_held_back_because_nobody_asked_are_counted_and_have_a_next_step(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], dry_run: bool
+) -> None:
+    """A remote CIViC draft held back 138 rows the caller could place by running it online themselves, and said so only
+    inside a warning whose remedy ("re-run online") a remote caller cannot take."""
+    from just_dna_enricher import civic_draft
+
+    held = dict.fromkeys(civic_draft.CIVIC_WITHHELD_REASONS, 0) | {"caid_unresolved": 138, "contested_variant": 2}
+    monkeypatch.setattr(drafting, "resolve_snapshots", lambda source, settings: {"civic": tmp_path})
+    monkeypatch.setattr(
+        civic_draft, "draft_panel_from_civic", lambda *a, **k: civic_draft.CivicDraftResult(withheld=held)
+    )
+    report = _draft(_app(tmp_path), "civic", gene=["VHL"], dry_run=dry_run)
+
+    assert report["offline"] is True
+    assert report["withheld"] == held, "every reason upstream counts, its measured zeros included"
+    assert "138 more row(s)" in report["next_step"] and "draft-panel --source civic" in report["next_step"]
+    assert report["next_step"].startswith("Preview" if dry_run else "Nothing here"), "added to, never replaced"
+
+    client_cli._echo_draft(report, dry_run=dry_run)
+    out = capsys.readouterr().out
+    assert "held back: 138 caid_unresolved" in out and "held back: 2 contested_variant" in out
+    assert "gene_not_requested" not in out, "a reason that held nothing back is not printed"
+    assert "draft-panel --source civic" in out
+
+
+def test_a_reason_the_caller_cannot_act_on_adds_no_next_step(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from just_dna_enricher import civic_draft
+
+    held = dict.fromkeys(civic_draft.CIVIC_WITHHELD_REASONS, 0) | {"contested_variant": 2}
+    monkeypatch.setattr(drafting, "resolve_snapshots", lambda source, settings: {"civic": tmp_path})
+    monkeypatch.setattr(
+        civic_draft, "draft_panel_from_civic", lambda *a, **k: civic_draft.CivicDraftResult(withheld=held)
+    )
+    assert "ClinGen" not in _draft(_app(tmp_path), "civic", gene=["VHL"])["next_step"]
+
+
+def test_the_reason_the_sentence_is_keyed_on_is_upstreams() -> None:
+    from just_dna_enricher.civic_draft import CIVIC_WITHHELD_REASONS
+
+    assert drafting.NOT_CONSULTED in CIVIC_WITHHELD_REASONS
+
+
+@pytest.mark.skipif(_CLINVAR is None, reason="this box has no ClinVar snapshot")
+def test_a_drafter_with_no_such_account_says_null_not_zero(tmp_path) -> None:
+    report = _draft(_app(tmp_path, clinvar_cache=_CLINVAR), "clinvar", gene=["F5"], dry_run=True)
+    assert report["withheld"] is None and "withheld_brackets" not in report
+
+
+@pytest.mark.skipif(_CIVIC is None, reason="this box has no CIViC snapshot")
+def test_the_real_civic_drafter_accounts_for_what_it_held_back(tmp_path) -> None:
+    """The report's numbers come from the real drafter, VHL being the gene S40 met."""
+    report = _draft(_app(tmp_path, civic_cache=_CIVIC), "civic", gene=["VHL"], dry_run=True)
+    assert report["withheld"]["caid_unresolved"] > 0
+    assert str(report["withheld"]["caid_unresolved"]) in report["next_step"]
+
+
+@pytest.mark.skipif(_MITOMAP_MISS is None, reason="this box has no mitomap_miss snapshot")
+def test_mitomaps_brackets_stay_beside_the_account_not_in_it(tmp_path) -> None:
+    report = _draft(_app(tmp_path, mitomap_miss_cache=_MITOMAP_MISS), "mitomap-miss", dry_run=True)
+    assert report["withheld"] and isinstance(report["withheld_brackets"], dict)
+    assert not set(report["withheld"]) & set(report["withheld_brackets"])

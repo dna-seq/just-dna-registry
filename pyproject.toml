@@ -109,7 +109,13 @@ dependencies = [
     # kept, our S182). **The cap moves to `<0.12` rather than going** (the lead, 2026-12-12): its reason is the
     # lockstep, which every minor renews, and format 0.12 was previewed before this release was cut, so an
     # uncapped 0.38 client would resolve a minor every box it ships to refuses, the window 0.37 closed.
-    "just-dna-format>=0.11.0,<0.12",
+    # **0.12.0, all three** (0.39.0), the hard kind: a 0.11 reader refuses 0.12 output through thirteen new
+    # warning codes (`variant_without_study`, `population_without_ancestry` among them) and other closed
+    # members, so the server, `registry-client` and the console move together again. It carries prediction
+    # models (RM542: `model_terms.csv`, `score_references.csv`, `catalog_score_terms.csv`), keys compared by
+    # their canonical form (RM543) and dbSNP retractions kept beside a placement (RM515, RM546, RM547). No
+    # third-party dependency moves with it. The cap moves to `<0.13` for the reason 0.38 gave.
+    "just-dna-format>=0.12.0,<0.13",
 ]
 
 [project.optional-dependencies]
@@ -161,10 +167,10 @@ dependencies = [
 # `REGISTRY_DEPLOY_EXTRAS="server compat"` for `registry supervise`. Probe, on the box:
 # `uv run python -c "import polars._plr as p; print(p.__name__)"` names `_polars_runtime_compat...` once it is in.
 compat = [
-    "just-dna-compiler[compat]>=0.11.0,<0.12",  # upstream's own extra since 0.9.0 (INTEGRATION_0_9 § 1.15)
+    "just-dna-compiler[compat]>=0.12.0,<0.13",  # upstream's own extra since 0.9.0 (INTEGRATION_0_9 § 1.15)
 ]
 compiler = [
-    "just-dna-compiler>=0.11.0,<0.12",  # lockstep with the format floor and cap above
+    "just-dna-compiler>=0.12.0,<0.13",  # lockstep with the format floor and cap above
 ]
 # Everything needed to RUN the registry: FastAPI app, server-side enrich+recompile, storage, admin
 # CLI. `just-dna-enricher` is the only tier permitted to fetch (CONSTITUTION Principle 2); it lives
@@ -432,8 +438,12 @@ server = [
     # local `fasta+file://`, `fasta.write_fasta_index`, `EnsemblResolver(sequences=)`, our S166/S167), which
     # is the reason for this release; the `strchive-validity` producer and the `ipd_imgt_hla` lane our
     # coverage guards read; and the host-wide live-answer store (RM468), on by default.
-    "just-dna-compiler>=0.11.0,<0.12",  # lockstep with the format floor and cap above
-    "just-dna-enricher>=0.11.0,<0.12",  # the offline sequence source, see the 0.10.0 note above
+    # **0.12.0, all three** (0.39.0), the hard kind: see the format pin. On this tier it is also the
+    # parameters this service now passes rather than exports (`dbsnp_history_cache`, RM514/RM515;
+    # `pgs_client`, RM542), and `LaneInspectionError` (RM509), which a lane resolver raises where 0.11
+    # returned `None`.
+    "just-dna-compiler>=0.12.0,<0.13",  # lockstep with the format floor and cap above
+    "just-dna-enricher>=0.12.0,<0.13",  # the offline sequence source, see the 0.10.0 note above
 ]
 
 [build-system]

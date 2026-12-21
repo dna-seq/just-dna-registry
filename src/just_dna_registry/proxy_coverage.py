@@ -37,7 +37,16 @@ ENRICH_PRODUCERS: tuple[tuple[str, str], ...] = (
 EXEMPT_LANES: dict[str, str] = {}
 
 #: `(table, command)` producers no route runs, each with a checkable reason. Empty is the goal.
-EXEMPT_PRODUCERS: dict[tuple[str, str], str] = {}
+EXEMPT_PRODUCERS: dict[tuple[str, str], str] = {
+    # 0.39 (format 0.12, the pm's D3): upstream names `enrich` as its command, but no route here produces it.
+    # A bound score without the table is `invalid_spec` at the modeless gate every spec route runs before it
+    # enriches, and the fetch has no upstream size limit before their RM574. The author runs the enricher and
+    # uploads the table. Reopens as "Fill a bound score's terms" (docs/ROADMAP.md, Next registry version).
+    ("catalog_score_terms.csv", "enrich"): (
+        "no route fills a bound score's terms: the spec gate refuses the score before enrichment runs, "
+        "so the author runs the enricher and uploads the table (docs/ROADMAP.md 0.39, D3)"
+    ),
+}
 
 
 def proxies(

@@ -53,7 +53,7 @@ from just_dna_registry.replay import ReplayRefused, replay_upgrade
 from just_dna_registry.services import held as held_store
 from just_dna_registry.services.accounts import RenameRefused, merge_accounts, rename_account
 from just_dna_registry.services.deploy import Point, deploy_root, read_state
-from just_dna_registry.services.enrich import enricher_available, export_ladder_lanes, snapshot_not_current
+from just_dna_registry.services.enrich import enricher_available, snapshot_not_current
 from just_dna_registry.services.namespaces import NamespaceRenameRefused, rename_namespace
 from just_dna_registry.services.pmid_check import verify_pmids
 from just_dna_registry.services.publish import PublishError, Rehearsed
@@ -153,8 +153,6 @@ def main(
     asked_for_help = any(arg in {"--help", "-h"} for arg in ctx.meta.get("argv", []))
     if command is not None and command not in NOT_A_RUN and not asked_for_help:
         settings = get_settings()
-        # Before any command can enrich: `create_app` does the same for `serve` (0.38).
-        export_ladder_lanes(settings)
         argv = " ".join(shlex.quote(arg) for arg in ctx.meta.get("argv", []))
         ctx.with_resource(
             maintenance_run(settings, command, f"registry --mode {settings.mode} {argv}".rstrip())
@@ -2015,6 +2013,7 @@ def warm_caches(
         export_lane_locations,
         gated_lanes,
         lane_destinations,
+        lane_inspection,
         lane_presence,
         lanes_to_repull,
         provisionable_lanes,
@@ -2093,7 +2092,8 @@ def warm_caches(
     # report has a different job from a gate, and reading presence out of it gave `None` for the
     # lanes it does not cover: a provisioned `civic` or `mitomap` could never render as present, and
     # under `--all` it rendered as missing and was queued for a download of bytes already on disk.
-    present = lane_presence(settings)
+    inspection = lane_inspection(settings)
+    present = inspection.present
     pullable, gated = pullable_lanes(), gated_lanes()
     # A present derived lane built by an older enricher is rebuilt whether or not it was selected:
     # it is already here, so the operator chose to have it, and `prepare_lane` alone would keep the
@@ -2136,6 +2136,9 @@ def warm_caches(
             hub_check.append(name)
         elif where is not None:
             typer.echo(f"  ✓ {name} {tag}: {where}")
+        elif name in inspection.unreadable:
+            # 0.39 (format 0.12, RM509): never queued. A pull would meet the same directory.
+            typer.secho(f"  ! {name} {tag}: not provisioned here — {inspection.unreadable[name]}", fg=typer.colors.RED)
         elif name in exclude:
             typer.echo(f"  – {name} {tag}: excluded")
         elif name not in selected:
@@ -2427,6 +2430,8 @@ def drop_caches(
     plan = plan_drops(settings, list(dict.fromkeys(lane)), leftovers=leftovers)
     for name in plan.absent:
         typer.echo(f"  – {name}: nothing on this box")
+    for name, why in plan.unreadable.items():
+        typer.secho(f"  ! {name}: not removed — {why}", fg=typer.colors.RED)
     for item in plan.drops:
         tag = reader_tag(item.readers)
         line = f"  {item.lane} {tag} {item.state}: {item.path} — {human_size(item.size)}"

@@ -244,55 +244,17 @@ def test_every_cache_enrich_takes_is_handed_the_configured_path(
         assert seen[name] == lanes[name.removesuffix("_cache")], name
 
 
-def test_a_lane_enrich_takes_no_path_for_is_exported_into_its_own_variable(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """0.38: `dbsnp_history` (format 0.11, RM501) is opened by `enrich()`'s own ladder, with no `*_cache`
-    parameter before upstream RM514, so a configured path reaches the run as the lane's own variable. An
-    operator's own export outranks the setting, and an unset path exports nothing. The variable is read off
-    upstream's lane, never spelled here."""
-    from just_dna_registry.services.enrich import ENRICH_LADDER_LANES, export_ladder_lanes
+def test_the_lanes_a_re_derivation_requires_are_lanes_enrich_is_handed() -> None:
+    """0.39 (format 0.12, RM514): `enrich()` takes `dbsnp_history_cache`, so the lane is passed with the rest
+    rather than exported at boot as 0.38 did. The re-derivation gate still names it (`REDERIVE_REQUIRED_LANES`):
+    a gate read off `ENRICH_LANES` would refuse a sweep over any optional lane, and an emptied tuple would let a
+    sweep re-derive without dbSNP history, which is final."""
+    from just_dna_registry.services.enrich import ENRICH_LANES, REDERIVE_REQUIRED_LANES
 
-    lanes = cache_lanes()
-    assert ENRICH_LADDER_LANES and set(ENRICH_LADDER_LANES) <= set(lanes)
+    assert "dbsnp_history" in REDERIVE_REQUIRED_LANES  # the floor: an emptied tuple passes the subset below
+    assert set(REDERIVE_REQUIRED_LANES) <= set(ENRICH_LANES) <= set(cache_lanes())
     takes = {n.removesuffix("_cache") for n in inspect.signature(_upstream_enrich()).parameters if n.endswith("_cache")}
-    assert len(takes) >= 5, takes  # floor: an emptied signature read would make the next line vacuous
-    # The day `enrich()` takes the parameter, the lane belongs in `ENRICH_LANES` and is passed, not exported.
-    assert not set(ENRICH_LADDER_LANES) & takes, sorted(set(ENRICH_LADDER_LANES) & takes)
-
-    var = lanes["dbsnp_history"].env_var
-    monkeypatch.setenv(var, "registered-for-restore")
-    monkeypatch.delenv(var)  # absent now, and restored to its state before the test at teardown
-    configured = tmp_path / "dbsnp_history"
-    assert export_ladder_lanes(Settings(dbsnp_history_cache=configured)) == {var: str(configured)}
-    assert os.environ[var] == str(configured)
-
-    mine = str(tmp_path / "operators")
-    monkeypatch.setenv(var, mine)
-    assert export_ladder_lanes(Settings(dbsnp_history_cache=configured)) == {}
-    assert os.environ[var] == mine
-
-    monkeypatch.delenv(var)
-    assert export_ladder_lanes(Settings(dbsnp_history_cache=None)) == {}
-    assert var not in os.environ
-
-
-def test_the_server_exports_the_ladder_lanes_at_boot(tmp_path: Path) -> None:
-    """`create_app` exports them before any request, never a worker thread mid-run. Asserted in a fresh
-    interpreter: the export is process-wide and first-write-wins (see `export_enricher_credentials`)."""
-    var = cache_lanes()["dbsnp_history"].env_var
-    configured = tmp_path / "dbsnp_history"
-    env = {k: v for k, v in os.environ.items() if k != var}
-    env |= {
-        "REGISTRY_DBSNP_HISTORY_CACHE": str(configured),
-        "REGISTRY_DB_PATH": str(tmp_path / "registry.db"),
-        "REGISTRY_LOCAL_STORAGE_DIR": str(tmp_path / "storage"),
-    }
-    probe = f"import os; from just_dna_registry.api.app import create_app; create_app(); print(os.environ.get({var!r}))"
-    out = subprocess.run(
-        [sys.executable, "-c", probe], cwd=tmp_path, env=env, capture_output=True, text=True, check=True
-    )
-    assert out.stdout.strip().splitlines()[-1] == str(configured), out.stderr
+    assert set(REDERIVE_REQUIRED_LANES) <= takes, sorted(set(REDERIVE_REQUIRED_LANES) - takes)
 
 
 def _upstream_enrich() -> object:
@@ -360,6 +322,15 @@ def test_every_client_enrich_accepts_is_the_shared_bundles_own(
         members = [getattr(bundle, field) for field in vars(bundle)]
         for name in parameters:
             assert seen.get(name) is not None, f"{name} is not passed, so enrich() builds an unpaced one"
+            if name == "pgs_client":
+                # 0.39 (format 0.12): deliberately not a bundle member, since its score cache is per-run state;
+                # one per run, paced on the process's one PGS gate, and bounded (`pgs_limit`).
+                from just_dna_registry.services import enrich as enrich_service
+                from just_dna_registry.services.pgs_limit import BoundedPgsCatalogClient
+
+                assert isinstance(seen[name], BoundedPgsCatalogClient), type(seen[name])
+                assert seen[name]._gate is enrich_service._pgs_gate
+                continue
             assert any(seen[name] is member for member in members), f"{name} is not the bundle's client"
     finally:
         close_lookup_clients()
@@ -1461,6 +1432,33 @@ def test_both_call_sites_read_the_one_local_reference_once_every_contig_binds(
     assert proxy.offline, "an online one falls back to the public service for a contig the file lacks (RM504)"
 
 
+def test_the_assertions_pass_reads_the_same_local_reference(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """0.39 (enricher 0.12, RM523, the correspondence seat's E2): `enrich_clinical_assertions` takes `sequences=`,
+    and without it `/derived?passes=assertions` offline asked ClinVar about no right-shifted indel where this box's
+    `enrich()` did. It gets the process's one proxy once every contig binds, and `None` before, as `enrich()` does."""
+    import just_dna_enricher.assertions as upstream
+
+    from just_dna_registry.services import enrich as enrich_service
+    from just_dna_registry.services import passes
+
+    assert "sequences" in inspect.signature(upstream.enrich_clinical_assertions).parameters  # the anchor
+    seen: list[dict[str, object]] = []
+
+    def capture(spec_dir: Path, **kwargs: object) -> object:
+        seen.append(kwargs)
+        raise upstream.ClinicalAssertionError("stop here")
+
+    monkeypatch.setattr(upstream, "enrich_clinical_assertions", capture)
+    monkeypatch.setattr(enrich_service, "_shared_sequences", None)
+    target = tmp_path / "ref" / "x.fna"
+    settings = Settings(reference_fasta=target)
+    passes._assertions(tmp_path, settings, offline=True)
+    _bound_fasta(target)
+    passes._assertions(tmp_path, settings, offline=True)
+    assert seen[0]["sequences"] is None
+    assert seen[1]["sequences"] is not None and seen[1]["sequences"] is enrich_service.shared_sequences(settings)
+
+
 def test_the_shared_resolver_anchors_indels_on_the_same_local_reference(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1520,3 +1518,19 @@ def test_an_offline_reference_check_reads_the_local_fasta_with_the_network_shut(
     [check] = [r for r in records if r.get("check") == "reference_allele"]
     assert check.get("skipped") in (None, ""), check
     assert check.get("source") == "fasta" and check.get("subjects", 0) >= 1, check
+
+
+def test_an_rsid_warning_reaches_the_report_with_its_code() -> None:
+    """0.39 (D6, format 0.12 RM546/RM547): each of upstream's `rsid_warnings` becomes one entry carrying the
+    sentence and its code; a status with no warning adds nothing. Built from upstream's real types."""
+    from just_dna_enricher.identifiers import RsidStatus
+    from just_dna_format.findings import CodedWarning
+
+    from just_dna_registry.services.enrich import rsid_warning_entries
+
+    warned = RsidStatus("rs1", "withdrawn", warning=CodedWarning("rsid_retracted_but_placed", "rs1 is placed"))
+    entries = rsid_warning_entries([warned, RsidStatus("rs2", "live")])
+    assert [(e.rsid, e.state, e.code, e.warning) for e in entries] == [
+        ("rs1", "withdrawn", "rsid_retracted_but_placed", "rs1 is placed")
+    ]
+
