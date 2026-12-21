@@ -92,8 +92,11 @@ the changelog and the roadmap.
   correspondence 653528017). `/health` 0.39.0. Its dry run: `/home/seats/lead-upgrade-dry-prod-0.39.log`
   (cwd `/home/seats/just-dna-marketplace`, `--mode prod`).
   just-module-creator released v0.48.46 (format 0.12) at once on my go (653540322); the rehearsal step is void.
-  Polygon dry: 63/63 would upgrade, compiled and kept, none held (45 min). Polygon `--apply` detached:
-  `/home/seats/lead-upgrade-apply-polygon-0.39.log`. **Next**: prod dry summary vs UPGRADE.md's forecast, prod
+  Polygon dry: 63/63 would upgrade, compiled and kept, none held (45 min). Polygon `--apply`: 63/63 upgraded,
+  none held (run `20261221T143647.003526Z-upgrade`), counts posted to correspondence. D7 (pm 653545727): the 0.39
+  integration note is the baseline: every client method, CLI command, proxy route (offline/online) and the enricher
+  entry points wrapped or not; source `docs/INTEGRATION_LEDGER.md` (pm). Draft of the delta in
+  `docs/INTEGRATION_0_39.md`, uncommitted until prod's counts are in. **Next**: prod dry summary vs UPGRADE.md's forecast, prod
   `--apply`, counts on #913 + correspondence; UPGRADE.md: record the form actually run.
 - **From the pm, 2026-12-21 (315ab5f, 653537101)**: D3, 0.39 is deployed but not done until upstream's
   INTEGRATION_0_12.md is accounted for whole (the pm audits, files missing items to the roadmap). D4, mine,
@@ -338,3 +341,4 @@ records; `detached-run.py wait` runs it when a sweep ends. Kept whole when these
 | 2026-12-13 18:18:59 | production | 0.6 | `upgrade --apply --online -n eric-mods -m lactose_tolerance -j 1` | ok | 1 published | `20261213T181841.510253Z-upgrade` |
 | 2026-12-13 18:19:52 | production | 5.4 | `upgrade --apply --online -n just-dna-seq -m cancer -j 1` | ok | 1 published | `20261213T181935.101141Z-upgrade` |
 | 2026-12-21 13:49:46 | polygon | 45.2 | `upgrade --dry-run --compile` | ok | 63 would upgrade | `20261221T134945.302741Z-upgrade` |
+| 2026-12-21 14:36:48 | polygon | 16.1 | `upgrade --apply` | ok | 63 published | `20261221T143647.003526Z-upgrade` |
