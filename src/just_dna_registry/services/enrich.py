@@ -1176,6 +1176,16 @@ def _render_notes(result: Any) -> list[str]:
     return notes
 
 
+def rsid_warning_entries(statuses: Iterable[Any]) -> list[RsidWarningEntry]:
+    """Upstream's `EnrichmentResult.rsid_warnings` (format 0.12, RM546/RM547) as the report carries them: the
+    warning's sentence and its code, which a `CodedWarning` holds and a plain string does not."""
+    return [
+        RsidWarningEntry(rsid=s.rsid, state=s.state, code=getattr(s.warning, "code", None), warning=str(s.warning))
+        for s in statuses
+        if s.warning is not None
+    ]
+
+
 def snapshot_not_current(settings: Settings) -> str | None:
     """Why this box's Ensembl snapshot is not the release a re-derivation must read, or a lane it reads
     is missing (`missing_rederive_lane`, 0.38), or `None`.
@@ -2060,13 +2070,7 @@ def _run_enrichment_passes(
             )
             for s in result.stale_rsids
         ],
-        rsid_warnings=[
-            RsidWarningEntry(
-                rsid=s.rsid, state=s.state, code=getattr(s.warning, "code", None), warning=str(s.warning)
-            )
-            for s in result.rsid_warnings
-            if s.warning is not None
-        ],
+        rsid_warnings=rsid_warning_entries(result.rsid_warnings),
         par_twins_dropped=[f"{rsid} {chrom}:{start}" for rsid, chrom, start in result.par_twins_dropped],
         notes=notes,
         vrs=vrs_coverage(result.vrs),

@@ -1518,3 +1518,19 @@ def test_an_offline_reference_check_reads_the_local_fasta_with_the_network_shut(
     [check] = [r for r in records if r.get("check") == "reference_allele"]
     assert check.get("skipped") in (None, ""), check
     assert check.get("source") == "fasta" and check.get("subjects", 0) >= 1, check
+
+
+def test_an_rsid_warning_reaches_the_report_with_its_code() -> None:
+    """0.39 (D6, format 0.12 RM546/RM547): each of upstream's `rsid_warnings` becomes one entry carrying the
+    sentence and its code; a status with no warning adds nothing. Built from upstream's real types."""
+    from just_dna_enricher.identifiers import RsidStatus
+    from just_dna_format.findings import CodedWarning
+
+    from just_dna_registry.services.enrich import rsid_warning_entries
+
+    warned = RsidStatus("rs1", "withdrawn", warning=CodedWarning("rsid_retracted_but_placed", "rs1 is placed"))
+    entries = rsid_warning_entries([warned, RsidStatus("rs2", "live")])
+    assert [(e.rsid, e.state, e.code, e.warning) for e in entries] == [
+        ("rs1", "withdrawn", "rsid_retracted_but_placed", "rs1 is placed")
+    ]
+
