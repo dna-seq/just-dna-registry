@@ -114,3 +114,20 @@ every `RegistryClient` method and `registry-client` command, every caching-proxy
 `/drafts` sources, `/hint/*`, `/seqrepo`) with its offline and online flavour, and which enricher entry points the
 registry wraps and which it does not. Later notes give the delta against it. Rejected: a delta-only first note, which
 would leave a consumer to reconstruct the baseline from thirty releases of changelog.
+
+## D8 — the integration pattern, producer and receiver; amends D4's timing (2026-12-21)
+
+The person, to the kit's seat-builder, handed to this repository's seats the same day: "release produces integration
+artifact, repo corr notifies downstream (who subscribed?) on preview / downstream takes preview and release
+integration docs (liaison and pm/lead), builds the preview branch (on preview) which turns into adoption branch (on
+release cut) and fullfils some repo parity/adoption goals that are tied to these upsteram repos. Ths has two parts:
+producer and reciever. -compiler is producer, -registry is both, -creator /-lite are recievers of both -compiler and
+-registry's".
+
+As a receiver the registry already works so (D3, D5, D6). As a producer: our `docs/INTEGRATION_<minor>.md` is drafted
+from the release branch's opening and complete when the last planned feature merges, before the review rounds, never
+at the cut; correspondence sends it at a named commit to the subscribers its priming lists (`just-module-creator`,
+`just-dna-lite`); their reports until the cut go through the pm's triage (blocks the cut, or the next minor); at the
+publish the note gains a section "what changed since the preview" and the subscribers are told. This amends D4's "the
+lead writes it at the cut". Rejected: a note written at the cut, which gives a consumer nothing to build its preview
+branch on.
