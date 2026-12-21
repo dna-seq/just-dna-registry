@@ -1524,7 +1524,10 @@ def _echo_draft(report: dict, *, dry_run: bool) -> None:
                 )
     for key, label in (("withheld", "held back"), ("withheld_brackets", "rated in a bracket the drafter does not map")):
         for reason, count in sorted((report.get(key) or {}).items()):
-            if count:
+            if count is None:
+                # ClinVar's account since format 0.12: a reason this build could not measure, never a zero.
+                typer.secho(f"  {label}: {reason} could not be measured", fg=typer.colors.YELLOW)
+            elif count:
                 typer.secho(f"  {label}: {count} {reason}", fg=typer.colors.YELLOW)
     for warning in report.get("warnings", []):
         typer.secho(f"  ! {warning}", fg=typer.colors.YELLOW)

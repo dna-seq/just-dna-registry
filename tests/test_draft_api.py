@@ -11,6 +11,7 @@ otherwise. Hand-building a fake snapshot would test another package's private du
 than our wiring, which is the same call `test_preflight_api` makes.
 """
 
+import dataclasses
 import io
 import json
 import tarfile
@@ -365,10 +366,33 @@ def test_the_reason_the_sentence_is_keyed_on_is_upstreams() -> None:
     assert drafting.NOT_CONSULTED in CIVIC_WITHHELD_REASONS
 
 
-@pytest.mark.skipif(_CLINVAR is None, reason="this box has no ClinVar snapshot")
-def test_a_drafter_with_no_such_account_says_null_not_zero(tmp_path) -> None:
-    report = _draft(_app(tmp_path, clinvar_cache=_CLINVAR), "clinvar", gene=["F5"], dry_run=True)
+def test_a_drafter_with_no_such_account_says_null_not_zero(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """CPIC's result type has no `withheld` at all, so the report says `null`, never zeros it did not measure.
+
+    The drafter is stubbed with upstream's own result type, so a `withheld` field it grows fails here."""
+    from just_dna_enricher import pgx_draft
+
+    assert "withheld" not in {f.name for f in dataclasses.fields(pgx_draft.PgxDraftResult)}
+    monkeypatch.setattr(drafting, "resolve_snapshots", lambda source, settings: {"cpic": tmp_path})
+    monkeypatch.setattr(pgx_draft, "draft_gene", lambda *a, **k: pgx_draft.PgxDraftResult())
+    report = _draft(_app(tmp_path), "cpic", gene=["CYP2C19"], dry_run=True)
     assert report["withheld"] is None and "withheld_brackets" not in report
+
+
+@pytest.mark.skipif(_CLINVAR is None, reason="this box has no ClinVar snapshot")
+def test_the_real_clinvar_drafter_accounts_for_the_citations_it_excluded(tmp_path, capsys) -> None:
+    """Since format 0.12 (RM575) ClinVar keeps an account: every reason upstream names, or none when it did not read
+    the citation table. A reason it could not measure arrives as `None` and is printed as such, never as a zero."""
+    from just_dna_enricher.clinvar_draft import CLINVAR_WITHHELD_REASONS
+
+    report = _draft(_app(tmp_path, clinvar_cache=_CLINVAR), "clinvar", gene=["F5"], dry_run=True)
+    assert CLINVAR_WITHHELD_REASONS, "upstream's reasons are the denominator"
+    assert set(report["withheld"]) in (set(), set(CLINVAR_WITHHELD_REASONS))
+    client_cli._echo_draft(report, dry_run=True)
+    out = capsys.readouterr().out
+    for reason, count in report["withheld"].items():
+        if count is None:
+            assert f"held back: {reason} could not be measured" in out
 
 
 @pytest.mark.skipif(_CIVIC is None, reason="this box has no CIViC snapshot")
