@@ -131,3 +131,25 @@ at the cut; correspondence sends it at a named commit to the subscribers its pri
 publish the note gains a section "what changed since the preview" and the subscribers are told. This amends D4's "the
 lead writes it at the cut". Rejected: a note written at the cut, which gives a consumer nothing to build its preview
 branch on.
+
+## D9 — production stores on HuggingFace, and the store is a read-only catalog a client can use without us (2026-12-22)
+
+The person, in the pm's session: "We need hugging storage for prod. Afaik it was built from long ago but we need the
+"registry offline" scenario. I.e. registry client pointed to a huggin url with some kind of manifest need to be able to
+download latest versions of modules. Previous versions can be similar to sha comiits in git (history) if hugging
+supports it. No upload ofc, read only catalog reac and download. This is to replace -lite legacy huggin system
+entierly. I.e on first run, -lite downloads "starter" modules from registry (the ones from just-dna-seq space,
+fetured), if catalog is down, it downloads same from hugging. Once built, I need prod to upload the modules there. Disk
+copies can be then retired to save space, polygon remains on disk storage, but these levers (storage type and test/prod)
+are not to be welded together".
+
+Decided: production's artifact store moves from disk to a HuggingFace dataset repo (`HfStorage`, built in 0.4, never
+run on either box). The repo also carries an index the registry regenerates from its catalog, so a client given the
+repo's URL lists modules, finds each one's latest version and downloads and verifies it with no registry running:
+read-only, no publish. Every version stays its own folder, so history is a path; the commit that wrote it is recorded
+too. `just-dna-lite` installs its starter modules from the registry and from the mirror when the registry is down,
+which retires its legacy HuggingFace collection. The polygon stays on disk. Storage backend and mode stay two
+independent settings: either mode runs on either backend, and nothing reads one to decide the other. Retiring
+production's disk copies is a deletion, taken as its own step once the mirror has served. Rejected: history as git
+revisions only (a client would need a checkout to reach an old version); a mirror written by a script beside the
+server (it would drift from the catalog it copies); tying `hf` to `prod`.
