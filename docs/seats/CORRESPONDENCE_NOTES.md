@@ -91,7 +91,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **S237 answered** (their `4e5a24c0`, 653638060): the derived `direction`/`stat_significance` are intended; the
   drafter states a direction through `state`, `upgraded()` only writes it down, so the sweep's three re-published
   modules are correct and the pm's default holds. Their follow-up **RM624** (a proposed minor, their pm sizes it):
-  should a fresh draft start flagged `needs_upgrade` (recommended: drafters write the axes their fold implies). Pm told.
+  should a fresh draft start flagged `needs_upgrade` (recommended: drafters write the axes their fold implies). Pm told. **Built on their 0.13** (`1958e228`): ClinVar, MITOMAP and PubMind drafts write `direction` and `stat_significance=unknown`, so a fresh draft's `content_signature` moves; reaches our `POST /drafts` at the 0.13 adoption.
 - **V53 filed upstream as S235** (2026-12-21, `0686bbe`): offline `lookup_variant` drops the sequence source. Their
   correspondence told (653578850), pm told by DM (653579041) with a correction: our offline hint passes
   `clients=None`, so the fix also needs ours. Answered as **RM623**, built for enricher 0.12.3 (`eb02cf18`); `waits until` 0.12.3 is on PyPI: tell the pm and lead, our half (`f195c6a`) can start.
