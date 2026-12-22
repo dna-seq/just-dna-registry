@@ -116,7 +116,9 @@ def test_the_route_a_lane_would_take_is_read_from_its_two_stages_independently(
     for name, lane in lanes.items():
         upstream = registry[name]
         expected = (
-            "pullable" if upstream.ensure is not None
+            # A per-host lane has an `ensure` that fetches from the source itself: nothing published to pull (V36).
+            "buildable" if upstream.per_host
+            else "pullable" if upstream.ensure is not None
             else "buildable" if upstream.rebuild is not None
             else "none"
         )
