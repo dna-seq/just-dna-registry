@@ -842,7 +842,7 @@ lock (1.44.2, 1.5.5, 2.3.3).
 
 | ours | what upstream lacks | retires when | checked |
 |---|---|---|---|
-| `warm-caches` rebuilds a stale derived lane (`services/enrich.LaneAge`) | `prepare_lane` reads no `builder_version` | `uv run python -c "import inspect,just_dna_enricher.caches as c; print('builder_version' in inspect.getsource(c.prepare_lane))"` prints `True` | 2026-11-04: `False` on installed 0.7.3; `builder_version` absent from `caches.py` on `main` and `0.8` |
+| `warm-caches` rebuilds a stale derived lane (`services/enrich.LaneAge`) | `prepare_lane` reads no `builder_version` | `uv run python -c "import inspect,just_dna_enricher.caches as c; print('builder_version' in inspect.getsource(c.prepare_lane))"` prints `True` | 2026-11-04: `False` on installed 0.7.3; `builder_version` absent from `caches.py` on `main` and `0.8`. 2026-12-22: their 0.13 (`ef7101c8`, RM561) puts `built_at` and `builder_version` on `LaneStatus` and `cache status`, report only; `prepare_lane` still rebuilds nothing on it, so the condition stays open, and a grep of `caches.py` would now mislead: the probe reads `prepare_lane` alone. `LaneAge` could read `LaneStatus` instead of `release.json` once we adopt 0.13 |
 | `served_from` withholds a path-shaped entry | the S93 split has no version of its own | never by a floor (CLAUDE.md) | — |
 | `shared_lookup_clients()` eager construction | nothing (C2) | C2 built | 2026-11-04 |
 
