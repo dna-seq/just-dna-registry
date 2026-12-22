@@ -1711,7 +1711,16 @@ def check(
             )
         # Printed directly under the unresolved line, because it is what decides the response to it: an
         # unanswered request is a re-run, not an authoring fix (S20).
-        if e.unreachable_rsids:
+        if e.unreachable_rsids and e.offline:
+            # Offline nothing was asked live: these are rsIDs the server's snapshots could not place, the
+            # operator's lane repair and never a re-run (integration ledger V1).
+            typer.secho(
+                f"  · the server's snapshots could not place {len(e.unreachable_rsids)} rsID(s) "
+                f"({', '.join(e.unreachable_rsids[:5])}) — unchecked, not absent. Offline, a re-run answers the "
+                f"same: the server's operator repairs the lane (see notes).",
+                fg=typer.colors.YELLOW,
+            )
+        elif e.unreachable_rsids:
             typer.secho(
                 f"  · live Ensembl could not be asked about {len(e.unreachable_rsids)} rsID(s) "
                 f"({', '.join(e.unreachable_rsids[:5])}) — unchecked, not absent. Re-run before "

@@ -6,6 +6,31 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.39.1] — 2026-12-22
+
+**Client surface:** unchanged.
+
+- **`POST /drafts?source=cpic` reads this box's reference FASTA** (integration ledger V3), as `civic` already did. The
+  CPIC drafter was handed none, so on a box with a bound reference it withheld every deletion, insertion and repeat
+  row as reference-unreadable. A test now reads each upstream drafter's signature and fails when one that takes the
+  reference is not handed it.
+- **An offline `unreachable_rsids` sends the operator to the lane, never the publisher to re-run** (integration
+  ledger V1). Offline nothing is asked of live Ensembl, and since format 0.11 (RM508) the field lists the rsIDs the
+  box's own snapshots could not place: an unreadable Ensembl lane, or ClinVar as the only reference. The publish
+  hint, the `/check` note, `registry-client check`, the field's description, `docs/API-REFERENCE.md` and
+  `docs/CLIENT.md` all said a live request had failed and advised re-running, which against the same snapshot
+  answers the same forever. Offline they now name the lane repair (`registry warm-caches`, then `drop-caches` and
+  `warm-caches --apply --lane` for the lane it names); online is unchanged.
+- **`warm-caches` rebuilds a derived lane after its pulls, and when its parents moved** (integration ledger V5). On
+  2026-12-21 both boxes joined `mitomap_miss` over the previous ClinVar: this command rebuilt derived lanes before
+  `prepare_caches`, then pulled the new ClinVar, and decided staleness only from the builder's version. It now asks
+  each derived lane's own `stale_reason` (enricher 0.9), lists one over moved parents as stale, and rebuilds only after
+  the pulls, reading staleness again so a parent this run re-pulled counts too. A lane upstream builds only when named
+  (`ensembl_rsid_index`) is listed with its command and never rebuilt unasked. After deploying, one `registry
+  warm-caches --apply` per cache rebuilds `mitomap_miss` over the ClinVar it holds (the previous build is kept beside
+  it). `GET /caches` still reads such a lane `present`: the `stale` state is a contract change and waits for the next
+  minor.
+
 ## [0.39.0] — 2026-12-21
 
 **Client surface:** unchanged; one new method, `lane_range`.

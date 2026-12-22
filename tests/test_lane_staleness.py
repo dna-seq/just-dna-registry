@@ -4,20 +4,26 @@
 (RM293) never reaches a box that had already built the lane. See `services.enrich.LaneAge`.
 """
 
+import dataclasses
 import json
 import shutil
 from pathlib import Path
 
 import pytest
 from just_dna_enricher import caches
+from typer.testing import CliRunner
 
+from just_dna_registry import cli
 from just_dna_registry.config import Settings
+from just_dna_registry.services import enrich
 from just_dna_registry.services.enrich import (
     LaneAge,
     _builder_version,
     cache_lanes,
     derived_lane_ages,
+    lane_inspection,
     lane_presence,
+    lane_staleness,
     rebuild_derived_lane,
 )
 from just_dna_registry.version import installed_enricher
@@ -129,3 +135,134 @@ def test_real_rebuild_of_a_stale_copy(tmp_path: Path) -> None:
     assert built is True, detail
     assert _builder_version(copy) == installed_enricher()
     assert {age.lane: age.stale for age in derived_lane_ages(settings)}["mitomap_miss"] is False
+
+
+# --- 0.39.1 (integration ledger V5): `warm-caches` asks a derived lane whether its parents moved, after its pulls.
+
+
+def _backdated_copy(tmp_path: Path) -> tuple[Path, str]:
+    """A copy of this box's `mitomap_miss` whose recorded ClinVar parent is a release other than the one on disk.
+    Skips where the lane or its parents are not provisioned."""
+    present = lane_presence(Settings())
+    if any(present.get(name) is None for name in ("mitomap", "clinvar", "mitomap_miss")):
+        pytest.skip("mitomap, clinvar and mitomap_miss snapshots are not provisioned on this box")
+    copy = tmp_path / "mitomap_miss"
+    shutil.copytree(Path(present["mitomap_miss"]), copy)
+    stamp = copy / "release.json"
+    record = json.loads(stamp.read_text())
+    pinned = "clinvar_2001-01-01"
+    assert record["parents"]["clinvar"]["dataset"] != pinned
+    record["parents"]["clinvar"] |= {"dataset": pinned, "clinvar_file_date": "2001-01-01", "source_sha256": "0" * 64}
+    stamp.write_text(json.dumps(record))
+    return copy, pinned
+
+
+def _upstream_says_stale(settings: Settings) -> bool:
+    """Upstream's own status projection for `mitomap_miss`, over the same three paths this box resolved."""
+    present = lane_presence(settings)
+    locations = {name: present[name] for name in ("mitomap", "clinvar", "mitomap_miss")}
+    lanes = [cache_lanes()[name] for name in locations]
+    states = {status.lane.name: status.state for status in caches.lane_status(lanes, locations)}
+    return states["mitomap_miss"] == "stale"
+
+
+def test_staleness_is_the_lanes_own_verdict_and_agrees_with_upstreams_status(tmp_path: Path) -> None:
+    """Parity with upstream's `lane_status`, on the box's own lane (whichever way it stands: whale's shared cache
+    was itself stale on 2026-12-21) and on a copy pinned to a ClinVar that is certainly not on disk."""
+    copy, pinned = _backdated_copy(tmp_path)
+    lanes = cache_lanes()
+
+    for settings in (Settings(), Settings(mitomap_miss_cache=copy)):
+        ours = lane_staleness(lanes, lane_inspection(settings))
+        assert ("mitomap_miss" in ours.stale) is _upstream_says_stale(settings)
+        assert "mitomap_miss" not in ours.unreadable
+
+    reason = lane_staleness(lanes, lane_inspection(Settings(mitomap_miss_cache=copy))).stale["mitomap_miss"]
+    assert pinned in reason and "clinvar" in reason
+    assert str(copy) not in reason
+
+
+def test_a_parent_not_held_is_none_and_an_unreadable_one_or_a_read_error_makes_the_lane_unreadable() -> None:
+    """Upstream leaves out a parent it cannot compare, so an absent one goes as `None`, never dropped or guessed. An
+    unreadable parent, or an `OSError` reading a parent's record, makes the lane unreadable, as upstream's own
+    status projection does, and the reason carries no path."""
+    seen: dict[str, Path | None] = {}
+
+    def reason(where: Path, parents: dict[str, Path | None]) -> str | None:
+        seen.update(parents)
+        return None
+
+    def refuses(where: Path, parents: dict[str, Path | None]) -> str | None:
+        raise PermissionError(13, "Permission denied")
+
+    lane = dataclasses.replace(cache_lanes()["mitomap_miss"], stale_reason=reason)
+    where = Path("/lanes/where-the-lane-lives")
+    held = enrich.LaneInspection({"mitomap_miss": where, "clinvar": Path("clinvar"), "mitomap": None}, {})
+    assert lane_staleness({"mitomap_miss": lane}, held) == enrich.LaneStaleness({}, {})
+    assert seen == {"clinvar": Path("clinvar"), "mitomap": None}
+
+    refusing = dataclasses.replace(lane, stale_reason=refuses)
+    judged = lane_staleness({"mitomap_miss": refusing}, held)
+    assert judged.stale == {} and "Permission denied" in judged.unreadable["mitomap_miss"]
+    assert "where-the-lane-lives" not in judged.unreadable["mitomap_miss"]
+
+    blocked = enrich.LaneInspection({"mitomap_miss": where, "clinvar": None}, {"clinvar": "cannot read (EACCES)"})
+    judged = lane_staleness({"mitomap_miss": lane}, blocked)
+    assert judged.stale == {} and "clinvar" in judged.unreadable["mitomap_miss"]
+
+
+@pytest.mark.parametrize("stale_before_the_pull", [True, False])
+def test_warm_caches_rebuilds_a_derived_lane_after_its_pulls(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stale_before_the_pull: bool
+) -> None:
+    """The order the 2026-12-21 runs got wrong: the rebuild ran before `prepare_caches`, so `mitomap_miss` was
+    joined over the ClinVar the same run then replaced. A lane listed stale is rebuilt after the pull, and so
+    is one a pull in this run made stale."""
+    calls: list[str] = []
+    miss = tmp_path / "cache" / "mitomap_miss"
+    miss.mkdir(parents=True)
+    real_inspection = enrich.lane_inspection
+    installed = installed_enricher()
+
+    def inspection(settings: Settings) -> enrich.LaneInspection:
+        got = real_inspection(settings)
+        return enrich.LaneInspection({**got.present, "mitomap_miss": miss}, got.unreadable)
+
+    def staleness(lanes, inspected) -> enrich.LaneStaleness:
+        moved = "rebuilt" not in calls and (stale_before_the_pull or "pulled" in calls)
+        return enrich.LaneStaleness({"mitomap_miss": "the clinvar parent has moved"} if moved else {}, {})
+
+    def prepare(lanes, **_: object) -> list:
+        calls.append("pulled")
+        return []
+
+    def rebuild(settings: Settings, age: LaneAge) -> tuple[bool, str]:
+        calls.append("rebuilt")
+        return True, "built"
+
+    monkeypatch.setattr(enrich, "lane_inspection", inspection)
+    monkeypatch.setattr(enrich, "lane_staleness", staleness)
+    monkeypatch.setattr(
+        enrich, "derived_lane_ages", lambda settings: [LaneAge("mitomap_miss", miss, installed, installed)]
+    )
+    monkeypatch.setattr(enrich, "rebuild_derived_lane", rebuild)
+    monkeypatch.setattr(caches, "prepare_caches", prepare)
+    monkeypatch.setenv("REGISTRY_DB_PATH", str(tmp_path / "m.db"))
+    monkeypatch.setenv("JUST_DNA_PIPELINES_CACHE_DIR", str(tmp_path / "cache"))
+    for var in ("JUST_DNA_CIVIC_CACHE", "JUST_DNA_MITOMAP_MISS_CACHE"):
+        monkeypatch.delenv(var, raising=False)
+    cli.get_settings.cache_clear()
+    try:
+        result = CliRunner().invoke(
+            cli.app,
+            ["warm-caches", "--no-clinvar", "--no-ensembl", "--no-reference", "--lane", "civic", "--apply"],
+        )
+    finally:
+        cli.get_settings.cache_clear()
+
+    assert calls == ["pulled", "rebuilt"], result.output
+    assert "✓ mitomap_miss: rebuilt" in result.output, result.output
+    if stale_before_the_pull:
+        assert "stale: the clinvar parent has moved; rebuilt after any pull" in result.output, result.output
+    else:
+        assert "mitomap_miss: stale after this run's pulls" in result.output, result.output

@@ -496,7 +496,7 @@ def cut(version: str, host: str, clone: str, push: bool) -> int:
             f"{version}: stamp, lock, changelog dated {day}\n\n"
             f"`release-tail.py cut`: uv lock run on {host}, only {name} moves ({current} -> {version}).\n\n"
             "Seat: just-dna-registry/lead\n"
-            "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+            "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
         )
         git("commit", "-q", "--only", "-m", message, "--", *STAMPED)
         print(f"cut {version} at {git('rev-parse', '--short', 'HEAD')} ({current} -> {version}, dated {day})")

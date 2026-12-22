@@ -236,7 +236,9 @@ class EnrichOutcome:
     #: rsIDs live Ensembl could not be asked about (enricher 0.5.4 / S20). Structured beside the note
     #: in `notes`, because `unresolved_hint` branches on it: the advice for "no snapshot, no egress" and
     #: the advice for "Ensembl 5xx'd" have nothing in common, and the second is a re-run rather than a
-    #: fix. Always empty offline.
+    #: fix. Offline it is never a live failure: since format 0.11 (RM508) it holds the rsIDs this box's
+    #: snapshots could not place (an unreadable Ensembl lane, or ClinVar the only reference), whose
+    #: remedy is the operator's lane repair, never a re-run (integration ledger V1).
     unreachable_rsids: list[str] = field(default_factory=list)
     #: Format 0.8's three answered-but-withheld states (upstream RM272) and the placement comparison's
     #: withheld rsIDs (RM267). Each is a subset of `unresolved`, and `unresolved_hint` branches on them:
@@ -611,7 +613,9 @@ def resolve_lane(lane: Any, configured: Path | None, unreadable: dict[str, str] 
 def inspection_reason(exc: BaseException) -> str:
     """Why a lane could not be inspected, without the path upstream's message carries (it names the file).
     The operating system's own words for the cause (`Permission denied`), else the cause's type."""
-    cause = exc.__cause__ if isinstance(exc.__cause__, OSError) else None
+    # The chained cause for upstream's `LaneInspectionError`; the error itself for a plain `OSError` (0.39.1,
+    # `lane_staleness`). `strerror` never carries the path: that is `filename`, and it is not read.
+    cause = exc.__cause__ if isinstance(exc.__cause__, OSError) else exc if isinstance(exc, OSError) else None
     detail = (cause.strerror if cause is not None else None) or type(exc.__cause__ or exc).__name__
     return f"this server cannot read the lane's directory or a file in it ({detail}); fix its permissions"
 
@@ -635,6 +639,50 @@ def lane_inspection(settings: Settings) -> LaneInspection:
     unreadable: dict[str, str] = {}
     present = {name: resolve_lane(lane, configured.get(name), unreadable) for name, lane in lanes.items()}
     return LaneInspection(present, unreadable)
+
+
+@dataclass(frozen=True)
+class LaneStaleness:
+    """`lane_staleness`'s answer: present derived lanes over moved parents (`stale`), and those it could not
+    judge (`unreadable`), each with its reason and no path."""
+
+    stale: dict[str, str]
+    unreadable: dict[str, str]
+
+
+def lane_staleness(lanes: Mapping[str, Any], inspection: LaneInspection) -> LaneStaleness:
+    """Each present derived lane whose parents moved since it was built, and why, in upstream's words (0.39.1).
+
+    **Asked of the lane, never worked out here** (`CacheLane.stale_reason`, enricher 0.9, the state upstream's
+    own `lane_status` calls `stale`). Through 0.39.0 nothing here asked it, so `warm-caches` rebuilt a derived
+    lane only on its builder's version and did so before its pulls: on 2026-12-21 both boxes joined `mitomap_miss`
+    over the ClinVar the same run then replaced (integration ledger V5). Not part of `lane_inspection`, which
+    request paths call: only `warm-caches` reads this.
+
+    The parents are the paths this box resolved, `None` for one it does not hold, which upstream leaves out: a
+    parent it cannot compare did not move. As in upstream's own status projection, a lane whose parent is
+    unreadable is unreadable too, and so is one whose `stale_reason` raises `OSError` reading a parent's record;
+    that catch is at this call only, never around a resolve.
+    """
+    stale: dict[str, str] = {}
+    unreadable: dict[str, str] = {}
+    for name, lane in lanes.items():
+        where = inspection.present.get(name)
+        if where is None or getattr(lane, "stale_reason", None) is None:
+            continue
+        blocked = [parent for parent in lane.parents if parent in inspection.unreadable]
+        if blocked:
+            unreadable[name] = f"its parent {blocked[0]} cannot be read: {inspection.unreadable[blocked[0]]}"
+            continue
+        parents = {parent: inspection.present.get(parent) for parent in lane.parents}
+        try:
+            reason = lane.stale_reason(Path(where), parents)
+        except OSError as exc:
+            unreadable[name] = inspection_reason(exc)
+            continue
+        if reason:
+            stale[name] = reason
+    return LaneStaleness(stale, unreadable)
 
 
 def lane_presence(settings: Settings) -> dict[str, Path | None]:
@@ -1119,7 +1167,26 @@ def clin_sig_skip_note(reason: str | None) -> str | None:
     return f"clin_sig cross-check did not run: {reason}"
 
 
-def _render_notes(result: Any) -> list[str]:
+def offline_unreachable_sentence(rsids: list[str]) -> str:
+    """What an offline `unreachable_rsids` means, and who fixes it (integration ledger V1).
+
+    Offline nothing is asked of live Ensembl, so a key upstream reports as unreachable there was left
+    unplaced by this box's own snapshots: an Ensembl lane it could not read, or ClinVar answering alone
+    (format 0.11, RM508). A re-run against the same snapshot gives the same answer, so the remedy is the
+    operator's lane repair, and the sentence names it rather than sending a publisher round again.
+    """
+    listed = ", ".join(rsids[:5]) + (f" … ({len(rsids)} total)" if len(rsids) > 5 else "")
+    return (
+        f"{len(rsids)} rsID(s) could not be placed from this box's snapshots ({listed}): the run was offline, so "
+        f"nothing was asked of live Ensembl, and their absence is unchecked rather than established. The cause is "
+        f"a snapshot that could not answer (an unreadable Ensembl lane, or ClinVar as the only reference), which "
+        f"is the operator's to repair: `registry warm-caches` shows which lane is unreadable or absent; drop an "
+        f"unreadable one with `registry drop-caches --lane <lane> --apply`, then `registry warm-caches --apply "
+        f"--lane <lane>`. Re-running against the same snapshot gives the same answer."
+    )
+
+
+def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     """Flatten an `EnrichmentResult`'s findings into one line each.
 
     Every one of these is reported-never-repaired by design, so they stay prose. The ref-mismatch
@@ -1155,7 +1222,9 @@ def _render_notes(result: Any) -> list[str]:
     if skipped:
         notes.append(skipped)
     unreachable = list(result.unreachable_rsids)
-    if unreachable:
+    if unreachable and offline:
+        notes.append(offline_unreachable_sentence(unreachable))
+    elif unreachable:
         # Never folded into the unresolved count. That count says how many keys have no position; this
         # says that for some of them nobody established there is none — the request failed. An
         # empty-answer and a no-answer are indistinguishable in `unresolved`, and only one of them is
@@ -1417,7 +1486,7 @@ def enrich_spec(
         allele_mismatches=[m.rsid for m in result.allele_mismatches],
         strand_flipped=[m.rsid for m in result.allele_mismatches if m.strand_flip],
         sources=list(result.sources),
-        notes=_render_notes(result),
+        notes=_render_notes(result, offline=offline),
         vrs=result.vrs,
         rederived=rederive,
         filled=sorted(fill) if fill else [],
@@ -1521,6 +1590,12 @@ def unresolved_hint(outcome: EnrichOutcome, settings: Settings) -> str:
         return (
             f"no resolution table was produced ({outcome.skipped_reason}), so any variant authored "
             f"by rsID alone has no position."
+        )
+    if outcome.unreachable_rsids and outcome.offline:
+        return (
+            f"the enricher left {len(outcome.unresolved)} variant(s) unresolved. "
+            + offline_unreachable_sentence(outcome.unreachable_rsids)
+            + " Re-publishing before that repair cannot help, and nothing in the module is at fault."
         )
     if outcome.unreachable_rsids:
         count = len(outcome.unreachable_rsids)
@@ -2021,7 +2096,9 @@ def _run_enrichment_passes(
     # Said in prose as well as in the field, for the reader who is looking at an unresolved list and
     # deciding what to do about it. Deliberately not merged with the missing-snapshot lines above: those
     # say resolution took a slower route, this says a question came back with no answer at all.
-    if result.unreachable_rsids:
+    if result.unreachable_rsids and offline:
+        notes.append(offline_unreachable_sentence(list(result.unreachable_rsids)))
+    elif result.unreachable_rsids:
         notes.append(
             f"live Ensembl could not be reached for {len(result.unreachable_rsids)} rsID(s) "
             f"({', '.join(result.unreachable_rsids[:5])}"

@@ -1480,9 +1480,12 @@ class EnrichmentReport(BaseModel):
             "unchecked rather than established (enricher 0.5.4 / S20). A subset of the reasons behind "
             "`unresolved`, which is silent about why a key has no position: a row nothing could be "
             "asked about and a row Ensembl genuinely has no locus for look identical there, and only "
-            "one of them may resolve on a re-run. Always empty offline, where nothing was asked at "
-            "all. It does not soften `would_publish`: under `?strict=true` an unresolved key still "
-            "refuses, because the publish really would refuse — but this says the refusal may be "
+            "one of them may resolve on a re-run. **Offline** (`offline: true`) nothing was asked of live "
+            "Ensembl, and since format 0.11 (RM508) this lists the rsIDs this box's snapshots could not "
+            "place (an unreadable Ensembl lane, or ClinVar as the only reference): the remedy is the "
+            "operator's lane repair, and a re-run against the same snapshot answers the same (0.39.1). "
+            "It does not soften `would_publish`: under `?strict=true` an unresolved key still refuses, "
+            "because the publish really would refuse — but online this says the refusal may be "
             "transient and worth re-running rather than an authoring defect to go fix"
         ),
     )

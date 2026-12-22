@@ -2015,6 +2015,7 @@ def warm_caches(
         lane_destinations,
         lane_inspection,
         lane_presence,
+        lane_staleness,
         lanes_to_repull,
         provisionable_lanes,
         pullable_lanes,
@@ -2107,6 +2108,8 @@ def warm_caches(
     # upstream's and runs only under `--apply`, one small read of the hub per lane; the dry run cannot say
     # which way it will go without that read, so it lists them as present.
     hub_check: list[str] = []
+    # A present derived lane over parents that moved since it was built (0.39.1, V5), asked of the lane itself.
+    moved = lane_staleness(lanes, inspection)
 
     typer.secho("lanes:", bold=True)
     missing: list[str] = []
@@ -2116,7 +2119,25 @@ def warm_caches(
         where = present.get(name)
         tag = reader_tag(readers.get(name, ()))
         age = ages.get(name)
-        if where is not None and name in repull:
+        if where is not None and name in moved.unreadable:
+            typer.secho(f"  ! {name} {tag}: {where} — staleness cannot be judged: {moved.unreadable[name]}",
+                        fg=typer.colors.RED)
+        elif where is not None and name in moved.stale and lane_obj.named_only is not None:
+            # Built only when named (upstream RM431): never rebuilt here unasked, whatever it costs.
+            typer.secho(
+                f"  ⟳ {name} {tag}: {where} — stale: {moved.stale[name]}; not rebuilt here (built only when "
+                f"named): `just-dna-enricher cache rebuild --only {name}`",
+                fg=typer.colors.YELLOW,
+            )
+        elif where is not None and name in moved.stale:
+            # 0.39.1 (integration ledger V5): a derived lane over parents that moved since it was built. Rebuilt
+            # after the pulls, so it joins the parents this run leaves on disk.
+            typer.secho(
+                f"  ⟳ {name} {tag}: {where} — stale: {moved.stale[name]}; rebuilt after any pull",
+                fg=typer.colors.YELLOW,
+            )
+            stale.append(name)
+        elif where is not None and name in repull:
             typer.secho(f"  ⟳ {name} {tag}: {where} — {repull[name]}", fg=typer.colors.YELLOW)
             missing.append(name)
         elif where is not None and age is not None and age.stale:
@@ -2239,16 +2260,37 @@ def warm_caches(
     for var, value in sorted(export_lane_locations(settings).items()):
         typer.echo(f"  · {var}={value}")
 
+    def rebuild_derived() -> int:
+        """Rebuild the derived lanes **after** every pull this run makes, and count the failures (0.39.1).
+
+        Through 0.39.0 this ran before `prepare_caches`, so the 2026-12-21 run on both boxes joined
+        `mitomap_miss` over the ClinVar it was about to replace and then pulled the new one: a lane rebuilt and
+        stale in one command (integration ledger V5). Read again here, because a pull in this run can move a
+        parent of a lane the listing called current; a lane listed as stale and still present is rebuilt too.
+        """
+        after = lane_staleness(lanes, lane_inspection(settings))
+        fresh = {age.lane: age for age in derived_lane_ages(settings)}
+        targets = [
+            name for name, age in fresh.items()
+            if name in stale or age.stale is True
+            or (name in after.stale and lanes[name].named_only is None)
+        ]
+        failed = 0
+        for name in targets:
+            if name not in stale:
+                why = after.stale.get(name) or f"built by enricher {fresh[name].built_by}"
+                typer.secho(f"⟳ {name}: stale after this run's pulls — {why}", fg=typer.colors.YELLOW)
+            built, detail = rebuild_derived_lane(settings, fresh[name])
+            if built is True:
+                typer.secho(f"✓ {name}: rebuilt — {detail}", fg=typer.colors.GREEN)
+            elif built is None:
+                typer.secho(f"– {name}: {detail}", fg=typer.colors.YELLOW)
+            else:
+                typer.secho(f"✗ {name}: rebuild FAILED — {detail}", fg=typer.colors.RED, err=True)
+                failed += 1
+        return failed
+
     rebuild_failures = reference_failures
-    for name in stale:
-        built, detail = rebuild_derived_lane(settings, ages[name])
-        if built is True:
-            typer.secho(f"✓ {name}: rebuilt — {detail}", fg=typer.colors.GREEN)
-        elif built is None:
-            typer.secho(f"– {name}: {detail}", fg=typer.colors.YELLOW)
-        else:
-            typer.secho(f"✗ {name}: rebuild FAILED — {detail}", fg=typer.colors.RED, err=True)
-            rebuild_failures += 1
 
     # **ACMG before the enricher gets a say, because the enricher has no route for it here.** Its
     # only build path needs `openpyxl` (a `[dev]` extra upstream, in no extra of ours), so
@@ -2284,7 +2326,7 @@ def warm_caches(
         missing = [name for name in missing if name != "acmg"]
 
     if not missing and not hub_check:
-        if fetch_failures:
+        if fetch_failures + rebuild_derived():
             raise typer.Exit(code=1)
         return
 
@@ -2334,6 +2376,7 @@ def warm_caches(
                 )
             failures += 1
 
+    failures += rebuild_derived()
     if failures:
         typer.secho(
             f"\n{failures} lane(s) or the reference could not be provisioned. The rest are usable — a missing "

@@ -448,8 +448,10 @@ clears it, so a shortfall never counts against `would_publish`.
 keys with no position and says nothing about why, so it reads as "no such locus" even when the truth is
 that nothing came back: through enricher 0.5.3 a failed Ensembl request and an Ensembl that answered
 "no GRCh38 locus" were the same result. They now differ, and only one of them may resolve on a re-run.
-Always empty on `?offline=true`, where nothing was asked. It does **not** soften `would_publish` — under
-`?strict=true` an unresolved key still refuses, because the publish really would refuse — but a `false`
+On `?offline=true` nothing is asked of live Ensembl, and since format 0.11 the field lists the rsIDs the box's own
+snapshots could not place (an unreadable Ensembl lane, or ClinVar as the only reference): there it means *the
+operator repairs the lane*, and a re-run answers the same (0.39.1). It does **not** soften `would_publish` — under
+`?strict=true` an unresolved key still refuses, because the publish really would refuse — but online a `false`
 verdict beside a non-empty `unreachable_rsids` means *re-run*, not *go author coordinates*. The same
 reason appears in prose on `notes`, and on the publish path in the `422`'s hint.
 

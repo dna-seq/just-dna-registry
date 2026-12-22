@@ -35,6 +35,21 @@ batch when needed. RMs are done in worktrees, minors have own branches, rest in 
 - **Orchestrating**: when a scope holds several independent items, this seat runs them as a batch, each in its
   own worktree, and merges each once its tests pass; the correspondence seat's patches on `main` are its own.
 
+## The integration pattern, producer and receiver
+
+The person, through the seat-builder, 2026-12-21: "-compiler is producer, -registry is both, -creator /-lite are
+recievers of both -compiler and -registry's". `docs/DECISIONS.md` holds it as D8.
+
+- **Producer (the duty integration-note):** this seat writes `docs/INTEGRATION_<minor>.md` (D4; D7's baseline
+  stands). It is a draft from the minor's branch opening and complete when the last planned feature merges, before
+  the review rounds and never at the cut, so a consumer has something to build its preview branch on. This seat then
+  names the commit to the correspondence seat, which sends it to the subscribers its own priming lists. At the cut
+  the note gains the section "what changed since the preview". A patch ships one only where it moves a consumer.
+  Agreed.
+- **Receiver:** from the pm's scope of an upstream minor's draft note (D5) this seat builds the **preview branch**;
+  at the compiler's publish the same branch becomes the **adoption branch**: the floors, the lock, what changed since
+  the preview, the suite, the cut. The adoption is done only when the pm's ledger has every row filled (D3). Agreed.
+
 ## Handing to the other seats
 
 The correspondence seat has held triage's and the liaison's work since 2026-12-16 (`docs/DECISIONS.md`, D2); where
