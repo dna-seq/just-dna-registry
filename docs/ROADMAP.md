@@ -1371,6 +1371,11 @@ not `just-dna-seq/registry`. The lead asks for them on the desk with the exact s
 
 ## Next registry version (post-0.11)
 
+- **Cap `duckdb<2` before the next `uv lock --upgrade`** (upstream RM629, relayed by correspondence 2026-12-22;
+  owner: lead; **`waits until`** the next dependency bump, the weekly one due about 2026-12-24). On duckdb 2.0.1
+  enricher 0.12.1 fails every folded-key lookup (`BinderException`) and two damaged-file fallbacks crash. Our lock
+  holds 1.5.6, so nothing breaks today, but nothing caps it. A constraint with RM629's reason beside it; it lifts when
+  upstream names the enricher release that makes 2.x safe (correspondence relays it).
 - **Integration ledger 2026-12-21, the patches** (`docs/INTEGRATION_LEDGER.md`, ids from
   `docs/integration-ledger/verified.md`, which holds each gap's evidence and fix; the pm, D3; owner: lead;
   **`unattended`, the two high ones first**). Every patch-sized confirmed gap, in as many patches as the lead likes:
