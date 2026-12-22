@@ -75,7 +75,12 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **D9 (HF mirror, a registry minor, owner lead)**: just-dna-lite told it is coming and asked to name now any read
   method or fallback behaviour beyond list/module/latest/download. `waits until` the lead opens the branch: then the
   integration note at a named commit with how to install that branch, to genie's correspondence (and ours there once
-  seated). Their answer, if any, goes to the pm.
+  seated). Their answer (653703710) relayed to the pm (653726773): legacy HF collection already retired (their RM21),
+  they call `assert_compatible`/`get_module`/`get_tarball`, and the offline reader must refuse a format mismatch with
+  the same `VersionMismatchError`. They floor registry>=0.39.0 since 2026-12-21.
+- **RM629 (upstream, 2026-12-22)**: keep duckdb on 1.x; enricher 0.12.1 breaks on duckdb 2.0.1. Our lock 1.5.6; lead
+  and pm told to cap `duckdb<2` in the weekly bump. `waits until` upstream names the enricher release that makes 2.x
+  safe: relay it, so the cap can go.
 - **S237 answered** (their `4e5a24c0`, 653638060): the derived `direction`/`stat_significance` are intended; the
   drafter states a direction through `state`, `upgraded()` only writes it down, so the sweep's three re-published
   modules are correct and the pm's default holds. Their follow-up **RM624** (a proposed minor, their pm sizes it):
