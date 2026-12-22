@@ -1288,7 +1288,22 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
 roles; `upgrade --dry-run --compile`; then one catalog-wide `upgrade --apply`. Deploy and sweep follow D1 of
 `docs/DECISIONS.md`. **Forecast**: every module re-publishes one PATCH. `pharmgkb` alone gets a new
 `content_signature`. `pathogenic`, held since 0.37, should clear its retired rsID without a new authored version, but
-its other rows are unproven until the rehearsal.
+its other rows are unproven until the rehearsal. **Checked by the pm 2026-12-21 after both sweeps** (polygon 63 of 63,
+production 33 of 33 current on `/upgrade/status`, compiler 0.12.1): `pathogenic` cleared as forecast (published,
+`rsid_retracted_but_placed`). The signature half missed: comparing each production module's last two manifests,
+`pharmgkb` moved as forecast and so did `cancer`, `cardio` and `pathogenic`, the three with drift to read (2,287
+subjects); 29 unchanged. Why they moved is the lead's to read in the run log (a re-derived `sources.csv` is the
+likely root-level input); a moved signature on the same module claims no other name's slot, so nothing is broken, but
+the forecast method missed it. **Answered by the lead (653589722)**: the three moved through the 0.3
+back-population our sweep applies (the format's `VariantRow.upgraded()`, correspondence 653633331), not format 0.12 (`variants.csv` rows with `direction` and `stat_significance` blank filled from
+`state=risk` + `pathogenic=true`; cardio 2.1.0 to 2.1.1 differs in `variants.csv` alone), first republished by this
+sweep. **The forecast method from now**: a module whose dry-run head line carries `data_gap` is forecast as a
+signature move. **Open upstream** (correspondence, 653633226): `clinvar_draft` declines `direction` as a rule
+while `upgraded()` derives `direction=risk` from the drafter's own `state=risk`, so the compiled parquet's `direction`
+went from null to `risk`. The variant catalog already projected `risk` from `state` before the sweep; only its
+`direction_source` moved from state to direction (correspondence, 653633514). Filed upstream as their S237, **answered
+2026-12-21 (their 4e5a24c0)**: the derived values are intended; the drafter states a direction through `state`, so the
+sweep stays as is and the three re-published modules are correct. Closed.
 
 **Done means**: the suite passes on whale against the published 0.12.0; a spec with each new table round-trips through
 publish, download and sweep with the table kept; a test shows the estimate charging gnomAD for model terms; a sweep
@@ -1298,15 +1313,78 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
 accounted for in `docs/INTEGRATION_LEDGER.md`, with what is missing filed; and `docs/INTEGRATION_0_39.md` tells our
 consumers what 0.39 asks of them and offers.
 
+## The HuggingFace store and its read-only mirror (requirements by the pm, 2026-12-22, D9)
+
+Owner: lead. **`unattended`**, a registry minor (new client surface), with or after the ledger's minor at the lead's
+choice. Production moves its artifact store to a HuggingFace dataset repo, and that repo becomes a catalog a client
+reads with no registry running. Measured 2026-12-22: both boxes answer `storage: local`; the anonymous hub API answers
+401 for `just-dna-seq/registry` (missing or private, it cannot say which); production features **no namespace**, and its
+19 modules in `just-dna-seq` are exactly `just-dna-lite`'s 19 `default_modules`.
+
+1. **The index is the missing piece.** Storage holds one folder per version and nothing lists them. The registry
+   writes an index into the repo, **regenerated from the catalog, never patched**: in the same commit as a publish's
+   files, so files and index never disagree, and on every other door that changes what an anonymous `GET /modules` or
+   version detail shows (upgrade re-publish, yank and un-yank, feature and group changes, blacklist, namespace and
+   account renames with their aliases, `merge-accounts`, `revert-run`, delete and `purge-test-data`). A guard test
+   enumerates those doors, the way `test_proxy_coverage.py` reads the routes. Contents: public fields only (what an
+   anonymous listing serves; no accounts, keys or download counts): per module its latest non-yanked version,
+   `featured`, its versions each with `yanked`, `artifact.digest`, `content_signature`, `published_at`, compiler and
+   format version and the commit that wrote it; namespace aliases; the index's own schema version, the server's
+   version and format version, `generated_at`.
+2. **History is a path.** Every version keeps its own immutable folder (`data/{ns}/{name}/{version}/`, the layout
+   `HfStorage` already writes), so an old version needs no checkout; the commit sha in the index lets a client pin a
+   revision too (`resolve/<sha>/`). Yanked versions stay listed and fetchable, flagged, as the API serves them.
+3. **The offline reader is in the base `registry-client` install**: plain HTTPS to `resolve` URLs, no
+   `huggingface_hub` (that is the `server` extra). The read methods a consumer calls (list, module, latest, download)
+   keep `RegistryClient`'s names and return types and verify through the same integrity path; anything that writes
+   refuses by name. `RegistryClient` given a mirror falls back to it for reads when the registry does not answer, and
+   says it did, never silently. Offline there is no version handshake, so the reader checks the index's format version
+   with `version.contract_compatible` and refuses as the server would. CLI and the `Client surface:` line beside it.
+4. **The starter set.** "Featured in `just-dna-seq`" is empty today: featuring is per namespace (0.4), and no
+   namespace on production is featured (`group=featured` answers 0). The lead features `just-dna-seq` on production
+   (the admin `feature` command), which marks exactly the 19 `just-dna-lite` now keeps in its own yaml, and the index
+   carries the flag. Which set `just-dna-lite` installs stays its call.
+5. **The levers stay apart.** `storage_backend` and `REGISTRY_MODE` are read independently, and a test boots each mode
+   on each backend. The index is written because the backend is `hf`, never because the mode is `prod`. One weld to
+   remove: `hf_repo_id` defaults to `just-dna-seq/registry`, so a test box switched to `hf` would write into
+   production's mirror; when the backend is `hf` the repo is named explicitly, or boot refuses.
+6. **The repo is public**, or `resolve` URLs need a token. `validate_hf_access` creates the repo with the hub's default
+   visibility (`create_repo(exist_ok=True)`); it states `private=False` and refuses to boot over a private repo.
+7. **Rehearse live first.** Neither box has run on `HfStorage` (both `local` as of 2026-12-22), and
+   `copy_module`, `list_files` and `remove_file` came after the 0.4 test against a real repo. A test-mode instance on a
+   scratch repo publishes, re-publishes, yanks, renames, reverts a run and reads every result back through the
+   offline reader, before production moves.
+8. **The move is a `registry` command**, so a maintenance run with a row in `test_maintenance_commands.py`: it copies
+   every stored version (182 on production) to the repo, checks each file's sha256 on the hub against its manifest,
+   writes the index, and converges on a re-run. Then the box's setting moves to `hf`. Say in the operator note that
+   runs journaled on disk before the move (the 0.39 sweep's) can no longer be reverted after it.
+9. **Disk retirement is a deletion**, its own step, on the person's word at that time, once the mirror has served; never
+   part of the move.
+10. **Stated limit, not a gate:** production answers `signing_not_configured`, so an offline reader's trust rests on
+    who can write the repo. Signing is the remedy, and its key is the person's.
+11. **Under D4 and D8** the client contract moves: our integration note names the reader, the fallback and the index
+    schema, and correspondence sends the preview to `just-dna-lite` (which builds its fallback from it, D5) and
+    `just-module-creator`.
+
+The person's moves, when the lead reaches step 7: a hub token that writes the org's dataset repo, and the repo's name if
+not `just-dna-seq/registry`. The lead asks for them on the desk with the exact steps.
+
 ## Next registry version (post-0.11)
 
+- **Cap `duckdb<2` before the next `uv lock --upgrade`** (upstream RM629, relayed by correspondence 2026-12-22;
+  owner: lead; **`waits until`** the next dependency bump, the weekly one due about 2026-12-24). On duckdb 2.0.1
+  enricher 0.12.1 fails every folded-key lookup (`BinderException`) and two damaged-file fallbacks crash. Our lock
+  holds 1.5.6, so nothing breaks today, but nothing caps it. A constraint with RM629's reason beside it; it lifts when
+  upstream names the enricher release that makes 2.x safe (correspondence relays it).
 - **Integration ledger 2026-12-21, the patches** (`docs/INTEGRATION_LEDGER.md`, ids from
   `docs/integration-ledger/verified.md`, which holds each gap's evidence and fix; the pm, D3; owner: lead;
   **`unattended`, the two high ones first**). Every patch-sized confirmed gap, in as many patches as the lead likes:
   **V3** (high, live: `_cpic` gets `sequences=`), **V1** (high: an offline `unreachable_rsids` is an unreadable lane to
   repair, never a re-run; the model doc, the hint, the `/check` note, the CLI, two reference docs and the test that
   pins the old premise); then V6, V7, V14, V16, V17, V18, V20, V21; then the low ones, V22, V23, V25, V27 to V47 (V26
-  stays as decided in 0.35 unless the lead reopens it), V49, V51, V52. Done when each id is built or answered in the
+  stays as decided in 0.35 unless the lead reopens it), V49, V51, V52; and V55 (medium), V56, V57, added after the
+  read. V53's half of ours (hand the sequence source to offline `/hint/variant`) `waits until` upstream's S235 ships (accepted
+  as their RM623, for enricher 0.12.3; 3fa9936). Done when each id is built or answered in the
   ledger's table.
 - **Integration ledger 2026-12-21, the minor** (the pm, D3; owner: lead; **`unattended`**, the first registry minor
   after 0.39, with our own integration note under D4). The gaps that add a response field, a status value or a

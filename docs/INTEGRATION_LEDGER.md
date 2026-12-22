@@ -32,6 +32,10 @@ V2, a ClinVar cross-check that asked nothing reads as clean (`clin_sig_compariso
 gets no reference sequence, so its indel and repeat rows are withheld on boxes that hold one (live); V4, an allele
 gnomAD answered with an error lands in no list on `/check` (`unanswered` not carried).
 
+**Added after the read**: V55 to V57 and two corrections (V53 has a half of ours; `axes.md` 2d's remote read is
+online only), from the lead writing the 0.39 note and from correspondence filing V53 upstream as S235; at the end of
+`verified.md`. 57 confirmed.
+
 **What is filed**: the roadmap's *Integration ledger 2026-12-21* items under *Next registry version* (owner lead):
 one patch for the patch-sized gaps, one minor for the response fields, the operator checks, and V53 for upstream
 through correspondence.

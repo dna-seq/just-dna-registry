@@ -17,7 +17,7 @@ the role's strategy, licensing and research list, this seat owns the scopes:
   adoption map in hand: that seat says what the new minor asks, this seat says what the registry's minor holds.
 - **The plans and proposals**, as records the lead may push back on, never plans it must follow unread.
 - **Not the build.** Executing a settled scope is the lead's; a patch on `main` is the correspondence seat's or the lead's.
-- **The integration ledger** (`docs/DECISIONS.md` D3, the person, 2026-12-21: "You own this duty and task lead with
+- **The integration ledger, the kit's duty `adoption-ledger`** (`docs/DECISIONS.md` D3, the person, 2026-12-21: "You own this duty and task lead with
   backlogs if any are discovered"). Upstream's integration note for a minor (`docs/INTEGRATION_0_<n>.md` in
   `../just-dna-format`, under `docs/history/` once archived) is read whole, at the tag we floor, and every item is
   accounted for in `docs/INTEGRATION_LEDGER.md`: adopted (code and test named), not applicable (why), decided
@@ -38,6 +38,12 @@ the role's strategy, licensing and research list, this seat owns the scopes:
 - **Our own integration notes are read against scope** (D4): a release that moves the client contract or adopts an
   even upstream minor carries `docs/INTEGRATION_<minor>.md`, written by the lead; this seat checks it covers the
   minor's scope and names the ones owed.
+- **Our own preview's reports come through this seat** (the producer half of the integration pattern; the person to
+  the seat-builder, 2026-12-21, handed here: "-registry is both, -creator /-lite are recievers of both -compiler and
+  -registry's"; as the compiler's D25 has its pm do). From the day correspondence sends our note at a named commit of
+  the release branch to its subscribers (`just-module-creator`, `just-dna-lite`) until the cut, each report they send
+  back is triaged here: it **blocks the cut** (the lead builds it before cutting) or goes to **the next minor**, with
+  the reason, on the roadmap and in a reply to the reporter. Agreed: nothing checks it.
 
 ## Here
 

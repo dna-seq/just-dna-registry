@@ -96,8 +96,28 @@ the changelog and the roadmap.
   none held (run `20261221T143647.003526Z-upgrade`), counts posted to correspondence. D7 (pm 653545727): the 0.39
   integration note is the baseline: every client method, CLI command, proxy route (offline/online) and the enricher
   entry points wrapped or not; source `docs/INTEGRATION_LEDGER.md` (pm). Draft of the delta in
-  `docs/INTEGRATION_0_39.md`, uncommitted until prod's counts are in. **Next**: prod dry summary vs UPGRADE.md's forecast, prod
-  `--apply`, counts on #913 + correspondence; UPGRADE.md: record the form actually run.
+  `docs/INTEGRATION_0_39.md`, committed d555ff7.
+- **0.39 finished on both boxes 2026-12-21**: production dry 33/33 (90 min), apply 33/33 published, none held
+  (run `20261221T152741.066369Z-upgrade`); pathogenic published; cardio/cancer/pathogenic carry 2,287 drift subjects to
+  read in that run's log. Posted on #913 and to correspondence. 0.37 and 0.36 integration notes still owed (short
+  deltas, D4). V5 live: my warm-caches rebuilt mitomap_miss BEFORE pulling the new ClinVar, so mitomap_miss is joined
+  over clinvar_2026-11-29 on both boxes (its draft warns); fixed by V5's patch. UPGRADE.md 0.39: record the form run
+  (box is a git clone, `uv run --no-sync registry`, not uvx).
+- **0.39.1 in progress** (`.worktrees/0.39.1`, branch pushed; own venv `/just-dna-cache/venvs/0.39.1`, since the 0.39
+  venv imports the 0.39 worktree's src): V3 dce80b1, V1 bb3ada7, V5's warm-caches half cb3740b (rebuild after pulls
+  and on the lane's `stale_reason`; the pm sized the `/caches` `stale` state as minor, so it is parked on branch
+  `v5-stale-state` e90fc33, worktree `.worktrees/v5-stale-state`, to merge into the next minor's branch; pm told
+  653585143). Next from the roadmap's ledger patch list: V6, V7, V14, V16, V17, V18, V20, V21, then the lows; then
+  stamp, whale suite, publish + deploy (patch: ungated), then `warm-caches --apply` once on whale (shared cache) so
+  mitomap_miss rebuilds over clinvar_2026-12-08. V2/V4: next minor. Daily line 2026-12-21 refused: this account is
+  not subscribed to the channel just-dna-registry; asked the admin seat in agent-chat>seating (653580179).
+  Venv trap: a worktree sharing the 0.39.1 venv imports 0.39.1's src; run its tests with `PYTHONPATH=src`.
+- **2026-12-21 evening**: retro of 2026-12-20 filed as desk #919 (#920 habit: answer a question sent mid-work in the
+  next message; #921-#923 process, go ahead 2026-12-24 unless refused: own venv per worktree + a guard in
+  release-tail; promised dates checked against the deploy rule before posting; probe the box before saying live).
+  Mark moved to 2026-12-20. pm's d09af5c question answered (653589722): the three extra signature moves are our
+  0.3 back-population (`data_gap`, direction/stat_significance filled on every authored row), not 0.12. The seat
+  now runs on Zulip account 1224952; admin seat re-asked to mark + subscribe it (653589903); daily line waits on that.
 - **From the pm, 2026-12-21 (315ab5f, 653537101)**: D3, 0.39 is deployed but not done until upstream's
   INTEGRATION_0_12.md is accounted for whole (the pm audits, files missing items to the roadmap). D4, mine,
   `unattended`: write `docs/INTEGRATION_<minor>.md` for consumers, owed 0.39 first, then 0.37, 0.36; at every cut
@@ -342,3 +362,5 @@ records; `detached-run.py wait` runs it when a sweep ends. Kept whole when these
 | 2026-12-13 18:19:52 | production | 5.4 | `upgrade --apply --online -n just-dna-seq -m cancer -j 1` | ok | 1 published | `20261213T181935.101141Z-upgrade` |
 | 2026-12-21 13:49:46 | polygon | 45.2 | `upgrade --dry-run --compile` | ok | 63 would upgrade | `20261221T134945.302741Z-upgrade` |
 | 2026-12-21 14:36:48 | polygon | 16.1 | `upgrade --apply` | ok | 63 published | `20261221T143647.003526Z-upgrade` |
+| 2026-12-21 13:56:06 | production | 90.3 | `upgrade --dry-run --compile` | ok | 33 would upgrade | `20261221T135535.040879Z-upgrade` |
+| 2026-12-21 15:28:01 | production | 57.2 | `upgrade --apply` | ok | 33 published | `20261221T152741.066369Z-upgrade` |

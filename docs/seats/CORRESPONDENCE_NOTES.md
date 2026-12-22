@@ -54,15 +54,54 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   when it is ready and when it grows, runs the preview probe, and hands the pm the note at a named commit with what
   the probe measured. Watcher `compiler-next` now also takes `--path docs/INTEGRATION_0_13.md --path
   docs/INTEGRATION_0_14.md` (`3600a4e`; literal: watch-remote.sh refuses a glob, `84288d0`'s exited 2); armed
-  15:50 CET. Its state line moved to `branch=0.13`. **`origin/0.13` is stale** (`e2c7eef5`, an ancestor of main since their D22
+  15:50 CET. Its state line moved to `branch=0.13`. **Update 2026-12-22**: the draft reopened on `0.13` (`7440c502`, the branch holds main) and grows: RM606 (`GwasResult.unanswered`) and RM613 (`f02a9164`, `EnrichmentResult.own_verification_records`, our S227); pm told in `roadmap`. Not complete: the preview hand-off waits for that. **Was: `origin/0.13` is stale** (`e2c7eef5`, an ancestor of main since their D22
   re-cut folded it into 0.12.0; `e9816ac8` deleted its note): told the pm (653541407). Next upstream minors: 0.13, a
   fix minor gated by their D24 on our, -creator's and -lite's integration of 0.12; 0.14 the feature minor. If 0.14's
   branch opens before 0.13 moves, move the state line to it: the watcher follows one branch. 0.12.2 is cut
   (`cut/0.12.2`), unpublished, waiting on their desk #912.
-- **The session's zulip plugin holds the wrong account** (2026-12-21, after a `/clear`): it is bound to a pool slot
-  the admin notes give to another repo's tooling seat, while this seat is marked as 1224946 (the watchdog receives on
-  it; repo-channel posts arrive). Its printed `seats.py mark`/`subscribe` remedy names the pool slot: **do not run or
-  relay it**. Filed as kit [#1485](https://github.com/winternewt/agent-seat-blueprints/issues/1485); wait for it.
+- **The seat's account moved** at the 15:47 CET re-punch after `/clear` (2026-12-21): from its marked 1224946 to pool
+  account 1217623. **Fixed** by the secretary (653578912): 1217623 marked and subscribed to `#just-dna-registry`;
+  asked it (653579756) to drop 1217623 from `#just-vcf` and rename 1224946, deleting nothing. What reached 1224946
+  before reads as previews only. Kit
+  [#1485](https://github.com/winternewt/agent-seat-blueprints/issues/1485) stays open for the re-punch itself. The
+  same re-punch doubled five watchers; the two leftovers (1217623 in `#just-vcf`, 1224946's name) have no command yet, kit [#1502](https://github.com/winternewt/agent-seat-blueprints/issues/1502); the older set (15:44:33) was stopped by hand, lead told (653566524).
+- **integration-preview taken** (priming `92b7bf2`, the builder's handoff of 2026-12-21): this seat sends the
+  registry's own `INTEGRATION_<minor>.md` to the subscribers its priming lists. **Route open (2026-12-22)**: our keys
+  `60874E9C…18C2`; just-dna-lite's `correspondence@longevity-genie.zulipchat.com` key `3A06E26B…D661` imported
+  (relayed signed by the secretary, 653678727; fingerprint checked), embassy `genie`. Send with
+  `watchdog.sh send --encrypt correspondence just-dna-lite/correspondence@longevity-genie.zulipchat.com TEXT --embassy genie`.
+  Our own `correspondence-winternewt` there is not seated (only `lead-winternewt`, 2026-12-22). First message
+  653703026: the D9 heads-up the pm asked (653697470) plus 0.39's published note, ending the open question to the lead.
+- **D9 (HF mirror, a registry minor, owner lead)**: just-dna-lite told it is coming and asked to name now any read
+  method or fallback behaviour beyond list/module/latest/download. `waits until` the lead opens the branch: then the
+  integration note at a named commit with how to install that branch, to genie's correspondence (and ours there once
+  seated). Their answer (653703710) relayed to the pm (653726773): legacy HF collection already retired (their RM21),
+  they call `assert_compatible`/`get_module`/`get_tarball`, and the offline reader must refuse a format mismatch with
+  the same `VersionMismatchError`. They floor registry>=0.39.0 since 2026-12-21.
+- **RM545 part 1 on their 0.13** (`4b48bc9d`): `content_signature` hashes DOI/CURIE cells in key form; 7 of 24
+  reference modules move. Flagged to the pm early (653837119) for the 0.13 adoption: our global `duplicate_content`
+  claim keys on it. Their cut re-measures; read the note's final RM545 section at the preview.
+- **0.13 is an old-reader break** (`1231ae2f`, RM560: `VerificationRecord.drafted_copies`; codes
+  `symbolic_deletion_spellable`, `study_effect_units_disagree`) and drafters write a local `draft_rows.csv`: pm told
+  (roadmap) as sizing input; our `/drafts` and layout pass must decide about that file.
+- **Tally, to propose at the right moment**: `compiler-next` woke this seat about 25 times on 2026-12-22, most for
+  upstream's `Merge ... into build/<item>` commits that re-report items already read (RM613, RM545, RM560 each 4+
+  times). A filter skipping merges whose subject names `into build/` would cut most of it; the watcher is ours
+  (`.blueprints.toml`), so the change is the lead's or the seat-builder's.
+- **RM629** (keep duckdb on 1.x through enricher 0.12.2): closed by 0.12.3, below.
+- **0.12.3 is on PyPI** (all three tiers, 2026-12-22 08:18Z, `v0.12.3`): RM623 (our S235), RM631 (a corrected
+  `resolution.csv` derivation: `DERIVATION_RECORDS["0.12.3"]`), RM629 (duckdb 2 supported, enricher floor
+  `duckdb>=1.3.0`); release record a measured zero. Relayed to lead and pm in `upstream`; the bump and the offline
+  FASTA are the lead's. RM629: upstream's caveat (653812317): duckdb 1.x cannot read what duckdb 2 wrote, so every process sharing a cache moves
+  together; relayed with the rollback and shared-cache cases, recommending duckdb<2 in this bump and 2.x as its own
+  step (the lead's call).
+- **S237 answered** (their `4e5a24c0`, 653638060): the derived `direction`/`stat_significance` are intended; the
+  drafter states a direction through `state`, `upgraded()` only writes it down, so the sweep's three re-published
+  modules are correct and the pm's default holds. Their follow-up **RM624** (a proposed minor, their pm sizes it):
+  should a fresh draft start flagged `needs_upgrade` (recommended: drafters write the axes their fold implies). Pm told. **Built on their 0.13** (`1958e228`): ClinVar, MITOMAP and PubMind drafts write `direction` and `stat_significance=unknown`, so a fresh draft's `content_signature` moves; reaches our `POST /drafts` at the 0.13 adoption.
+- **V53 filed upstream as S235** (2026-12-21, `0686bbe`): offline `lookup_variant` drops the sequence source. Their
+  correspondence told (653578850), pm told by DM (653579041) with a correction: our offline hint passes
+  `clients=None`, so the fix also needs ours. Answered as **RM623**, built for enricher 0.12.3 (`eb02cf18`); `waits until` 0.12.3 is on PyPI: tell the pm and lead, our half (`f195c6a`) can start.
 - **Format 0.12.1 on PyPI 2026-12-21 00:59Z** (tag `v0.12.1`, merge `6be71aa0`): read into the ledger (`d250461`, F1-F7). Told the lead before the 0.39 cut (653376584): floor and lock all three at 0.12.1, for RM597 on the sweep's re-derivation and RM577/RM578, which a measured-zero record never re-sweeps. **Taken**: 0.39.0 floors and locks all three at 0.12.1 (`3f14356`). (a') is live on both boxes as 0.38.8 (653369283).
 - **Format 0.12.0 on PyPI 2026-12-20 19:41Z, tag `v0.12.0` = the re-cut `62f9664e`** (their D22: 0.13's 26 built items
   and RM580-RM582 folded in, 138 source files past the map's `f98c7a87`). Delta read into the ledger (`01ef7f2`,
