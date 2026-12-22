@@ -84,6 +84,10 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **0.13 is an old-reader break** (`1231ae2f`, RM560: `VerificationRecord.drafted_copies`; codes
   `symbolic_deletion_spellable`, `study_effect_units_disagree`) and drafters write a local `draft_rows.csv`: pm told
   (roadmap) as sizing input; our `/drafts` and layout pass must decide about that file.
+- **Tally, to propose at the right moment**: `compiler-next` woke this seat about 25 times on 2026-12-22, most for
+  upstream's `Merge ... into build/<item>` commits that re-report items already read (RM613, RM545, RM560 each 4+
+  times). A filter skipping merges whose subject names `into build/` would cut most of it; the watcher is ours
+  (`.blueprints.toml`), so the change is the lead's or the seat-builder's.
 - **RM629** (keep duckdb on 1.x through enricher 0.12.2): closed by 0.12.3, below.
 - **0.12.3 is on PyPI** (all three tiers, 2026-12-22 08:18Z, `v0.12.3`): RM623 (our S235), RM631 (a corrected
   `resolution.csv` derivation: `DERIVATION_RECORDS["0.12.3"]`), RM629 (duckdb 2 supported, enricher floor
