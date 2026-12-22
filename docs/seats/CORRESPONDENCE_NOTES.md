@@ -82,7 +82,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **0.12.3 is on PyPI** (all three tiers, 2026-12-22 08:18Z, `v0.12.3`): RM623 (our S235), RM631 (a corrected
   `resolution.csv` derivation: `DERIVATION_RECORDS["0.12.3"]`), RM629 (duckdb 2 supported, enricher floor
   `duckdb>=1.3.0`); release record a measured zero. Relayed to lead and pm in `upstream`; the bump and the offline
-  FASTA are the lead's. RM629's `waits until` ends here: the duckdb cap is not needed once the floors move to 0.12.3.
+  FASTA are the lead's. RM629: upstream's caveat (653812317): duckdb 1.x cannot read what duckdb 2 wrote, so every process sharing a cache moves
+  together; relayed with the rollback and shared-cache cases, recommending duckdb<2 in this bump and 2.x as its own
+  step (the lead's call).
 - **S237 answered** (their `4e5a24c0`, 653638060): the derived `direction`/`stat_significance` are intended; the
   drafter states a direction through `state`, `upgraded()` only writes it down, so the sweep's three re-published
   modules are correct and the pm's default holds. Their follow-up **RM624** (a proposed minor, their pm sizes it):
