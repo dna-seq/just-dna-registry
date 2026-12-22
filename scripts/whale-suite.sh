@@ -9,9 +9,11 @@
 # 2. A private copy of the box's snapshot lanes ($CACHE, rsync, so a second run copies only what moved): the tests
 #    read real lanes, and a fresh clone with none failed 31 tests on 2026-12-14. The boxes' own cache is never
 #    written. AlphaGenome's and Open Targets' lanes and `*.pre-*` leftovers are not read by the suite.
-# 3. ruff, then 4 shards at nice 18, each with its own REGISTRY_DB_PATH: importing api/app.py runs init_db on the
-#    clone's data/registry.db, and four processes collecting at once raced to "database is locked" (2026-12-19).
-# 4. A test that failed in its shard runs again alone, once: test_publish_recovery's 0.3 s deadline fails on a
+# 3. ruff, then a queue of test files that $WORKERS processes take from, one file each, at nice 18, the slowest first
+#    by the last run's times ($TIMES). Four fixed shards took 102, 52, 49 and 50 minutes (0.39.0): most of the wait
+#    was one shard. Each file has its own REGISTRY_DB_PATH: importing api/app.py runs init_db on the clone's
+#    data/registry.db, and four processes collecting at once raced to "database is locked" (2026-12-19).
+# 4. A test that failed in the queue runs again alone, once: test_publish_recovery's 0.3 s deadline fails on a
 #    loaded box and passes alone (2026-12-19). A test that passes alone is named as flaky in the result, never hidden.
 # 5. $RUN/result: `green <trees>` or `red <trees>`, the trees being `git rev-parse HEAD:src HEAD:tests
 #    HEAD:pyproject.toml HEAD:uv.lock`. `release-tail.py publish` reads it and refuses a commit whose trees differ,
@@ -25,11 +27,13 @@ CLONE=$(pwd)
 RUN=${RUN:-$HOME/lead-run-$VERSION}
 CACHE=${CACHE:-$HOME/lead-cache}
 LANES=${LANES:-/data/seats/dna-cache}
-SHARDS=4
+WORKERS=${WORKERS:-6}
+TIMES=${TIMES:-$HOME/lead-suite-times.txt}
 
 [ -f "$CLONE/pyproject.toml" ] && [ -d "$CLONE/tests" ] || { echo "run from the suite clone's root"; exit 2; }
 mkdir -p "$RUN" "$CACHE"
-rm -f "$RUN"/*.rc "$RUN"/result "$RUN"/rerun.*
+rm -rf "$RUN"/files "$RUN"/result "$RUN"/rerun.* "$RUN"/failed.txt
+mkdir -p "$RUN/files"
 trees=$(git -C "$CLONE" rev-parse HEAD:src HEAD:tests HEAD:pyproject.toml HEAD:uv.lock | tr '\n' ' ')
 echo "suite $VERSION on $(git -C "$CLONE" rev-parse --short HEAD), $(date -u +%FT%TZ)"
 
@@ -43,39 +47,52 @@ echo "lanes copied: $(du -sh "$CACHE" | cut -f1)"
 
 uv run --no-sync ruff check . > "$RUN/ruff.log" 2>&1 || { tail -n 20 "$RUN/ruff.log"; echo "red $trees" > "$RUN/result"; exit 1; }
 
-ls tests/test_*.py | sort > "$RUN/tests.txt"
-i=0
-while [ $i -lt $SHARDS ]; do
-  files=$(awk -v s=$i -v n=$SHARDS 'NR % n == s' "$RUN/tests.txt" | tr '\n' ' ')
-  mkdir -p "$RUN/db$i"
-  # shellcheck disable=SC2086
-  ( REGISTRY_DB_PATH="$RUN/db$i/registry.db" JUST_DNA_PIPELINES_CACHE_DIR="$CACHE" nice -n 18 \
-      uv run --no-sync pytest -q -rfE -p no:cacheprovider --basetemp="$RUN/bt$i" $files > "$RUN/$i.log" 2>&1
-    echo $? > "$RUN/$i.rc" ) &
-  i=$((i + 1))
-done
+# Slowest first; a file the last run did not time goes to the front, since nothing says it is short.
+touch "$TIMES"
+ls tests/test_*.py | while read -r f; do
+  echo "$(awk -v f="$f" '$2 == f {t = $1} END {print (t == "" ? 999999 : t)}' "$TIMES") $f"
+done | sort -k1,1nr -k2 | cut -d' ' -f2 > "$RUN/tests.txt"
+total=$(wc -l < "$RUN/tests.txt")
+export RUN CACHE
+# One file: its log, its exit code and its seconds, each under its own name.
+# shellcheck disable=SC2016
+xargs -P "$WORKERS" -n 1 sh -c '
+  n=$(basename "$1" .py); d="$RUN/files/$n"; mkdir -p "$d"; t=$(date +%s)
+  REGISTRY_DB_PATH="$d/registry.db" JUST_DNA_PIPELINES_CACHE_DIR="$CACHE" nice -n 18 \
+    uv run --no-sync pytest -q -rfE -p no:cacheprovider --basetemp="$d/bt" "$1" > "$d/log" 2>&1
+  rc=$?; echo "$(($(date +%s) - t)) $1" > "$d/seconds"; echo $rc > "$d/rc"
+' sh < "$RUN/tests.txt" &
+queue=$!
 n=0
-while [ "$(ls "$RUN"/*.rc 2>/dev/null | wc -l)" -lt $SHARDS ]; do
-  sleep 60; n=$((n + 1))
-  [ $((n % 5)) -eq 0 ] && echo "$n min, $(ls "$RUN"/*.rc 2>/dev/null | wc -l) of $SHARDS shards done"
+while kill -0 "$queue" 2>/dev/null; do
+  sleep "${POLL:-20}"; n=$((n + 1))
+  [ $((n % 15)) -eq 0 ] && echo "$((n / 3)) min, $(ls "$RUN"/files/*/rc 2>/dev/null | wc -l) of $total files done"
 done
-for i in $(seq 0 $((SHARDS - 1))); do echo "shard $i: rc $(cat "$RUN/$i.rc"), $(tail -n 1 "$RUN/$i.log")"; done
+wait
+cat "$RUN"/files/*/seconds | sort -nr > "$RUN/seconds.txt"
+cp "$RUN/seconds.txt" "$TIMES"
+echo "slowest files (seconds):"; head -n 5 "$RUN/seconds.txt"
+echo "$total files: $(cat "$RUN"/files/*/log | grep -oE '[0-9]+ (passed|failed|skipped|error)' \
+  | awk '{s[$2] += $1} END {for (k in s) printf "%d %s  ", s[k], k}')"
 
-# rc 1 is "tests failed"; anything else (collection, usage, internal error) is red without a rerun.
+# rc 1 is "tests failed"; a missing rc, or anything else (collection, usage, internal error), is red without a rerun.
 verdict=green
-for i in $(seq 0 $((SHARDS - 1))); do
-  case "$(cat "$RUN/$i.rc")" in 0) ;; 1) ;; *) verdict=red ;; esac
-done
-grep -h -E '^(FAILED|ERROR) ' "$RUN"/[0-9]*.log | sed -E 's/^(FAILED|ERROR) //; s/ - .*$//' | sort -u > "$RUN/failed.txt"
-# A shard that failed with no test named (a fixture at session scope, say) has nothing to rerun: red.
-for i in $(seq 0 $((SHARDS - 1))); do
-  [ "$(cat "$RUN/$i.rc")" = 1 ] && [ ! -s "$RUN/failed.txt" ] && verdict=red
-done
+: > "$RUN/failed.txt"
+while read -r f; do
+  d="$RUN/files/$(basename "$f" .py)"
+  rc=$(cat "$d/rc" 2>/dev/null || echo none)
+  [ "$rc" = 0 ] && continue
+  # rc 5: nothing was collected. A file skipped whole on this box is that, and is said, never hidden.
+  if [ "$rc" = 5 ] && grep -q ' skipped' "$d/log"; then echo "$f: skipped whole"; continue; fi
+  named=$(grep -h -E '^(FAILED|ERROR) ' "$d/log" | sed -E 's/^(FAILED|ERROR) //; s/ - .*$//' | sort -u)
+  # A file that failed with no test named (a fixture at session scope, say) has nothing to rerun: red.
+  if [ "$rc" != 1 ] || [ -z "$named" ]; then verdict=red; echo "$f: rc $rc, no rerun"; else echo "$named" >> "$RUN/failed.txt"; fi
+done < "$RUN/tests.txt"
 flaky=""
 if [ $verdict = green ] && [ -s "$RUN/failed.txt" ]; then
   echo "rerunning alone: $(wc -l < "$RUN/failed.txt") failed test(s)"
   while read -r node; do
-    if REGISTRY_DB_PATH="$RUN/db0/registry.db" JUST_DNA_PIPELINES_CACHE_DIR="$CACHE" nice -n 18 \
+    if REGISTRY_DB_PATH="$RUN/rerun.db" JUST_DNA_PIPELINES_CACHE_DIR="$CACHE" nice -n 18 \
         uv run --no-sync pytest -q -p no:cacheprovider --basetemp="$RUN/btr" "$node" >> "$RUN/rerun.log" 2>&1; then
       flaky="$flaky $node"
     else
@@ -83,10 +100,10 @@ if [ $verdict = green ] && [ -s "$RUN/failed.txt" ]; then
     fi
   done < "$RUN/failed.txt"
 fi
-[ -n "$flaky" ] && echo "flaky (failed in a shard, passed alone):$flaky"
+[ -n "$flaky" ] && echo "flaky (failed in the queue, passed alone):$flaky"
 echo "$verdict $trees" > "$RUN/result"
 [ -n "$flaky" ] && echo "flaky$flaky" >> "$RUN/result"
 [ "${KEEP_CACHE:-0}" = 1 ] || rm -rf "$CACHE"
-rm -rf "$RUN"/bt[0-9] "$RUN"/btr
+rm -rf "$RUN"/files/*/bt "$RUN"/btr
 echo "result: $verdict"
 [ $verdict = green ]
