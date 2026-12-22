@@ -6,6 +6,43 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.39.2] — unreleased
+
+**Client surface:** unchanged.
+
+The integration ledger's medium patches (`docs/INTEGRATION_LEDGER.md`) and the small ones beside them.
+
+- **`registry warm-caches --apply` with no flag provisions every lane an enrichment opens that has a published
+  snapshot** (V7): CIViC, ClinVar-GKM and dbSNP's history beside Ensembl and ClinVar. Through 0.39.1 it was those two
+  alone, so a box set up by it could publish and was then refused its first re-derivation for want of `dbsnp_history`.
+  PubMind, whose terms forbid publishing it, is still built only by name. `--exclude LANE` leaves one out. A boot of an
+  offline server names the ones it lacks and starts all the same; `REGISTRY_ENRICH_REQUIRE_CACHE` is still about the
+  two that decide a publish.
+- **`POST /lanes/dbsnp_history/{table}` answers by `rsid`** (V6). Its tables key on an integer `rs`, so `merged`
+  offered no key at all and `unsupported` none but a position. `rs332`, `RS332` and `332` read alike; anything else is
+  `422 unknown_key`. A table with a `chrom` and no position no longer lists `chrom`, every use of which was refused
+  (V52, CPIC's `genes`), and the Ensembl lane no longer lists its `manifest.json` as a table (V38).
+- **`ipd_imgt_hla` is refused with its reason** (V14, V36, V37): its payload is two text lists no reader here opens, so
+  a box that built the lane answered `unknown_table`, and the curators ask hosts not to mirror them. The lane routes
+  answer `404 lane_not_available` saying so; `GET /caches` says `buildable` with upstream's sentence where it said
+  `pullable`, and names it as read by every publish, whose HLA name check opens it. 0.36.0's entry said it answers
+  keyed lookups "like every lane"; it never did.
+- **`POST .../derived` says what its passes could not answer** (V16, V17, V22). Open Targets' line counts the variants
+  asked, those not in the release, and each it withheld or could not look up, with why; `assertions` says a ClinVar
+  snapshot that is here and unreadable, where it said none was held, and counts the variants nobody asked about. The
+  `/check` and publish note on an unreadable ClinVar says the same in words instead of `unusable_snapshot` (V23).
+- **Every enrichment records the deployment's declared use** (V18) on a bound PGS score's licence row; it was written
+  `unstated`, which refuses an academic score at the compile. `/check` records the request's.
+- **Two hint charges go to the upstream that was asked.** `GET /hint/old-assembly` asks Ensembl's GRCh37 service, twice
+  at most, and was charged to NCBI (V21). `GET /hint/variant` records the live-Ensembl unit its answer spent, as the
+  batch route already did (V55). An online batch observes each source's release once, not once per key (V29).
+- **Smaller:** a lane upstream builds only when named (`ensembl_rsid_index`, about 42 minutes) is not rebuilt by
+  `warm-caches` after an enricher patch (V27); the expression pass reads the configured MANE lane, and `/caches` says
+  so (V32); the console names the release of a verification check that ran over mixed releases (V25); `warm-caches
+  --help` says what reads `constraint` (V39).
+- **Tests over real snapshots run on the release box.** They named a path only one machine had, so whale's suite had
+  skipped them since they were written; they follow `JUST_DNA_PIPELINES_CACHE_DIR` now.
+
 ## [0.39.1] — 2026-12-22
 
 **Client surface:** unchanged.

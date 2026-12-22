@@ -440,3 +440,21 @@ def test_a_single_hint_records_the_ensembl_unit_its_answer_spent(tmp_path, monke
     paid = client.get("/api/v1/hint/variant", params={"rsid": "rs1", "offline": False}, headers=_AUTH)
     assert paid.status_code == 200, paid.text
     assert paid.json()["cost"]["charged"] == spends and _spent(client) == spends
+
+
+def test_a_batch_shares_one_answer_run(tmp_path, monkeypatch) -> None:
+    """0.39.2 (integration ledger V29): upstream observes each source's release once per run, and a lookup outside
+    one opens its own, so every key of a batch asked again."""
+    from just_dna_enricher.answer_store import answer_run
+
+    runs = []
+
+    def lookup(**_kw):
+        with answer_run() as run:
+            runs.append(run)
+        return hint_service.HintAnswer(payload={"loci": []}, charges={}, served_from=[])
+
+    monkeypatch.setattr(hint_service, "run_variant", lookup)
+    keys = [{"rsid": "rs1"}, {"rsid": "rs2"}]
+    asked = hint_service.run_variant_batch(settings=None, scrub=None, keys=keys, frequencies=False, offline=False)
+    assert len(asked) == 2 and len(runs) == 4 and len({id(run) for run in runs}) == 1

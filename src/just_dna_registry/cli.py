@@ -1990,9 +1990,9 @@ def warm_caches(
     both published rate figures are per IP, so a server multiplies its callers onto one allowance.
     **Checks** (acmg — `--checks`) is the SF secondary-findings list; without it the pass falls back
     to a live page, which served SF v3.2 while the current list is v3.3 — a check quietly answering
-    about last year's genes. **Metrics** (constraint — `--constraint`) gates nothing here yet: the
-    gene-metrics pass writes an authored sidecar and this service never runs it, so its absence is
-    never reported as a finding about a module.
+    about last year's genes. **Metrics** (constraint — `--constraint`) gates no publish and no
+    `/check`: the caching proxy's `gene-metrics` pass reads it (`POST .../derived`), so its absence is never
+    reported as a finding about a module.
 
     **`--use` applies to the licence-gated lanes and to nothing else.** Under a data-usage policy the
     terms are accepted when the data is *taken*, so `unstated` skips them and `commercial` refuses.

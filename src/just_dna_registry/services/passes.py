@@ -90,6 +90,7 @@ PASS_LANES: dict[str, str] = {
     "assertions": "clinvar",
     "gene-metrics": "constraint",
     "strchive-validity": "strchive",
+    "alphagenome expression": "mane",  # the transcript the interval is compared with, whatever the caller gave
 }
 
 
@@ -487,7 +488,7 @@ def _expression(
     try:
         result = enrich_expression(
             spec_dir, interval.gene, chrom=interval.chrom, start=interval.start, end=interval.end,
-            declared_use=settings.declared_use, offline=False, write=True,
+            declared_use=settings.declared_use, offline=False, write=True, mane_cache=settings.mane_cache,
         )
     except ExpressionUnavailable as exc:
         return PassOutcome("alphagenome expression", "unavailable", str(exc))

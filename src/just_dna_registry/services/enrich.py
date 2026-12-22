@@ -80,9 +80,8 @@ logger = logging.getLogger("registry.enrich")
 #: the same false attribution the PGx set is kept out for.
 RESOLUTION_REFERENCES: tuple[str, ...] = ("ensembl", "clinvar")
 
-#: gnomAD gene constraint. Pullable and reported by `registry warm-caches` — an operator may well
-#: want it on the box, and a future gene-metrics pass would read it — but nothing here consults it
-#: today, so it gates neither a publish nor a check and never appears in a finding about a module.
+#: gnomAD gene constraint. Read by the `gene-metrics` pass of `POST .../derived` (since 0.30) and by the keyed
+#: lane lookup, and by no publish and no `/check`, so it gates neither and never appears in a finding about a module.
 METRICS_REFERENCES: tuple[str, ...] = ("constraint",)
 
 #: The licence-gated PGx snapshots (enricher 0.5.1 / RM38). Kept apart from the three above because
@@ -849,13 +848,16 @@ def repull_left_undone(name: str, where: Path | None) -> str | None:
 
 
 def derived_lane_ages(settings: Settings) -> list[LaneAge]:
-    """Every **present** lane with parents, and which enricher built it."""
+    """Every **present** lane with parents, and which enricher built it.
+
+    Never one upstream builds only when named (`named_only`, the rsID index: about 42 minutes): once a box built it,
+    every enricher patch would have rebuilt it here unasked (integration ledger V27)."""
     present = lane_presence(settings)
     installed = installed_enricher()
     return [
         LaneAge(name, Path(where), _builder_version(Path(where)), installed)
         for name, lane in cache_lanes().items()
-        if lane.parents and (where := present.get(name)) is not None
+        if lane.parents and lane.named_only is None and (where := present.get(name)) is not None
     ]
 
 
@@ -1016,7 +1018,11 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             if present.get(member.name) is None and member.name not in inspection.unreadable
         ]
 
-        if lane.ensure is not None:
+        if lane.per_host:
+            # 0.39.2 (V36): each host fetches its own copy from the source, and nothing publishes a snapshot to
+            # download (`ipd_imgt_hla`, whose curators ask hosts not to mirror); upstream's sentence says why.
+            route, reason = "buildable", lane.unpublished
+        elif lane.ensure is not None:
             route, reason = "pullable", None
         elif lane.rebuild is not None:
             route, reason = "buildable", lane.unpublished
@@ -1177,6 +1183,14 @@ def clin_sig_skip_note(reason: str | None) -> str | None:
             "clin_sig cross-check did not run: no ClinVar snapshot is provisioned on this "
             "deployment, so no authored clin_sig was compared. Run `registry warm-caches --apply` "
             "to make the check possible. An empty conflict list here means unchecked, not clean."
+        )
+    if reason == "unusable_snapshot":
+        # 0.39.2 (V23): a bare token through 0.39.1. Absent and unreadable are the two histories a pull and a repair
+        # tell apart; upstream's `clinvar_inspection_error` names the path, so the reason is ours in words.
+        return (
+            "clin_sig cross-check did not run: this deployment's ClinVar snapshot is here but could not be read, "
+            "so no authored clin_sig was compared. Repairing it is the operator's (`registry warm-caches` names a "
+            "lane it cannot read). An empty conflict list here means unchecked, not clean."
         )
     return f"clin_sig cross-check did not run: {reason}"
 

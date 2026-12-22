@@ -266,3 +266,12 @@ def test_warm_caches_rebuilds_a_derived_lane_after_its_pulls(
         assert "stale: the clinvar parent has moved; rebuilt after any pull" in result.output, result.output
     else:
         assert "mitomap_miss: stale after this run's pulls" in result.output, result.output
+
+
+def test_a_lane_built_only_when_named_is_never_aged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """0.39.2 (integration ledger V27): the rsID index has a parent, so each enricher patch would have rebuilt it."""
+    named = {name for name, lane in cache_lanes().items() if lane.parents and lane.named_only is not None}
+    others = {name for name, lane in cache_lanes().items() if lane.parents and lane.named_only is None}
+    assert named and others, "upstream's registry no longer has both kinds; the test reads nothing"
+    monkeypatch.setattr(enrich, "lane_presence", lambda settings: dict.fromkeys(cache_lanes(), tmp_path))
+    assert {age.lane for age in enrich.derived_lane_ages(Settings(db_path=tmp_path / "r.db"))} == others

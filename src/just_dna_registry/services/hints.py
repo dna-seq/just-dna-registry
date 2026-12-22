@@ -34,6 +34,7 @@ bound and the field says so.
 """
 
 from collections.abc import Mapping
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -449,25 +450,31 @@ def run_variant_batch(
     so per-key calls would charge for all N. A batch runs the offline pass over all N at zero cost and
     goes online only for the keys that missed, which on a well-provisioned box is none of them.
     """
+    from just_dna_enricher.answer_store import answer_run
+
     answers: list[HintAnswer] = []
-    for key in keys:
-        offline_answer = run_variant(
-            settings=settings, scrub=scrub,
-            rsid=key.get("rsid"), chrom=key.get("chrom"), start=key.get("start"),
-            ref=key.get("ref"), alts=key.get("alts"),
-            frequencies=False, offline=True,
-        )
-        resolved = bool(offline_answer.payload["loci"])
-        if resolved and not frequencies:
-            answers.append(offline_answer)
-            continue
-        if offline:
-            answers.append(offline_answer)
-            continue
-        answers.append(run_variant(
-            settings=settings, scrub=scrub,
-            rsid=key.get("rsid"), chrom=key.get("chrom"), start=key.get("start"),
-            ref=key.get("ref"), alts=key.get("alts"),
-            frequencies=frequencies, offline=False,
-        ))
+    # One run for the batch (V29): upstream opens one per lookup and reads each source's release once per run, so
+    # every online miss probed the same release again. A nested run uses the enclosing one's observations.
+    # Online only: an offline batch asks no source, and opens no store.
+    with nullcontext() if offline else answer_run():
+        for key in keys:
+            offline_answer = run_variant(
+                settings=settings, scrub=scrub,
+                rsid=key.get("rsid"), chrom=key.get("chrom"), start=key.get("start"),
+                ref=key.get("ref"), alts=key.get("alts"),
+                frequencies=False, offline=True,
+            )
+            resolved = bool(offline_answer.payload["loci"])
+            if resolved and not frequencies:
+                answers.append(offline_answer)
+                continue
+            if offline:
+                answers.append(offline_answer)
+                continue
+            answers.append(run_variant(
+                settings=settings, scrub=scrub,
+                rsid=key.get("rsid"), chrom=key.get("chrom"), start=key.get("start"),
+                ref=key.get("ref"), alts=key.get("alts"),
+                frequencies=frequencies, offline=False,
+            ))
     return answers
