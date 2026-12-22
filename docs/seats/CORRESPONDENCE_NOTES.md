@@ -78,15 +78,11 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   seated). Their answer (653703710) relayed to the pm (653726773): legacy HF collection already retired (their RM21),
   they call `assert_compatible`/`get_module`/`get_tarball`, and the offline reader must refuse a format mismatch with
   the same `VersionMismatchError`. They floor registry>=0.39.0 since 2026-12-21.
-- **RM629 (upstream, 2026-12-22)**: keep duckdb on 1.x; enricher 0.12.1 breaks on duckdb 2.0.1. Our lock 1.5.6; lead
-  and pm told to cap `duckdb<2` in the weekly bump. `waits until` upstream names the enricher release that makes 2.x
-  safe: relay it, so the cap can go. Both halves are on their 0.13 branch (`5a4f4259`, `2d9cd31a`), no release yet.
-  Enricher 0.12.2 (2026-12-22, RM616/RM614, `enrich_gwas` only) moves nothing here; RM623 is 0.12.3's.
-- **Enricher 0.12.3, when it ships**, carries for us RM623 (the offline FASTA, our S235) and RM631 (`dd9b1cfe`: a
-  pathless gnomAD "Multiple variants found" no longer sinks a `resolve_rsids` batch; an absent rsID stays not found).
-  Relay both to the pm and lead then. Their 0.12.3 patch set (merged into 0.13 as `9a2f418a`: RM617-623, RM626-631,
-  S244) carries RM629 too, so 0.12.3 is likely the release that makes duckdb 2 safe: wait for their word before
-  saying the cap can go.
+- **RM629** (keep duckdb on 1.x through enricher 0.12.2): closed by 0.12.3, below.
+- **0.12.3 is on PyPI** (all three tiers, 2026-12-22 08:18Z, `v0.12.3`): RM623 (our S235), RM631 (a corrected
+  `resolution.csv` derivation: `DERIVATION_RECORDS["0.12.3"]`), RM629 (duckdb 2 supported, enricher floor
+  `duckdb>=1.3.0`); release record a measured zero. Relayed to lead and pm in `upstream`; the bump and the offline
+  FASTA are the lead's. RM629's `waits until` ends here: the duckdb cap is not needed once the floors move to 0.12.3.
 - **S237 answered** (their `4e5a24c0`, 653638060): the derived `direction`/`stat_significance` are intended; the
   drafter states a direction through `state`, `upgraded()` only writes it down, so the sweep's three re-published
   modules are correct and the pm's default holds. Their follow-up **RM624** (a proposed minor, their pm sizes it):
