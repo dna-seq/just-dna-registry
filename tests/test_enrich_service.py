@@ -1479,6 +1479,55 @@ def test_the_shared_resolver_anchors_indels_on_the_same_local_reference(
         close_lookup_clients()
 
 
+def test_a_reference_that_binds_later_reaches_the_shared_resolver_on_the_same_pace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """V49: built before the FASTA was provisioned, the bundle's resolver read anchors remotely for the life of the
+    process. It is replaced, not amended (a resolver memoizes its reader), and keeps the gate that paces it."""
+    from just_dna_registry.services import enrich as enrich_service
+    from just_dna_registry.services.enrich import close_lookup_clients, shared_lookup_clients
+
+    monkeypatch.setattr(enrich_service, "_shared_sequences", None)
+    target = tmp_path / "ref" / "x.fna"
+    settings = Settings(reference_fasta=target)
+    close_lookup_clients()
+    try:
+        before = shared_lookup_clients(settings).ensembl
+        assert before.sequences is None
+        _bound_fasta(target)
+        after = shared_lookup_clients(settings).ensembl
+        assert after.sequences is enrich_service.shared_sequences(settings) is not None
+        assert after.gate is before.gate and after.settings is before.settings
+        assert shared_lookup_clients(settings).ensembl is after, "replaced once, not per call"
+    finally:
+        close_lookup_clients()
+
+
+def test_the_whole_bundle_reaches_an_online_enrichment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """V31: `enrich()`'s dbSNP witness asks NCBI through `clients.eutils`, the one client it has no parameter for."""
+    import just_dna_enricher.enrich as upstream
+
+    from just_dna_registry.services import enrich as enrich_service
+    from just_dna_registry.services.publish import PublishError
+
+    seen: list[dict] = []
+
+    def record(spec_dir, **kwargs):
+        seen.append(kwargs)
+        raise upstream.EnrichmentError("stop here")
+
+    monkeypatch.setattr(upstream, "enrich", record)
+    try:
+        for offline in (False, True):
+            with pytest.raises(PublishError, match="enrich_failed"):
+                enrich_service.enrich_spec(tmp_path, Settings(enrich_offline=offline))
+        bundle = enrich_service.shared_lookup_clients()
+        assert seen[0]["clients"] is bundle and bundle.eutils is not None
+        assert seen[1]["clients"] is None, "an offline run is handed nothing to egress with"
+    finally:
+        enrich_service.close_lookup_clients()
+
+
 def _reference_bound(path: Path) -> bool:
     from just_dna_registry.services import reference as ref
 

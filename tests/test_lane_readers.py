@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from just_dna_enricher.enrich import enrich
+from just_dna_enricher.lookup import lookup_variant
 from typer.testing import CliRunner
 
 from just_dna_registry import cli
@@ -25,6 +26,17 @@ def test_enrich_lanes_are_every_cache_enrich_takes() -> None:
     taken = {p.removesuffix("_cache") for p in inspect.signature(enrich).parameters if p.endswith("_cache")}
     assert len(taken) >= 5, taken
     assert set(ENRICH_LANES) == taken
+
+
+def test_hint_lanes_are_every_lane_path_lookup_variant_takes() -> None:
+    """V41: the same guard for the hint routes, over every path parameter and not only the `*_cache` ones: a lane
+    upstream adds and we omit resolves ambiently."""
+    takes = {name: p for name, p in inspect.signature(lookup_variant).parameters.items() if "Path" in str(p.annotation)}
+    assert len(takes) >= 5, takes
+    # Not passed, by decision: the rsID index is a lane no box builds unasked (`named_only`).
+    unpassed = {"rsid_index"}
+    assert cache_lanes()["ensembl_rsid_index"].named_only is not None
+    assert {name.removesuffix("_cache") for name in takes if name not in unpassed} == set(HINT_LANES)
 
 
 def test_every_call_site_lane_has_its_reader() -> None:

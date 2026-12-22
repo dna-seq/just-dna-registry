@@ -364,6 +364,58 @@ def test_every_served_pass_answers_offline_with_no_egress_and_says_what_it_did(t
     assert all(o["status"] in {"ran", "skipped", "unavailable", "failed"} for o in outcomes.values())
 
 
+def test_concurrent_gwas_and_ld_runs_wait_on_one_gate_each(tmp_path, monkeypatch) -> None:
+    """V33: upstream's two clients pace themselves per instance, so two runs handed no client egress at twice the
+    pace. Each run gets its own client on the process's one gate, closed after it; an offline run gets none."""
+    import just_dna_enricher.gwas as gwas
+    import just_dna_enricher.ld_pairs as ld_pairs
+
+    from just_dna_registry.config import Settings
+    from just_dna_registry.services import passes
+
+    handed: dict[str, list] = {"gwas": [], "ld": []}
+
+    def stop(kind: str, error: type[Exception]):
+        def run(_spec_dir, *, client=None, **_kw):
+            handed[kind].append(client)
+            raise error("stopped by the test")
+        return run
+
+    monkeypatch.setattr(gwas, "enrich_gwas", stop("gwas", gwas.GwasError))
+    monkeypatch.setattr(ld_pairs, "enrich_ld_pairs", stop("ld", ld_pairs.LdError))
+    for offline in (False, False, True):
+        assert passes._gwas(tmp_path, Settings(), offline).status == "failed"
+        assert passes._ld_pairs(tmp_path, Settings(), offline).status == "failed"
+    for kind, clients in handed.items():
+        first, second, offline_client = clients
+        assert first is not second and first.gate is second.gate, kind
+        assert offline_client is None, kind
+    assert handed["gwas"][0].gate.interval == gwas.DEFAULT_REQUEST_INTERVAL
+    assert handed["ld"][0].gate.interval == ld_pairs.LD_MIN_INTERVAL
+
+
+@pytest.mark.parametrize("bound", [False, True])
+def test_assertions_never_read_bases_from_the_public_service(tmp_path, monkeypatch, bound: bool) -> None:
+    """V56: online with no bound FASTA, the pass read GRCh38 from the public sequence service, which no budget here
+    covers. The snapshot answers either way; the live leg runs only over this box's own reference."""
+    import just_dna_enricher.assertions as assertions
+
+    from just_dna_registry.config import Settings
+    from just_dna_registry.services import passes
+
+    reference = object() if bound else None
+    monkeypatch.setattr(passes, "shared_sequences", lambda _settings: reference)
+    seen: dict = {}
+
+    def stop(_spec_dir, **kwargs):
+        seen.update(kwargs)
+        raise assertions.ClinicalAssertionError("stopped by the test")
+
+    monkeypatch.setattr(assertions, "enrich_clinical_assertions", stop)
+    assert passes._assertions(tmp_path, Settings(), offline=False).status == "failed"
+    assert seen["offline"] is (not bound) and seen["sequences"] is reference
+
+
 def test_an_online_pass_is_charged_before_it_runs(tmp_path, monkeypatch) -> None:
     """Charged on the same ledger `/hint/*` spends, per upstream, from the spec, before the gate."""
     from just_dna_registry.services import derived as derived_service

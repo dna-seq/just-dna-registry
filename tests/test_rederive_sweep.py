@@ -16,6 +16,7 @@ import dataclasses
 import io
 import json
 import logging
+import os
 import shutil
 import threading
 from pathlib import Path
@@ -717,6 +718,8 @@ from just_dna_registry.services.upgrade import (  # noqa: E402 - grouped with th
 
 _HEAD = "variant_key,rsid,chrom,start,ref,alts,source,authority,source_release\n"
 _ENS = "ensembl-variation-2026_07_13-vep116.0"
+#: The snapshots this run was given (whale's suite passes its own copy), as in `test_lane_lookup`.
+_CACHE = Path(os.environ.get("JUST_DNA_PIPELINES_CACHE_DIR") or "/just-dna-cache")
 _INSTALLED = {"ensembl": _ENS, "clinvar": "clinvar_2026-11-01"}
 
 
@@ -733,6 +736,41 @@ def test_a_pre_08_row_names_no_release() -> None:
     assert rederive_reasons("variant_key,chrom,start,ref,alts\nrs1,1,10,G,A\n", None, _INSTALLED) == {
         REDERIVE_NO_SOURCE_RELEASE: 1
     }
+
+
+def test_a_link_with_no_release_to_name_is_not_stale_for_naming_none() -> None:
+    """V47: gnomAD and live dbSNP rows are written blank by the installed enricher too, so blank says nothing about
+    them; a retired link's row, and any row of a table with no such column, are still what a pre-0.8 run wrote."""
+    from just_dna_enricher.enrich.releases import LINKS_WITHOUT_A_RELEASE
+
+    assert {"gnomad", "dbsnp", "ensembl-graphql"} <= set(LINKS_WITHOUT_A_RELEASE)
+    current = _HEAD + "rs1,rs1,1,10,G,A,gnomad,gnomad,\nrs2,rs2,1,11,G,A,dbsnp,dbsnp,\n"
+    assert rederive_reasons(current, None, _INSTALLED) == {}
+    retired = _HEAD + "rs1,rs1,1,10,G,A,ensembl-graphql,ensembl,\n"
+    assert rederive_reasons(retired, None, _INSTALLED) == {REDERIVE_NO_SOURCE_RELEASE: 1}
+    no_column = "variant_key,chrom,start,ref,alts,source\nrs1,1,10,G,A,gnomad\n"
+    assert rederive_reasons(no_column, None, _INSTALLED) == {REDERIVE_NO_SOURCE_RELEASE: 1}
+
+
+def test_a_placement_from_an_older_dbsnp_history_is_stale() -> None:
+    """V47's other half: a withdrawn rsID placed from the history lane names that lane's release and authority."""
+    row = "rs1,rs1,1,10,G,A,cache,dbsnp,{}\n"
+    installed = {**_INSTALLED, "dbsnp": "dbsnp_157"}
+    assert rederive_reasons(_HEAD + row.format("dbsnp_157"), None, installed) == {}
+    assert rederive_reasons(_HEAD + row.format("dbsnp_156"), None, installed) == {REDERIVE_OLDER_SNAPSHOT: 1}
+
+
+@pytest.mark.skipif(not (_CACHE / "dbsnp_history").is_dir(), reason="needs the dbsnp_history lane")
+def test_the_history_lane_labels_itself_as_its_answers_do() -> None:
+    """The comparison above rests on one spelling: what a lookup stamps on a row and what the lane calls itself. Two
+    spellings would hold every such row stale for good."""
+    from just_dna_enricher.caches import LANES_BY_NAME
+    from just_dna_enricher.dbsnp_history import currency_history
+
+    lane = _CACHE / "dbsnp_history"
+    label = LANES_BY_NAME["dbsnp_history"].release_label(lane)
+    answered = currency_history(["rs332"], lane)
+    assert label and answered is not None and answered.release == label
 
 
 def test_a_row_from_an_older_snapshot_is_the_half_0_28_did_not_see() -> None:

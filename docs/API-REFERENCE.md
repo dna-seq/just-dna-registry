@@ -694,6 +694,11 @@ field the enricher reports survives but those the table names:
 | `VariantHint.checked` (labels, since 0.7) | `cost.served_from` | a rename, not a scrub — it belongs with what the answer cost |
 | `VariantHint.snapshots` (label → path) | *(dropped)* | the one field carrying paths; upstream built it to be droppable |
 | `OldAssemblyHint.recovery` (an `RsidRecovery`) | its fields, inlined | same reason as `rsid_status` |
+| `VariantHint.source` | `source` | the link that placed the variant |
+| `RsidStatus.live_asked` | `rsid_live_asked` | since 0.39: whether dbSNP was asked live, or a snapshot spoke |
+| `TraitStatus.consider` | `consider` | since 0.39: an obsolete term's candidates to review, never a successor |
+| `RsidRecovery.starting_here` | `starting_here` | since 0.39: records at this position with other alleles, never candidates |
+| `RsidRecovery.service_error` | `service_error` | since 0.39: the GRCh37 service's own error, scrubbed of paths |
 | — | `cost` | new here: what the answer spent and where it came from |
 | — | `ambiguous` | the enricher exposes it as a property, so it does not survive serialization |
 

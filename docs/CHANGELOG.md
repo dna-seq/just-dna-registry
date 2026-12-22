@@ -6,6 +6,30 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.39.3] — unreleased
+
+**Client surface:** unchanged.
+
+The integration ledger's remaining small patches (`docs/integration-ledger/verified.md`).
+
+- **`registry warm-caches --apply` installs duckdb's `httpfs` extension** (V28), and the plain run says whether it is
+  there. The hint routes read a lane this box lacks from the Hub through it, and upstream only loads it, so a box
+  without it (ours) had that route closed. An install that fails is said and fails nothing.
+- **A dry run no longer calls a gnomAD or live dbSNP placement stale for naming no release** (V47): those links have
+  none to name, in any release. A placement from an older dbSNP history than the box holds is now called stale, as an
+  older Ensembl or ClinVar one already was.
+- **An online `assertions` pass never reads bases from the public sequence service** (V56). On a box with no bound
+  reference FASTA it did, under no budget; it answers from the ClinVar snapshot alone there, as offline.
+- **Pacing and timeouts reach every client.** Concurrent GWAS Catalog and Ensembl LD runs share one pace each (V33);
+  the NCBI client an enrichment's dbSNP check asks through is the process's own, with
+  `REGISTRY_ENRICH_HTTP_TIMEOUT_SECONDS` (V31); and a reference FASTA provisioned while the server runs reaches the
+  shared Ensembl resolver without a restart (V49).
+- **New guards** over upstream's rosters: every lane path `lookup_variant` takes (V41), every draft provider (V40), and
+  at least one askable table per held lane (V35).
+- **Docs:** the hint table's 0.39 fields (V43), the answer store as decided (V30), why the hint routes take no
+  enrichment permit (V34), and two upstream options read and not taken (V45, V46). `scripts/verify-lane.py` is gone;
+  `just-dna-enricher cache verify` does its job (V42).
+
 ## [0.39.2] — 2026-12-22
 
 **Client surface:** unchanged.

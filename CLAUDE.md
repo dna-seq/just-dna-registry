@@ -394,7 +394,9 @@ Four rules that each cost a bug to learn:
   keeps us inside gnomAD's and NCBI's limits lives on the client object, so per-request bundles egress
   at N× the intended rate. **Anything that takes the shared bundle must also take a gate permit** —
   `/check` and the publish path both do; publish takes it conditionally, since an offline publish
-  reaches nothing and has nothing to serialize. Through enricher 0.5.3 that was two rules welded into
+  reaches nothing and has nothing to serialize. **The `/hint/*` routes are the one exception** (0.39.3, written down
+  rather than changed): one key or one bounded batch, charged per upstream before it runs, on the bundle's own gates;
+  a permit there would make every lookup a `503` while a publish runs. Through enricher 0.5.3 that was two rules welded into
   one, because `PacingGate` had no lock and a limit above 1 would have *raced* it; 0.5.4 (S15) makes the
   gate thread-safe, with this server's threadpool named as the arrangement that provoked the fix. So the
   permit is now about the *budget*, not about the race: the pace is shared, so concurrent runs interleave

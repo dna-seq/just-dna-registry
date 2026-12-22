@@ -20,6 +20,7 @@ from just_dna_format.manifest import (
 from just_dna_registry.api.app import create_app
 from just_dna_registry.config import Settings
 from just_dna_registry.db.repository import Repository
+from just_dna_registry.services import enrich as enrich_service
 from just_dna_registry.services.ingest import ingest_manifest
 from just_dna_registry.storage.base import version_key
 
@@ -96,6 +97,13 @@ def _no_answer_store(monkeypatch: pytest.MonkeyPatch) -> None:
     would write answers there, and a stored answer could let a zero-egress test pass without the code under
     test ever running. The variable set empty turns the store off; a test of the store passes its own path."""
     monkeypatch.setenv("JUST_DNA_ANSWER_STORE", "")
+
+
+@pytest.fixture(autouse=True)
+def _no_httpfs_download(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test fetches duckdb's `httpfs` extension (0.39.3): `warm-caches --apply` installs it where it is missing, and
+    duckdb downloads in C++, past every socket fence here, into the home folder of whoever runs the suite."""
+    monkeypatch.setattr(enrich_service, "install_httpfs", lambda: "not fetched in tests")
 
 
 @pytest.fixture
