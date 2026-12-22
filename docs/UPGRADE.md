@@ -14,8 +14,12 @@ uvx --from 'just-dna-registry[server]==0.39.0' registry upgrade --dry-run --comp
 uvx --from 'just-dna-registry[server]==0.39.0' registry upgrade --apply
 ```
 
-Not yet run as written. The polygon adds `--mode test` after `registry`; both instances share one cache base on
-whale, so `warm-caches` runs from one of them only. `warm-caches --apply` brings the new ClinVar lane
+Run on 2026-12-21, in the form a box that is a git clone uses (`uv run --no-sync registry --mode test|prod ...` from
+the deployment's folder; the `uvx` form above is unrun): the polygon's dry run took 45 minutes and its apply 16, all 63
+modules published; production's 90 and 57, all 33 published, none held on either. The polygon adds `--mode test` after `registry`; both instances share one cache base on
+whale, so `warm-caches` runs from one of them only. **Run `warm-caches --apply` from 0.39.1 or later**: 0.39.0's rebuilt
+`mitomap_miss` before it pulled ClinVar, so the lane was joined over the old one. A box warmed by 0.39.0 runs it once
+more (`registry warm-caches` first: it lists `mitomap_miss` as stale). It brings the new ClinVar lane
 (`clinvar_2026-12-08`, with citation roles, RM495); until it is pulled `/drafts?source=clinvar` writes 0.11's rows.
 The dry run with `--compile` runs every gate and keeps what it re-derived, so the apply does not pay twice.
 

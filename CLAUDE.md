@@ -563,7 +563,7 @@ docs/ROADMAP.md, 0.30). Through 0.29 it was built per surface, so 14 of 17 lanes
 had no route and nothing noticed. Now: every lane upstream registers (`CACHE_LANES`) answers keyed lookups
 (`POST /lanes/{lane}/{table}`, `services/lanes.py`), from this box's snapshot or read remotely from the
 lane's published repo (polars `hf://` with predicate pushdown, because upstream's readers open local paths
-only, RM430/RM431; since 0.33 a remote read resolves the head commit once and reads every file at `@<sha>`, reported
+only, RM430/RM431; a table keyed on an integer `rs` is asked by `rsid`, 0.39.2; since 0.33 a remote read resolves the head commit once and reads every file at `@<sha>`, reported
 as `revision` beside the `release` label `/caches` reads, through the one reader `enrich.lane_release`); every producer (`DERIVED_PRODUCERS`, keyed `(table, command)`) runs through
 `POST .../derived?passes=` (`services/passes.py`). A route says what it serves with
 `proxy_coverage.proxies(...)`, and `tests/test_proxy_coverage.py` reads the routes, so a lane or pass
