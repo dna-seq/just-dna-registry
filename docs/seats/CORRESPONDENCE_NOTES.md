@@ -82,6 +82,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   and pm told to cap `duckdb<2` in the weekly bump. `waits until` upstream names the enricher release that makes 2.x
   safe: relay it, so the cap can go. Both halves are on their 0.13 branch (`5a4f4259`, `2d9cd31a`), no release yet.
   Enricher 0.12.2 (2026-12-22, RM616/RM614, `enrich_gwas` only) moves nothing here; RM623 is 0.12.3's.
+- **Enricher 0.12.3, when it ships**, carries for us RM623 (the offline FASTA, our S235) and RM631 (`dd9b1cfe`: a
+  pathless gnomAD "Multiple variants found" no longer sinks a `resolve_rsids` batch; an absent rsID stays not found).
+  Relay both to the pm and lead then; RM629's two halves are on their 0.13 too (`939e7d04`), not on 0.12.x.
 - **S237 answered** (their `4e5a24c0`, 653638060): the derived `direction`/`stat_significance` are intended; the
   drafter states a direction through `state`, `upgraded()` only writes it down, so the sweep's three re-published
   modules are correct and the pm's default holds. Their follow-up **RM624** (a proposed minor, their pm sizes it):
