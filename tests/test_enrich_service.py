@@ -1391,7 +1391,7 @@ def test_each_check_gets_its_own_pgs_client_on_one_shared_gate() -> None:
         second.close()
 
 
-_REAL_FASTA = Path("/data/just-dna-cache/grch38_reference/GCF_000001405.40_GRCh38.p14_genomic.fna")
+_REAL_FASTA = Path(os.environ.get("JUST_DNA_PIPELINES_CACHE_DIR") or "/just-dna-cache") / "grch38_reference" / "GCF_000001405.40_GRCh38.p14_genomic.fna"
 
 
 def _bound_fasta(target: Path) -> None:
@@ -1549,3 +1549,29 @@ def test_offline_unreachable_rsids_send_the_operator_to_the_lane_never_the_publi
     assert "could not be asked of live Ensembl" not in note[0], "the online sentence must not reach an offline run"
     online = EnrichOutcome(ran=True, offline=False, unresolved=["rs6567160"], unreachable_rsids=["rs6567160"])
     assert "Re-publish" in unresolved_hint(online, Settings())
+
+
+def test_both_enrich_calls_say_the_declared_use(tmp_path, monkeypatch) -> None:
+    """0.39.2 (integration ledger V18): `enrich()` writes it on a bound score's licence row, and its default,
+    `unstated`, refuses an academic score at the compile. The publish passes the deployment's, `/check` the request's."""
+    from just_dna_enricher import enrich as upstream
+
+    from just_dna_registry.services import enrich as service
+    from just_dna_registry.services.publish import PublishError
+
+    seen: list[str] = []
+
+    def stop(*_a, **kw):
+        seen.append(kw["declared_use"])
+        raise upstream.EnrichmentError("stopped by the test")
+
+    monkeypatch.setattr(upstream, "enrich", stop)
+    settings = Settings(db_path=tmp_path / "r.db", declared_use="non_commercial")
+    with pytest.raises(PublishError):
+        service.enrich_spec(tmp_path, settings)
+    with pytest.raises(PublishError):
+        service._run_enrichment_passes(
+            settings=settings, spec_dir=tmp_path, offline=True, caches=service.configured_caches(settings),
+            frequencies=False, literature=False, identifiers=False, acmg=False, declared_use="commercial",
+        )
+    assert seen == ["non_commercial", "commercial"]

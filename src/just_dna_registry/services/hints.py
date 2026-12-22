@@ -394,6 +394,12 @@ def run_trait(*, curie: str) -> HintAnswer:
     )
 
 
+def old_assembly_charges(*, offline: bool) -> dict[str, int]:
+    """What one recovery will spend: Ensembl's GRCh37 service, twice at most (it asks again when the first answer
+    is empty). Charged to `ncbi` through 0.39.1, a budget this leg never touches (integration ledger V21)."""
+    return {} if offline else {"ensembl": 2}
+
+
 def run_old_assembly(
     *, scrub: HintScrubber, chrom: str, start: int, ref: str | None, alts: str | None, offline: bool
 ) -> HintAnswer:
@@ -422,7 +428,7 @@ def run_old_assembly(
             "findings": _findings(hint, scrub),
             "alterations": _alterations(hint, scrub),
         },
-        charges={} if offline else {"ncbi": 1},
+        charges=old_assembly_charges(offline=offline),
         served_from=[],
     )
 

@@ -135,6 +135,10 @@ REFERENCE_NAMES: tuple[str, ...] = (
 #: path was exported into the lane's own variable at boot.
 ENRICH_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind", "civic", "clinvar_gkm", "dbsnp_history")
 
+#: Lanes `enrich()` opens with no parameter for their path (the HLA name check): `lane_readers` tags them
+#: `publish`, so `drop-caches` says what a drop costs. Boot's `export_lane_locations` is what aims them.
+AMBIENT_ENRICH_LANES: tuple[str, ...] = ("ipd_imgt_hla",)
+
 #: The lanes a re-derivation must not run without (0.38), named rather than read off `ENRICH_LANES`: a
 #: re-derivation stamps the installed enricher into `verification.json`, so a table written without one of
 #: these has converged without its answers and nothing re-derives it again. `missing_rederive_lane` walks it.
@@ -180,6 +184,16 @@ def pullable_lanes() -> frozenset[str]:
     instead of showing a red cross an operator cannot act on.
     """
     return frozenset(name for name, lane in cache_lanes().items() if lane.ensure is not None)
+
+
+def publish_lanes() -> tuple[str, ...]:
+    """What `warm-caches` provisions with no flag: every lane an enrichment opens that has a published snapshot.
+
+    Through 0.39.1 the default was Ensembl and ClinVar alone, while every publish opened six lanes and a
+    re-derivation refused to run without `dbsnp_history` (integration ledger V7). A lane nothing publishes
+    (`pubmind`, whose terms forbid it) stays asked for by name: building it is a choice, never a default."""
+    pullable = pullable_lanes()
+    return tuple(name for name in ENRICH_LANES if name in pullable)
 
 
 def gated_lanes() -> frozenset[str]:
@@ -1425,6 +1439,9 @@ def enrich_spec(
             spec_dir,
             mode=settings.enrich_mode,
             offline=offline,
+            # Recorded on a bound PGS score's licence row (0.39.2, V18): `unstated`, its default, refuses an
+            # academic score at the compile although this deployment declared a use it allows.
+            declared_use=settings.declared_use,
             resolver=clients.ensembl if clients else None,
             pgs_client=pgs_client,
             gnomad_client=clients.gnomad if clients else None,
@@ -2038,6 +2055,7 @@ def _run_enrichment_passes(
             spec_dir,
             mode="best_effort",  # see EnrichmentReport.mode — strict raises, and this reports
             offline=offline,
+            declared_use=declared_use,  # the request's, which defaults to the deployment's
             resolver=clients.ensembl if clients else None,
             pgs_client=pgs_client,
             gnomad_client=clients.gnomad if clients else None,

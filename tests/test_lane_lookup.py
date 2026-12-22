@@ -4,6 +4,7 @@ Local reads run against this machine's real snapshots where present, with the so
 remote branch is driven by pointing the repo listing at local files, so its bounds are tested with no
 network."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,8 @@ from just_dna_registry.client_cli import _lane_release_line, _lane_terms_lines
 from just_dna_registry.config import Settings
 from just_dna_registry.services import lanes
 
-_CACHE = Path("/data/just-dna-cache")
+#: The snapshots this run was given (whale's suite passes its own copy); through 0.39.1 a path only october had.
+_CACHE = Path(os.environ.get("JUST_DNA_PIPELINES_CACHE_DIR") or "/just-dna-cache")
 
 
 def _client(tmp_path: Path, **over) -> TestClient:
@@ -323,7 +325,7 @@ def test_a_key_is_compared_the_way_upstreams_reader_compares_it(tmp_path) -> Non
     assert rows == [] and compares == {"gene": "exactly"}
 
 
-_ENSEMBL = Path("/just-dna-cache/ensembl_variations")
+_ENSEMBL = _CACHE / "ensembl_variations"
 
 
 @pytest.mark.skipif(not (_ENSEMBL / "data").is_dir(), reason="needs this machine's Ensembl snapshot")
@@ -364,3 +366,73 @@ def test_a_box_without_the_ensembl_lane_has_no_range_to_give(tmp_path) -> None:
     )
     assert resp.status_code == 404 and resp.json()["detail"]["error"] == "lane_not_available", resp.text
     assert str(empty) not in resp.text
+
+
+def test_a_numeric_rs_column_is_asked_by_rsid(tmp_path, monkeypatch) -> None:
+    """0.39.2 (integration ledger V6): dbSNP's history keys its tables on an integer `rs`, so the lane offered no
+    key on `merged` and no rsID on `unsupported`, and a caller could not ask about the one thing it holds."""
+    import polars as pl
+
+    _fake_remote(tmp_path, monkeypatch, size=10, lane="dbsnp_history")
+    pl.DataFrame({"rs": [332, 668], "target": [121909001, 281865545]}).write_parquet(
+        tmp_path / "hub" / "merged.parquet"
+    )
+    _, tables = lanes.lane_tables("dbsnp_history", Settings())
+    assert {t["table"]: t["keys"] for t in tables}["merged"] == ["rsid"]
+    for spelled in ("rs332", "RS332", "332", 332):
+        found = lanes.lookup("dbsnp_history", "merged", {"rsid": [spelled]}, Settings())
+        assert [r["target"] for r in found.rows] == [121909001], spelled
+        assert found.compares == {"rsid": lanes.RS_COMPARE}
+    assert lanes.lookup("dbsnp_history", "merged", {"rsid": ["rs1"]}, Settings()).rows == []
+    for bad in ("i5000", "rs", "rs12x", "9" * 30):
+        with pytest.raises(lanes.LaneLookupError) as refused:
+            lanes.lookup("dbsnp_history", "merged", {"rsid": [bad]}, Settings())
+        assert (refused.value.code, refused.value.status) == ("unknown_key", 422)
+
+
+@pytest.mark.skipif(not (_CACHE / "dbsnp_history" / "data").is_dir(), reason="needs this machine's dbSNP history")
+def test_the_real_dbsnp_history_answers_by_rsid(tmp_path) -> None:
+    import polars as pl
+
+    merged = pl.scan_parquet(_CACHE / "dbsnp_history" / "data" / "merged.parquet").head(1).collect().row(0, named=True)
+    sdk = RegistryClient(
+        "http://testserver", check_version=False,
+        transport=sdk_transport(_client(tmp_path, dbsnp_history_cache=_CACHE / "dbsnp_history")),
+    )
+    keys = {t["table"]: t["keys"] for t in sdk.lane_tables("dbsnp_history")["tables"]}
+    assert keys and all("rsid" in found for found in keys.values()), keys
+    answer = sdk.lane_rows("dbsnp_history", "merged", {"rsid": [f"rs{merged['rs']}"]})
+    assert answer["rows"] == [merged]
+
+
+def test_a_table_with_a_chrom_and_no_position_lists_no_chrom(tmp_path, monkeypatch) -> None:
+    """V52, S44's rule from the other side: CPIC's `genes` listed `chrom`, and every use of it was refused."""
+    import polars as pl
+
+    _fake_remote(tmp_path, monkeypatch, size=10)
+    pl.DataFrame({"gene": ["CYP2D6"], "chrom": ["chr22"]}).write_parquet(tmp_path / "hub" / "genes.parquet")
+    _, tables = lanes.lane_tables("alphagenome_avi", Settings())
+    keys = {t["table"]: t["keys"] for t in tables}
+    assert keys["genes"] == ["gene"] and {"chrom", "start"} <= set(keys["avi"])
+
+
+def test_a_local_lanes_provenance_files_are_no_tables(tmp_path) -> None:
+    """V38: the Ensembl lane listed its `manifest.json` as a table asked by gene."""
+    for name in ("release.json", "manifest.json", "pull-record.json", "catalogue.json"):
+        (tmp_path / name).write_text("[]")
+    assert [Path(p).name for p, _ in lanes._local_files(tmp_path)] == ["catalogue.json"]
+
+
+def test_the_exempt_lane_is_refused_with_its_reason(tmp_path) -> None:
+    """V14: the HLA name lists are two text files no reader here opens, and their curators ask hosts not to mirror
+    them. The lane answered `unknown_table` once built; now it says why, and what the refusal rests on is upstream's."""
+    from just_dna_enricher.caches import LANES_BY_NAME
+
+    from just_dna_registry.proxy_coverage import EXEMPT_LANES
+
+    assert "not to mirror" in LANES_BY_NAME["ipd_imgt_hla"].unpublished, "upstream's reason moved: read the exemption"
+    sdk = RegistryClient("http://testserver", transport=sdk_transport(_client(tmp_path)), check_version=False)
+    for ask in (lambda: sdk.lane_tables("ipd_imgt_hla"), lambda: sdk.lane_rows("ipd_imgt_hla", "x", {"gene": ["A"]})):
+        with pytest.raises(RegistryError) as refused:
+            ask()
+        assert refused.value.status_code == 404 and EXEMPT_LANES["ipd_imgt_hla"] in str(refused.value)

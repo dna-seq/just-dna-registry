@@ -145,6 +145,7 @@ def validate_enrichment_caches(settings: Settings) -> None:
         available_references,
         enricher_available,
         lane_inspection,
+        publish_lanes,
     )
 
     if not enricher_available():
@@ -155,13 +156,28 @@ def validate_enrichment_caches(settings: Settings) -> None:
         )
         return
 
+    # Said and never a gate (0.39.2, V7): without these a publish still works and answers less, and a
+    # re-derivation refuses by name. `enrich_require_cache` stays about the two that decide a publish.
+    inspected = lane_inspection(settings)
+    thinner = [
+        name for name in publish_lanes()
+        if name not in RESOLUTION_REFERENCES and inspected.present.get(name) is None
+        and name not in inspected.unreadable
+    ]
+    if thinner:
+        logger.warning(
+            "every enrichment here opens lanes this box does not hold: %s. Publishing works without them and "
+            "answers less; `registry upgrade` refuses to re-derive without dbsnp_history. `registry warm-caches "
+            "--apply` provisions them.", ", ".join(thinner),
+        )
+
     present = available_references(settings)
     missing = [name for name in RESOLUTION_REFERENCES if present[name] is None]
     if not missing:
         return
 
     # 0.39 (format 0.12, RM509): a lane the server may not read is not one a pull provisions; say which.
-    unreadable = lane_inspection(settings).unreadable
+    unreadable = inspected.unreadable
     locked = [name for name in missing if name in unreadable]
     absent = [name for name in missing if name not in unreadable]
     parts = []

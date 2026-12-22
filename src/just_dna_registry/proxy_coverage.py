@@ -34,7 +34,15 @@ ENRICH_PRODUCERS: tuple[tuple[str, str], ...] = (
 )
 
 #: Lanes no route serves, each with a reason somebody can check. Empty is the goal.
-EXEMPT_LANES: dict[str, str] = {}
+EXEMPT_LANES: dict[str, str] = {
+    # 0.39.2 (integration ledger V14): its payload is two text lists no reader here opens, so a box that built the
+    # lane answered `unknown_table`. Upstream's own sentence is the reason, and `lane.unpublished` is where to
+    # check it: `uv run python -c "from just_dna_enricher.caches import LANES_BY_NAME as L; print(L['ipd_imgt_hla'].unpublished)"`
+    "ipd_imgt_hla": (
+        "the curators ask hosts not to mirror the lists and apply CC BY-ND; each host fetches its own copy "
+        "(`registry warm-caches --lane ipd_imgt_hla --apply`), and every enrichment here checks HLA names against it"
+    ),
+}
 
 #: `(table, command)` producers no route runs, each with a checkable reason. Empty is the goal.
 EXEMPT_PRODUCERS: dict[tuple[str, str], str] = {

@@ -47,6 +47,7 @@ from pathlib import Path
 from typing import Any
 
 from just_dna_registry.config import Settings
+from just_dna_registry.proxy_coverage import EXEMPT_LANES
 from just_dna_registry.services.enrich import cache_lanes, lane_presence, lane_release
 
 logger = logging.getLogger("registry.lanes")
@@ -56,6 +57,13 @@ KEY_COLUMNS: tuple[str, ...] = (
     "rsid", "id", "gene", "genes", "symbol", "variant_id", "variation_id", "pmid", "allele",
     "study_locus_id", "chrom", "start",
 )
+#: The numeric rsID column (`dbsnp_history`, `ensembl_rsid_index`): the digits after `rs`, as an integer. A table
+#: that carries it is asked by `rsid`, like every other (0.39.2, integration ledger V6): the name is one vocabulary
+#: for the caller, and the column's own spelling is not.
+RS_COLUMN = "rs"
+_RSID_KEY = re.compile(r"(?:rs)?([0-9]{1,18})", re.IGNORECASE)
+#: How an `rsid` key is compared with that column, in words.
+RS_COMPARE = "as the rsID's number, with or without the `rs` prefix"
 #: The position column under its spellings: a `start` key reads whichever one a table carries.
 POSITION_COLUMNS: tuple[str, ...] = ("start", "pos", "position")
 #: A shard or chromosome suffix on a file name, collapsed so one table is one name.
@@ -154,7 +162,8 @@ def _repo(lane: str) -> str | None:
 def _local_files(root: Path) -> list[tuple[str, int]]:
     return [
         (str(p), p.stat().st_size) for p in sorted(root.rglob("*"))
-        if p.is_file() and p.suffix in (".parquet", ".json", ".csv") and p.name != "release.json"
+        if p.is_file() and p.suffix in (".parquet", ".json", ".csv")
+        and p.name not in ("release.json", "manifest.json")  # provenance, never a table (as `_remote_files`)
         and not p.name.endswith("pull-record.json") and not p.name.startswith(".")
     ]
 
@@ -179,8 +188,9 @@ def _remote_files(repo: str) -> RemoteListing:
 
 
 def _remote_release(lane: str, release_file: str | None) -> tuple[str | None, bool]:
-    """The remote `release.json` read by the same reader as a local one: upstream's readers open a directory,
-    so the one small file is copied into a temporary one (RM430/RM431 ask for remote readers)."""
+    """The remote `release.json` read by the same reader as a local one: `lane_release` asks the lane's own reader,
+    which opens a directory, so the one small file is copied into a temporary one. Format 0.9's `parse_release`
+    reads bytes, and does not replace it: a lane's label is not always in `release.json`'s fields it reads."""
     if release_file is None:
         return None, False
     from huggingface_hub import HfFileSystem
@@ -207,6 +217,8 @@ def lane_source(lane: str, settings: Settings) -> LaneSource:
     the commit it is at now."""
     if lane not in cache_lanes():
         raise LaneLookupError("unknown_lane", f"no lane named {lane!r}", status=404)
+    if lane in EXEMPT_LANES:
+        raise LaneLookupError("lane_not_available", f"{lane} is not served: {EXEMPT_LANES[lane]}", status=404)
     where = lane_presence(settings).get(lane)
     release: str | None = None
     unreadable = False
@@ -247,6 +259,12 @@ def lane_tables(lane: str, settings: Settings) -> tuple[LaneSource, list[dict[st
     for table in source.tables.values():
         columns = _parquet_columns(table) if table.kind == "parquet" else []
         keys = [c for c in KEY_COLUMNS if c in columns]
+        if RS_COLUMN in columns and "rsid" not in columns:
+            keys.insert(0, "rsid")
+        if not any(c in columns for c in POSITION_COLUMNS):
+            # The same rule from the other side (V52): CPIC's `genes` carries a `chrom` and no position, and
+            # listing `chrom` offered a key every use of which was refused.
+            keys = [c for c in keys if c != "chrom"]
         if "chrom" not in columns:
             # A position is chrom and start together (`position_needs_both`), so a table with no chrom
             # column cannot be asked by position: listing `start` there offered a key every use of which
@@ -361,6 +379,17 @@ def _key_clause(column: str, dtype: Any, compare: Any, values: list[Any]) -> tup
     return clause.fill_null(False), compare.described
 
 
+def _rs_numbers(values: list[Any]) -> list[int]:
+    """The numbers of rsID keys, or a refusal naming the first that is not one: `int()` on it would be a 500."""
+    numbers = []
+    for value in values:
+        read = _RSID_KEY.fullmatch(str(value).strip())
+        if read is None:
+            raise LaneLookupError("unknown_key", f"not an rsID: {str(value)[:40]!r}")
+        numbers.append(int(read[1]))
+    return numbers
+
+
 def _parquet_rows(
     lane: str, table: LaneTable, keys: dict[str, list[Any]], settings: Settings, *, remote: bool
 ) -> tuple[list[dict], dict[str, str]]:
@@ -390,7 +419,8 @@ def _parquet_rows(
         position = next((c for c in POSITION_COLUMNS if c in columns), None)
         if position is not None:
             keys = {(position if k == "start" else k): v for k, v in keys.items()}
-    missing = sorted(set(keys) - columns)
+    by_number = "rsid" in keys and "rsid" not in columns and RS_COLUMN in columns
+    missing = sorted(set(keys) - columns - ({"rsid"} if by_number else set()))
     if missing:
         raise LaneLookupError("unknown_key", f"{table.name} has no column {', '.join(missing)}")
     condition = None
@@ -409,7 +439,9 @@ def _parquet_rows(
         keys = {k: v for k, v in keys.items() if k not in ("chrom", position)}
     schema = frame.collect_schema()
     for column, values in keys.items():
-        if column == "chrom":
+        if column == "rsid" and by_number:
+            clause, compares[column] = pl.col(RS_COLUMN).is_in(_rs_numbers(values)), RS_COMPARE
+        elif column == "chrom":
             forms = [v for c in values for v in _chrom_forms(str(c))]
             clause, compares[column] = pl.col(column).cast(pl.String).is_in(forms), CHROM_COMPARE
         elif column in POSITION_COLUMNS:

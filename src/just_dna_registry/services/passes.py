@@ -150,8 +150,29 @@ def _opentargets(spec_dir: Path, settings: Settings, offline: bool) -> PassOutco
         "consequences": len(result.consequences), "gwas_effects": len(result.gwas_effects),
     }
     return PassOutcome(
-        "opentargets enrich", "ran", ", ".join(f"{k} {v}" for k, v in counts.items()),
+        "opentargets enrich", "ran",
+        "; ".join([", ".join(f"{k} {v}" for k, v in counts.items()), *_opentargets_caveats(result)]),
     )
+
+
+def _opentargets_caveats(result: Any) -> list[str]:
+    """What the row counts cannot say (0.39.2, V16): who was asked, and every variant that got no answer for a
+    reason other than absence. Upstream keeps `not_read` apart from `not_in_release` because a part of the release
+    that could not be read may hold it, so it is unknown and never absent."""
+    said = [f"{len(result.asked)} variant(s) asked, {len(result.not_in_release)} not in this release"]
+    counted = (
+        (result.not_read, "unknown: the part of the release that may hold them could not be read"),
+        (result.off_build, "not asked: resolved on another genome build"),
+        (result.allele_ambiguous, "withheld: several of the release's alleles fit"),
+        (result.shared_allele_keys, "withheld in part: one release allele under two module keys"),
+        (result.allele_supplied, "answered at an allele the release supplied, which the module did not author"),
+        (result.allele_unstated_withheld, "withheld: no ALT authored, and the release's candidates do not decide it"),
+        (result.allele_unstated_no_rsid, "not asked: neither an ALT nor an rsID"),
+        (result.allele_unstated_unasked, "not asked: no ALT, and this snapshot's allele table carries no rsIDs"),
+    )
+    said += [f"{len(keys)} {why}" for keys, why in counted if keys]
+    said += [f"{name}: {read} of {total} parts read" for name, (read, total) in sorted(result.partial.items())]
+    return said
 
 
 def _assertions(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcome:
@@ -167,12 +188,22 @@ def _assertions(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcom
         )
     except ClinicalAssertionError as exc:
         return PassOutcome("assertions", "failed", str(exc))
+    if result.snapshot_error:
+        # Here and not usable, which is not absent (0.39.2, V17; the rule `lane_inspection` keeps). Upstream sets
+        # `skipped_no_snapshot` on both; its sentence names the path, so the log keeps it and the report does not.
+        logger.warning("assertions pass skipped: %s", result.snapshot_error)
+        return PassOutcome(
+            "assertions", "skipped",
+            "this deployment's ClinVar snapshot is here but could not be read; repairing it is the operator's",
+        )
     if result.skipped_no_snapshot:
         return PassOutcome("assertions", "skipped", "this deployment holds no ClinVar snapshot")
     return PassOutcome(
         "assertions", "ran",
         f"{len(result.rows)} assertion(s); {len(result.covered)} variant(s) covered, "
-        f"{len(result.missing)} with none",
+        f"{len(result.missing)} with none"
+        # Nobody asked, which is not ClinVar having no record (V22).
+        + (f", {len(result.not_asked)} not asked" if result.not_asked else ""),
     )
 
 

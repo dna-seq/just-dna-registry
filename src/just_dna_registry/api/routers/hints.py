@@ -128,6 +128,14 @@ async def meter(request: Request, settings: Settings, charges: dict[str, int]) -
     return cost
 
 
+def record_spent(request: Request, committed: dict[str, int], spent: dict[str, int]) -> dict[str, int]:
+    """Charge the ledger what a run spent beyond what was committed before it, and return that difference."""
+    extra = {name: units - committed.get(name, 0) for name, units in spent.items() if units > committed.get(name, 0)}
+    if extra:
+        request.app.state.pace_ledger.charge(_rate_identity(request), extra)
+    return extra
+
+
 @router.get("/variant", response_model=VariantHintReport,
             dependencies=[Depends(rate_limit("hint")), Depends(proxies(lanes=HINT_LANES))])
 async def hint_variant(
@@ -176,14 +184,17 @@ async def hint_variant(
         )
 
     scrub = hint_service.HintScrubber.build(settings)
-    cost = await meter(request, settings, hint_service.variant_charges(
-        rsid=rsid, frequencies=frequencies, offline=resolved_offline,
-    ))
+    committed = hint_service.variant_charges(rsid=rsid, frequencies=frequencies, offline=resolved_offline)
+    cost = await meter(request, settings, committed)
     answer = await run_in_threadpool(
         hint_service.run_variant,
         settings=settings, scrub=scrub, rsid=rsid, chrom=chrom, start=start,
         ref=ref, alts=alts, frequencies=frequencies, offline=resolved_offline,
     )
+    # The live-Ensembl unit is known only once the answer says it came from there (V55), so it is recorded after
+    # the run. Recorded, never refused: the work is done, and the next call is the one that pays the pace.
+    for upstream, units in record_spent(request, committed, answer.charges).items():
+        cost.charged[upstream] = cost.charged.get(upstream, 0) + units
     cost.served_from = answer.served_from
     return VariantHintReport(**answer.payload, cost=cost)
 
@@ -365,7 +376,9 @@ async def hint_old_assembly(
     """
     _require_enabled(settings)
     resolved_offline = _resolve_offline(settings, account, offline)
-    cost = await meter(request, settings, {} if resolved_offline else {"ncbi": 1})
+    cost = await meter(
+        request, settings, hint_service.old_assembly_charges(offline=resolved_offline)
+    )
     scrub = hint_service.HintScrubber.build(settings)
     answer = await run_in_threadpool(
         hint_service.run_old_assembly,

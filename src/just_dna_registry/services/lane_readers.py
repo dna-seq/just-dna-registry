@@ -20,8 +20,9 @@ same box may run `just-dna-enricher` by hand, which is why `warm-caches --all` s
 """
 
 from just_dna_registry.lane_tags import LOOKUP, PROXY_PREFIX, PUBLISH
+from just_dna_registry.proxy_coverage import EXEMPT_LANES
 from just_dna_registry.services.drafting import DRAFT_SOURCES
-from just_dna_registry.services.enrich import ENRICH_LANES, LANE_GROUPS, cache_lanes
+from just_dna_registry.services.enrich import AMBIENT_ENRICH_LANES, ENRICH_LANES, LANE_GROUPS, cache_lanes
 from just_dna_registry.services.hints import HINT_LANES
 from just_dna_registry.services.passes import PASS_LANES
 
@@ -53,9 +54,13 @@ def lane_readers() -> dict[str, tuple[str, ...]]:
     # The derived passes that read a snapshot on this box (0.30, `POST .../derived?passes=`).
     for lane in PASS_LANES.values():
         add(lane, f"{PROXY_PREFIX}passes")
-    # The keyed lookup route answers every lane (0.30): `POST /lanes/{lane}/{table}`.
+    # Opened by every `enrich()` through its own ladder, with no parameter to hand a path (0.39.2, V37).
+    for name in AMBIENT_ENRICH_LANES:
+        add(name, PUBLISH)
+    # The keyed lookup route answers every lane but the exempt (0.30): `POST /lanes/{lane}/{table}`.
     for name in lanes:
-        add(name, LOOKUP)
+        if name not in EXEMPT_LANES:
+            add(name, LOOKUP)
     return {name: tuple(found) for name, found in readers.items()}
 
 

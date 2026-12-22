@@ -400,3 +400,43 @@ def test_a_batch_against_a_provisioned_snapshot_charges_nothing_and_reaches_noth
     placed = [r for r in body["results"] if r["loci"]]
     assert placed, "no key resolved, so this proved nothing about answering from a snapshot"
     assert all("ensembl" in " ".join(r["cost"]["served_from"]) for r in placed)
+
+
+def _spent(client) -> dict[str, int]:
+    return {upstream: entry.spent for (_who, upstream), entry in client.app.state.pace_ledger._entries.items()}
+
+
+def test_an_old_assembly_hint_is_charged_to_the_service_it_asks(tmp_path, monkeypatch) -> None:
+    """0.39.2 (integration ledger V21): the leg is Ensembl's GRCh37 service, twice at most, and was charged to NCBI."""
+    import inspect
+
+    from just_dna_enricher import lookup
+
+    assert "grch37" in inspect.getsource(lookup.lookup_old_assembly), "upstream's leg moved: read the charge again"
+    client = _app(tmp_path, enrich_offline=False)
+
+    def stop(**_kw):
+        return hint_service.HintAnswer(
+            payload={"chrom": "1", "start": 1000, "outcome": "not_found"},
+            charges=hint_service.old_assembly_charges(offline=False), served_from=[],
+        )
+
+    monkeypatch.setattr(hint_service, "run_old_assembly", stop)
+    asked = client.get("/api/v1/hint/old-assembly", params={"chrom": "1", "start": 1000}, headers=_AUTH)
+    assert asked.status_code == 200, asked.text
+    assert asked.json()["cost"]["charged"] == {"ensembl": 2} and _spent(client) == {"ensembl": 2}
+    assert hint_service.old_assembly_charges(offline=True) == {}
+
+
+def test_a_single_hint_records_the_ensembl_unit_its_answer_spent(tmp_path, monkeypatch) -> None:
+    """V55: the batch route metered the live-Ensembl unit and the single route dropped it, so asking one key at a
+    time was the cheaper way to spend the same upstream."""
+    client = _app(tmp_path, enrich_offline=False)
+    spends = {"ncbi": 1, "ensembl": 1}
+    monkeypatch.setattr(
+        hint_service, "run_variant",
+        lambda **_kw: hint_service.HintAnswer(payload={"rsid": "rs1"}, charges=dict(spends), served_from=[]),
+    )
+    paid = client.get("/api/v1/hint/variant", params={"rsid": "rs1", "offline": False}, headers=_AUTH)
+    assert paid.status_code == 200, paid.text
+    assert paid.json()["cost"]["charged"] == spends and _spent(client) == spends
