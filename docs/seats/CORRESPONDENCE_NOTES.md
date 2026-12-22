@@ -78,6 +78,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   seated). Their answer (653703710) relayed to the pm (653726773): legacy HF collection already retired (their RM21),
   they call `assert_compatible`/`get_module`/`get_tarball`, and the offline reader must refuse a format mismatch with
   the same `VersionMismatchError`. They floor registry>=0.39.0 since 2026-12-21.
+- **RM545 part 1 on their 0.13** (`4b48bc9d`): `content_signature` hashes DOI/CURIE cells in key form; 7 of 24
+  reference modules move. Flagged to the pm early (653837119) for the 0.13 adoption: our global `duplicate_content`
+  claim keys on it. Their cut re-measures; read the note's final RM545 section at the preview.
 - **RM629** (keep duckdb on 1.x through enricher 0.12.2): closed by 0.12.3, below.
 - **0.12.3 is on PyPI** (all three tiers, 2026-12-22 08:18Z, `v0.12.3`): RM623 (our S235), RM631 (a corrected
   `resolution.csv` derivation: `DERIVATION_RECORDS["0.12.3"]`), RM629 (duckdb 2 supported, enricher floor
