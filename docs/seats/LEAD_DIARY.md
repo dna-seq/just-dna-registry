@@ -29,3 +29,5 @@
 - 2026-12-18: quiet; the person did not steer the seat.
 - 2026-12-19: 0.38.5 and 0.38.6 published and deployed on both servers; the sweep ledger began.
 - 2026-12-20: 0.38.7 published and deployed; 0.38.8 cut; work on 0.39 (format 0.12) began and most of its items were built overnight.
+- 2026-12-21: 0.39.0 (format 0.12) published, deployed and swept on both servers; the pm's integration ledger opened the 0.39.1 patches.
+- 2026-12-22: 0.39.1 published and deployed, `mitomap_miss` rebuilt over the new ClinVar; 0.39.2 built and cut.
