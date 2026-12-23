@@ -1203,6 +1203,10 @@ The rules that keep it a consumer rather than a second API:
   the same report as their S7 and fixed the same conflation in `docs/SCHEMAS.md`; ours outlived it
   until 0.16.1, where a test asserting digest equality across two publishes of one spec turned out to
   be a coin flip on how long the compile took.
+  **Invariant across compiles is not invariant across format minors.** Upstream decides how a cell is spelled inside the
+  hash, and format 0.13 (RM545) moved the signature of modules whose DOI or ontology term is not in its key form, with no
+  authored edit. Read each minor's note for it. When it moves, `registry rederive-signatures` runs right after the deploy
+  and before the sweep: until then the `409` check compares old hashes with new ones and misses a duplicate.
 - **`compile_success` is trustworthy only when this server compiled it** (`compiled_by ==
   "marketplace-server"`). Treat foreign `compiled_by` or `false` as untrusted.
 - **A manifest flag scoped to one file is not a verdict about the module.** `fully_resolved`,

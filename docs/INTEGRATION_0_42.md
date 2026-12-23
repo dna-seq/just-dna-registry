@@ -1,7 +1,7 @@
-# Integrating registry 0.42 — what changes against 0.41 (preview)
+# Integrating registry 0.42 — what changes against 0.41
 
-**A preview, complete on branch `0.42` since 2026-12-23**: every planned feature is in, so you can build on the branch. 0.42
-is not on PyPI. What changes between this and the cut will be listed under *What changed since the preview*. The scope is the *0.42* section of [ROADMAP.md](ROADMAP.md).
+For **just-dna-lite**, **just-module-creator** and anyone else who calls the REST API or `RegistryClient`. Section 5 is what
+changed since the preview.
 
 ## 1. What you must change
 
@@ -40,3 +40,11 @@ is not on PyPI. What changes between this and the cut will be listed under *What
 - Then the catalog sweep, the same night. It reaches every module compiled before 0.13. The procedure is in [UPGRADE.md](UPGRADE.md), under 0.42.
 - `registry warm-caches --verify` checks each selected lane's files against their recorded digests (reads them whole; exits 1
   on a damaged one). Worth one run before the sweep.
+
+## 5. What changed since the preview
+
+The preview was sent at `6066aa7` (2026-12-23). Nothing a consumer calls has changed since. Two things around it:
+
+- 0.41.0 is on PyPI and merged in, so `start` alone on MITOMAP's tables with no `chrom` (S44) is here too.
+- Operators: `registry rederive-signatures` names a *split* only where two modules shared a signature and no longer do. It
+  used to count a module's own versions, whose data differ anyway.
