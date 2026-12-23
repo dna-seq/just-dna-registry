@@ -162,7 +162,7 @@ def test_the_cache_renderer_keeps_the_three_states_apart() -> None:
     """
     script = _source("caches.ts")
     for field in (
-        "partial", "absent", "present",
+        "partial", "absent", "present", "stale", "stale_reason",
         "licence_skip", "route_reason", "release_unreadable", "build_command",
         "enricher_available", "read_here", "configured", "parents",
     ):
@@ -177,7 +177,8 @@ def test_the_check_renderer_reads_every_unchecked_sibling() -> None:
     terminal."""
     script = _source("reports.ts")
     for field in (
-        "unreachable", "unreachable_rsids", "clin_sig_not_checked", "gene_loci_not_checked",
+        "unreachable", "unreachable_rsids", "clin_sig_not_checked", "clin_sig_comparison", "unanswered", "gene_loci_not_checked",
+        "quotes_checked", "quotes_unexamined", "fulltext_misses", "doi_citations", "hla_assignment", "answer_usage", "live_asked", "repeat_bands", "drug_labels", "variant_impact", "litvar", "withheld", "without_rsid",
         "quotes_unchecked", "titles_as_quotes", "skipped_offline", "skipped_reason",
         "format_version", "format_advisory", "unanchored_rsids", "not_checked", "single_witness", "retired", "allele_mismatches", "recorded_use", "pgs_not_checked", "unreadable_tables",
     ):

@@ -565,6 +565,7 @@
   function stateBadge(lane) {
     if (lane.state === "present") return badge("good", "present");
     if (lane.state === "partial") return badge("bad", "partial");
+    if (lane.state === "stale") return badge("warn", "stale");
     if (lane.state === "unreadable") return badge("bad", "unreadable");
     return badge("warn", "absent");
   }
@@ -589,6 +590,16 @@
         "div",
         { class: "note warn" },
         "The directory holds no readable snapshot. Provisioning refuses rather than deleting, so move it aside (or prune it) before pulling."
+      ));
+    }
+    if (lane.state === "stale") {
+      notes.push(h(
+        "div",
+        { class: "note warn" },
+        lane.stale_reason ?? "Its parents moved since it was built.",
+        " ",
+        h("code", {}, `registry warm-caches --lane ${lane.name} --apply`),
+        " rebuilds it."
       ));
     }
     if (lane.state === "unreadable") {
@@ -1004,6 +1015,7 @@
     return list.length ? h("span", { title: list.join("\n") }, `${list.length}: ${list.slice(0, 6).join(", ")}${list.length > 6 ? "…" : ""}`) : "0";
   }
   var notChecked = (reason) => reason ? [badge("warn", reason), true] : ["— (checked)", false];
+  var byHistory = (s) => s.live_asked === false ? " (from the history: live dbSNP did not answer)" : "";
   function enrichmentView(e) {
     const out = h("div", { class: "stack" });
     out.append(h(
@@ -1024,9 +1036,9 @@
       ["anchor base not read (re-run)", listOrNone(e.unanchored_rsids), n(e.unanchored_rsids) > 0],
       ["no variation at that rsID", listOrNone(e.non_nucleotide_rsids), n(e.non_nucleotide_rsids) > 0],
       ["rejected by the reference", listOrNone(e.reference_rejected_loci), n(e.reference_rejected_loci) > 0],
-      ["stale rsIDs", listOrNone(e.stale_rsids.map((s) => `${s.rsid} ${s.state}${s.current ? "→" + s.current : ""}`)), n(e.stale_rsids) > 0],
+      ["stale rsIDs", listOrNone(e.stale_rsids.map((s) => `${s.rsid} ${s.state}${s.current ? "→" + s.current : ""}${byHistory(s)}`)), n(e.stale_rsids) > 0],
       // 0.39 (format 0.12): a warning that does not refuse; `?? []` for a server before 0.39.
-      ["rsID warnings", listOrNone((e.rsid_warnings ?? []).map((w) => `${w.rsid} (${w.state}): ${w.warning}`)), n(e.rsid_warnings ?? []) > 0],
+      ["rsID warnings", listOrNone((e.rsid_warnings ?? []).map((w) => `${w.rsid} (${w.state}): ${w.warning}${byHistory(w)}`)), n(e.rsid_warnings ?? []) > 0],
       ["PAR twins dropped", listOrNone(e.par_twins_dropped)],
       ["ref mismatches", listOrNone(e.ref_mismatches.map((r) => `${r.variant_key} claimed ${r.claimed} actual ${r.actual}`)), n(e.ref_mismatches) > 0]
     ]));
@@ -1059,15 +1071,45 @@
       ["complete", yesNo(vrs.complete, "not minted")],
       ["unmintable", unmintable.length ? unmintable.map(([k, v]) => `${k}: ${v}`).join(", ") : "0"]
     ]));
+    const cs = e.clin_sig_comparison;
     const [clinSigCell, clinSigFlag] = notChecked(e.clin_sig_not_checked);
     out.append(passBox("ClinVar clinical significance", [
       ["conflicts", listOrNone(e.clin_sig_conflicts.map((c) => `${c.variant_key} authored ${c.authored} vs clinvar ${c.clinvar}${c.opposed ? " (opposed)" : ""}`)), n(e.clin_sig_conflicts) > 0],
-      ["not checked", clinSigCell, clinSigFlag]
+      ["not checked", clinSigCell, clinSigFlag],
+      // 0.40: a check that ran can have asked nothing. Absent from an older server.
+      ...cs ? [["compared", `${fmtInt(cs.compared)} (no ClinVar record: ${fmtInt(cs.no_record)})`], [
+        "never asked",
+        cs.not_asked ? `${fmtInt(cs.not_asked)}: ${Object.entries(cs.not_asked_reasons).map(([k, v]) => `${v} ${k}`).join(", ")}` : "0",
+        cs.not_asked > 0
+      ]] : []
     ]));
+    const hla = e.hla_assignment;
+    if (hla) out.append(passBox(
+      "HLA allele names",
+      [
+        ["names", fmtInt(hla.subjects)],
+        ["not assigned", hla.findings === null ? "not compared" : fmtInt(hla.findings), hla.findings !== 0],
+        ["release", hla.release ?? "—"],
+        ["detail", hla.detail || "—"],
+        ...hla.notice ? [["source notice", hla.notice]] : []
+      ],
+      { skipped: hla.skipped ? `not checked: ${hla.skipped}` : null }
+    ));
+    const used = e.answer_usage ?? [];
+    if (used.length) out.append(passBox("Stored and live answers", used.map((u) => [
+      `${u.source} ${u.release ?? "(release not stated)"}`,
+      u.store_enabled ? `${fmtInt(u.stored)} stored, ${fmtInt(u.live)} live` : `${fmtInt(u.live)} live (store off)`
+    ])));
     const f = e.frequencies;
     if (f) out.append(passBox(
       "Frequencies (gnomAD)",
-      [["covered", fmtInt(f.covered)], ["missing", listOrNone(f.missing), n(f.missing) > 0], ["uncovered", listOrNone(f.uncovered)], ["sources", f.sources.join(", ") || "—"]],
+      [
+        ["covered", fmtInt(f.covered)],
+        ["missing", listOrNone(f.missing), n(f.missing) > 0],
+        ["uncovered", listOrNone(f.uncovered)],
+        ["answered with an error (re-run)", listOrNone(f.unanswered ?? []), n(f.unanswered ?? []) > 0],
+        ["sources", f.sources.join(", ") || "—"]
+      ],
       { warnings: f.warnings, unreachable: f.unreachable, retired: f.retired, skipped: f.skipped_offline ? "skipped: offline" : null }
     ));
     const l = e.literature;
@@ -1077,8 +1119,12 @@
         ["missing PMIDs", listOrNone(l.missing_pmids), n(l.missing_pmids) > 0],
         ["missing DOIs", listOrNone(l.missing_dois), n(l.missing_dois) > 0],
         ["DOI conflicts", listOrNone(l.doi_conflicts), n(l.doi_conflicts) > 0],
-        ["quotes found", `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_authored)}`],
-        ["quotes unchecked", fmtInt(l.quotes_unchecked), l.quotes_unchecked > 0],
+        // 0.40: found out of *checked*; a server before it sends no `quotes_checked`, so the old pair stands.
+        ["quotes found", l.quotes_checked === void 0 ? `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_authored)} authored` : `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_checked)} checked (${fmtInt(l.quotes_authored)} authored)`],
+        ["quotes unchecked", `${fmtInt(l.quotes_unchecked)}${l.quotes_unexamined ? ` (${fmtInt(l.quotes_unexamined)} never read by any run)` : ""}`, l.quotes_unchecked > 0],
+        ["full text lacks the quote", listOrNone(l.fulltext_misses ?? []), n(l.fulltext_misses ?? []) > 0],
+        ["cited by DOI alone", `${fmtInt(l.citations_without_pmid ?? 0)} (${fmtInt(l.quotes_without_pmid ?? 0)} with a quote)`],
+        ["DOIs no agency knows", listOrNone((l.doi_citations ?? []).filter((c) => c.exists === false).map((c) => c.doi)), (l.doi_citations ?? []).some((c) => c.exists === false)],
         // A title appears in its own fulltext, so the quote check cannot fail on one: found == authored and nothing was grounded.
         ["titles used as quotes", listOrNone(l.titles_as_quotes), n(l.titles_as_quotes) > 0]
       ],
@@ -1106,6 +1152,30 @@
         { warnings: id.warnings, unreachable: id.unreachable, retired: id.retired, skipped: id.skipped_offline ? "skipped: offline" : null }
       ));
     }
+    for (const [title, leg] of [["Repeat bands (STRchive)", e.repeat_bands], ["Drug labels", e.drug_labels], ["Variant impact (AlphaGenome AVI)", e.variant_impact]]) {
+      if (leg) out.append(passBox(
+        title,
+        [
+          ["compared", fmtInt(leg.compared), leg.compared === 0],
+          ["differences", listOrNone(leg.findings), n(leg.findings) > 0],
+          ["not comparable", leg.withheld_count > leg.withheld.length ? h("span", {}, `${fmtInt(leg.withheld_count)}, the first `, listOrNone(leg.withheld)) : listOrNone(leg.withheld), leg.withheld_count > 0],
+          ["release", leg.release ?? "—"]
+        ],
+        { warnings: leg.warnings, unreachable: leg.unreachable, retired: leg.retired, skipped: leg.not_checked ? `not checked: ${leg.not_checked}` : null }
+      ));
+    }
+    const lv = e.litvar;
+    if (lv) out.append(passBox(
+      "Papers per locus (LitVar)",
+      [
+        ...["allele", "position", "absent", "unchecked"].map((tier) => {
+          const at = lv.loci.filter((x) => x.tier === tier);
+          return [tier, listOrNone(at.map((x) => `${x.rsid}: ${x.detail}`)), tier === "unchecked" && at.length > 0];
+        }),
+        ["no rsID, not asked", listOrNone(lv.without_rsid), n(lv.without_rsid) > 0]
+      ],
+      { warnings: lv.warnings, unreachable: lv.unreachable, retired: lv.retired, skipped: lv.skipped_offline ? "skipped: offline" : null }
+    ));
     const a = e.acmg;
     if (a) out.append(passBox(
       "ACMG secondary findings",
@@ -2224,7 +2294,7 @@
 
   // src/rehearse.ts
   var DECLARED_USES = ["unstated", "non_commercial", "commercial"];
-  var PASSES = ["frequencies", "literature", "identifiers", "acmg", "pgx"];
+  var PASSES = ["frequencies", "literature", "identifiers", "acmg", "pgx", "repeat_bands", "drug_labels", "variant_impact", "litvar"];
   function viewRehearse(root) {
     put(
       root,
@@ -2261,7 +2331,7 @@
       }
       const fd = new FormData();
       picker.fill(fd);
-      const base = kind === "check" ? { strict: String(strict.checked), offline: offline.checked, ...Object.fromEntries(PASSES.map((k) => [k, passes[k].checked])), declared_use: passes.pgx.checked ? declared.value : "" } : { strict: String(strict.checked) };
+      const base = kind === "check" ? { strict: String(strict.checked), offline: offline.checked, ...Object.fromEntries(PASSES.map((k) => [k, passes[k].checked])), declared_use: passes.pgx.checked || passes.drug_labels.checked ? declared.value : "" } : { strict: String(strict.checked) };
       put(result, spinner(kind === "check" ? "running the network tier — this can take a while on a paced source…" : "validating…"));
       try {
         const url = route(kind === "check" ? ROUTES.check : ROUTES.validate, { namespace: ns, name }) + qs(base);

@@ -506,6 +506,9 @@ Four rules that each cost a bug to learn:
   only the operator holds has not failed. And **`export_lane_locations` before provisioning**, because
   `prepare_lane` resolves with no argument and follows the lane's own variable — without it a pull
   lands where the running server never looks.
+  **A check over one authority's snapshot is a leg in `services/lane_checks.py`** (0.40): upstream's own function
+  run with `write=False` (a dry run attests nothing), every sentence through `PathScrubber`, `compared` beside the
+  findings, and its lane in `AGREEMENT_LANES` so the reader tag follows.
   **One bandaid over "a present cache is left alone"** (after upstream v0.7.3): `warm-caches`
   rebuilds a present **derived** lane (`lane.parents`) whose `release.json` `builder_version`
   predates the installed enricher (`services/enrich.LaneAge`), because RM293 corrected
@@ -776,8 +779,9 @@ what it is for.
   the server booting. Every resolve goes through `enrich.resolve_lane`, which catches that type only (never
   `OSError`), and `lane_inspection` names the lane and why, without its path. Never list a lane directory
   before asking it: `iterdir` raises on the same lane. A derived lane over parents that moved is asked of the
-  lane's own `stale_reason` (`enrich.lane_staleness`, 0.39.1), never worked out here, and only `warm-caches`
-  asks it (`/caches` gains `stale` with the next minor). `warm-caches` rebuilds derived lanes **after**
+  lane's own `stale_reason` (`enrich.lane_staleness`, 0.39.1), never worked out here; `warm-caches`
+  and `/caches` (`state: stale`, 0.40) ask it. A lane upstream builds only when named (`named_only`, the rsID index) goes
+  to `enrich.build_named_lane`, because `prepare_caches` declines it even by name. `warm-caches` rebuilds derived lanes **after**
   `prepare_caches`, re-reading staleness: through 0.39.0 it rebuilt first, so one run joined `mitomap_miss`
   over the ClinVar it then replaced.
 - **An unregistered rate-limit category is silently unlimited.** `RateLimiter.take` answers

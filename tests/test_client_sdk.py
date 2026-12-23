@@ -212,6 +212,57 @@ async def test_check_returns_a_typed_report(sdk, tmp_path) -> None:
     assert report.enrichment is not None and report.enrichment.offline is True
 
 
+async def test_the_cli_prints_what_0_40_adds_to_the_check(capsys, monkeypatch) -> None:
+    """A field only the JSON carries reaches nobody at a terminal: one line for each thing 0.40 reports."""
+    from just_dna_registry import client_cli
+    from just_dna_registry.models.api import (
+        AnswerUsageEntry,
+        CheckReport,
+        DoiCitationEntry,
+        EnrichmentReport,
+        HlaAssignmentSummary,
+        LaneAgreementCheck,
+        LiteratureCheck,
+        LitvarCheck,
+        LitvarLocus,
+        StaleRsidEntry,
+        ValidationReport,
+    )
+
+    report = CheckReport(
+        validation=ValidationReport(valid=True, strict=False, would_publish_module_level=True),
+        enrichment=EnrichmentReport(
+            stale_rsids=[StaleRsidEntry(rsid="rs1", state="merged", current="rs2", live_asked=False)],
+            hla_assignment=HlaAssignmentSummary(subjects=2, skipped="no_reference", detail="no local snapshot"),
+            answer_usage=[AnswerUsageEntry(source="ensembl", release="116", stored=3, live=1)],
+            literature=LiteratureCheck(
+                quotes_authored=4, quotes_found=1, quotes_checked=2, quotes_unchecked=2, quotes_unexamined=1,
+                fulltext_misses=["31427789"], citations_without_pmid=1,
+                doi_citations=[DoiCitationEntry(doi="10.1/x", exists=False, asked=True)],
+            ),
+            repeat_bands=LaneAgreementCheck(release="v1", compared=1, findings=["HTT: moved"], withheld_count=7),
+            litvar=LitvarCheck(
+                loci=[LitvarLocus(rsid="rs1", asked_tier="allele", tier="position", reason="x", detail="rs1: position")],
+                without_rsid=["1:5"], unreachable=["clingen"],
+            ),
+        ),
+        would_publish=True, elapsed_seconds=0.1,
+    )
+    monkeypatch.setattr(client_cli, "_client", lambda *a, **k: _StubCheck(report))
+    client_cli.check(
+        _NS, _NAME, Path("."), strict=False, offline=False, frequencies=False, literature=True,
+        identifiers=False, acmg=False, pgx=False, use=None, pack=False, url=None, token=None,
+    )
+    printed = capsys.readouterr().out
+    for said in (
+        "live dbSNP did not answer", "HLA allele names were not checked (no_reference)", "3 answered from this",
+        "1 of 2 checked quotes found", "1 of them never read", "lacks the quote: PMID 31427789", "knows 10.1/x",
+        "repeat bands (STRchive): 1 compared with v1, 1 difference(s), 7 not comparable", "HTT: moved",
+        "litvar: 1 position; 1 without an rsID", "rs1: position", "clingen", "✓ would publish",
+    ):
+        assert said in printed, (said, printed)
+
+
 async def test_the_cli_prints_a_pass_that_reached_nothing(capsys, monkeypatch) -> None:
     """An outage must reach the screen, not just the JSON.
 
@@ -577,6 +628,7 @@ _WRAPPED_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {
     ("GET", "/api/v1/hint/citation"): ("hint_citation",),
     ("GET", "/api/v1/hint/gene"): ("hint_gene",),
     ("GET", "/api/v1/hint/trait"): ("hint_trait",),
+    ("GET", "/api/v1/hint/litvar"): ("hint_litvar",),
     ("GET", "/api/v1/hint/old-assembly"): ("hint_old_assembly",),
     ("POST", "/api/v1/modules/{namespace}/{name}/derived"): ("derived",),
     ("POST", "/api/v1/auth/register"): ("register",),

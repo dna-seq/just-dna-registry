@@ -13,6 +13,7 @@ Three things worth pinning that no HTTP test reaches:
   whether a deployment can be pinned at all.
 """
 
+import dataclasses
 import inspect
 import json
 import os
@@ -501,6 +502,7 @@ class _Findings:
     ref_mismatches: list = field(default_factory=list)
     clin_sig_conflicts: list = field(default_factory=list)
     clin_sig_not_checked: str | None = None
+    clin_sig_comparison: object | None = None
     stale_rsids: list = field(default_factory=list)
     par_twins_dropped: list = field(default_factory=list)
     unreachable_rsids: list = field(default_factory=list)
@@ -925,7 +927,7 @@ def test_every_lane_the_enricher_knows_is_reported_by_warm_caches(
         assert name in result.output, f"{name} is a lane and warm-caches never mentions it"
     assert set(provisionable_lanes()) == set(cache_lanes())
     # Since 0.30 the keyed lookup answers every lane, so AlphaGenome's tag is that, never "nothing here".
-    assert "alphagenome_avi [proxy: lookup]" in result.output
+    assert "alphagenome_avi [check: agreement; proxy: lookup]" in result.output
     assert "pubmind [publish; proxy: derived, hints, drafts, lookup]" in result.output, result.output
 
 
@@ -1101,6 +1103,43 @@ def test_a_quote_that_is_its_own_articles_title_survives_the_adapter(
     assert check.unreachable == [] and check.warnings == []
 
 
+#: `LiteratureResult` fields `/check` does not carry, each with why. Anything else upstream adds fails the test below.
+_LITERATURE_NOT_CARRIED = {
+    "rows", "mode",  # the sidecar itself, and a mode `/check` never varies
+    "missing", "doi_missing",  # carried as `missing_pmids` and `missing_dois`
+    "cited", "sources", "fulltext_requested", "fulltext_checked", "abstract_checked",  # what was asked, not what was found
+    "existence_checked", "unresolved_citations", "doi_verdicts_stale", "doi_never_checked",  # verification.json's own
+    "pmcid_conflicts", "noncommercial_quoted", "crossref_unanswered",  # upstream says each in a warning
+    "identifiers_authored", "identifiers_compared", "identifiers_conflicting", "identifiers_unmatched",
+    "identifiers_foreign",
+}
+
+
+def test_the_literature_counts_keep_their_denominators(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """V8 (0.40): `found 1 of 4 authored` could not tell a miss from a quote nobody read."""
+    import just_dna_enricher.literature as literature
+    from just_dna_format.literature import LiteratureRow
+
+    from just_dna_registry.models.api import LiteratureCheck
+    from just_dna_registry.services.enrich import _literature_check
+
+    upstream = {f.name for f in dataclasses.fields(literature.LiteratureResult)}
+    assert upstream - set(LiteratureCheck.model_fields) == _LITERATURE_NOT_CARRIED
+
+    result = literature.LiteratureResult(
+        rows=[], quotes_authored=4, quotes_found=1, quotes_checked=2, quotes_unchecked=2, quotes_unexamined=1,
+        quotes_without_pmid=1, citations_without_pmid=2,
+        doi_citations=[literature.DoiCitation("10.1/x", exists=False, crossref_asked=True)],
+        fulltext_misses=[LiteratureRow(pmid="31427789")],
+    )
+    monkeypatch.setattr(literature, "enrich_literature", lambda *_a, **_k: result)
+    check = _literature_check(tmp_path, offline=False, clients=None)
+    assert (check.quotes_found, check.quotes_checked, check.quotes_unexamined) == (1, 2, 1)
+    assert (check.quotes_without_pmid, check.citations_without_pmid) == (1, 2)
+    assert check.fulltext_misses == ["31427789"]
+    assert [(c.doi, c.exists, c.asked) for c in check.doi_citations] == [("10.1/x", False, True)]
+
+
 def test_every_pass_that_can_degrade_can_say_it_reached_nothing() -> None:
     """Enumerated from `EnrichmentReport`, not from a list in this file.
 
@@ -1111,7 +1150,10 @@ def test_every_pass_that_can_degrade_can_say_it_reached_nothing() -> None:
     """
     checks = _degradable_checks()
 
-    assert set(checks) == {"frequencies", "literature", "identifiers", "acmg", "pgx"}
+    assert set(checks) == {
+        "frequencies", "literature", "identifiers", "acmg", "pgx",
+        "repeat_bands", "drug_labels", "variant_impact", "litvar",
+    }
     for name, model in checks.items():
         assert "unreachable" in model.model_fields, f"{name} cannot say it reached nothing"
         assert "warnings" in model.model_fields, f"{name} cannot say why"
@@ -1579,6 +1621,10 @@ def test_an_rsid_warning_reaches_the_report_with_its_code() -> None:
 
     warned = RsidStatus("rs1", "withdrawn", warning=CodedWarning("rsid_retracted_but_placed", "rs1 is placed"))
     entries = rsid_warning_entries([warned, RsidStatus("rs2", "live")])
+    assert entries[0].live_asked is None
+    # V12 (0.40): the history lane answering while dbSNP is out reads apart from a live answer.
+    outage = dataclasses.replace(warned, live_asked=False)
+    assert rsid_warning_entries([outage])[0].live_asked is False
     assert [(e.rsid, e.state, e.code, e.warning) for e in entries] == [
         ("rs1", "withdrawn", "rsid_retracted_but_placed", "rs1 is placed")
     ]

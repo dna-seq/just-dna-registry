@@ -191,8 +191,11 @@ def test_every_field_the_enricher_reports_about_a_variant_survives_the_proxy() -
     # it is flattened too. Read off upstream's dataclass, so the day it renames the field this fails.
     from just_dna_enricher.identifiers import RsidStatus
 
-    assert "live_asked" in {f.name for f in dataclasses.fields(RsidStatus)}
-    assert "rsid_live_asked" in ours
+    # 0.40 (V13): every field of it, each as `rsid_<name>`; `rsid` is the hint's own.
+    fields = {f.name for f in dataclasses.fields(RsidStatus)}
+    assert {"state", "live_asked", "warning", "source_release", "history_targets"} <= fields
+    assert {f"rsid_{name}" for name in fields - {"rsid"}} <= ours
+    assert "rsid_warning_code" in ours, "a CodedWarning is a sentence and a code"
     assert "cost" in ours
 
 
@@ -501,7 +504,10 @@ def test_a_bare_number_is_never_answered_with_another_rsids_merge(tmp_path) -> N
         ).payload
 
     # The anchor: the snapshot is read at all, or the absence below would prove nothing.
-    assert ask("rs332")["rsid_current"] == "rs121909001"
+    merged = ask("rs332")
+    assert merged["rsid_current"] == "rs121909001"
+    # V13 (0.40): which history said so, and where it went.
+    assert merged["rsid_history_targets"] == ["rs121909001"] and merged["rsid_source_release"]
     bare = ask("12332")
     assert bare["rsid_current"] is None and bare == ask("rs12332"), bare
     assert ask("332") == ask("rs332")

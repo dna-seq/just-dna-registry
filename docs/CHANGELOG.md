@@ -6,6 +6,49 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.40.0] — 2026-12-23
+
+**Client surface:** no call breaks. `check` takes five new optional keywords, `hint_litvar` is new, and `import_module`
+returns `ImportedManifest`, a `ModuleManifest` with `import_notes`. For a consumer: [INTEGRATION_0_40.md](INTEGRATION_0_40.md).
+
+- **A ClinVar cross-check that asked nothing no longer reads clean** (V2). `/check` gains `clin_sig_comparison`: how many
+  authored values were compared, had no ClinVar record, and were never asked, with why. Through 0.39 a run that
+  withheld every value answered `clin_sig_conflicts: []` beside `clin_sig_not_checked: null`. The check, the publish
+  notes, `registry-client check` and the console say it.
+- **An allele gnomAD answered with an error is named** (V4), in `frequencies.unanswered`; it was in no list. The
+  `frequencies` pass of `POST .../derived` counts them in its line.
+- **`/check` carries what the enricher already reported** (V8, V9, V10, V12). `hla_assignment`: whether the HLA allele
+  names are ones IPD-IMGT/HLA assigns, `findings: null` where nothing was compared. `answer_usage`: per source, how many
+  subjects this registry answered from its stored answers and how many it asked live. `live_asked` on `stale_rsids` and
+  `rsid_warnings`: `false` when dbSNP was out and its history answered. `literature` gains its denominators
+  (`quotes_checked`, `quotes_unexamined`, `fulltext_misses`) and what is cited by DOI alone (`doi_citations`,
+  `citations_without_pmid`, `quotes_without_pmid`). `registry-client check` and the console print them.
+- **A ClinVar draft hands back its `panel_provenance`** (V11), the `module_spec.yaml` block recording which panel was
+  asked for; the drafter leaves writing it to the caller, and a remote one never saw it. `unjudged_links` (V24) counts
+  the citations kept although ClinVar does not say what they support.
+- **`/hint/variant` carries the rest of dbSNP's answer** (V13): `rsid_warning` and its code, `rsid_source_release` and
+  `rsid_history_targets`.
+- **`POST .../derived` says `retired`** (V15) for a pass whose source has closed its endpoint, where it said
+  `unavailable`, an outage worth a re-run. `registry-client derived` prints every pass that did not run, and why.
+- **An import says what it dropped** (V20): `import_notes` beside the published manifest, when a parquet-only archive's
+  manifest carried verification records, which the server cannot rebuild. Through 0.39 only the server's log said so.
+- **Four more legs on `/check`** (V19, V50), each what a published module says beside one authority, none moving
+  `would_publish`. `repeat_bands`: `repeat_alleles.csv` against STRchive. `drug_labels`: gene and drug claims against
+  five regulators' labels (ClinPGx's terms, so `declared_use`). `variant_impact`: variants against AlphaGenome's AVI
+  scores, with an optional `impact_threshold`; it reads the snapshot and never asks the Atlas. `litvar` (online, at most
+  60 rsIDs a request): how many papers NCBI's LitVar holds per locus, for this allele or only for its position. The CLI flags are
+  `--repeat-bands`, `--drug-labels`, `--variant-impact`, `--litvar`; the console offers all four.
+- **`GET /hint/litvar?gene=`** lists LitVar's nodes under a gene by tier (`RegistryClient.hint_litvar`,
+  `registry-client hint litvar`).
+- `drop-caches` asks for `--force` on the AlphaGenome and drug-label lanes, since a check now reads them.
+- **`GET /caches` reads a derived lane over parents that moved as `state: stale`, with `stale_reason`** (V5; 0.39.1
+  carried the `warm-caches` half): the lane's own words, naming each parent's pinned and current release.
+  `registry-client caches` and the console render it, and a lane whose staleness cannot be read is `unreadable`. An
+  older client renders the unknown state as absent, which is why this waited for a minor.
+- **`registry warm-caches --lane ensembl_rsid_index --apply` builds the lane.** Upstream builds it only when named and
+  its provisioning call never does, so the plain run offered a build `--apply` then declined. Named, an absent or stale
+  one is now built beside its place, after the run's pulls, and swapped in whole; unnamed, the listing says how to ask.
+
 ## [0.39.3] — 2026-12-23
 
 **Client surface:** unchanged.

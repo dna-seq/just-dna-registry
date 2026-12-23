@@ -3,7 +3,7 @@
 Exhaustive reference for the registry HTTP API (v1). For the design rationale see
 [SPEC.md](SPEC.md); for the reference client see [CLIENT.md](CLIENT.md).
 
-- **Normative for:** registry **0.14.x–0.39.x**, API `v1` (**0.39 adds one route**, `POST /lanes/{lane}/{table}/range`, `unreadable` on `GET /caches`, `rsid_warnings` on the check; **0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
+- **Normative for:** registry **0.14.x–0.40.x**, API `v1` (**0.40 adds one route**, `GET /hint/litvar`, and `repeat_bands`, `drug_labels`, `variant_impact` and `litvar` on the check; `import_notes` on an import; `stale` and `stale_reason` on `GET /caches`; **0.39 adds one route**, `POST /lanes/{lane}/{table}/range`, `unreadable` on `GET /caches`, `rsid_warnings` on the check; **0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
   /versions` takes a spec as one compressed `archive` part as well as loose `files`, carrying every
   member, logo included, and a second publish of a version that was indexed while it compiled now
   gets `409 version_exists` instead of a `500`. **0.26 adds no route either**: a `429
@@ -147,6 +147,7 @@ Publish/import `422.error` codes: `missing_spec_files`, `invalid_spec` (carries
 | 29d | POST | `/api/v1/hint/variants` | — / bearer | Many variants: snapshot first, live for misses |
 | 29e | GET | `/api/v1/hint/citation` | bearer | Does this citation exist, and is it the right paper |
 | 29f | GET | `/api/v1/hint/gene` · `/trait` | bearer | HGNC symbol / OLS4 CURIE currency |
+| 29h | GET | `/api/v1/hint/litvar` | bearer | LitVar's nodes under a gene, by tier (0.40) |
 | 29g | GET | `/api/v1/hint/old-assembly` | bearer | An hg19 coordinate to an rs-number |
 | 2 | GET | `/api/v1/modules` | — | List / search (card grid) |
 | 3 | GET | `/api/v1/modules/lookup?digest=` | — | Find versions by artifact digest |
@@ -345,6 +346,17 @@ defect in the module's evidence for an author to fix, not grounds for this serve
 The discriminator upstream uses is the article's **metadata**, not the shape of the string, because
 length cannot separate a 17-word title from a 17-word sentence.
 
+**`?repeat_bands=`, `?drug_labels=`, `?variant_impact=` (0.40)** compare the module's own claims with one
+authority's snapshot: STRchive's repeat bands, the drug labels of five regulators, AlphaGenome's AVI scores. All three
+answer `{release, compared, not_checked, findings, withheld, withheld_count, unreachable, retired, warnings}`. Read `compared` first:
+`0` beside empty `findings` found nothing out, and `not_checked` or `warnings` says why. `withheld` is what could not
+be compared, never an absence. `drug_labels` needs `declared_use`, and `commercial` is `422 license_refused`.
+`withheld` lists the first 500 and `withheld_count` counts all. `impact_threshold` (PHRED) makes `variant_impact` name
+the variants whose score is too close to it to decide; the server never asks AlphaGenome's Atlas about them.
+**`?litvar=` (0.40, online)** counts papers per locus, for at most 60 rsIDs (over that it asks nothing and says so): `tier`
+is `allele`, `position`, `absent` or `unchecked`, and a position's papers are never the allele's. It is coverage, not
+evidence. None of the four moves `would_publish`.
+
 `?identifiers=true` checks authored `trait_efo_id` CURIEs against OLS4 and `gene` symbols against
 HGNC — the generalization of "is the source stale?" from datasets to identifiers, since an EFO
 retirement or an HGNC rename leaves a module well-formed and quietly out of date. rsIDs are **not**
@@ -480,6 +492,18 @@ was drafted from the very snapshot the check reads, which makes the comparison a
 and its zero structurally guaranteed. The same reason appears in prose on `notes`. None of them
 counts against `would_publish`: a check the *operator* disabled is not a defect in the module.
 
+**Then read `clin_sig_comparison` (0.40)**: `compared`, `no_record`, `not_asked` and `not_asked_reasons` (a count per
+reason; a new reason may appear). A check that ran can have asked nothing, so an empty conflict list with
+`compared: 0` found nothing out. `null` when the check did not run. `frequencies.unanswered` is the same rule for
+gnomAD: alleles it answered with an error, never in `missing`.
+
+**More siblings since 0.40.** `hla_assignment` (null when the module names no HLA allele): `findings` is the count of
+names deleted or never assigned in `release`, and null, with `skipped` saying why, where nothing was compared.
+`answer_usage` lists, per source and release, the subjects served from this registry's stored answers and those asked
+live. `live_asked` on `stale_rsids` and `rsid_warnings` is `false` when dbSNP did not answer and its history did.
+`literature.quotes_checked` is what `quotes_found` is out of; `quotes_unexamined` is the part of `quotes_unchecked` no
+run has read, and `fulltext_misses` the PMIDs whose text was read and lacks the quote.
+
 `would_publish` is the field a CI job should branch on — it is derived server-side so the
 strict-publish contract lives in one place.
 
@@ -598,7 +622,8 @@ drafter would make the box a free panel generator whose licence acceptance belon
 - **The report counts what the drafter held back** (0.39). `withheld` is upstream's own account, reason to count, its
   zeros measured; `null` is a drafter that keeps none (ClinPGx, CPIC), and MITOMAP adds `withheld_brackets`. ClinVar
   counts the citation links it excluded (format 0.12): a reason counted `null` could not be measured on that build, and
-  `{}` means the citation table was not consulted.
+  `{}` means the citation table was not consulted. Since 0.40 `unjudged_links` counts the links it kept without knowing
+  their role, and `panel_provenance` is the block to copy into `module_spec.yaml` (both null for other sources).
   `offline` is always `true`: no live registry is asked. Where CIViC rows were held back for that reason alone
   (`caid_unresolved`), `next_step` also says how to try them from your own machine.
 - **Snapshot-only by construction.** `download=False` and `offline=True` are forced, so the route
@@ -627,6 +652,7 @@ enricher's own word for this surface.
 | `POST /hint/variants` | the same for many keys — snapshot first, live for misses with `offline=false` |
 | `GET /hint/citation` | does this citation exist, and *which paper is it* |
 | `GET /hint/gene` · `GET /hint/trait` | HGNC symbol / OLS4 CURIE currency |
+| `GET /hint/litvar?gene=` | LitVar's nodes under a gene by tier (0.40): `tiers` and `total` count all, `nodes` lists the first `limit`. `503 upstream_unavailable` when LitVar does not answer |
 | `GET /hint/old-assembly` | an hg19 coordinate to an rs-number |
 
 **Nothing is written and nothing is decided.** Every suggestion comes back as an entry in
@@ -690,7 +716,7 @@ field the enricher reports survives but those the table names:
 
 | enricher | here | why |
 |---|---|---|
-| `VariantHint.rsid_status` (a `RsidStatus`) | `rsid_state` + `rsid_current` + `rsid_live_asked` | flattened, so a consumer does not need the dataclass; its `warning`, `source_release` and `history_targets` are not carried yet |
+| `VariantHint.rsid_status` (a `RsidStatus`) | `rsid_state` + `rsid_current` + `rsid_live_asked` | flattened, so a consumer does not need the dataclass; since 0.40 also `rsid_warning`, `rsid_warning_code`, `rsid_source_release` and `rsid_history_targets` (more than one: a split) |
 | `VariantHint.checked` (labels, since 0.7) | `cost.served_from` | a rename, not a scrub — it belongs with what the answer cost |
 | `VariantHint.snapshots` (label → path) | *(dropped)* | the one field carrying paths; upstream built it to be droppable |
 | `OldAssemblyHint.recovery` (an `RsidRecovery`) | its fields, inlined | same reason as `rsid_status` |
@@ -796,10 +822,15 @@ This is the registry answering *"what can I lean on you for?"* — the question 
 multi-gigabyte snapshots has to ask before deciding whether to provision fifteen of its own, and the
 question a publisher has after a `/check` reported a source skipped.
 
-- **Three states, not two.** `present` · `absent` · **`partial`**, where the directory holds
-  something that is not a readable snapshot. That last one is the case provisioning **refuses** to
+- **Five states, not two.** `present` · `absent` · **`partial`**, where the directory holds
+  something that is not a readable snapshot. That one is the case provisioning **refuses** to
   act on rather than overwriting (it never deletes), so reporting it as `absent` would send an
-  operator to run a pull that is going to decline. Move the directory aside first.
+  operator to run a pull that is going to decline. Move the directory aside first. **`unreadable`**
+  (0.39): the server may not inspect the lane at all, with `unreadable_reason` (no path). **`stale`**
+  (0.40): a derived lane on disk over parents that moved since it was built (a `mitomap_miss` joined
+  over an older ClinVar), with `stale_reason` in the lane's own words naming each parent's pinned and
+  current release; `registry warm-caches --lane <name> --apply` rebuilds it. `release` is still filled, and the keyed
+  lane route still reads it locally (`proxied: local`).
 - **`release` is `null` when the snapshot does not say** — never a placeholder, because a caller has
   to be able to tell a named release from one that cannot name itself. `release_unreadable` sits
   beside `state: present` rather than downgrading it: an unparseable `release.json` is a provenance
@@ -1121,7 +1152,8 @@ Publish from a **zip or tar.gz** archive (in-house packaging / legacy import). `
 A spec archive (contains `module_spec.yaml`) is recompiled directly, with every member carried, so
 a `logo.png` or `README.md` in the archive reaches the card exactly as it does through endpoint 10.
 The `title`/`icon`/`color` fields do not set a logo; they fill display metadata for a legacy archive
-only. For a spec, endpoint 10's `archive` form (0.27) is the same publish and the one to prefer. A legacy archive (only
+only. The answer is the manifest plus `import_notes` (0.40): what reversing a legacy archive dropped, today the
+verification records its manifest carried. The stored manifest never holds it. For a spec, endpoint 10's `archive` form (0.27) is the same publish and the one to prefer. A legacy archive (only
 `weights.parquet`, no spec) is reverse-engineered via `reverse_module` then recompiled. Extraction
 is path-traversal-safe. Same guards/response as endpoint 10, plus `422 {error: unsafe_archive|bad_archive|no_module_content}`.
 The *Spec layout* rules under endpoint 10 apply here too, and this is where they matter most: a zip is
@@ -1540,7 +1572,8 @@ exactly. An older server omits it.
 command names (`gwas`, `opentargets enrich`, `assertions`, `frequencies`, `gene-metrics`, `dosage`,
 `gene-validity`, `strchive-validity` (0.36), `ld-pairs`, `literature`, `alphagenome expression`), run after
 `enrich`, each on its own;
-`check.json` gains `passes: [{command, status: ran|skipped|unavailable|failed, detail, tables}]`.
+`check.json` gains `passes: [{command, status: ran|skipped|unavailable|retired|failed, detail, tables}]`
+(`retired` since 0.40: the source closed the endpoint, so upgrade the enricher rather than re-run).
 `offline=true` (the default) answers from snapshots only and costs nothing; `offline=false` lets a pass's
 live leg run, charged per upstream on the `/hint` ledger before it runs (`429 hint_pace_decayed` past the
 allowance). gnomAD's legs need `REGISTRY_HINT_ALLOW_GNOMAD`; `alphagenome expression` needs

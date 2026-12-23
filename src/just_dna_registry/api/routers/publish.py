@@ -50,6 +50,7 @@ from just_dna_registry.services import derived as derived_service
 from just_dna_registry.services import enrich as enrich_service
 from just_dna_registry.services import passes as passes_service
 from just_dna_registry.services import publish as publish_service
+from just_dna_registry.services.lane_checks import LaneLegs
 from just_dna_registry.services.spec_budget import Permits, Releasable, run_holding
 from just_dna_registry.specfiles import REQUIRED_SPEC_FILES
 from just_dna_registry.storage.base import StorageBackend, version_key
@@ -550,6 +551,15 @@ async def check_spec(
     ),
     acmg: bool = Query(False, description="Authored acmg_sf flags vs the ACMG SF list"),
     pgx: bool = Query(False, description="function_status vs PharmVar/CPIC/ClinPGx/ClinGen"),
+    repeat_bands: bool = Query(False, description="repeat_alleles.csv bands vs STRchive (snapshot)"),
+    drug_labels: bool = Query(
+        False, description="PGx claims vs regulators' drug labels (snapshot; ClinPGx's terms, so needs declared_use)"
+    ),
+    variant_impact: bool = Query(False, description="variants vs AlphaGenome's AVI scores (snapshot)"),
+    impact_threshold: float | None = Query(
+        None, ge=0, description="PHRED cut for variant_impact: names the variants whose score sits too close to it to decide"
+    ),
+    litvar: bool = Query(False, description="Papers per locus in NCBI's LitVar, by tier (online)"),
     declared_use: str | None = Query(
         None,
         description=(
@@ -649,6 +659,10 @@ async def check_spec(
                     identifiers=identifiers, acmg=acmg, pgx=pgx,
                     declared_use=declared_use or settings.declared_use,
                     client_format=client_format,
+                    legs=LaneLegs(
+                        repeat_bands=repeat_bands, drug_labels=drug_labels, variant_impact=variant_impact,
+                        impact_threshold=impact_threshold, litvar=litvar,
+                    ),
                 ),
                 timeout=settings.enrich_timeout_seconds,
             )

@@ -95,7 +95,10 @@ def test_read_here_and_readers_say_what_in_this_service_opens_each_lane(client: 
         if lane["group"] is not None:
             assert lane["read_here"]
 
-    assert {name for name, lane in lanes.items() if lane["group"]} == set(enrich.REFERENCE_NAMES)
+    # 0.40: and the lanes of `/check`'s opt-in agreement legs, which a boot does not warn about.
+    assert not set(enrich.AGREEMENT_LANES) & set(enrich.REFERENCE_NAMES)
+    grouped = {name for name, lane in lanes.items() if lane["group"]}
+    assert grouped == {*enrich.REFERENCE_NAMES, *enrich.AGREEMENT_LANES}
     # The widening is the point: lanes only enrichment opens are read here and carry no group.
     beyond_groups = {name for name, lane in lanes.items() if lane["read_here"] and not lane["group"]}
     assert set(enrich.ENRICH_LANES) - set(enrich.REFERENCE_NAMES) <= beyond_groups
@@ -232,7 +235,9 @@ def test_a_present_lane_reports_its_release_or_says_it_could_not_be_read(
 ) -> None:
     """`release: null` must never be a placeholder — a caller has to tell a release from silence."""
     for lane in body(client)["lanes"]:
-        if lane["state"] != "present":
+        # A `stale` lane (0.40) is on disk and read locally, so it names its release too, and says why it is stale.
+        assert (lane["stale_reason"] is not None) == (lane["state"] == "stale")
+        if lane["state"] not in ("present", "stale"):
             assert lane["release"] is None
             continue
         assert lane["release"] is None or lane["release"].strip()

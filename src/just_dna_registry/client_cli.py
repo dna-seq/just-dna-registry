@@ -12,6 +12,7 @@ import os
 import sys
 import tarfile
 import time
+from collections import Counter
 from pathlib import Path
 
 import httpx
@@ -24,7 +25,7 @@ from just_dna_registry import columns
 from just_dna_registry.client import RegistryClient, RegistryError, sent_input_hashes
 from just_dna_registry.installid import generate_install_id
 from just_dna_registry.lane_tags import reader_tag
-from just_dna_registry.specfiles import DERIVED_NOTE_FILE, DRAFT_REPORT_FILE
+from just_dna_registry.specfiles import DERIVED_NOTE_FILE, DERIVED_REPORT_FILE, DRAFT_REPORT_FILE
 from just_dna_registry.ui import standalone
 from just_dna_registry.version import VersionInfo, compatibility_error
 
@@ -45,11 +46,17 @@ _SKIP_VERSION_ENV = "REGISTRY_SKIP_VERSION_CHECK"
 #: the loop so a test can pin it against `EnrichmentReport`'s own fields: the model side already
 #: fails when a sixth pass ships without an `unreachable` list, and this is the other half of that
 #: guard, because a field nothing prints is a field that does not reach the person running the check.
-#: Three of the five (`frequencies`, `literature`, `acmg`) print no summary line of their own, so for
+#: Some (`frequencies`, `literature`, `acmg`) print no summary line of their own, so for
 #: them this loop is the only place an outage becomes visible at all.
 _UNREACHABLE_PASSES: tuple[str, ...] = (
     "frequencies", "literature", "identifiers", "acmg", "pgx",
+    "repeat_bands", "drug_labels", "variant_impact", "litvar",
 )
+#: The three legs that share `LaneAgreementCheck`, and how the terminal names each (0.40).
+_AGREEMENT_LEGS: dict[str, str] = {
+    "repeat_bands": "repeat bands (STRchive)", "drug_labels": "drug labels",
+    "variant_impact": "variant impact (AlphaGenome AVI)",
+}
 
 
 class _CliClient(RegistryClient):
@@ -206,6 +213,16 @@ def cache_status(
             # `release.json` says so: present-and-unprovenanced is a real state, and it is not absent.
             label = lane.release or ("(unreadable release.json)" if lane.release_unreadable else "")
             typer.secho(f"  ✓ {lane.name:14} present  {tag} {label}", fg=typer.colors.GREEN)
+            continue
+        if lane.state == "stale":
+            # 0.40: on disk, over parents that moved since it was built. Not a pull: a rebuild here.
+            label = f" {lane.release}" if lane.release else ""
+            typer.secho(
+                f"  ⟳ {lane.name:14} stale    {tag}{label} — "
+                f"{lane.stale_reason or 'its parents moved since it was built'}; "
+                f"`registry warm-caches --lane {lane.name} --apply` rebuilds it",
+                fg=typer.colors.YELLOW,
+            )
             continue
         if lane.state == "partial":
             typer.secho(
@@ -513,6 +530,8 @@ def import_module(
     with _client(url, token, need_token=True) as c:
         manifest = c.import_module(namespace, name, version, archive, changelog=changelog, display=display)
     typer.echo(f"✓ imported {manifest.identity.canonical_id}  digest {manifest.artifact.digest}")
+    for note in manifest.import_notes:
+        typer.secho(f"  ! {note}", fg=typer.colors.YELLOW)
 
 
 @app.command()
@@ -1319,6 +1338,10 @@ def hint_variant(
         # 0.39: the live batch failed and the history lane answered; the state may be older than dbSNP's.
         typer.secho("  rsID state from the dbSNP history lane: the live dbSNP batch did not answer",
                     fg=typer.colors.YELLOW)
+    if report.rsid_warning:
+        typer.secho(f"  ! {report.rsid_warning}", fg=typer.colors.YELLOW)
+    if len(report.rsid_history_targets) > 1:
+        typer.secho(f"  merged into several rsIDs: {', '.join(report.rsid_history_targets)}", fg=typer.colors.YELLOW)
     for locus in report.loci:
         typer.echo(f"  {locus.get('chrom')}:{locus.get('start')} {locus.get('ref')}>{locus.get('alts')}")
     if report.ambiguous:
@@ -1375,6 +1398,24 @@ def hint_gene(
     if report.current and report.current != report.symbol:
         typer.secho(f"  current symbol is {report.current}", fg=typer.colors.YELLOW)
     typer.echo(f"  hgnc: {report.hgnc_id}   locus: {report.location}")
+    _echo_cost(report.cost)
+
+
+@hint_app.command("litvar")
+def hint_litvar(
+    gene: str,
+    limit: int = typer.Option(20, "--limit", min=1, max=1000),
+    url: str | None = UrlOpt, token: str | None = TokenOpt,
+) -> None:
+    """Which nodes NCBI's LitVar holds under a gene, by tier. (Online, so it needs a token.)"""
+    with _client(url, token, need_token=True) as c:
+        report = c.hint_litvar(gene=gene, limit=limit)
+    typer.secho(f"{report.gene}: {report.total} node(s)", bold=True)
+    typer.echo("  " + ", ".join(f"{count} {tier}" for tier, count in report.tiers.items()))
+    for node in report.nodes:
+        named = node.rsid or node.clingen_id or node.name or node.node_id
+        typer.echo(f"  {node.tier:8} {named}  {'?' if node.pmid_count is None else node.pmid_count} paper(s)")
+    typer.echo("  a `mention` is mined text: it names no allele, so never join on one")
     _echo_cost(report.cost)
 
 
@@ -1529,6 +1570,10 @@ def _echo_draft(report: dict, *, dry_run: bool) -> None:
                 typer.secho(f"  {label}: {reason} could not be measured", fg=typer.colors.YELLOW)
             elif count:
                 typer.secho(f"  {label}: {count} {reason}", fg=typer.colors.YELLOW)
+    if report.get("unjudged_links"):
+        typer.secho(
+            f"  kept: {report['unjudged_links']} citation link(s) ClinVar does not say the role of", fg=typer.colors.YELLOW
+        )
     for warning in report.get("warnings", []):
         typer.secho(f"  ! {warning}", fg=typer.colors.YELLOW)
 
@@ -1606,10 +1651,22 @@ def derived(
 
     for entry in written:
         typer.secho(f"  {entry}", fg=typer.colors.GREEN)
+    # A table missing from the archive is nothing to say or a pass that could not ask; only the report tells (0.40).
+    if DERIVED_REPORT_FILE in written:
+        for outcome in json.loads((spec_dir / DERIVED_REPORT_FILE).read_text(encoding="utf-8")).get("passes") or []:
+            if outcome.get("status") != "ran":
+                typer.secho(
+                    f"  · {outcome.get('command')}: {outcome.get('status')} — {outcome.get('detail')}",
+                    fg=typer.colors.YELLOW,
+                )
     typer.echo(
         f"{len(written)} file(s) into {spec_dir}. Read {DERIVED_NOTE_FILE} before the next "
         f"upload — a derived licensing.csv beside an authored sources.csv is refused, not merged."
     )
+
+
+#: dbSNP was out and the history lane gave the state (0.40, V12).
+_HISTORY_SPOKE = " (from the dbSNP history: live dbSNP did not answer)"
 
 
 @app.command()
@@ -1630,6 +1687,13 @@ def check(
     pgx: bool = typer.Option(
         False, "--pgx", help="function_status vs PharmVar/CPIC/ClinPGx/ClinGen (needs --use)"
     ),
+    repeat_bands: bool = typer.Option(False, "--repeat-bands", help="repeat_alleles.csv bands vs STRchive"),
+    drug_labels: bool = typer.Option(
+        False, "--drug-labels", help="PGx claims vs five regulators' drug labels (needs --use)"
+    ),
+    variant_impact: bool = typer.Option(False, "--variant-impact", help="variants vs AlphaGenome's AVI scores"),
+    impact_threshold: float | None = typer.Option(None, "--impact-threshold", help="PHRED cut for --variant-impact"),
+    litvar: bool = typer.Option(False, "--litvar", help="papers per locus in NCBI's LitVar, by tier (online)"),
     use: str | None = typer.Option(
         None,
         "--use",
@@ -1651,7 +1715,8 @@ def check(
             report = c.check(
                 namespace, name, spec_dir, strict=strict, offline=offline,
                 frequencies=frequencies, literature=literature, identifiers=identifiers,
-                acmg=acmg, pgx=pgx, pack=pack,
+                acmg=acmg, pgx=pgx, pack=pack, repeat_bands=repeat_bands, drug_labels=drug_labels,
+                variant_impact=variant_impact, impact_threshold=impact_threshold, litvar=litvar,
                 # The CLI spells it with a hyphen (matching `just-dna-enricher --use`); the column
                 # vocabulary uses an underscore. Normalize here so a hand-typed flag cannot 422.
                 declared_use=use.replace("-", "_") if use else None,
@@ -1778,12 +1843,49 @@ def check(
                 f"ClinVar says {conflict.clinvar!r} ({conflict.confidence})",
                 fg=typer.colors.YELLOW,
             )
+        # 0.40. A check that ran can have compared nothing; absent from an older server.
+        compared = getattr(e, "clin_sig_comparison", None)
+        if compared is not None and (compared.compared or compared.no_record or compared.not_asked):
+            reasons = ", ".join(f"{count} {reason}" for reason, count in compared.not_asked_reasons.items())
+            typer.secho(
+                f"  clin_sig: {compared.compared} compared with ClinVar, {compared.no_record} with no record there, "
+                f"{compared.not_asked} never asked" + (f" ({reasons})" if reasons else ""),
+                fg=typer.colors.YELLOW if compared.not_asked else None,
+            )
         for stale in e.stale_rsids:
             colour = typer.colors.RED if stale.fatal else typer.colors.YELLOW
-            typer.secho(f"  {'✗' if stale.fatal else '!'} rsID {stale.rsid} is {stale.state}", fg=colour)
+            by = _HISTORY_SPOKE if getattr(stale, "live_asked", None) is False else ""
+            typer.secho(f"  {'✗' if stale.fatal else '!'} rsID {stale.rsid} is {stale.state}{by}", fg=colour)
         # 0.39 (format 0.12): served or still placed, with a warning that does not refuse. Absent from an older server.
         for warned in getattr(e, "rsid_warnings", None) or []:
-            typer.secho(f"  ! rsID {warned.rsid} ({warned.state}): {warned.warning}", fg=typer.colors.YELLOW)
+            by = _HISTORY_SPOKE if getattr(warned, "live_asked", None) is False else ""
+            typer.secho(f"  ! rsID {warned.rsid} ({warned.state}): {warned.warning}{by}", fg=typer.colors.YELLOW)
+        # 0.40 (V9): asked of every module that names an HLA allele. Not compared is not clean.
+        if (hla := getattr(e, "hla_assignment", None)) is not None:
+            if hla.findings is None:
+                typer.secho(
+                    f"  · HLA allele names were not checked ({hla.skipped}): {hla.detail}", fg=typer.colors.YELLOW
+                )
+            elif hla.findings:
+                typer.secho(
+                    f"  ! {hla.findings} of {hla.subjects} HLA allele name(s) are not assigned: {hla.detail}",
+                    fg=typer.colors.YELLOW,
+                )
+            else:
+                typer.echo(f"  HLA: all {hla.subjects} allele name(s) are assigned in {hla.release}")
+        # 0.40 (V10): how old the live sources' answers may be.
+        for used in getattr(e, "answer_usage", None) or []:
+            if used.stored:
+                typer.echo(
+                    f"  · {used.source} ({used.release or 'release not stated'}): {used.stored} answered from this "
+                    f"registry's stored answers, {used.live} asked live"
+                )
+        # 0.40 (V4): neither served nor absent, and in no other line.
+        if e.frequencies is not None and (unanswered := getattr(e.frequencies, "unanswered", None)):
+            typer.secho(
+                f"  · frequencies: gnomAD answered {len(unanswered)} allele(s) with an error, so nothing is known of "
+                f"them: {', '.join(unanswered[:5])}. Re-run.", fg=typer.colors.YELLOW,
+            )
         # Before any pass's findings, because it decides how to read them. A pass that reached
         # nothing reports nothing, which is indistinguishable on screen from a pass that found
         # nothing — and unlike `unreachable_rsids` above, this one is not visible in any other line:
@@ -1809,6 +1911,27 @@ def check(
         # printed here or it reaches nobody (the 0.17 lesson: a new report field is only half a fix).
         # Yellow: a quote that is its own article's title grounds nothing, but it is a defect in the
         # *evidence*, not a reason to refuse the module, and `would_publish` does not move for it.
+        # 0.40 (V8): a quote nobody read is not a quote that was not found.
+        if e.literature is not None and e.literature.quotes_authored:
+            lit = e.literature
+            unread = f", {lit.quotes_unexamined} of them never read by any run" if lit.quotes_unexamined else ""
+            typer.echo(
+                f"  literature: {lit.quotes_found} of {lit.quotes_checked} checked quotes found; "
+                f"{lit.quotes_unchecked} of {lit.quotes_authored} authored could not be checked{unread}"
+            )
+        if e.literature is not None and e.literature.fulltext_misses:
+            typer.secho(
+                f"  ! the full text was read and lacks the quote: PMID {', '.join(e.literature.fulltext_misses[:5])}"
+                f"{'…' if len(e.literature.fulltext_misses) > 5 else ''}", fg=typer.colors.YELLOW,
+            )
+        if e.literature is not None and e.literature.citations_without_pmid:
+            absent = [c.doi for c in e.literature.doi_citations if c.exists is False]
+            typer.secho(
+                f"  · {e.literature.citations_without_pmid} citation(s) by DOI alone, "
+                f"{e.literature.quotes_without_pmid} with a quote PubMed cannot reach"
+                + (f"; no agency knows {', '.join(absent[:5])}" if absent else ""),
+                fg=typer.colors.YELLOW if absent else None,
+            )
         if e.literature is not None and e.literature.titles_as_quotes:
             pmids = e.literature.titles_as_quotes
             typer.secho(
@@ -1818,6 +1941,29 @@ def check(
                 f"sentence that states the claim.",
                 fg=typer.colors.YELLOW,
             )
+        for leg, label in _AGREEMENT_LEGS.items():
+            if (said := getattr(e, leg, None)) is None:
+                continue
+            why = f" ({said.not_checked})" if said.not_checked else ""
+            typer.echo(
+                f"  {label}: {said.compared} compared{f' with {said.release}' if said.release else ''}{why}, "
+                f"{len(said.findings)} difference(s), {said.withheld_count} not comparable"
+            )
+            for line in said.findings:
+                typer.secho(f"  ! {line}", fg=typer.colors.YELLOW)
+            for line in said.warnings:
+                typer.echo(f"  · {line}")
+        if (covered := getattr(e, "litvar", None)) is not None:
+            tiers = Counter(locus.tier for locus in covered.loci)
+            typer.echo(
+                "  litvar: " + (", ".join(f"{count} {tier}" for tier, count in tiers.items()) or "no locus with an rsID")
+                + (f"; {len(covered.without_rsid)} without an rsID, not asked" if covered.without_rsid else "")
+            )
+            for locus in covered.loci:
+                if locus.asked_tier == "allele" and locus.tier != "allele":
+                    typer.echo(f"  · {locus.detail}")
+            for line in covered.warnings:
+                typer.echo(f"  · {line}")
         if e.identifiers is not None:
             for line in e.identifiers.stale_traits + e.identifiers.stale_genes + e.identifiers.stale_pgs:
                 typer.secho(f"  ! {line}", fg=typer.colors.YELLOW)

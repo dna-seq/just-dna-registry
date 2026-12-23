@@ -32,10 +32,10 @@ def _lane(name: str, where: Path, route: str, parents: tuple[str, ...] = ()) -> 
 @pytest.fixture
 def box(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     base = tmp_path / "cache"
-    dirs = {name: base / name for name in ("alphagenome_avi", "clinvar", "pharmvar", "mitomap", "mitomap_miss")}
+    dirs = {name: base / name for name in ("ensembl_rsid_index", "clinvar", "pharmvar", "mitomap", "mitomap_miss")}
     for name, where in dirs.items():
         (where / "data").mkdir(parents=True)
-        (where / "data" / "part.parquet").write_bytes(b"x" * (1000 if name == "alphagenome_avi" else 10))
+        (where / "data" / "part.parquet").write_bytes(b"x" * (1000 if name == "ensembl_rsid_index" else 10))
     partial = base / "mane"
     partial.mkdir()
     (partial / "download.part").write_bytes(b"y" * 5)
@@ -44,7 +44,7 @@ def box(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     (leftover / "data" / "old.parquet").write_bytes(b"z" * 7)
 
     lanes = {
-        "alphagenome_avi": _lane("alphagenome_avi", dirs["alphagenome_avi"], "pull"),
+        "ensembl_rsid_index": _lane("ensembl_rsid_index", dirs["ensembl_rsid_index"], "pull"),
         "clinvar": _lane("clinvar", dirs["clinvar"], "pull"),
         "pharmvar": _lane("pharmvar", dirs["pharmvar"], "build"),
         "mitomap": _lane("mitomap", dirs["mitomap"], "pull"),
@@ -93,33 +93,33 @@ def test_with_no_lane_it_lists_what_holds_the_disk_largest_first(box) -> None:
     rows = [line.split()[0] for line in out.splitlines() if line.startswith("  ")]
     assert code == 0, out
     # The present lanes, largest first, then the partial one (0.28.6: through 0.28.5 it was not listed).
-    assert set(rows) == {*box.dirs, "mane"} and rows[0] == "alphagenome_avi" and rows[-1] == "mane", out
+    assert set(rows) == {*box.dirs, "mane"} and rows[0] == "ensembl_rsid_index" and rows[-1] == "mane", out
     assert "mane partial (not a snapshot)" in out and "--leftovers --apply" in out, out
     clinvar = next(line for line in out.splitlines() if line.startswith("  clinvar"))
     assert "[publish; check: resolution; builds: mitomap_miss; proxy: derived, hints, drafts, passes, lookup]" in clinvar, out
-    assert "alphagenome_avi [proxy: lookup]" in out
+    assert "ensembl_rsid_index [proxy: lookup]" in out
     _intact(box)
 
 
 def test_the_dry_run_removes_nothing_and_names_the_restore(box) -> None:
-    code, out = _run("--lane", "alphagenome_avi")
+    code, out = _run("--lane", "ensembl_rsid_index")
     assert code == 0, out
-    assert "would be freed" in out and "restore: registry warm-caches --lane alphagenome_avi --apply" in out
+    assert "would be freed" in out and "restore: registry warm-caches --lane ensembl_rsid_index --apply" in out
     _intact(box)
 
 
 def test_apply_removes_the_lane_and_only_the_lane(box) -> None:
-    code, out = _run("--lane", "alphagenome_avi", "--apply")
+    code, out = _run("--lane", "ensembl_rsid_index", "--apply")
     assert code == 0, out
-    _intact(box, "alphagenome_avi")
-    assert not any(p.name.startswith(".alphagenome_avi.dropping-") for p in box.base.iterdir())
+    _intact(box, "ensembl_rsid_index")
+    assert not any(p.name.startswith(".ensembl_rsid_index.dropping-") for p in box.base.iterdir())
 
 
 def test_the_removal_is_in_the_run_log(box) -> None:
-    code, out = _run("--lane", "alphagenome_avi", "--apply")
+    code, out = _run("--lane", "ensembl_rsid_index", "--apply")
     logs = list(box.runs.glob("*-drop-caches/run.log"))
     assert code == 0 and len(logs) == 1, (out, list(box.runs.glob("*")))
-    assert str(box.dirs["alphagenome_avi"]) in logs[0].read_text()
+    assert str(box.dirs["ensembl_rsid_index"]) in logs[0].read_text()
 
 
 def test_a_lane_read_here_needs_force(box) -> None:
@@ -139,7 +139,7 @@ def test_a_lane_nothing_publishes_needs_force_and_says_why(box) -> None:
 
 
 def test_one_blocked_lane_blocks_the_whole_selection(box) -> None:
-    code, out = _run("--lane", "alphagenome_avi", "--lane", "clinvar", "--apply")
+    code, out = _run("--lane", "ensembl_rsid_index", "--lane", "clinvar", "--apply")
     assert code == 1 and "nothing removed" in out, out
     _intact(box)
 
@@ -217,12 +217,12 @@ def test_a_directory_holding_anything_else_is_refused_even_with_force(box, tmp_p
         sqlite3.connect(where / "registry.db").close()
     else:
         where = tmp_path / "link"
-        where.symlink_to(box.dirs["alphagenome_avi"], target_is_directory=True)
-    box.lanes["alphagenome_avi"] = _lane("alphagenome_avi", where, "pull")
-    box.state["present"]["alphagenome_avi"] = where
-    code, out = _run("--lane", "alphagenome_avi", "--apply", "--force")
+        where.symlink_to(box.dirs["ensembl_rsid_index"], target_is_directory=True)
+    box.lanes["ensembl_rsid_index"] = _lane("ensembl_rsid_index", where, "pull")
+    box.state["present"]["ensembl_rsid_index"] = where
+    code, out = _run("--lane", "ensembl_rsid_index", "--apply", "--force")
     assert code == 1 and "refused:" in out, out
-    assert box.dirs["alphagenome_avi"].is_dir() and box.dirs["clinvar"].is_dir()
+    assert box.dirs["ensembl_rsid_index"].is_dir() and box.dirs["clinvar"].is_dir()
     assert (target != "catalog") or (tmp_path / "data" / "registry.db").exists()
 
 
@@ -234,7 +234,7 @@ def test_an_unknown_lane_is_a_usage_error(box) -> None:
 def test_a_published_lane_only_the_lookup_reads_drops_without_force(box) -> None:
     """0.30: the keyed lookup reads a published lane remotely once it is gone from here, so a lane only it
     reads is no reason for `--force`; an unpublished one it can answer only from this copy."""
-    code, out = _run("--lane", "alphagenome_avi")
+    code, out = _run("--lane", "ensembl_rsid_index")
     assert code == 0 and "needs --force: read here" not in out, out
     code, out = _run("--lane", "pharmvar")
     assert "needs --force" in out, out

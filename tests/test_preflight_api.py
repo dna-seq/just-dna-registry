@@ -27,6 +27,7 @@ own error type reaches every line the real 5xx would. That half was untested and
 `unreachable` tests at the end of this file.
 """
 
+import os
 import socket
 from pathlib import Path
 
@@ -605,6 +606,109 @@ def test_an_empty_conflict_list_says_which_empty_it_is(tmp_path: Path) -> None:
     assert "unchecked, not clean" in notes
     # Unchecked is not a defect in the module: the operator owns this, so the publish still stands.
     assert body["would_publish"] is True
+
+
+_CLINVAR = Path(os.environ.get("JUST_DNA_PIPELINES_CACHE_DIR") or "/just-dna-cache") / "clinvar"
+
+
+@pytest.mark.skipif(not (_CLINVAR / "data").is_dir(), reason="needs this machine's ClinVar snapshot")
+def test_a_check_that_ran_and_asked_nothing_never_reads_clean(tmp_path: Path) -> None:
+    """V2 (0.40). ClinVar is here, so the check runs and `clin_sig_not_checked` is null; the one authored value has no
+    coordinate, so it is withheld. Through 0.39 that was `[]` beside `null`: a clean bill for a question never put."""
+    variants = (
+        "rsid,genotype,weight,state,conclusion,gene,category,clin_sig\n"
+        "rs999999999999,A/G,-0.8,risk,het,CYP2C19,cyp2c19,pathogenic\n"
+    )
+    studies = _STUDIES.replace("rs4244285", "rs999999999999")
+    client = _app(tmp_path, clinvar_cache=_CLINVAR)
+    code, body = _check(client, spec={"variants": variants, "studies": studies}, offline=True)
+    assert code == 200, body
+    enrichment = body["enrichment"]
+    assert enrichment["clin_sig_conflicts"] == [] and enrichment["clin_sig_not_checked"] is None
+    asked = enrichment["clin_sig_comparison"]
+    assert (asked["compared"], asked["no_record"], asked["not_asked"]) == (0, 0, 1), asked
+    assert sum(asked["not_asked_reasons"].values()) == 1
+    assert any("cross-check was partial" in note for note in enrichment["notes"])
+
+    # The other half: a value that was put is counted, and no note claims otherwise.
+    put = _VARIANTS.replace("category\n", "category,clin_sig\n").replace("cyp2c19\n", "cyp2c19,pathogenic\n")
+    enrichment = _check(client, spec={"variants": put}, offline=True)[1]["enrichment"]
+    asked = enrichment["clin_sig_comparison"]
+    assert asked["compared"] + asked["no_record"] == 1 and asked["not_asked"] == 0, asked
+    assert not any("cross-check was partial" in note for note in enrichment["notes"])
+
+
+_HLA_LANE = _CLINVAR.parent / "ipd_imgt_hla"
+_DIPLOTYPES = "gene,haplotype_a,haplotype_b,conclusion\nHLA-A,*01:01,*01:01,one\nHLA-A,*01:34N,*99:99,two\n"
+
+
+def _check_hla(client: TestClient) -> dict:
+    resp = client.post(
+        "/api/v1/modules/just-dna-seq/coronary/check", params={"offline": True}, headers=_AUTH,
+        files=[*_parts(), ("files", ("diplotypes.csv", _DIPLOTYPES.encode(), "text/csv"))],
+    )
+    assert resp.status_code == 200, resp.text
+    enrichment = resp.json()["enrichment"]
+    assert enrichment is not None, resp.text
+    return enrichment["hla_assignment"]
+
+
+def test_hla_names_nobody_compared_say_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """V9 (0.40). Upstream asks this in every enrichment and `/check` dropped the answer. No allele lists here, so
+    `findings` is null, never zero, and the text names no path of this box."""
+    lane = tmp_path / "no-hla"
+    monkeypatch.setenv("JUST_DNA_IPD_IMGT_HLA_CACHE", str(lane))
+    asked = _check_hla(_app(tmp_path))
+    assert asked["subjects"] == 3 and asked["findings"] is None and asked["skipped"] == "offline", asked
+    assert "A*01:01" in asked["detail"] and str(tmp_path) not in asked["detail"]
+
+    # The lane is there and holds nothing readable: upstream's sentence quotes the path, ours must not.
+    (lane / "data").mkdir(parents=True)
+    (lane / "data" / "Allelelist.txt").write_text("not a list")
+    (lane / "release.json").write_text("{}")
+    broken = _check_hla(_app(tmp_path))
+    assert broken["findings"] is None and broken["skipped"], broken
+    assert str(tmp_path) not in broken["detail"] and "diplotypes.csv" in broken["detail"]
+
+    # A module that names no HLA allele was not skipped: there was nothing to ask.
+    assert _check(_app(tmp_path), offline=True)[1]["enrichment"]["hla_assignment"] is None
+
+
+@pytest.mark.skipif(not (_HLA_LANE / "data").is_dir(), reason="needs this machine's IPD-IMGT/HLA lists")
+def test_hla_names_are_compared_and_the_findings_name_the_alleles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("JUST_DNA_IPD_IMGT_HLA_CACHE", str(_HLA_LANE))
+    asked = _check_hla(_app(tmp_path))
+    assert (asked["subjects"], asked["findings"], asked["skipped"]) == (3, 2, None), asked
+    assert asked["release"] and asked["notice"]
+    assert "A*01:34N" in asked["detail"] and "A*99:99" in asked["detail"]
+
+
+def test_the_lane_legs_reach_the_report_and_never_move_the_verdict(tmp_path: Path) -> None:
+    """V19 and V50 (0.40), through the route: each flag switches its own leg on and no other."""
+    flags = ("repeat_bands", "drug_labels", "variant_impact", "litvar")
+    client = _app(tmp_path)
+    plain = _check(client, offline=True)[1]
+    assert [plain["enrichment"][flag] for flag in flags] == [None] * 4
+    for flag in flags:
+        body = _check(client, offline=True, **{flag: True})[1]
+        assert [name for name in flags if body["enrichment"][name] is not None] == [flag]
+        assert body["would_publish"] is plain["would_publish"] is True
+
+
+def test_a_check_says_how_much_came_from_stored_answers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """V10 (0.40): upstream's own records, on the real result of a real run."""
+    import dataclasses
+
+    from just_dna_enricher import enrich as upstream
+    from just_dna_enricher.answer_store import AnswerUsage
+
+    real = upstream.enrich
+    used = [AnswerUsage("ensembl", "116", stored=3, live=1), AnswerUsage("dbsnp", None, live=2, store_enabled=False)]
+    monkeypatch.setattr(upstream, "enrich", lambda *a, **k: dataclasses.replace(real(*a, **k), answer_usage=used))
+    got = _check(_app(tmp_path), offline=True)[1]["enrichment"]["answer_usage"]
+    assert got == [dataclasses.asdict(record) for record in used]
 
 
 def test_an_operator_disabled_check_is_reported_to_the_publisher(tmp_path: Path) -> None:
@@ -1434,6 +1538,30 @@ def test_a_gnomad_outage_is_a_finding_rather_than_a_500(
     assert any("could not be asked" in w and "re-run" in w for w in freq["warnings"])
     assert freq["retired"] == []
     # An outage upstream is not a defect in the module, so the verdict does not move.
+    assert body["would_publish"] is True
+
+
+def test_an_allele_gnomad_answers_with_an_error_is_in_a_list(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """V4 (0.40, upstream RM361): neither served nor absent. Through 0.39 the report named it nowhere, so one
+    unanswered allele read as nothing missing."""
+    from just_dna_registry.services import enrich as enrich_service
+
+    class _Errored:
+        unanswered: dict[str, str] = {}
+
+        def fetch_frequencies(self, ids, *_a, **_k):
+            self.unanswered = dict.fromkeys(ids, "Internal error")
+            return {}
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(enrich_service, "shared_lookup_clients", lambda: _bundle(gnomad=_Errored()))
+    code, body = _check(_no_live_lookups(tmp_path), offline=False, frequencies=True)
+    assert code == 200, body
+    freq = body["enrichment"]["frequencies"]
+    assert len(freq["unanswered"]) == 1 and freq["missing"] == [] and freq["unreachable"] == []
+    assert any("error rather than a record" in w and "Re-run" in w for w in freq["warnings"])
     assert body["would_publish"] is True
 
 

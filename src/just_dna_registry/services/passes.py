@@ -106,13 +106,25 @@ class ExpressionInterval:
 
 @dataclass
 class PassOutcome:
-    """What one requested pass did: `ran`, `skipped` (it could not ask, with why), `unavailable` (it
-    asked and the source did not answer), or `failed` (the answer was a problem)."""
+    """What one requested pass did: `ran`, `skipped` (it could not ask, with why), `unavailable` (it asked and the
+    source did not answer: re-run), `retired` (the source has closed the endpoint, 0.40: upgrade the enricher, a
+    re-run never helps), or `failed` (the answer was a problem)."""
 
     command: str
     status: str
     detail: str = ""
     tables: list[str] = field(default_factory=list)
+
+
+def _unanswered(command: str, exc: BaseException, source: str | None = None) -> PassOutcome:
+    """The outcome of a source that could not be asked: `retired` or `unavailable`, by upstream's own reading of the
+    exception and its causes (`net.could_not_ask_reason`), as `/check` reads it. Never by the message."""
+    from just_dna_enricher.net import RETIRED, could_not_ask_reason
+
+    said = f"{source}: {exc}" if source else str(exc)
+    if could_not_ask_reason(exc) != RETIRED:
+        return PassOutcome(command, "unavailable", said)
+    return PassOutcome(command, "retired", f"{said} The server's enricher needs an upgrade; re-running will not help.")
 
 
 def served_producers() -> tuple[tuple[str, str], ...]:
@@ -230,7 +242,7 @@ def _gene_metrics(spec_dir: Path, settings: Settings, offline: bool, clients: An
             client=clients.gnomad if live and clients is not None else None,
         )
     except GeneMetricsUnavailable as exc:
-        return PassOutcome("gene-metrics", "unavailable", str(exc))
+        return _unanswered("gene-metrics", exc)
     except GeneMetricsEnrichmentError as exc:
         return PassOutcome("gene-metrics", "failed", str(exc))
     return PassOutcome(
@@ -338,7 +350,7 @@ def _gwas(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcome:
             declared_use=settings.declared_use, client=client,
         )
     except (GwasRetired, GwasNotFound) as exc:
-        return PassOutcome("gwas", "unavailable", str(exc))
+        return _unanswered("gwas", exc)
     except GwasError as exc:
         return PassOutcome("gwas", "failed", str(exc))
     finally:
@@ -370,11 +382,14 @@ def _frequencies(spec_dir: Path, settings: Settings, offline: bool, clients: Any
             client=clients.gnomad if clients is not None and not offline else None,
         )
     except FrequencyUnavailable as exc:
-        return PassOutcome("frequencies", "unavailable", str(exc))
+        return _unanswered("frequencies", exc)
     except FrequencyEnrichmentError as exc:
         return PassOutcome("frequencies", "failed", str(exc))
     return _skipped_or(
-        result, "frequencies", f"{len(result.rows)} row(s); {len(result.covered)} variant(s) covered",
+        result, "frequencies",
+        f"{len(result.rows)} row(s); {len(result.covered)} variant(s) covered"
+        + (f"; gnomAD answered {len(result.unanswered)} with an error, so nothing is known of them: re-run"
+           if result.unanswered else ""),
     )
 
 
@@ -392,7 +407,7 @@ def _dosage(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcome:
             write=True,
         )
     except (ClinGenUnavailable, ClinGenRetired) as exc:
-        return PassOutcome("dosage", "unavailable", str(exc))
+        return _unanswered("dosage", exc)
     except ClinGenError as exc:
         return PassOutcome("dosage", "failed", str(exc))
     return _skipped_or(result, "dosage", f"{len(result.rows)} gene(s) with a dosage call")
@@ -414,7 +429,7 @@ def _gene_validity(spec_dir: Path, settings: Settings, offline: bool) -> PassOut
                 spec_dir, source=source, mode=settings.enrich_mode, offline=offline, write=True,
             )
         except (GeneValidityUnavailable, GeneValidityRetired) as exc:
-            return PassOutcome("gene-validity", "unavailable", f"{source}: {exc}")
+            return _unanswered("gene-validity", exc, source)
         except GeneValidityError as exc:
             return PassOutcome("gene-validity", "failed", f"{source}: {exc}")
         if getattr(result, "skipped_offline", False):
@@ -436,7 +451,7 @@ def _strchive_validity(spec_dir: Path, settings: Settings) -> PassOutcome:
     try:
         result = enrich_strchive_validity(spec_dir, catalogue=settings.strchive_catalogue, offline=True, write=True)
     except GeneValidityUnavailable as exc:
-        return PassOutcome("strchive-validity", "unavailable", str(exc))
+        return _unanswered("strchive-validity", exc)
     except GeneValidityError as exc:
         return PassOutcome("strchive-validity", "failed", str(exc))
     return PassOutcome(
@@ -459,7 +474,7 @@ def _ld_pairs(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcome:
     try:
         result = enrich_ld_pairs(spec_dir, offline=offline, write=True, client=client)
     except (LdUnavailable, LdRetired) as exc:
-        return PassOutcome("ld-pairs", "unavailable", str(exc))
+        return _unanswered("ld-pairs", exc)
     except LdError as exc:
         return PassOutcome("ld-pairs", "failed", str(exc))
     finally:
@@ -486,7 +501,7 @@ def _literature(spec_dir: Path, settings: Settings, offline: bool, clients: Any)
             spec_dir, mode=settings.enrich_mode, offline=offline, write=True, **shared,
         )
     except (LiteratureUnavailable, LiteratureRetired, FulltextUnavailable, FulltextRetired) as exc:
-        return PassOutcome("literature", "unavailable", str(exc))
+        return _unanswered("literature", exc)
     except LiteratureEnrichmentError as exc:
         return PassOutcome("literature", "failed", str(exc))
     return PassOutcome(
@@ -518,7 +533,7 @@ def _expression(
             declared_use=settings.declared_use, offline=False, write=True, mane_cache=settings.mane_cache,
         )
     except ExpressionUnavailable as exc:
-        return PassOutcome("alphagenome expression", "unavailable", str(exc))
+        return _unanswered("alphagenome expression", exc)
     except ExpressionError as exc:
         return PassOutcome("alphagenome expression", "failed", str(exc))
     if result.skipped:

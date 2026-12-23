@@ -38,6 +38,7 @@ from eliot import start_action
 from just_dna_compiler.compiler import (
     compile_module,
     content_signature,
+    reverse_loss_notice,
     reverse_module,
     validate_spec,
 )
@@ -60,6 +61,7 @@ from pydantic import BaseModel, Field
 from just_dna_registry.config import Settings
 from just_dna_registry.db.repository import NamespaceReserved, Repository
 from just_dna_registry.maintenance import active_run
+from just_dna_registry.models.api import ImportedManifest
 from just_dna_registry.services import claims as claims_service
 from just_dna_registry.services import held
 from just_dna_registry.services.enrich import (
@@ -593,7 +595,7 @@ def import_archive(
     allow_test_data: bool = False,
     published_by: int | None = None,
     gate: Any | None = None,
-) -> ModuleManifest:
+) -> ImportedManifest:
     """Publish from a zip/tar.gz archive: a spec archive is compiled directly; a legacy
     parquet-only archive is reverse-engineered (with client-supplied `display` metadata) first.
 
@@ -614,16 +616,22 @@ def import_archive(
             is_spec = (root / "module_spec.yaml").is_file()
             action.log(message_type="archive_extracted", mode="spec" if is_spec else "reverse",
                        root=str(root.relative_to(extracted)) or ".")
+            notes: list[str] = []
             if is_spec:
                 spec_dir = root
             else:
                 spec_dir = Path(tmp) / "reversed"
+                # Upstream logs this itself, where only the operator reads it (0.40, V20).
+                if (lost := reverse_loss_notice(root)) is not None:
+                    notes.append(lost)
+                    action.log(message_type="reverse_dropped_verification", notice=lost)
                 reverse_module(root, spec_dir, module_name=name, **(_reverse_kwargs(display)))
-            return _finalize(
+            manifest = _finalize(
                 repo=repo, storage=storage, settings=settings, namespace=namespace, name=name,
                 version=version, changelog=changelog, owner=owner, published_by=published_by,
                 spec_dir=spec_dir, allow_test_data=allow_test_data,
             )
+            return ImportedManifest(**manifest.model_dump(), import_notes=notes)
     finally:
         if gate is not None:
             gate.release()

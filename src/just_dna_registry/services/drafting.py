@@ -488,6 +488,7 @@ def _pack(
     # `None` could not be measured (a role-blind build cannot see assertion methods), and an empty account means the
     # citation table was not consulted. Both pass through as upstream sent them.
     withheld = getattr(result, "withheld", None)
+    panel = getattr(result, "panel_provenance", None)
 
     report = {
         "source": source.name,
@@ -504,6 +505,11 @@ def _pack(
         # Every drafter runs snapshot-only here, whatever the source: no live registry was asked.
         "offline": True,
         "withheld": None if withheld is None else dict(withheld),
+        # ClinVar's two (0.40), `None` for a drafter that has none. `unjudged_links` counts the citation links kept
+        # although nothing said what they support. `panel_provenance` is the `module_spec.yaml` block recording which
+        # panel was asked for: upstream leaves writing it to the caller, and a remote one never saw it.
+        "unjudged_links": getattr(result, "unjudged_links", None),
+        "panel_provenance": panel.model_dump(mode="json") if panel is not None else None,
         "warnings": list(getattr(result, "warnings", [])),
         "normalized": list(info),
         "normalization_warnings": list(warnings),
@@ -545,6 +551,12 @@ def _pack(
             f" {withheld[NOT_CONSULTED]} more row(s) were held back because this server asks no live registry when it "
             f"drafts: they can be placed only through the ClinGen Allele Registry. Run "
             f"`just-dna-enricher draft-panel --source {source.name}` on your own machine, online, to try them."
+        )
+
+    if panel is not None:
+        report["next_step"] += (
+            " Copy this report's `panel_provenance` into module_spec.yaml under that name: it records which panel was "
+            "asked for, and the drafter does not write it."
         )
 
     members: list[tuple[str, bytes]] = []

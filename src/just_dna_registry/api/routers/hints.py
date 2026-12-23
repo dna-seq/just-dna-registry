@@ -35,6 +35,7 @@ from just_dna_registry.models.api import (
     CitationHintReport,
     GeneHintReport,
     HintCost,
+    LitvarGeneHintReport,
     OldAssemblyHintReport,
     TraitHintReport,
     VariantHintBatch,
@@ -341,6 +342,34 @@ async def hint_gene(
     cost = await meter(request, settings, {"ontology": 1})
     answer = await run_in_threadpool(hint_service.run_gene, symbol=symbol)
     return GeneHintReport(**answer.payload, cost=cost)
+
+
+@router.get("/litvar", response_model=LitvarGeneHintReport, dependencies=[Depends(rate_limit("hint"))])
+async def hint_litvar(
+    request: Request,
+    settings: SettingsDep,
+    account: MaybeAccountDep,
+    gene: str = Query(..., min_length=1, max_length=64),
+    limit: int = Query(100, ge=1, le=1000, description="How many nodes to list; `total` and `tiers` count them all"),
+) -> LitvarGeneHintReport:
+    """Which nodes NCBI's LitVar holds under a gene, by tier (0.40). For a module's own loci, `?litvar=` on `/check`.
+
+    Online only (LitVar publishes no snapshot), so it needs a token. `503 upstream_unavailable` when LitVar does not
+    answer: an empty list would read as a gene with no literature.
+    """
+    _require_enabled(settings)
+    _resolve_offline(settings, account, False)
+    cost = await meter(request, settings, {"ncbi": 1})
+    from just_dna_enricher.litvar import LitvarError
+
+    try:
+        answer = await run_in_threadpool(hint_service.run_litvar_gene, gene=gene, limit=limit)
+    except LitvarError as exc:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"error": "upstream_unavailable", "upstream": "litvar", "errors": [str(exc)]},
+        ) from exc
+    return LitvarGeneHintReport(**answer.payload, cost=cost)
 
 
 @router.get("/trait", response_model=TraitHintReport, dependencies=[Depends(rate_limit("hint"))])

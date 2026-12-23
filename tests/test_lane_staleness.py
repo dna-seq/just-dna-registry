@@ -24,8 +24,10 @@ from just_dna_registry.services.enrich import (
     lane_inspection,
     lane_presence,
     lane_staleness,
+    lane_status,
     rebuild_derived_lane,
 )
+from just_dna_registry.services.lane_readers import lane_readers
 from just_dna_registry.version import installed_enricher
 
 
@@ -275,3 +277,120 @@ def test_a_lane_built_only_when_named_is_never_aged(tmp_path: Path, monkeypatch:
     assert named and others, "upstream's registry no longer has both kinds; the test reads nothing"
     monkeypatch.setattr(enrich, "lane_presence", lambda settings: dict.fromkeys(cache_lanes(), tmp_path))
     assert {age.lane for age in enrich.derived_lane_ages(Settings(db_path=tmp_path / "r.db"))} == others
+
+
+def test_caches_reads_a_derived_lane_over_a_moved_parent_as_stale(tmp_path: Path) -> None:
+    """`GET /caches`' projection: `stale` with the lane's own reason, still read locally, release still named; and
+    the box's own lane reads what upstream's status says of it."""
+    copy, pinned = _backdated_copy(tmp_path)
+    readers = lane_readers()
+
+    own = {lane.name: lane for lane in lane_status(Settings(), readers).lanes}["mitomap_miss"]
+    assert (own.state == "stale") is _upstream_says_stale(Settings())
+
+    moved = Settings(mitomap_miss_cache=copy)
+    lane = {lane.name: lane for lane in lane_status(moved, readers).lanes}["mitomap_miss"]
+    assert lane.state == "stale" and lane.stale_reason is not None and pinned in lane.stale_reason
+    assert lane.stale_reason == lane_staleness(cache_lanes(), lane_inspection(moved)).stale["mitomap_miss"]
+    assert lane.proxied == "local" and pinned in (lane.release or "")
+
+
+# --- 0.40: a lane upstream builds only when named (`named_only`), named to `warm-caches`.
+
+
+def _warm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *args: str):
+    cache = tmp_path / "cache"
+    cache.mkdir(exist_ok=True)
+    monkeypatch.setenv("REGISTRY_DB_PATH", str(tmp_path / "m.db"))
+    monkeypatch.setenv("JUST_DNA_PIPELINES_CACHE_DIR", str(cache))
+    monkeypatch.delenv(cache_lanes()["ensembl_rsid_index"].env_var, raising=False)
+    cli.get_settings.cache_clear()
+    try:
+        return CliRunner().invoke(
+            cli.app, ["warm-caches", "--no-clinvar", "--no-ensembl", "--no-reference", *_NO_PUBLISH, *args]
+        )
+    finally:
+        cli.get_settings.cache_clear()
+
+
+_NO_PUBLISH = [flag for name in sorted(enrich.publish_lanes()) for flag in ("--exclude", name)]
+
+
+def _index_builder(built: bool | None, seen: list[Path]):
+    def build(lane: caches.CacheLane, request: caches.RebuildRequest) -> caches.RebuildOutcome:
+        assert lane.name == "ensembl_rsid_index" and request.named
+        seen.append(request.out_dir)
+        (request.out_dir / "data").mkdir()
+        (request.out_dir / "release.json").write_text(json.dumps({"builder_version": installed_enricher()}))
+        return caches.RebuildOutcome(lane.name, built, "3 rsID loci" if built else "the ensembl parent is missing")
+
+    return build
+
+
+def test_warm_caches_builds_a_named_only_lane_when_it_is_named(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Whale, 2026-12-23: the plain run offered the build, and `--apply` handed the lane to `prepare_caches`, which
+    never builds one. Named, it is built beside its place and moved in whole."""
+    seen: list[Path] = []
+    monkeypatch.setattr(caches, "rebuild_lane", _index_builder(True, seen))
+    target = tmp_path / "cache" / "ensembl_rsid_index"
+
+    planned = _warm(tmp_path, monkeypatch, "--lane", "ensembl_rsid_index")
+    assert planned.exit_code == 1 and "ensembl_rsid_index to build" in planned.output, planned.output
+    assert not seen and not target.exists()
+
+    done = _warm(tmp_path, monkeypatch, "--lane", "ensembl_rsid_index", "--apply")
+    assert done.exit_code == 0 and "3 rsID loci" in done.output, done.output
+    assert len(seen) == 1 and seen[0] != target and seen[0].parent == target.parent
+    assert (target / "release.json").is_file() and not seen[0].exists()
+    assert target.stat().st_mode & 0o7777 == target.parent.stat().st_mode & 0o7777  # not mkdtemp's 0700
+
+
+@pytest.mark.parametrize("named", [True, False])
+def test_a_pull_that_moves_the_indexs_core_never_leaves_it_stale_in_silence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, named: bool
+) -> None:
+    """The index was current when the run listed it and its Ensembl core moved in the same run: rebuilt when the run
+    named it, else said, since a stale one sends every rsID lookup back to the scan (17 s against 0.9 s on whale)."""
+    calls: list[str] = []
+    real = enrich.lane_inspection
+    held = tmp_path / "held"
+    held.mkdir()
+    monkeypatch.setattr(enrich, "lane_inspection", lambda settings: enrich.LaneInspection(
+        {**real(settings).present, "ensembl_rsid_index": held}, {}))
+    monkeypatch.setattr(enrich, "lane_staleness", lambda lanes, inspected: enrich.LaneStaleness(
+        {"ensembl_rsid_index": "the core has moved"} if "pulled" in calls else {}, {}))
+    monkeypatch.setattr(enrich, "derived_lane_ages", lambda settings: [])
+    monkeypatch.setattr(caches, "prepare_caches", lambda lanes, **_: calls.append("pulled") or [])
+    monkeypatch.setattr(enrich, "build_named_lane", lambda settings, name: calls.append(name) or (True, "built"))
+    args = ["--lane", "ensembl_rsid_index"] if named else []
+    result = _warm(tmp_path, monkeypatch, *args, "--lane", "strchive", "--apply")
+    if named:
+        assert calls == ["pulled", "ensembl_rsid_index"] and "✓ ensembl_rsid_index" in result.output, result.output
+    else:
+        assert calls == ["pulled"] and "--lane ensembl_rsid_index --apply" in result.output, result.output
+
+
+def test_a_named_only_lane_nobody_named_is_never_built(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[Path] = []
+    monkeypatch.setattr(caches, "rebuild_lane", _index_builder(True, seen))
+    result = _warm(tmp_path, monkeypatch, "--all")  # `--all` selects it, and selecting is not naming
+    assert "built only when named: `--lane ensembl_rsid_index`" in result.output, result.output
+    assert "ensembl_rsid_index to build" not in result.output and not seen
+
+
+def test_a_named_build_that_cannot_run_or_would_overwrite_leaves_the_place_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A missing parent is *could not run*, not a failure; a directory holding something else is refused unbuilt."""
+    seen: list[Path] = []
+    monkeypatch.setattr(caches, "rebuild_lane", _index_builder(None, seen))
+    target = tmp_path / "cache" / "ensembl_rsid_index"
+    blocked = _warm(tmp_path, monkeypatch, "--lane", "ensembl_rsid_index", "--apply")
+    assert blocked.exit_code == 0 and "parent is missing" in blocked.output, blocked.output
+    assert len(seen) == 1 and not target.exists()
+
+    target.mkdir()
+    (target / "notes.txt").write_text("somebody's")
+    refused = _warm(tmp_path, monkeypatch, "--lane", "ensembl_rsid_index", "--apply")
+    assert refused.exit_code == 1 and "move it aside" in refused.output, refused.output
+    assert len(seen) == 1 and [p.name for p in target.iterdir()] == ["notes.txt"]

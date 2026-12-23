@@ -9,6 +9,20 @@ from just_dna_format.manifest import ModuleManifest, Stats
 from pydantic import BaseModel, Field, field_validator
 
 
+class ImportedManifest(ModuleManifest):
+    """What `POST .../versions/import` answers: the published manifest, and what the import could not carry (0.40).
+
+    `import_notes` is about this import and not about the module, so the stored `manifest.json` never holds it."""
+
+    import_notes: list[str] = Field(
+        default_factory=list,
+        description=(
+            "What reversing a parquet-only archive dropped, in upstream's words: today, the verification records its "
+            "manifest carried, which no parquet holds. Empty for a spec archive, where nothing is reversed"
+        ),
+    )
+
+
 class CardStats(BaseModel):
     """Stats shown on a module card (genes truncated; full list lives in the manifest)."""
 
@@ -1051,6 +1065,13 @@ class StaleRsidEntry(BaseModel):
             "reported in `rsid_warnings` instead"
         ),
     )
+    live_asked: bool | None = Field(
+        default=None,
+        description=(
+            "Whether a live dbSNP batch gave this state (0.40): `false` is the history lane answering while dbSNP was "
+            "out, so the state may be older than dbSNP's; `null` is no live batch asked"
+        ),
+    )
 
 
 class RsidWarningEntry(BaseModel):
@@ -1063,6 +1084,54 @@ class RsidWarningEntry(BaseModel):
         default=None, description="The warning's code, a member of upstream's `VALID_WARNING_CODES`"
     )
     warning: str = Field(description="The warning in upstream's words")
+    live_asked: bool | None = Field(
+        default=None,
+        description=(
+            "Whether a live dbSNP batch gave this state (0.40): `false` is the history lane answering while dbSNP was "
+            "out, so the state may be older than dbSNP's; `null` is no live batch asked"
+        ),
+    )
+
+
+class HlaAssignmentSummary(BaseModel):
+    """Whether the module's HLA allele names are ones IPD-IMGT/HLA assigns (0.40). Every enrichment asks it."""
+
+    subjects: int = Field(description="Distinct HLA allele names read from the haplotype and diplotype tables")
+    findings: int | None = Field(
+        default=None,
+        description="Names deleted or never assigned in `release`. `null` means nothing was compared, never none found",
+    )
+    skipped: str | None = Field(
+        default=None,
+        description=(
+            "Why nothing was compared: `offline` or `no_reference` (this deployment holds no allele lists, which "
+            "only its operator can build), `unsupported` (a table that could not be read), or an outage. `null` when "
+            "the names were compared"
+        ),
+    )
+    detail: str = Field(default="", description="Upstream's account, naming the alleles and their rows; no paths")
+    release: str | None = Field(default=None, description="The IPD-IMGT/HLA release the names were compared with")
+    notice: str | None = Field(default=None, description="The attribution IPD-IMGT/HLA asks for, when it answered")
+
+
+class AnswerUsageEntry(BaseModel):
+    """One source and release: how many subjects were served from stored answers and how many asked live (0.40)."""
+
+    source: str
+    release: str | None = Field(default=None, description="`null` when the source states none")
+    stored: int = 0
+    live: int = 0
+    store_enabled: bool = Field(default=True, description="`false`: the answer store was off, so all were live")
+
+
+class DoiCitationEntry(BaseModel):
+    """A work cited by DOI alone (`pmid=NONE`), and what Crossref said of it (0.40). Asked again on every online run."""
+
+    doi: str
+    exists: bool | None = Field(default=None, description="`null`: not asked or not answered; `asked` tells which")
+    asked: bool = False
+    title: str | None = Field(default=None, description="The title Crossref records. Reported, never compared")
+    agency: str | None = Field(default=None, description="Who registered the DOI, when not Crossref")
 
 
 class VrsCoverage(BaseModel):
@@ -1099,6 +1168,13 @@ class FrequencyCheck(BaseModel):
         default_factory=list, description="Never askable — distinct from asked and absent"
     )
     sources: list[str] = Field(default_factory=list)
+    unanswered: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Alleles gnomAD answered with an error rather than a record (0.40): nothing was established "
+            "about them. Never in `missing`, which is asked and absent. Re-run to ask again"
+        ),
+    )
     skipped_offline: bool = False
     unreachable: list[str] = Field(
         default_factory=list,
@@ -1132,6 +1208,28 @@ class LiteratureCheck(BaseModel):
     quotes_found: int = 0
     quotes_unchecked: int = Field(
         default=0, description="A quote that could not be checked is not a quote that passed"
+    )
+    quotes_checked: int = Field(
+        default=0,
+        description="Quotes a retrieved text settled (0.40), the denominator of `quotes_found`: the rest are misses",
+    )
+    quotes_unexamined: int = Field(
+        default=0,
+        description=(
+            "Quotes authored after `literature.csv` pinned their citation, so no run has read them (0.40). A part of "
+            "`quotes_unchecked`"
+        ),
+    )
+    quotes_without_pmid: int = Field(
+        default=0, description="Quotes on rows cited with `pmid=NONE`, which no PubMed lookup reaches (0.40)"
+    )
+    citations_without_pmid: int = Field(default=0, description="Rows cited with `pmid=NONE`, on any table (0.40)")
+    doi_citations: list[DoiCitationEntry] = Field(
+        default_factory=list, description="The works cited by DOI alone, one per DOI (0.40)"
+    )
+    fulltext_misses: list[str] = Field(
+        default_factory=list,
+        description="PMIDs whose full text was read and lacks an authored quote (0.40): the claim to look at first",
     )
     titles_as_quotes: list[str] = Field(
         default_factory=list,
@@ -1209,6 +1307,63 @@ class FunctionConflictEntry(BaseModel):
     authored: str | None = None
     reported: str | None = None
     source: str
+
+
+class LaneAgreementCheck(BaseModel):
+    """What one authority's snapshot says beside the module's own claims (0.40). A difference between two authorities,
+    never a defect: it does not move `would_publish`. Shared by `repeat_bands`, `drug_labels` and `variant_impact`."""
+
+    release: str | None = Field(default=None, description="The snapshot's release; `null` when none was read")
+    compared: int = Field(
+        default=0,
+        description="How many of the module's claims the source spoke to. `0` with no findings found nothing out",
+    )
+    not_checked: str | None = Field(
+        default=None, description="Why nothing was compared, as a code, where the source's check gives one"
+    )
+    findings: list[str] = Field(default_factory=list)
+    withheld: list[str] = Field(
+        default_factory=list,
+        description="Claims nothing could be compared with, and why (the first 500). Never an absence",
+    )
+    withheld_count: int = Field(default=0, description="How many claims nothing could be compared with")
+    unreachable: list[str] = Field(
+        default_factory=list,
+        description="Sources asked that never answered. Non-empty means part of this is unchecked, never clean",
+    )
+    retired: list[str] = Field(
+        default_factory=list, description="Sources whose endpoint is closed: upgrade the enricher, never re-run"
+    )
+    warnings: list[str] = Field(default_factory=list, description="Why the leg could not run, or ran in part")
+
+
+class LitvarLocus(BaseModel):
+    """What LitVar holds for one rsID, and at which tier. An allele's papers and a position's are different counts."""
+
+    rsid: str
+    asked_tier: str = Field(description="`allele` when the module names an allele there, else `position`")
+    tier: str = Field(description="allele | position | absent | unchecked: the tier that answered")
+    reason: str = Field(description="Upstream's code for how it landed there; `detail` says it in words")
+    detail: str
+    position_pmids: int | None = Field(default=None, description="Papers on the position; `null`: not established")
+    allele_pmids: int | None = Field(default=None, description="Papers on this very allele; `null`: no such answer")
+    position_only_pmids: int | None = Field(default=None, description="Position papers no allele claims")
+
+
+class LitvarCheck(BaseModel):
+    """Which papers NCBI's LitVar holds per locus (0.40). Online only. Coverage, never evidence for a claim."""
+
+    loci: list[LitvarLocus] = Field(default_factory=list)
+    without_rsid: list[str] = Field(default_factory=list, description="Loci with no rsID, which LitVar cannot be asked")
+    skipped_offline: bool = False
+    unreachable: list[str] = Field(
+        default_factory=list,
+        description="Sources asked that never answered. Non-empty means part of this is unchecked, never clean",
+    )
+    retired: list[str] = Field(
+        default_factory=list, description="Sources whose endpoint is closed: upgrade the enricher, never re-run"
+    )
+    warnings: list[str] = Field(default_factory=list, description="Why the leg could not run, or ran in part")
 
 
 class PgxCheck(BaseModel):
@@ -1410,6 +1565,20 @@ class AlleleMismatchEntry(BaseModel):
     )
 
 
+class ClinSigComparisonSummary(BaseModel):
+    """What the ClinVar cross-check put and what came back (0.40): the denominators of `clin_sig_conflicts`.
+
+    `compared: 0` with `not_asked` above zero is a check that ran and compared nothing."""
+
+    compared: int = Field(default=0, description="Authored values ClinVar held a record to compare with")
+    no_record: int = Field(default=0, description="Asked, and ClinVar holds nothing at those coordinates")
+    not_asked: int = Field(default=0, description="Authored values withheld, so never put to ClinVar")
+    not_asked_reasons: dict[str, int] = Field(
+        default_factory=dict,
+        description="How many were withheld for each reason, by upstream's own token. A new token may appear",
+    )
+
+
 class PlacementSummary(BaseModel):
     """Format 0.8's placement comparison (upstream RM267): an indel's placement is compared with a
     second authority, and a locus two authorities place as different events is **withheld**, never
@@ -1541,12 +1710,31 @@ class EnrichmentReport(BaseModel):
             "against itself and its zero structurally guaranteed."
         ),
     )
+    clin_sig_comparison: ClinSigComparisonSummary | None = Field(
+        default=None,
+        description=(
+            "How many authored values the cross-check compared, found no record for, and never asked (0.40). "
+            "Null when it did not run, which `clin_sig_not_checked` explains. Read it before an empty "
+            "`clin_sig_conflicts`: a check that ran can have asked nothing"
+        ),
+    )
     stale_rsids: list[StaleRsidEntry] = Field(default_factory=list)
     rsid_warnings: list[RsidWarningEntry] = Field(
         default_factory=list,
         description=(
             "rsIDs the currency check answered with a warning that does not refuse (0.39, format 0.12). Empty "
             "offline, where no currency check runs (`verify_rsids`), as well as when nothing was found"
+        ),
+    )
+    hla_assignment: HlaAssignmentSummary | None = Field(
+        default=None,
+        description="The HLA allele-name check (0.40). `null` when the module authors no HLA allele name",
+    )
+    answer_usage: list[AnswerUsageEntry] = Field(
+        default_factory=list,
+        description=(
+            "Per source and release, subjects served from this deployment's stored answers and subjects asked live "
+            "(0.40). Empty when no live source was needed. A stored answer is as old as its release"
         ),
     )
     par_twins_dropped: list[str] = Field(
@@ -1563,6 +1751,14 @@ class EnrichmentReport(BaseModel):
     identifiers: IdentifierCheck | None = None
     acmg: AcmgCheck | None = None
     pgx: PgxCheck | None = None
+    repeat_bands: LaneAgreementCheck | None = Field(default=None, description="Repeat bands vs STRchive (0.40)")
+    drug_labels: LaneAgreementCheck | None = Field(
+        default=None, description="PGx claims vs five regulators' drug labels (0.40); ClinPGx's terms, so `declared_use`"
+    )
+    variant_impact: LaneAgreementCheck | None = Field(
+        default=None, description="Variants vs AlphaGenome's AVI scores (0.40); `compared` counts those with a score"
+    )
+    litvar: LitvarCheck | None = Field(default=None, description="Papers per locus, by tier (0.40)")
 
 
 class CheckReport(BaseModel):
@@ -1629,7 +1825,10 @@ class CacheLaneStatus(BaseModel):
     #: operator to run a pull that will not fix it. **`unreadable`** (0.39, format 0.12 RM509) is a lane this
     #: server may not read at all, so it cannot even tell which of the other three it is; a pull would meet
     #: the same directory, so it is never folded into `absent` either.
-    state: str = Field(description="present | partial | absent | unreadable")
+    #: **`stale`** (0.40, upstream's state since enricher 0.9) is a derived lane present on disk over parents
+    #: that moved since it was built: a `mitomap_miss` joined over last month's ClinVar. Upstream's readers
+    #: refuse it and its drafter warns, so it is not called present; `warm-caches --lane <name> --apply` rebuilds it.
+    state: str = Field(description="present | stale | partial | absent | unreadable")
     release: str | None = Field(
         default=None,
         description=(
@@ -1651,6 +1850,14 @@ class CacheLaneStatus(BaseModel):
         description=(
             "Why the lane could not be inspected, beside `state: unreadable` (0.39): the operating "
             "system's words for the cause and the remedy, never the path. `null` for every other state."
+        ),
+    )
+    stale_reason: str | None = Field(
+        default=None,
+        description=(
+            "Why a derived lane no longer matches its parents, beside `state: stale` (0.40): the lane's own "
+            "`stale_reason` in upstream's words, naming each moved parent with the release it was built over "
+            "and the one present now. `null` for every other state. `registry warm-caches --lane <name> --apply` rebuilds it."
         ),
     )
     route: str = Field(
@@ -1880,6 +2087,19 @@ class VariantHintReport(BaseModel):
             "from two opposite histories, so this is its sibling."
         ),
     )
+    rsid_warning: str | None = Field(
+        default=None, description="Why the state needs a second look, in upstream's words (0.40). It does not refuse"
+    )
+    rsid_warning_code: str | None = Field(
+        default=None, description="That warning's code, a member of upstream's `VALID_WARNING_CODES` (0.40)"
+    )
+    rsid_source_release: str | None = Field(
+        default=None, description="The dbSNP history release that gave the state, when a snapshot did (0.40)"
+    )
+    rsid_history_targets: list[str] = Field(
+        default_factory=list,
+        description="Every rsID this one was finally merged into, by the dbSNP history (0.40). More than one is a split",
+    )
     source: str | None = Field(
         default=None,
         description=(
@@ -1959,6 +2179,25 @@ class GeneHintReport(BaseModel):
     current: str | None = None
     hgnc_id: str | None = None
     location: str | None = None
+    cost: HintCost = Field(default_factory=HintCost)
+
+
+class LitvarNodeEntry(BaseModel):
+    node_id: str
+    tier: str = Field(description="clingen | rsid | gene | mention. A `mention` is mined text and names no allele")
+    rsid: str | None = None
+    clingen_id: str | None = None
+    name: str | None = None
+    pmid_count: int | None = Field(default=None, description="`null` when the listing does not say, never a zero")
+
+
+class LitvarGeneHintReport(BaseModel):
+    """`GET /hint/litvar`: every node LitVar holds under a gene symbol, by tier (0.40)."""
+
+    gene: str | None = None
+    tiers: dict[str, int] = Field(default_factory=dict, description="Tier to how many nodes, over all of them")
+    total: int = 0
+    nodes: list[LitvarNodeEntry] = Field(default_factory=list, description="The first `limit`, allele nodes first")
     cost: HintCost = Field(default_factory=HintCost)
 
 

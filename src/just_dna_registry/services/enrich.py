@@ -43,13 +43,17 @@ from just_dna_registry.config import Settings, get_settings
 from just_dna_registry.models.api import (
     AcmgCheck,
     AlleleMismatchEntry,
+    AnswerUsageEntry,
     CacheLaneStatus,
     CacheStatusReport,
     CheckReport,
+    ClinSigComparisonSummary,
     ClinSigConflictEntry,
+    DoiCitationEntry,
     EnrichmentReport,
     FrequencyCheck,
     FunctionConflictEntry,
+    HlaAssignmentSummary,
     IdentifierCheck,
     LiteratureCheck,
     PgxCheck,
@@ -109,6 +113,10 @@ PGX_REFERENCES: tuple[str, ...] = ("cpic", "pharmvar", "clinpgx")
 #: `assets/acmg_sf/` via `acmg_snapshot_url`; see `cli._fetch_acmg_snapshot`. That
 #: is a reason, not a failure, and `warm-caches` reports it as the lane's own recorded sentence.
 CHECK_REFERENCES: tuple[str, ...] = ("acmg",)
+
+#: The lanes `/check`'s agreement legs open (0.40, `services/lane_checks.py`), for `lane_readers`. Not in
+#: `CHECK_REFERENCES`: that set is what a boot warns about, and a box without these loses one opt-in leg.
+AGREEMENT_LANES: tuple[str, ...] = ("strchive", "drug_labels", "alphagenome_avi")
 
 #: The snapshots a pass **in this service** reads. Keys are what `configured_caches` /
 #: `available_references` are keyed by, and what the boot check and the `/check` notes name.
@@ -942,6 +950,36 @@ def rebuild_derived_lane(settings: Settings, age: LaneAge) -> tuple[bool | None,
     return True, f"{outcome.detail}; the {age.built_by} build is kept at {backup}"
 
 
+def build_named_lane(settings: Settings, name: str) -> tuple[bool | None, str]:
+    """Build a lane upstream builds only when named (`CacheLane.named_only`, the rsID index), where it is read (0.40).
+
+    `prepare_caches` answers such a lane with the command to run and builds nothing, even when it is asked for by
+    name, so `warm-caches --lane` offered a build that `--apply` then declined. A present one (over a parent that
+    moved) is swapped as every derived lane is, the old build kept. An absent one is staged beside its place, so no
+    reader ever resolves half of it, and a directory already holding something else is refused, never cleared.
+    """
+    from just_dna_enricher.caches import RebuildRequest, rebuild_lane
+
+    present = lane_presence(settings)
+    if (where := present.get(name)) is not None:
+        return rebuild_derived_lane(settings, LaneAge(name, where, _builder_version(where), installed_enricher()))
+    lane = cache_lanes()[name]
+    target = _lane_directory(lane, lane_destinations(settings).get(name))
+    if target is None:
+        return None, f"no place to build it is configured; set {lane.env_var}"
+    if target.exists() and (not target.is_dir() or any(target.iterdir())):
+        return False, f"{target} holds something that is not a readable snapshot: move it aside first"
+    parents = {parent: Path(held) for parent in lane.parents if (held := present.get(parent)) is not None}
+    target.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=f".{target.name}.rebuild-", dir=target.parent))
+    outcome = rebuild_lane(lane, RebuildRequest(out_dir=staging, parents=parents))
+    if outcome.built is not True:
+        return outcome.built, f"{outcome.detail} (staging left at {staging})"
+    staging.chmod(target.parent.stat().st_mode & 0o7777)  # `mkdtemp` makes it 0700; the server may be another user
+    staging.rename(target)
+    return True, outcome.detail
+
+
 #: Which group of passes here reads each lane, for the one field `REFERENCE_NAMES` cannot carry: a
 #: bare `read_here: true` says something opens it and not *what*, and an operator deciding whether a
 #: missing snapshot matters needs the second half. Derived from the same four tuples the boot check
@@ -951,6 +989,7 @@ LANE_GROUPS: dict[str, str] = (
     | dict.fromkeys(METRICS_REFERENCES, "metrics")
     | dict.fromkeys(PGX_REFERENCES, "pgx")
     | dict.fromkeys(CHECK_REFERENCES, "checks")
+    | dict.fromkeys(AGREEMENT_LANES, "agreement")
 )
 
 
@@ -1027,6 +1066,9 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
 
     inspection = lane_inspection(settings)
     present = inspection.present
+    # `stale` (V5): a derived lane over parents that moved, and one whose staleness cannot be read is unreadable.
+    moved = lane_staleness(lanes, inspection)
+    unreadable_reasons = {**inspection.unreadable, **moved.unreadable}
     configured = lane_destinations(settings)
     statuses: list[CacheLaneStatus] = []
     # A lane the box does not hold is still answered by the caching proxy when it has a repo to read
@@ -1038,8 +1080,12 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
         where = present.get(name)
         release: str | None = None
         unreadable = False
-        if where is not None:
-            state = "present"
+        if name in moved.unreadable:
+            state = "unreadable"
+        elif where is not None:
+            # `stale`: on disk over parents that moved since it was built. The release is still read: its label
+            # names the parent release it was joined over.
+            state = "stale" if name in moved.stale else "present"
             release, unreadable = lane_release(lane, where)
         elif name in inspection.unreadable:
             # Before any probe of our own: listing a directory the server may not read raises too (0.39).
@@ -1083,7 +1129,8 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             state=state,
             release=release or None,
             release_unreadable=unreadable,
-            unreadable_reason=inspection.unreadable.get(name),
+            unreadable_reason=unreadable_reasons.get(name),
+            stale_reason=moved.stale.get(name),
             route=route,
             route_reason=reason,
             build_command=lane.build_command,
@@ -1091,7 +1138,7 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             licence_skip=skip,
             read_here=bool(readers.get(name)),
             readers=list(readers.get(name, ())),
-            proxied="local" if state == "present" else "remote" if name in published else "unavailable",
+            proxied="local" if state in ("present", "stale") else "remote" if name in published else "unavailable",
             group=LANE_GROUPS.get(name),
             configured=configured.get(name) is not None,
             parents=list(lane.parents),
@@ -1202,6 +1249,38 @@ def enrichment_subject_count(spec_dir: Path, stats: SpecStats) -> int:
         return stats.variant_count + sum(stats.table_rows.get(n, 0) for n in FALLBACK_SUBJECT_TABLES)
 
 
+def clin_sig_partial_note(comparison: Any) -> str | None:
+    """The line for a cross-check that ran and withheld some authored values, or `None` (0.40, V2).
+
+    `clin_sig_not_checked` stays `None` for it, so without this a run that asked ClinVar nothing read as a clean
+    one. The sentence is upstream's own (`str(ClinSigComparison)`), which words each reason."""
+    if comparison is None or not comparison.not_asked:
+        return None
+    return f"clin_sig cross-check was partial: {comparison}. The conflict list says nothing about the ones not asked."
+
+
+def _clin_sig_comparison(comparison: Any) -> ClinSigComparisonSummary | None:
+    if comparison is None:
+        return None
+    return ClinSigComparisonSummary(
+        compared=comparison.compared, no_record=comparison.no_record, not_asked=comparison.not_asked,
+        not_asked_reasons=dict(Counter(reason for _key, reason in comparison.not_asked_reasons)),
+    )
+
+
+def _hla_assignment(check: Any, settings: Settings) -> HlaAssignmentSummary | None:
+    """Upstream's `HlaAssignmentCheck` as the report carries it (0.40, V9). A skipped one can quote the operating
+    system on a file it could not open, so its text goes through the scrubber the run logs use."""
+    if check is None:
+        return None
+    from just_dna_registry.services.runs import PathScrubber
+
+    return HlaAssignmentSummary(
+        subjects=check.subjects, findings=check.findings, skipped=check.skipped, release=check.release,
+        notice=check.notice, detail=PathScrubber(settings)(check.detail),
+    )
+
+
 def clin_sig_skip_note(reason: str | None) -> str | None:
     """Turn `EnrichmentResult.clin_sig_not_checked` into a line for a publisher, or `None`.
 
@@ -1297,6 +1376,9 @@ def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     skipped = clin_sig_skip_note(result.clin_sig_not_checked)
     if skipped:
         notes.append(skipped)
+    partial = clin_sig_partial_note(result.clin_sig_comparison)
+    if partial:
+        notes.append(partial)
     unreachable = list(result.unreachable_rsids)
     if unreachable and offline:
         notes.append(offline_unreachable_sentence(unreachable))
@@ -1325,7 +1407,10 @@ def rsid_warning_entries(statuses: Iterable[Any]) -> list[RsidWarningEntry]:
     """Upstream's `EnrichmentResult.rsid_warnings` (format 0.12, RM546/RM547) as the report carries them: the
     warning's sentence and its code, which a `CodedWarning` holds and a plain string does not."""
     return [
-        RsidWarningEntry(rsid=s.rsid, state=s.state, code=getattr(s.warning, "code", None), warning=str(s.warning))
+        RsidWarningEntry(
+            rsid=s.rsid, state=s.state, code=getattr(s.warning, "code", None), warning=str(s.warning),
+            live_asked=s.live_asked,
+        )
         for s in statuses
         if s.warning is not None
     ]
@@ -1586,6 +1671,8 @@ def enrich_spec(
             # a publish refused needs to know whether the answer was "no locus" or "no reply", and the
             # second is a fact about this deployment's egress rather than about the module.
             unreachable_rsids=len(outcome.unreachable_rsids),
+            # Stored answers served and live ones asked, per source and release (0.40, V10), in upstream's words.
+            enrich_answers=[str(usage) for usage in result.answer_usage],
             vrs=(
                 f"{result.vrs.identified}/{result.vrs.alleles}" if result.vrs else "not minted"
             ),
@@ -1874,6 +1961,7 @@ def dry_run(
     pgx: bool = False,
     declared_use: str = "unstated",
     client_format: str | None = None,
+    legs: Any = None,
 ) -> CheckReport:
     """The `/check` worker: validate, then (unless the spec is broken) enrich and report.
 
@@ -1900,7 +1988,7 @@ def dry_run(
             namespace=namespace, name=name, publisher=publisher, strict=strict,
             offline=offline, frequencies=frequencies, literature=literature,
             identifiers=identifiers, acmg=acmg, pgx=pgx, declared_use=declared_use,
-            client_format=client_format, started=started,
+            client_format=client_format, started=started, legs=legs,
         )
 
 
@@ -1922,6 +2010,7 @@ def _dry_run_inner(
     declared_use: str,
     client_format: str | None,
     started: float,
+    legs: Any = None,
 ) -> CheckReport:
     from just_dna_registry.services.publish import PublishError, normalize_spec
 
@@ -2006,7 +2095,7 @@ def _dry_run_inner(
         settings=settings, spec_dir=spec_dir, offline=offline,
         caches=configured_caches(settings),
         frequencies=frequencies, literature=literature, identifiers=identifiers, acmg=acmg,
-        pgx=pgx, declared_use=declared_use,
+        pgx=pgx, declared_use=declared_use, legs=legs,
     )
     # Re-graded over the **enriched** tree, which is the state `compile_module` will meet. The
     # findings that only exist at this point are exactly the ones worth predicting: a resolution table
@@ -2104,8 +2193,10 @@ def _run_enrichment_passes(
     acmg: bool,
     pgx: bool = False,
     declared_use: str = "unstated",
+    legs: Any = None,
 ) -> EnrichmentReport:
-    """Run `enrich` plus whichever optional passes were asked for, and project the findings."""
+    """Run `enrich` plus whichever optional passes were asked for, and project the findings. `legs` is a
+    `lane_checks.LaneLegs` (0.40)."""
     from just_dna_enricher.enrich import EnrichmentError, enrich
 
     from just_dna_registry.services.publish import PublishError
@@ -2177,6 +2268,9 @@ def _run_enrichment_passes(
     skipped_clinsig = clin_sig_skip_note(result.clin_sig_not_checked)
     if skipped_clinsig:
         notes.append(skipped_clinsig)
+    partial_clinsig = clin_sig_partial_note(result.clin_sig_comparison)
+    if partial_clinsig:
+        notes.append(partial_clinsig)
     # Said in prose as well as in the field, for the reader who is looking at an unresolved list and
     # deciding what to do about it. Deliberately not merged with the missing-snapshot lines above: those
     # say resolution took a slower route, this says a question came back with no answer at all.
@@ -2225,13 +2319,21 @@ def _run_enrichment_passes(
         # Structured, beside the prose copy appended to `notes` above: a CI job branching on "was my
         # clin_sig actually checked" needs a token it can compare, not a sentence it has to match.
         clin_sig_not_checked=result.clin_sig_not_checked,
+        clin_sig_comparison=_clin_sig_comparison(result.clin_sig_comparison),
         stale_rsids=[
             StaleRsidEntry(
-                rsid=s.rsid, state=s.state, current=s.current, fatal=s.is_fatal
+                rsid=s.rsid, state=s.state, current=s.current, fatal=s.is_fatal, live_asked=s.live_asked
             )
             for s in result.stale_rsids
         ],
         rsid_warnings=rsid_warning_entries(result.rsid_warnings),
+        hla_assignment=_hla_assignment(result.hla_assignment, settings),
+        answer_usage=[
+            AnswerUsageEntry(
+                source=u.source, release=u.release, stored=u.stored, live=u.live, store_enabled=u.store_enabled
+            )
+            for u in result.answer_usage
+        ],
         par_twins_dropped=[f"{rsid} {chrom}:{start}" for rsid, chrom, start in result.par_twins_dropped],
         notes=notes,
         vrs=vrs_coverage(result.vrs),
@@ -2252,6 +2354,10 @@ def _run_enrichment_passes(
         report.acmg = _acmg_check(spec_dir, settings, offline)
     if pgx:
         report.pgx = _pgx_check(spec_dir, settings, offline, declared_use)
+    if legs is not None:
+        from just_dna_registry.services.lane_checks import run_lane_legs
+
+        run_lane_legs(legs, report, spec_dir, settings, offline=offline, declared_use=declared_use)
     return report
 
 
@@ -2267,7 +2373,8 @@ def _frequency_check(spec_dir: Path, offline: bool, clients: Any) -> FrequencyCh
     `write=False`: a dry run answers a question, it does not leave a `frequencies.csv` behind in a
     temp directory nobody will read. The pass still returns every row it built.
 
-    The three list fields are three different answers and are deliberately not merged. `covered` is
+    The list fields are different answers and are deliberately not merged. `unanswered` (0.40) is an allele gnomAD
+    answered with an error: through 0.39 it was in no list at all. `covered` is
     an allele gnomAD served counts for; `missing` is one it was asked about and does not have — a
     fact about a locus it does cover; `uncovered` is one it cannot cover at all (the Y
     pseudoautosomal region is hard-masked), where recording an absence would state something nobody
@@ -2338,8 +2445,13 @@ def _frequency_check(spec_dir: Path, offline: bool, clients: Any) -> FrequencyCh
         covered=len(result.covered),
         missing=list(result.missing),
         uncovered=list(result.uncovered),
+        unanswered=list(result.unanswered),
         sources=list(result.sources),
         skipped_offline=False,
+        warnings=[
+            f"gnomAD answered {len(result.unanswered)} allele(s) with an error rather than a record, so nothing "
+            f"was established about them. Re-run to ask again."
+        ] if result.unanswered else [],
     )
 
 
@@ -2388,6 +2500,16 @@ def _literature_check(spec_dir: Path, offline: bool, clients: Any) -> Literature
         quotes_authored=result.quotes_authored,
         quotes_found=result.quotes_found,
         quotes_unchecked=result.quotes_unchecked,
+        # 0.40 (V8): the denominators. `found X of authored Y` cannot tell a miss from a quote nobody read.
+        quotes_checked=result.quotes_checked,
+        quotes_unexamined=result.quotes_unexamined,
+        quotes_without_pmid=result.quotes_without_pmid,
+        citations_without_pmid=result.citations_without_pmid,
+        doi_citations=[
+            DoiCitationEntry(doi=c.doi, exists=c.exists, asked=c.crossref_asked, title=c.title, agency=c.agency)
+            for c in result.doi_citations
+        ],
+        fulltext_misses=[row.pmid for row in result.fulltext_misses],
         # Enricher 0.6.6 / RM118. `quotes_found` counts a title as a found quote, correctly — it *is*
         # in the fulltext — so on a module whose quotes are all titles the three counters above agree
         # with each other and establish nothing. This is the sibling field that says which of the two

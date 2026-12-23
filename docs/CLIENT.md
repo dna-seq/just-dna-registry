@@ -555,7 +555,8 @@ prints as `·`, "allowed on this instance and refused on production".
 **`check`** adds what only the network tier can see: an authored reference allele against the actual
 genome, `clin_sig` against ClinVar, rsIDs dbSNP has merged away, GA4GH allele-identity coverage, and
 optionally gnomAD frequencies (`--frequencies`), citations (`--literature`), ACMG SF membership
-(`--acmg`) and the PGx nomenclature cross-check (`--pgx`). It exits 0 only when the server says it
+(`--acmg`), the PGx nomenclature cross-check (`--pgx`), and since 0.40 STRchive's repeat bands (`--repeat-bands`),
+regulators' drug labels (`--drug-labels`), AlphaGenome's scores (`--variant-impact`) and LitVar's coverage (`--litvar`). It exits 0 only when the server says it
 `would_publish`.
 
 Three of its answers are about what could *not* be established. Each optional pass carries

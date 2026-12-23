@@ -293,6 +293,7 @@ export interface StaleRsidEntry {
   state: string;
   current: string | null;
   fatal: boolean;
+  live_asked: boolean | null;
 }
 
 export interface RsidWarningEntry {
@@ -300,6 +301,32 @@ export interface RsidWarningEntry {
   state: string;
   code: string | null;
   warning: string;
+  live_asked: boolean | null;
+}
+
+export interface HlaAssignmentSummary {
+  subjects: number;
+  findings: number | null;
+  skipped: string | null;
+  detail: string;
+  release: string | null;
+  notice: string | null;
+}
+
+export interface AnswerUsageEntry {
+  source: string;
+  release: string | null;
+  stored: number;
+  live: number;
+  store_enabled: boolean;
+}
+
+export interface DoiCitationEntry {
+  doi: string;
+  exists: boolean | null;
+  asked: boolean;
+  title: string | null;
+  agency: string | null;
 }
 
 export interface VrsCoverage {
@@ -313,6 +340,7 @@ export interface FrequencyCheck {
   covered: number;
   missing: string[];
   uncovered: string[];
+  unanswered: string[];
   sources: string[];
   skipped_offline: boolean;
   unreachable: string[];
@@ -327,7 +355,45 @@ export interface LiteratureCheck {
   quotes_authored: number;
   quotes_found: number;
   quotes_unchecked: number;
+  quotes_checked: number;
+  quotes_unexamined: number;
+  quotes_without_pmid: number;
+  citations_without_pmid: number;
+  doi_citations: DoiCitationEntry[];
+  fulltext_misses: string[];
   titles_as_quotes: string[];
+  skipped_offline: boolean;
+  unreachable: string[];
+  retired: string[];
+  warnings: string[];
+}
+
+export interface LaneAgreementCheck {
+  release: string | null;
+  compared: number;
+  not_checked: string | null;
+  findings: string[];
+  withheld: string[];
+  withheld_count: number;
+  unreachable: string[];
+  retired: string[];
+  warnings: string[];
+}
+
+export interface LitvarLocus {
+  rsid: string;
+  asked_tier: string;
+  tier: string;
+  reason: string;
+  detail: string;
+  position_pmids: number | null;
+  allele_pmids: number | null;
+  position_only_pmids: number | null;
+}
+
+export interface LitvarCheck {
+  loci: LitvarLocus[];
+  without_rsid: string[];
   skipped_offline: boolean;
   unreachable: string[];
   retired: string[];
@@ -396,6 +462,13 @@ export interface AlleleMismatchEntry {
   strand_flip: boolean;
 }
 
+export interface ClinSigComparisonSummary {
+  compared: number;
+  no_record: number;
+  not_asked: number;
+  not_asked_reasons: Record<string, number>;
+}
+
 export interface PlacementSummary {
   witnesses: string[];
   compared: number;
@@ -430,8 +503,11 @@ export interface EnrichmentReport {
   ref_mismatches: RefMismatchEntry[];
   clin_sig_conflicts: ClinSigConflictEntry[];
   clin_sig_not_checked: string | null;
+  clin_sig_comparison: ClinSigComparisonSummary | null;
   stale_rsids: StaleRsidEntry[];
   rsid_warnings: RsidWarningEntry[];
+  hla_assignment: HlaAssignmentSummary | null;
+  answer_usage: AnswerUsageEntry[];
   par_twins_dropped: string[];
   vrs: VrsCoverage;
   sources: string[];
@@ -441,6 +517,10 @@ export interface EnrichmentReport {
   identifiers: IdentifierCheck | null;
   acmg: AcmgCheck | null;
   pgx: PgxCheck | null;
+  repeat_bands: LaneAgreementCheck | null;
+  drug_labels: LaneAgreementCheck | null;
+  variant_impact: LaneAgreementCheck | null;
+  litvar: LitvarCheck | null;
 }
 
 export interface CheckReport {
@@ -479,6 +559,7 @@ export interface CacheLaneStatus {
   release: string | null;
   release_unreadable: boolean;
   unreadable_reason: string | null;
+  stale_reason: string | null;
   route: string;
   route_reason: string | null;
   build_command: string | null;
