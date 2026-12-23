@@ -38,8 +38,15 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 15:45 CET)
+## Now (2026-12-23, 16:00 CET)
 
+- **First thing in any new session: the night timers.** `CronList`; they are session-only and die with a clear. Re-arm
+  whichever is still ahead: 12-24 03:00 CET (#949, 0.40.1) and 12-25 03:00 CET (#956, 0.41.0).
+- **0.42's dry run over copies of both catalogs**, on whale: `/data/seats/lead-dry042/run.log`, starts by itself when the 0.42.0
+  suite ends, about 45 to 90 minutes. `polygon.dry.txt`, `production.dry.txt` and `*.sig.txt` beside it say what each box would
+  publish and hold: that is what 0.42's desk item needs. The folder is this seat's; remove it after the sweep.
+- **0.43 is open**: branch `0.43` off the 0.42 cut, worktree `.worktrees/0.43` (locked, no venv yet), S24's design in its
+  ROADMAP ("Design for 0.43"), with a critic since 15:55.
 - october is back since 14:41 CET.
 - **Deploy tonight, desk #949** (a session timer fires 02:59; gone if this session ends, re-arm it): default 2026-12-24 03:00 CET, or the first 03:00 october is
   on, and it takes the newest 0.40.x on PyPI. Read #949 for an answer first; then from `.worktrees/0.40`:
