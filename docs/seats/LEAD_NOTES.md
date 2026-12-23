@@ -54,7 +54,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   into main, push, `publish 0.40.0 --commit <merge> --push` **without `--deploy`**, file the desk item, then at 03:00 CET
   on 2026-12-24 (or the first 03:00 october is on) `release-tail.py deploy 0.40.0 --minor`. No sweep. Whale's suite skips
   the AlphaGenome tests (that lane is not copied); october ran them on the real lane 2026-12-23. Then D9, `unattended`.
-- **Integration notes owed**: 0.37 and 0.36 (`docs/DECISIONS.md` D4). The next adoption is format 0.13: the pm scopes
+- Integration notes for 0.36 and 0.37 are written (D4). The next adoption is format 0.13: the pm scopes
   it from upstream's draft note; `docs/seats/LEAD.md`, "The integration pattern", says how it is built.
 - **Suite speed**: compare 0.39.3's `seconds.txt` with 0.39.2's (`~/lead-run-*/seconds.txt` on whale) before cutting any snapshot.
 - Waiting on others: the pm on V14's exemption and V20's size (654055812).

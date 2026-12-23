@@ -1414,17 +1414,9 @@ not `just-dna-seq/registry`. The lead asks for them on the desk with the exact s
   and diplotype tables of the HLA-gene modules (if any, `ipd_imgt_hla` is built on whale); V5's cause, read from the
   2026-12-21 `warm-caches` run log. Each answer goes into the ledger's table.
 
-- **Integration notes for our own consumers, owed for 0.39, 0.37 and 0.36** (`docs/DECISIONS.md` D4, the person,
-  2026-12-21; **severity medium, `unattended`**, owner: lead; docs only, no release needed). `docs/INTEGRATION_0_39.md`
-  (format 0.12, `lane_range`), `docs/INTEGRATION_0_37.md` (the seqrepo methods, `--dry-run --compile`),
-  `docs/INTEGRATION_0_36.md` (format 0.10, the bound reference FASTA), written as upstream writes theirs: what a
-  consumer must change, may now use, can ignore. 0.39's first, since a consumer is adopting it now. **0.39's is the
-  baseline (D7)**: beside 0.39's delta, the whole surface a consumer meets today, every `RegistryClient` method and
-  `registry-client` command, every caching-proxy route (lanes, `/derived` passes, `/drafts` sources, `/hint/*`,
-  `/seqrepo`) with its offline and online flavour, and which enricher entry points we wrap and which we do not. The
-  pm's integration ledger (`docs/INTEGRATION_LEDGER.md`, its proxy and enricher-wrap matrices) is the source to
-  draw that from. 0.37's and 0.36's notes are then short deltas against it. From here on the
-  note is part of every release that moves the client contract or adopts an even upstream minor, written at the cut.
+- **Integration notes for our own consumers: written** (`docs/DECISIONS.md` D4, D7): `docs/INTEGRATION_0_36.md` and
+  `docs/INTEGRATION_0_37.md` on 2026-12-23, 0.39's (the baseline) with its release, 0.40's on its branch. From here on
+  the note is part of every release that moves the client contract or adopts an even upstream minor.
 
 - **Say which check records this server's run wrote** (E11's second half, the pm, 2026-12-20; **severity medium**, owner:
   lead; a minor). After the 0.38.8 patch every record reads as the publisher's word, ours included, because `producer`
