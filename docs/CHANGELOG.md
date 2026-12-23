@@ -8,7 +8,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 ## [0.40.0] — unreleased
 
-**Client surface:** unchanged. New response fields only.
+**Client surface:** unchanged. New response fields; `import_module` returns `ImportedManifest`, a `ModuleManifest`
+with `import_notes`.
 
 - **A ClinVar cross-check that asked nothing no longer reads clean** (V2). `/check` gains `clin_sig_comparison`: how many
   authored values were compared, had no ClinVar record, and were never asked, with why. Through 0.39 a run that
@@ -27,6 +28,10 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   the citations kept although ClinVar does not say what they support.
 - **`/hint/variant` carries the rest of dbSNP's answer** (V13): `rsid_warning` and its code, `rsid_source_release` and
   `rsid_history_targets`.
+- **`POST .../derived` says `retired`** (V15) for a pass whose source has closed its endpoint, where it said
+  `unavailable`, an outage worth a re-run. `registry-client derived` prints every pass that did not run, and why.
+- **An import says what it dropped** (V20): `import_notes` beside the published manifest, when a parquet-only archive's
+  manifest carried verification records, which the server cannot rebuild. Through 0.39 only the server's log said so.
 - **`GET /caches` reads a derived lane over parents that moved as `state: stale`, with `stale_reason`** (V5; 0.39.1
   carried the `warm-caches` half): the lane's own words, naming each parent's pinned and current release.
   `registry-client caches` and the console render it, and a lane whose staleness cannot be read is `unreadable`. An

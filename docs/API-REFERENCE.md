@@ -1139,7 +1139,8 @@ Publish from a **zip or tar.gz** archive (in-house packaging / legacy import). `
 A spec archive (contains `module_spec.yaml`) is recompiled directly, with every member carried, so
 a `logo.png` or `README.md` in the archive reaches the card exactly as it does through endpoint 10.
 The `title`/`icon`/`color` fields do not set a logo; they fill display metadata for a legacy archive
-only. For a spec, endpoint 10's `archive` form (0.27) is the same publish and the one to prefer. A legacy archive (only
+only. The answer is the manifest plus `import_notes` (0.40): what reversing a legacy archive dropped, today the
+verification records its manifest carried. The stored manifest never holds it. For a spec, endpoint 10's `archive` form (0.27) is the same publish and the one to prefer. A legacy archive (only
 `weights.parquet`, no spec) is reverse-engineered via `reverse_module` then recompiled. Extraction
 is path-traversal-safe. Same guards/response as endpoint 10, plus `422 {error: unsafe_archive|bad_archive|no_module_content}`.
 The *Spec layout* rules under endpoint 10 apply here too, and this is where they matter most: a zip is
@@ -1558,7 +1559,8 @@ exactly. An older server omits it.
 command names (`gwas`, `opentargets enrich`, `assertions`, `frequencies`, `gene-metrics`, `dosage`,
 `gene-validity`, `strchive-validity` (0.36), `ld-pairs`, `literature`, `alphagenome expression`), run after
 `enrich`, each on its own;
-`check.json` gains `passes: [{command, status: ran|skipped|unavailable|failed, detail, tables}]`.
+`check.json` gains `passes: [{command, status: ran|skipped|unavailable|retired|failed, detail, tables}]`
+(`retired` since 0.40: the source closed the endpoint, so upgrade the enricher rather than re-run).
 `offline=true` (the default) answers from snapshots only and costs nothing; `offline=false` lets a pass's
 live leg run, charged per upstream on the `/hint` ledger before it runs (`429 hint_pace_decayed` past the
 allowance). gnomAD's legs need `REGISTRY_HINT_ALLOW_GNOMAD`; `alphagenome expression` needs

@@ -14,6 +14,7 @@ to resolution policy, so it runs in the mode that lets those assertions be about
 """
 
 import io
+import json
 import tarfile
 import zipfile
 from pathlib import Path
@@ -21,6 +22,7 @@ from pathlib import Path
 import pytest
 import yaml
 from fastapi.testclient import TestClient
+from just_dna_format.manifest import Verification
 
 from just_dna_registry.api.app import create_app
 from just_dna_registry.config import Settings
@@ -259,6 +261,26 @@ def test_a_legacy_grch37_archive_needs_its_build_declared(
     assert declared["artifact"]["digest"] == original_digest, (
         "declaring the build has to reproduce the module's own bytes, not merely relabel it"
     )
+
+
+def test_an_import_says_it_dropped_the_verification_records(
+    client: TestClient, api_key: str, tmp_path: Path
+) -> None:
+    """V20 (0.40): no parquet holds them, so a reversed module loses them, and only the server's log said so. The note
+    is the import's, so the stored manifest does not carry it."""
+    bare, _ = _bare_parquet_zip(tmp_path, "GRCh38")
+    manifest = json.loads((tmp_path / "out-GRCh38" / "manifest.json").read_text())
+    manifest["verification"] = Verification().model_dump(mode="json")
+    with_records = io.BytesIO(bare)
+    with zipfile.ZipFile(with_records, "a") as zf:
+        zf.writestr("manifest.json", json.dumps(manifest))
+
+    plain = _import_bare(client, api_key, bare, "1.0.0")
+    assert plain["import_notes"] == [], "a bare archive carried nothing to drop"
+    [note] = _import_bare(client, api_key, with_records.getvalue(), "1.0.1")["import_notes"]
+    assert "verification attestation" in note and str(tmp_path) not in note and "/tmp" not in note
+    stored = client.get("/api/v1/modules/just-dna-seq/hfe_build/versions/1.0.1/manifest").json()
+    assert "1.0.1" in json.dumps(stored) and "import_notes" not in json.dumps(stored)
 
 
 def test_a_bare_archive_that_is_grch38_needs_no_declaration(

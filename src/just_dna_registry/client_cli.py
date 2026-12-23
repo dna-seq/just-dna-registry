@@ -24,7 +24,7 @@ from just_dna_registry import columns
 from just_dna_registry.client import RegistryClient, RegistryError, sent_input_hashes
 from just_dna_registry.installid import generate_install_id
 from just_dna_registry.lane_tags import reader_tag
-from just_dna_registry.specfiles import DERIVED_NOTE_FILE, DRAFT_REPORT_FILE
+from just_dna_registry.specfiles import DERIVED_NOTE_FILE, DERIVED_REPORT_FILE, DRAFT_REPORT_FILE
 from just_dna_registry.ui import standalone
 from just_dna_registry.version import VersionInfo, compatibility_error
 
@@ -523,6 +523,8 @@ def import_module(
     with _client(url, token, need_token=True) as c:
         manifest = c.import_module(namespace, name, version, archive, changelog=changelog, display=display)
     typer.echo(f"✓ imported {manifest.identity.canonical_id}  digest {manifest.artifact.digest}")
+    for note in manifest.import_notes:
+        typer.secho(f"  ! {note}", fg=typer.colors.YELLOW)
 
 
 @app.command()
@@ -1624,6 +1626,14 @@ def derived(
 
     for entry in written:
         typer.secho(f"  {entry}", fg=typer.colors.GREEN)
+    # A table missing from the archive is nothing to say or a pass that could not ask; only the report tells (0.40).
+    if DERIVED_REPORT_FILE in written:
+        for outcome in json.loads((spec_dir / DERIVED_REPORT_FILE).read_text(encoding="utf-8")).get("passes") or []:
+            if outcome.get("status") != "ran":
+                typer.secho(
+                    f"  · {outcome.get('command')}: {outcome.get('status')} — {outcome.get('detail')}",
+                    fg=typer.colors.YELLOW,
+                )
     typer.echo(
         f"{len(written)} file(s) into {spec_dir}. Read {DERIVED_NOTE_FILE} before the next "
         f"upload — a derived licensing.csv beside an authored sources.csv is refused, not merged."

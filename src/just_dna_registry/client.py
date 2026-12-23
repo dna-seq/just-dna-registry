@@ -23,6 +23,7 @@ from just_dna_registry.models.api import (
     CheckReport,
     CitationHintReport,
     GeneHintReport,
+    ImportedManifest,
     OldAssemblyHintReport,
     TraitHintReport,
     UpgradeStatusReport,
@@ -1144,7 +1145,7 @@ class RegistryClient:
         *,
         changelog: str = "",
         display: dict | None = None,
-    ) -> ModuleManifest:
+    ) -> ImportedManifest:
         """Publish from a zip/tar.gz archive (spec archive or legacy parquet-only + `display`).
 
         `display` carries the reverse-engineering metadata for a parquet-only archive: `title`,
@@ -1153,6 +1154,8 @@ class RegistryClient:
         assembly's refget accession), so reversing a GRCh37 archive as the format's GRCh38 default
         mints ids naming a base the module never carried. Pass it for a bare parquet archive that
         carries no `manifest.json` and is not GRCh38; an explicit value always wins.
+
+        The answer is the published manifest with `import_notes` beside it (0.40): what the import dropped.
         """
         self.assert_compatible()
         archive_path = Path(archive_path)
@@ -1165,7 +1168,7 @@ class RegistryClient:
             data=data,
             files={"archive": (archive_path.name, archive_path.read_bytes(), "application/octet-stream")},
         )
-        return ModuleManifest.model_validate(self._json(resp))
+        return ImportedManifest.model_validate(self._json(resp))
 
     def amend_changelog(
         self, namespace: str, name: str, version: str, changelog: str, *, append: bool = False

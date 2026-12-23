@@ -9,6 +9,20 @@ from just_dna_format.manifest import ModuleManifest, Stats
 from pydantic import BaseModel, Field, field_validator
 
 
+class ImportedManifest(ModuleManifest):
+    """What `POST .../versions/import` answers: the published manifest, and what the import could not carry (0.40).
+
+    `import_notes` is about this import and not about the module, so the stored `manifest.json` never holds it."""
+
+    import_notes: list[str] = Field(
+        default_factory=list,
+        description=(
+            "What reversing a parquet-only archive dropped, in upstream's words: today, the verification records its "
+            "manifest carried, which no parquet holds. Empty for a spec archive, where nothing is reversed"
+        ),
+    )
+
+
 class CardStats(BaseModel):
     """Stats shown on a module card (genes truncated; full list lives in the manifest)."""
 

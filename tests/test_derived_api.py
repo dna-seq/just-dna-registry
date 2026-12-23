@@ -361,7 +361,7 @@ def test_every_served_pass_answers_offline_with_no_egress_and_says_what_it_did(t
         assert outcomes[command]["status"] == "skipped" and "offline" in outcomes[command]["detail"], (
             outcomes[command]
         )
-    assert all(o["status"] in {"ran", "skipped", "unavailable", "failed"} for o in outcomes.values())
+    assert all(o["status"] in {"ran", "skipped", "unavailable", "retired", "failed"} for o in outcomes.values())
 
 
 def test_concurrent_gwas_and_ld_runs_wait_on_one_gate_each(tmp_path, monkeypatch) -> None:
@@ -508,6 +508,36 @@ def test_an_opened_atlas_runs_the_pass_and_reports_upstreams_result(tmp_path, mo
     assert outcome["status"] == "ran" and seen == [("CYP2C19", "10", 94762000, 94772000)], outcome
     spent = {up: e.spent for (_who, up), e in client.app.state.pace_ledger._entries.items()}
     assert spent.get("alphagenome") == 1, spent
+
+
+def test_a_retired_source_never_reads_as_an_outage(tmp_path, monkeypatch) -> None:
+    """V15 (0.40): `unavailable` sends the caller round again, and a closed endpoint answers 410 for ever. The type
+    says which, or the cause does where a client folds the 410 into its could-not-ask type."""
+    import httpx
+    import just_dna_enricher.clingen as clingen
+    import just_dna_enricher.gene_validity as gene_validity
+    import just_dna_enricher.ld_pairs as ld_pairs
+
+    def raising(exc: Exception):
+        def run(*_a, **_k):
+            raise exc
+
+        return run
+
+    gone = ld_pairs.LdUnavailable("asked")
+    request = httpx.Request("GET", "https://rest.example")
+    gone.__cause__ = httpx.HTTPStatusError("gone", request=request, response=httpx.Response(410, request=request))
+    monkeypatch.setattr(clingen, "enrich_dosage_sensitivity", raising(clingen.ClinGenRetired("closed")))
+    monkeypatch.setattr(gene_validity, "enrich_gene_validity", raising(gene_validity.GeneValidityUnavailable("down")))
+    monkeypatch.setattr(ld_pairs, "enrich_ld_pairs", raising(gone))
+    resp = _post_passes(_app(tmp_path), ("dosage", "gene-validity", "ld-pairs"))
+    assert resp.status_code == 200, resp.text
+    said = {p["command"]: p for p in json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"]}
+    assert {command: p["status"] for command, p in said.items()} == {
+        "dosage": "retired", "gene-validity": "unavailable", "ld-pairs": "retired",
+    }
+    assert "upgrade" in said["dosage"]["detail"] and "upgrade" not in said["gene-validity"]["detail"]
+    assert said["gene-validity"]["detail"].startswith("clingen: ")
 
 
 def test_every_served_pass_has_a_place_in_the_run_order() -> None:
