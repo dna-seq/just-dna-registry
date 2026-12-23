@@ -53,8 +53,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   design is in that branch's ROADMAP, under the item. **Everything is built**: index, keeper, offline reader, and since
   6a835a5 the commit per version (item 1) and the move, `registry fill-store` (item 8). Its dry run over a copy of
   production's catalog: 182 versions whole, no stored manifest unlike the catalog's, 1.45 GB, 33 commits.
-  - **Suite**: 2dad22b green (1273 passed), and that commit is named to correspondence as the preview (654210211).
-    **6181d64 is running on whale** (`/home/seats/lead-run-0.41.0.log`; it outlives october). Red: fix forward.
+  - **Suite**: green on 6181d64 (1280 passed), the commit the two subscribers were sent. 0.41's head since holds S44 and
+    main; it needs its own suite before the cut.
   - **The live rehearsal (item 7) waits on the person: desk #951**, a Your move, `bash ~/moves/run-951.sh`. Auto mode
     refused it to this seat, so never run it here by another way. Its output lands in `~/moves/951.txt`; a failure there is
     this seat's to fix. Not yet tried against the hub: whether `HfFileSystem`'s listing cache hides a fresh commit from
@@ -71,9 +71,17 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **Main's `.venv` is empty** (since 2026-12-23 00:16, cause not found): run main's tests with the 0.40 venv and `PYTHONPATH=src`.
 - Next `unattended`, in order: S24's currency signal (the roadmap's "A fourth witness" item, a minor, shown only), the Atlas
   half of the variant-impact check, duckdb 2 as its own step. The weekly dependency bump is due about 2026-12-24.
-- **Format 0.13.0 is on PyPI (2026-12-23 05:56Z, correspondence's 654202490)**: a lockstep minor (RM560 breaks old readers:
-  format first, then server, client and console together) and `content_signature` moves (RM545). It waits on two things
-  under way: correspondence's adoption map (their suite on its wheels runs) and the pm's scope. 0.41 stays on 0.12, and just-module-creator says it cannot pin 0.13 beside our client until we adopt (654206787); when the scope is in, the adoption gets its own branch, and whichever is ready first is cut first.
+- **0.42, the format 0.13 adoption, is being built**: branch `0.42` off 0.41, worktree `.worktrees/0.42` (locked), venv
+  `/just-dna-cache/venvs/0.42`, head d31f683. The scope is ROADMAP "## 0.42" (rows 1 to 11).
+  - **Built**: row 1 (floors, lock), 4 (`written_here`), 5, 10, and of 6 the draft counts and the gwas line.
+  - **Suite on 117eaee**, before row 4, runs on whale (`/home/seats/lead-run-0.42.0.log`; it outlives october). Read it first.
+  - **Two upgrade tests of row 4 had not finished at 08:09** (`tests/test_upgrade.py -k 'recompile_republishes or
+    publishes_next_patch'`): run them if no later line here says they passed.
+  - **Left**: 1's warning-code tally check (sweep types, console), 2's sweep procedure in UPGRADE.md, 3, 6's
+    `plan_only` on the AlphaGenome pass and `unplaced`, 7 (`verify_lanes` in `warm-caches`), 8 (`LaneAge` on
+    `LaneStatus.builder_version`), 9 (the `pathogenic` label), 11, the rest of `docs/INTEGRATION_0_42.md`.
+  - The old-rule signature is not exposed upstream: correspondence is asked to file it (654216370). No WA; the sweep runs
+    the same night. 0.13.0's one `correction` has no `requires`, so that sweep reaches every module compiled before it.
 - Waiting on others: the pm on V14's exemption (654055812).
 - Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
 
