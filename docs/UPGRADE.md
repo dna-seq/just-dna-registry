@@ -1,6 +1,6 @@
 # Contract upgrades & the stale-module procedure
 
-## 0.42 — format 0.13 (operator note — signatures first, then one sweep per box; **unrun**)
+## 0.42 — format 0.13 (operator note — signatures first, then one sweep per box; run on 2026-12-23)
 
 A coordinated cut: all three tiers at 0.13.0. A 0.12 reader refuses 0.13 output, so move both boxes before telling anyone a
 fresh `registry-client` works against them. Polygon first, at 03:00 CET under the deploy rule (`docs/DECISIONS.md` D1, D10). On
@@ -22,9 +22,20 @@ registry upgrade --apply
 2. **The lanes' files against their digests.** It reads each lane whole, and exits 1 on a damaged one, and also when a lane
    is waiting to be provisioned. Both boxes share one cache, so one of them runs it.
 3. **The sweep.** Expect one PATCH per module on each box: upstream declares RM545 a correction without saying which modules
-   it can reach. That is read from the code and upstream's records, not run; the dry run settles it, and with `--compile` it
-   keeps what it derived, so the apply does not pay twice. Four new warning codes may appear under `other`, by name:
+   it can reach. The dry run settles it, and with `--compile` it keeps what it derived, so the apply does not pay twice. Four new warning codes may appear under `other`, by name:
    `haplotype_site_without_ref`, `citation_not_open_access`, `symbolic_deletion_spellable`, `study_effect_units_disagree`.
+
+Run on 2026-12-23, both boxes at once, straight from 0.39.3 (0.40.1 and 0.41.0 were never deployed on their own):
+
+| | signatures moved | dry run with `--compile` | apply | republished |
+|---|---|---|---|---|
+| polygon | 226 of 357, no merge | 15 minutes, `--jobs 3` | 9 minutes | 64 of 64 |
+| production | 102 of 182, no merge | 64 minutes, `--jobs 3` | 59 minutes | 33 of 33 |
+
+Nothing was held or refused. `warm-caches --verify` found every lane whole and exited 1 for two that waited: `ipd_imgt_hla`, which
+nobody provisioned, and `mitomap_miss`, built by the older enricher. The second was rebuilt after both sweeps with
+`registry warm-caches --lane mitomap_miss --no-ensembl --no-clinvar --exclude dbsnp_history --exclude civic --exclude clinvar_gkm --apply`:
+without those five flags the same command also asks the hub about each pulled lane, and may pull a newer one.
 
 ## 0.41 — moving a box's files to HuggingFace (operator note — optional, unrun on a live box)
 

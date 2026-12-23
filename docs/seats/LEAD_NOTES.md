@@ -38,26 +38,20 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 21:00 CET)
+## Now (2026-12-23, 23:30 CET)
 
-- **Both boxes run 0.42.0 since 2026-12-23 20:52 CET** (the person, forwarded by the bosun, 654439839: "Deploy 0.41 rn, or 0.42 if built
-  already"), straight from 0.39.3, the path rehearsed. The 03:00 timer is cancelled; nothing is armed.
-- **The sweep is running on whale**, detached, both boxes at once: `/home/seats/lead-sweep042.sh`, logs `lead-sweep042-polygon.log` and
-  `lead-sweep042-production.log`, the lanes' check in `lead-verify-042.log`. Per box: signatures (polygon's done: 226 moved, no
-  merge), the dry run with compile, then the apply only when nothing is held. Expected 64 of 64 and 33 of 33. A new session waits with
-  `python3 scripts/detached-run.py wait --log /home/seats/lead-sweep042-production.log --host whale-seats --stall-minutes 45`.
-- **When both ended:** post `**Withdrawn:** default applied:` on #949, #963, #964 if still open; UPGRADE.md's "0.42" marked run, with the
-  minutes; correspondence told; the daily line; remove `/data/seats/lead-dry042` and `/data/seats/lead-org` on whale. Then 0.43 can be cut.
+- **0.42 is done on both boxes**: 0.42.0 live since 20:52 CET, straight from 0.39.3; 64 of 64 and 33 of 33 republished, nothing held;
+  `/upgrade/status` reads every module current on 0.13.0. `mitomap_miss` rebuilt after the sweeps (its old build is kept beside it).
+  Minutes and commands: UPGRADE.md "0.42". #949, #963 and #964 are closed. My rehearsal folders on whale are removed.
+- **D9 item 4 is done**: `just-dna-seq` is featured on production, 19 modules in `group=featured` (run `20261223T221616.129072Z-feature`).
+- **0.43 is being cut** (branch `0.43`): S46 half (b) added in 222ca6d (`closed_because`). Then: suite on whale, publish, its desk item,
+  deploy at the next 03:00 CET (D10), `registry project-drafted` on each box. S46 half (a), the `[atlas]` extra, is the pm's to weigh.
 - `/data` on october is very slow (654422633): `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`, and an absolute
   `UV_PROJECT_ENVIRONMENT` for `release-tail.py`, which runs the client from the main checkout.
 - The pins are `~=0.13.0` on `0.43` (D11).
 - Short names serve since 2026-12-23: `registry.just-dna.life` and `polygon.just-dna.life`; the long ones stay (sysadmin, 654399403). The docs on `0.43` use them.
-- **0.42.0 is published** and tagged (merge 6c8514d); its subscribers are told. **Deploy and sweep: desk #964**, tonight,
-  by UPGRADE.md's "0.42". Rehearsed over copies on whale (`/data/seats/lead-dry042`, this seat's; remove it after the sweep):
-  - polygon 64 of 64 would publish, none held, about 15 minutes; signatures 226 move, 131 unchanged;
-  - production 33 of 33, none held, 59 minutes (`pathogenic` last); signatures 102 move, 80 unchanged. No merge on either.
 - **0.43 is feature-complete and pushed** (branch `0.43`, a3c1818 plus the short host names in the docs; worktree `.worktrees/0.43`, locked, venv
-  `/just-dna-cache/venvs/0.43`; `console/node_modules` is installed there). Not cut: it waits behind tonight's run.
+  `/just-dna-cache/venvs/0.43`; `console/node_modules` is installed there).
   - In it: `drafted_from` with `registry project-drafted` (S24), and the variant-impact warning corrected. Its Atlas half is upstream's
     RM658 now (S253).
   - Near tests green on whale (187 passed), and the command run over copies of both catalogs (357 and 182 versions, none failed). The
@@ -104,7 +98,6 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 
 ## Open with the person
 
-- Desk #949, #963, #964: 0.40.1, 0.41.0 and 0.42.0 with its sweep. Default for all three: 2026-12-24 03:00 CET (D10).
 - Desk #965: run the store trial once more (above). Default: nothing runs.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;
@@ -163,3 +156,7 @@ records; `detached-run.py wait` runs it when a sweep ends. Kept whole when these
 | 2026-12-21 14:36:48 | polygon | 16.1 | `upgrade --apply` | ok | 63 published | `20261221T143647.003526Z-upgrade` |
 | 2026-12-21 13:56:06 | production | 90.3 | `upgrade --dry-run --compile` | ok | 33 would upgrade | `20261221T135535.040879Z-upgrade` |
 | 2026-12-21 15:28:01 | production | 57.2 | `upgrade --apply` | ok | 33 published | `20261221T152741.066369Z-upgrade` |
+| 2026-12-23 19:55:50 | polygon | 15.3 | `upgrade --dry-run --compile --jobs 3` | ok | 64 would upgrade | `20261223T195545.815213Z-upgrade` |
+| 2026-12-23 20:11:12 | polygon | 8.9 | `upgrade --apply` | ok | 64 published | `20261223T201110.840352Z-upgrade` |
+| 2026-12-23 20:11:33 | production | 63.4 | `upgrade --dry-run --compile --jobs 3` | ok | 33 would upgrade | `20261223T201103.663424Z-upgrade` |
+| 2026-12-23 21:15:28 | production | 58.7 | `upgrade --apply` | ok | 33 published | `20261223T211458.214170Z-upgrade` |
