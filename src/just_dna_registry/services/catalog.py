@@ -52,6 +52,13 @@ def _latest_own_checks(repo: Repository, row: sqlite3.Row) -> manifest_views.Own
     return manifest_views.OwnChecks.model_validate_json(raw) if raw else None
 
 
+def _latest_drafted_from(repo: Repository, row: sqlite3.Row) -> manifest_views.DraftedFrom | None:
+    if not row["latest_version"]:
+        return None
+    raw = repo.drafted_from(row["namespace"], row["name"], row["latest_version"])
+    return manifest_views.DraftedFrom.model_validate_json(raw) if raw else None
+
+
 #: **`.keys()` here is load-bearing — do not let a linter talk you out of it.** These rows are
 #: `sqlite3.Row`, not dicts: `Row` implements `__contains__` as a *sequence* scan over its **values**,
 #: so `"downloads" in row` asks whether some column holds the string "downloads" and answers `False`
@@ -359,7 +366,7 @@ def module_detail(
     return manifest_views.module_detail(
         card, readme=row["readme"], manifest=_latest_manifest(repo, row),
         versions=[_version_summary(v, namespace, name, moves) for v in versions],
-        own_checks=_latest_own_checks(repo, row),
+        own_checks=_latest_own_checks(repo, row), drafted_from=_latest_drafted_from(repo, row),
     )
 
 

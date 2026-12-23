@@ -65,7 +65,7 @@ from just_dna_registry.maintenance import active_run
 from just_dna_registry.manifest_views import OwnChecks
 from just_dna_registry.models.api import ImportedManifest
 from just_dna_registry.services import claims as claims_service
-from just_dna_registry.services import held
+from just_dna_registry.services import drafted, held
 from just_dna_registry.services.enrich import (
     enrich_spec,
     enricher_available,
@@ -1032,6 +1032,13 @@ def _finalize(
             except Exception as exc:  # noqa: BLE001 - any parquet the projector cannot read is one warning
                 _claims_log.warning("%s/%s@%s: claims not projected: %s", namespace, name, version, exc)
                 projection = None
+            # What the authored tables were drafted from (0.43), under the same rule: a ledger that cannot be read
+            # leaves the column NULL, which the module page shows as not known.
+            try:
+                drafted_from = drafted.project(stored.get)
+            except Exception as exc:  # noqa: BLE001 - any ledger the projector cannot read is one warning
+                _claims_log.warning("%s/%s@%s: drafted_from not projected: %s", namespace, name, version, exc)
+                drafted_from = None
             readme_name = manifest.readme.name if manifest.readme is not None else README_FILE
             readme_bytes = stored.get(readme_name)
             with _COMMIT_LOCK:
@@ -1063,6 +1070,7 @@ def _finalize(
                         readme=readme_bytes.decode("utf-8", errors="replace") if readme_bytes else None,
                         store_commit=commit,
                         own_checks=_own_checks(enriched.own_checks, carried_checks),
+                        drafted_from=drafted_from,
                     )
                 except NamespaceReserved as exc:
                     # Renamed by another process between the check above and the insert, which the

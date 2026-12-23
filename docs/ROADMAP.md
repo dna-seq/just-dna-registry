@@ -2308,10 +2308,9 @@ the rehearsal has passed and before production moves.
     `annotation` legs' `source` and `dataset` as recorded, projected at publish. "ClinVar, 2026-06-27" tells a reader what S24
     wanted them to know, for every source and in every spelling (12 of the 33 modules), with no probe, schedule or guard.
 
-  **State (the pm, 2026-12-16): `unattended`, owner: lead, a minor on the first registry minor branch after 0.39.**
-  Nothing blocks it: the shape is the operator-side refresh above, and the rules are written. The first build
-  shows the verdict on the detail view and in the JSON only. Whether it may filter or sort is decided after it
-  ships, as its own additive minor: a facet added later breaks nobody, and one withdrawn later does.
+  **State (2026-12-23): `drafted_from` is built on branch 0.43** (`services/drafted.py`, `registry project-drafted`), for every
+  version and not the latest alone, since a yank shows an older one. The verdict stays declined under the reopening
+  condition above.
 
 - ✅ **done** (2d1b6fd, in 0.28.0, `columns.py`; marked 2026-11-14). **Name the format release a rejected column arrived in** (**severity medium, unattended**: its gate, the format 0.7
   deployment in the next bullet, was met on 2026-11-04; owner: lead; motivated by **S18**, reopened and

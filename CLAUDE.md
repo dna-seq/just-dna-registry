@@ -560,6 +560,11 @@ never reads as agreement. **Genes are authored**: upstream's MANE spans are quer
 do not inherit the listing's featured-first order. One key per request: an authoring surface, never a
 per-person annotation service.
 
+**What a module was drafted from is the second projection (0.43, S24)**: `services/drafted.py` reads the licensing ledger's
+`annotation` legs into `versions.drafted_from`, by the same rules (at publish, never a reason to fail one, a projector
+stamp, `registry project-drafted` backfills). It is the publisher's word and shows no verdict: whether a source has
+published since was measured and declined (docs/ROADMAP.md, "Measured 2026-12-23").
+
 ## The caching proxy (0.25) — what this box holds, other people can borrow
 
 **Since 0.30 it is defined by lane and by pass, and two guards hold it to upstream's rosters** (the

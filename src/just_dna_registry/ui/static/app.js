@@ -1901,6 +1901,19 @@
             ["attributions", l.attributions.length ? h("ul", { class: "small", style: "margin:0;padding-left:18px" }, l.attributions.map((a) => h("li", {}, a))) : h("span", { class: "faint" }, "none")]
           ])
         ),
+        // The ledger's own words and no verdict: nothing here says a newer release exists. `null` is "cannot say" (absent: an older server), and an
+        // empty list is a ledger that names no source for the authored tables; they never render alike.
+        h(
+          "div",
+          {},
+          h("h3", {}, "Drafted from"),
+          !m.drafted_from ? h("p", { class: "faint small" }, "Not known for this version.") : m.drafted_from.length ? h(
+            "div",
+            {},
+            h("p", { class: "small muted" }, "The sources the module's own tables were drafted from, as its licensing ledger records them. The publisher's word."),
+            kv(m.drafted_from.map((d) => [d.source, d.dataset ?? h("span", { class: "faint" }, "release not recorded")]))
+          ) : h("p", { class: "faint small" }, "The licensing ledger names no source for the module's own tables.")
+        ),
         h(
           "div",
           {},

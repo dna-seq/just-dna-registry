@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS versions (
     published_by    INTEGER REFERENCES accounts(id),   -- authoring account (RBAC own-scoping + funding)
     store_commit    TEXT,   -- a commit of an `hf` store that holds this version's files as catalogued; NULL: none recorded
     own_checks      TEXT,   -- `manifest_views.OwnChecks`: the check records our own runs wrote; NULL: published before 0.42
+    drafted_from    TEXT,   -- `manifest_views.DraftedFrom`: what the authored tables were drafted from; NULL: not read yet
     UNIQUE(module_id, version)
 );
 
@@ -333,6 +334,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE versions ADD COLUMN store_commit TEXT")
     if "own_checks" not in ver_cols:  # 0.42 (RM613): which check records this registry's own runs wrote
         conn.execute("ALTER TABLE versions ADD COLUMN own_checks TEXT")
+    if "drafted_from" not in ver_cols:  # 0.43 (S24): `registry project-drafted` fills it for what is already published
+        conn.execute("ALTER TABLE versions ADD COLUMN drafted_from TEXT")
     if "content_hash" not in ver_cols:
         # Name-independent content signature (0.9.1): gates cross-name republish dedup on publish.
         conn.execute("ALTER TABLE versions ADD COLUMN content_hash TEXT NOT NULL DEFAULT ''")

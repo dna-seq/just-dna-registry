@@ -10,6 +10,11 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 **Client surface:** unchanged.
 
+- **A module's page says what it was drafted from** (S24). `drafted_from` on the module detail: each source the latest
+  version's authored tables came from, with its release as recorded ("clinvar, clinvar_2026-06-27"), read from the version's
+  licensing ledger at publish and kept in the catalog. It is the publisher's word and carries no verdict: nothing says a
+  newer release exists. `null` is *cannot say*, `[]` a ledger that names no such source. The console has a *Drafted from*
+  block. For versions already published, an operator runs `registry project-drafted` once after the move.
 - **`/check?variant_impact=` no longer sends an author to the Atlas for a variant too close to `impact_threshold`.** The run it
   named (`just-dna-enricher alphagenome check`) asks, and reports neither the score nor the side. The warning says what
   the snapshot holds, a rounded interval, and that a slightly different threshold decides the variant.

@@ -47,6 +47,11 @@ export interface LicensingInfo {
   declared_uses: string[];
 }
 
+export interface DraftedSource {
+  source: string;
+  dataset: string | null;
+}
+
 export interface WeightingInfo {
   scale: string | null;
   method: string | null;
@@ -171,6 +176,7 @@ export interface ModuleDetail extends ModuleCard {
   gwas_effects: GwasEffectsInfo | null;
   clin_sig_concordance: ClinSigConcordanceInfo | null;
   authority_precedence: string[];
+  drafted_from: DraftedSource[] | null;
 }
 
 export interface NamespaceMembership {

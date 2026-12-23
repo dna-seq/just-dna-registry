@@ -1,5 +1,17 @@
 # Contract upgrades & the stale-module procedure
 
+## 0.43 — what a module was drafted from (operator note — one command per box; **unrun on a live box**)
+
+No sweep and no new module versions. After the move, on each box, from its deployment folder:
+
+```
+registry project-drafted
+```
+
+It reads each published version's licensing ledger from storage and fills `drafted_from` on the module page. Until it has
+run, every module published by an earlier release shows *Not known for this version*, 0.42's sweep included. It is logged and
+revertible, names any version it could not read (exit 1), and running it again finishes those.
+
 ## 0.42 — format 0.13 (operator note — signatures first, then one sweep per box; **unrun**)
 
 A coordinated cut: all three tiers at 0.13.0. A 0.12 reader refuses 0.13 output, so move both boxes before telling anyone a
