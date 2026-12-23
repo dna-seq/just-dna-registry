@@ -37,17 +37,18 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 00:45 CET)
+## Now (2026-12-23, 03:20 CET)
 
-- **0.39.1 done**: merged 6188aae, on PyPI, tagged, both boxes `/health` 0.39.1. `warm-caches --apply` rebuilt
-  `mitomap_miss` over `clinvar_2026-12-08`; both `/caches` say so.
-- **0.39.2 cut** at 0ac06b0 (branch 0.39.2, worktree `.worktrees/0.39.1`): the ledger's medium patches. Suite on whale
-  started 2026-12-22 23:29 UTC, log `/home/seats/lead-run-0.39.2.log`, about 100 minutes. Green: merge, publish, deploy
-  as above. Red: `~/lead-run-0.39.2/files/*/log`.
+- **0.39.1 done**: on PyPI, tagged, both boxes; `mitomap_miss` rebuilt over `clinvar_2026-12-08`.
+- **0.39.2** (branch 0.39.2, 54e92bd): its first suite (0ac06b0) was red on one stale assertion in `test_drop_caches`
+  (`mane` is read by a pass now); fixed so a partial lane never needs `--force`. Second suite started 01:2x UTC, log
+  `/home/seats/lead-run-0.39.2.log`, about 95 minutes. Green: merge, publish, deploy as above.
+- **0.39.3** (branch 0.39.3, 8605537, worktree `.worktrees/0.39.1`): the whole small-patch list, V51 included, and a
+  hint's bare rsID number (upstream's RM647: production answers `12332` with rs332's merge until this deploys). Its
+  touched test files pass whole on october. **Cut it only when no suite runs**: `cut` checks out another commit in the
+  suite's clone. Then suite, merge, publish, deploy, and `warm-caches --apply` once on whale (installs `httpfs`, V28).
 - **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
-- **Next patch, 0.39.3** (ROADMAP's ledger list, findings in `docs/integration-ledger/verified.md`): V28 V30 V31 V33 V34
-  V35 V40 V41 V42 V43 V45 V46 V47 V49 V51 V56, then box checks U1/U2. Cap `duckdb<2` before the next lock upgrade
-  (~2026-12-24).
+- **Next**: box checks U1/U2; cap `duckdb<2` before the next lock upgrade (~2026-12-24).
 - **Next minor**: V2, V4, V5's `stale` state (branch `v5-stale-state`, e90fc33), V8-V13, V15, V19, V20 (import's answer
   carries no field for it), V24, V50. After it D9, the HuggingFace store, `unattended`.
 - **Integration notes owed**: 0.37 and 0.36 (`docs/DECISIONS.md` D4). The next adoption is format 0.13: the pm scopes
