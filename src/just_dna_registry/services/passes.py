@@ -102,13 +102,15 @@ class ExpressionInterval:
     chrom: str
     start: int
     end: int
+    #: Say what the interval would cost and ask the Atlas nothing (0.42, upstream RM610).
+    plan_only: bool = False
 
 
 @dataclass
 class PassOutcome:
     """What one requested pass did: `ran`, `skipped` (it could not ask, with why), `unavailable` (it asked and the
     source did not answer: re-run), `retired` (the source has closed the endpoint, 0.40: upgrade the enricher, a
-    re-run never helps), or `failed` (the answer was a problem)."""
+    re-run never helps), `failed` (the answer was a problem), or `planned` (0.42: only the cost was asked for)."""
 
     command: str
     status: str
@@ -523,7 +525,7 @@ def _expression(
             "alphagenome expression", "skipped",
             "the operator has not opened AlphaGenome's Atlas to the proxy (REGISTRY_PROXY_ALPHAGENOME)",
         )
-    if offline:
+    if offline and not (interval and interval.plan_only):
         return PassOutcome(
             "alphagenome expression", "skipped",
             "offline: the Atlas is live only, there is no snapshot (ask with offline=false)",
@@ -534,6 +536,7 @@ def _expression(
         result = enrich_expression(
             spec_dir, interval.gene, chrom=interval.chrom, start=interval.start, end=interval.end,
             declared_use=settings.declared_use, offline=False, write=True, mane_cache=settings.mane_cache,
+            plan_only=interval.plan_only,
         )
     except ExpressionUnavailable as exc:
         return _unanswered("alphagenome expression", exc)
@@ -541,6 +544,17 @@ def _expression(
         return PassOutcome("alphagenome expression", "failed", str(exc))
     if result.skipped:
         return PassOutcome("alphagenome expression", "skipped", str(result.skipped))
+    if interval.plan_only:
+        if not result.planned:  # upstream stopped short of the plan and says why
+            return PassOutcome("alphagenome expression", "skipped", "; ".join(result.warnings) or "no plan was made")
+        size = interval.end - interval.start
+        limit = settings.proxy_alphagenome_max_bp
+        return PassOutcome(
+            "alphagenome expression", "planned",
+            f"{size:,} bp is {result.estimated_snvs:,} variants, about {result.estimated_seconds:,.0f} s of Atlas time; "
+            f"nothing was asked"
+            + (f". This server scores at most {limit:,} bp per request, so split it" if size > limit else ""),
+        )
     return PassOutcome(
         "alphagenome expression", "ran",
         f"{len(result.rows)} row(s) for {interval.gene} {interval.chrom}:{interval.start}-{interval.end}",

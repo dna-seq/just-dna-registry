@@ -709,6 +709,7 @@ async def derived_tables(
     chrom: str | None = None,
     start: int | None = None,
     end: int | None = None,
+    plan_only: bool = False,
 ) -> Response:
     """Run the network tier over an uploaded spec and hand back `derived/` as a `.tar.gz`.
 
@@ -717,7 +718,9 @@ async def derived_tables(
     own; `check.json`'s `passes` says what each did. `offline=true` (the default) answers from this
     box's snapshots only; a pass's live leg needs `offline=false`. `alphagenome expression` scores one
     gene interval (`gene`, `chrom`, `start`, `end`, at most `proxy_alphagenome_max_bp` bases) on the
-    operator's AlphaGenome key, only where `REGISTRY_PROXY_ALPHAGENOME` is on.
+    operator's AlphaGenome key, only where `REGISTRY_PROXY_ALPHAGENOME` is on. `plan_only=true` (0.42) says
+    what that pass would cost and asks the Atlas nothing: free, any interval size, offline or not. It is
+    refused without that pass, because the others have no plan to give.
 
     **The one thing a client without the snapshot caches cannot make for itself.** The compiler never
     fetches, so `resolution.csv` is what places rsID-authored rows onto coordinates and it has to
@@ -754,6 +757,14 @@ async def derived_tables(
                 "served": list(passes_service.SERVED_PASSES),
             },
         )
+    if plan_only and "alphagenome expression" not in passes:
+        refund_rate_charge(request)
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"error": "plan_needs_expression", "errors": [
+                "`plan_only` plans the `alphagenome expression` pass; ask for it with `passes=`"
+            ]},
+        )
     interval = None
     if "alphagenome expression" in passes:
         if None in (gene, chrom, start, end):
@@ -764,7 +775,7 @@ async def derived_tables(
                     "`alphagenome expression` scores one gene interval: give gene, chrom, start and end"
                 ]},
             )
-        if not 0 < end - start <= settings.proxy_alphagenome_max_bp:
+        if end <= start or (end - start > settings.proxy_alphagenome_max_bp and not plan_only):
             refund_rate_charge(request)
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -774,7 +785,7 @@ async def derived_tables(
                     f"interval, or run just-dna-enricher's `alphagenome expression` on your own key."
                 ]},
             )
-        interval = passes_service.ExpressionInterval(gene, chrom, start, end)
+        interval = passes_service.ExpressionInterval(gene, chrom, start, end, plan_only)
     gate = request.app.state.enrichment_gate
     client_format = _client_format(request)
     try:
@@ -782,8 +793,9 @@ async def derived_tables(
         # A live leg is charged per upstream before it runs (0.30), as `/hint/*` is: a caller past their
         # allowance learns it before the work, from the same ledger and the same 429.
         if passes and not offline:
+            spending = [p for p in passes if not (plan_only and p == "alphagenome expression")]
             await hint_router.meter(
-                request, settings, passes_service.estimate_charges(uploads, passes, settings)
+                request, settings, passes_service.estimate_charges(uploads, spending, settings)
             )
         if not gate.try_acquire():
             # The gate refused before anything ran, so the `enrich` token the route dependency

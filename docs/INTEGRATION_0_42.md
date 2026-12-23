@@ -23,6 +23,9 @@ grows. The scope is the *0.42* section of [ROADMAP.md](ROADMAP.md).
   counted until now; and `other`, a map of any row status this release does not know.
 - `POST .../derived`: the `gwas` pass's `detail` says how many rsIDs the GWAS Catalog never answered for.
 
+- `POST .../derived` takes `plan_only=true` with the `alphagenome expression` pass, whose `passes[].status` is then the
+  new member `planned`. Read a status you do not know as *did not run*.
+
 ## 3. Uploading
 
 - Send `draft_rows.csv` when your drafter wrote one, loose or in the archive. The checks read it, and it is kept with the

@@ -229,7 +229,7 @@ def _pack(
         },
         "files": listing,
         "files_absent": absent,
-        # Per requested pass (0.30): `ran`, `skipped`, `unavailable` or `failed`, with the detail and the
+        # Per requested pass (0.30), a `PassOutcome` status (`ran`, `skipped`, ...), with the detail and the
         # tables it produces. A pass not requested is not listed; a table in `files_absent` whose pass
         # is listed here says why it is absent.
         "passes": [

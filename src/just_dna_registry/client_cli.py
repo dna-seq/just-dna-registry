@@ -1621,6 +1621,9 @@ def derived(
     chrom: str | None = typer.Option(None, "--chrom", help="alphagenome expression: the chromosome"),
     start: int | None = typer.Option(None, "--start", help="alphagenome expression: interval start"),
     end: int | None = typer.Option(None, "--end", help="alphagenome expression: interval end"),
+    plan_only: bool = typer.Option(
+        False, "--plan-only", help="alphagenome expression: say what the interval would cost, ask the Atlas nothing"
+    ),
     url: str | None = UrlOpt,
     token: str | None = TokenOpt,
 ) -> None:
@@ -1641,7 +1644,7 @@ def derived(
     with _client(url, token, need_token=True) as c:
         blob = c.derived(
             namespace, name, spec_dir, pack=pack, passes=passes, offline=not online,
-            gene=gene, chrom=chrom, start=start, end=end,
+            gene=gene, chrom=chrom, start=start, end=end, plan_only=plan_only,
         )
 
     if out is not None:

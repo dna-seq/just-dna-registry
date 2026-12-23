@@ -1577,14 +1577,16 @@ exactly. An older server omits it.
 command names (`gwas`, `opentargets enrich`, `assertions`, `frequencies`, `gene-metrics`, `dosage`,
 `gene-validity`, `strchive-validity` (0.36), `ld-pairs`, `literature`, `alphagenome expression`), run after
 `enrich`, each on its own;
-`check.json` gains `passes: [{command, status: ran|skipped|unavailable|retired|failed, detail, tables}]`
+`check.json` gains `passes: [{command, status: ran|skipped|unavailable|retired|failed|planned, detail, tables}]`
 (`retired` since 0.40: the source closed the endpoint, so upgrade the enricher rather than re-run).
 `offline=true` (the default) answers from snapshots only and costs nothing; `offline=false` lets a pass's
 live leg run, charged per upstream on the `/hint` ledger before it runs (`429 hint_pace_decayed` past the
 allowance). gnomAD's legs need `REGISTRY_HINT_ALLOW_GNOMAD`; `alphagenome expression` needs
 `REGISTRY_PROXY_ALPHAGENOME` and one interval (`gene`, `chrom`, `start`, `end`, at most
 `REGISTRY_PROXY_ALPHAGENOME_MAX_BP`). Errors added: `422 unknown_pass`, `422 expression_needs_interval`,
-`422 expression_interval_too_large`. `GET /caches` gains each lane's `proxied` (`local`, `remote`,
+`422 expression_interval_too_large`. `plan_only=true` (0.42) answers that pass with status `planned` and what the
+interval would cost: nothing is asked or charged, and any interval size is accepted (`422 plan_needs_expression` without
+that pass). `GET /caches` gains each lane's `proxied` (`local`, `remote`,
 `unavailable`).
 
 ---

@@ -526,6 +526,28 @@ def test_an_opened_atlas_runs_the_pass_and_reports_upstreams_result(tmp_path, mo
     assert spent.get("alphagenome") == 1, spent
 
 
+def test_an_expression_plan_is_free_unbounded_and_asks_nothing(tmp_path, monkeypatch) -> None:
+    """Upstream RM610, through upstream's own planning code: only the Atlas client is absent from this install, so its
+    presence is all that is faked, and any call it received would raise."""
+    import just_dna_enricher.expression as expression
+
+    monkeypatch.setattr(expression, "ATLAS_CLIENT_AVAILABLE", True)
+    monkeypatch.setattr(expression, "_scored_pages", lambda *a, **k: pytest.fail("the Atlas was asked"))
+    client = _app(tmp_path, proxy_alphagenome=True, proxy_alphagenome_max_bp=5_000, declared_use="non_commercial")
+    for offline in ("true", "false"):
+        resp = _post_passes(client, _EXPR, offline=offline, plan_only="true", **_INTERVAL)
+        assert resp.status_code == 200, resp.text
+        [outcome] = json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"]
+        assert outcome["status"] == "planned", outcome
+        assert "30,000 variants" in outcome["detail"] and "at most 5,000 bp" in outcome["detail"]
+    assert "alphagenome" not in {up for (_who, up) in client.app.state.pace_ledger._entries}
+
+    other = _post_passes(client, ("gwas",), plan_only="true")
+    assert other.status_code == 422 and other.json()["detail"]["error"] == "plan_needs_expression"
+    backwards = _post_passes(client, _EXPR, plan_only="true", **{**_INTERVAL, "end": _INTERVAL["start"]})
+    assert backwards.status_code == 422
+
+
 def test_a_retired_source_never_reads_as_an_outage(tmp_path, monkeypatch) -> None:
     """V15 (0.40): `unavailable` sends the caller round again, and a closed endpoint answers 410 for ever. The type
     says which, or the cause does where a client folds the 410 into its could-not-ask type."""

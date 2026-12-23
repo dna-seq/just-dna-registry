@@ -927,6 +927,7 @@ class RegistryClient:
         chrom: str | None = None,
         start: int | None = None,
         end: int | None = None,
+        plan_only: bool = False,
     ) -> bytes:
         """Enrich a spec on the server and get its `derived/` tables back as a `.tar.gz`.
 
@@ -947,7 +948,7 @@ class RegistryClient:
         `literature`, `alphagenome expression`); `check.json`'s `passes` says what each did. `offline=True` answers from
         the server's snapshots only (free); `offline=False` lets a pass's live leg run, charged to you per
         upstream. `alphagenome expression` scores one gene interval (`gene`, `chrom`, `start`, `end`) and
-        only where the operator turned it on.
+        only where the operator turned it on; `plan_only=True` (0.42) says what it would cost and asks nothing.
 
         `spec_dir` may be a directory or a `.tar.gz`/`.zip`; `pack=True` compresses a directory
         client-side. With `dest`, the archive is written there as well as returned.
@@ -958,6 +959,8 @@ class RegistryClient:
         for key, value in (("gene", gene), ("chrom", chrom), ("start", start), ("end", end)):
             if value is not None:
                 params.append((key, value))
+        if plan_only:  # sent only when asked, so an older server is not handed a word it ignores
+            params.append(("plan_only", "true"))
         resp = self._http.post(
             f"/modules/{namespace}/{name}/derived",
             files=spec_upload(spec_dir, pack=pack),

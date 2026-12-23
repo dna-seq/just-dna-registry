@@ -24,6 +24,9 @@ lockstep, so upgrade `registry-client` and the server together.
   already held (`already_present`); `registry-client draft` prints both. A row status added upstream later is counted
   under `other`, by its name.
 - **The `gwas` pass of `POST .../derived` says how many rsIDs the GWAS Catalog never answered for** (RM606).
+- **`POST .../derived?plan_only=true` says what an AlphaGenome interval would cost before it is scored** (RM610), where
+  the operator opened the Atlas: free, for any size. `RegistryClient.derived(plan_only=)`, `registry-client derived
+  --plan-only`.
 - **An uploaded `draft_rows.csv` is kept with the version** (RM560), so an upgrade knows which rows were copied from a
   source and does not count a copy as agreement with it. Both upload forms carry it, and the answer says that a download
   does not. `POST /drafts` hands it back with the drafted tables.
