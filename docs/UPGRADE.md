@@ -1,5 +1,31 @@
 # Contract upgrades & the stale-module procedure
 
+## 0.42 — format 0.13 (operator note — signatures first, then one sweep per box; **unrun**)
+
+A coordinated cut: all three tiers at 0.13.0. A 0.12 reader refuses 0.13 output, so move both boxes before telling anyone a
+fresh `registry-client` works against them. Polygon first, at 03:00 CET under the deploy rule (`docs/DECISIONS.md` D1). On
+the box, from its deployment folder, right after the move (a git clone uses `uv run --no-sync registry --mode test|prod`):
+
+```
+registry rederive-signatures
+registry rederive-signatures --apply
+registry warm-caches --verify
+registry upgrade --dry-run --compile
+registry upgrade --apply
+```
+
+1. **Signatures, within minutes of the move.** `content_signature` moves for a module whose DOI or ontology term is not
+   written in its key form (RM545). Until the stored ones are recomputed, the same data uploaded under another name passes
+   the `409 duplicate_content` check. No sweep does this for older versions, which it does not re-publish. The first
+   command only reports. **It names any two published modules that now share a signature: stop there and decide**, since
+   the sweep would refuse the second as a duplicate; `--apply` refuses such a pair without `--allow-merges`.
+2. **The lanes' files against their digests.** It reads each lane whole, and exits 1 on a damaged one, and also when a lane
+   is waiting to be provisioned. Both boxes share one cache, so one of them runs it.
+3. **The sweep.** Expect one PATCH per module on each box: upstream declares RM545 a correction without saying which modules
+   it can reach. That is read from the code and upstream's records, not run; the dry run settles it, and with `--compile` it
+   keeps what it derived, so the apply does not pay twice. Four new warning codes may appear under `other`, by name:
+   `haplotype_site_without_ref`, `citation_not_open_access`, `symbolic_deletion_spellable`, `study_effect_units_disagree`.
+
 ## 0.41 — moving a box's files to HuggingFace (operator note — optional, unrun on a live box)
 
 Nothing here is needed to run 0.41: a box on `REGISTRY_STORAGE_BACKEND=local` stays as it is, and no module is

@@ -348,9 +348,11 @@ def test_rows_held_back_because_nobody_asked_are_counted_and_have_a_next_step(
     held = dict.fromkeys(civic_draft.CIVIC_WITHHELD_REASONS, 0) | {"caid_unresolved": 138, "contested_variant": 2}
     monkeypatch.setattr(drafting, "resolve_snapshots", lambda source, settings: {"civic": tmp_path})
     monkeypatch.setattr(
-        civic_draft, "draft_panel_from_civic", lambda *a, **k: civic_draft.CivicDraftResult(withheld=held)
+        civic_draft, "draft_panel_from_civic", lambda *a, **k: civic_draft.CivicDraftResult(
+            withheld=held, folded_variants=5)
     )
     report = _draft(_app(tmp_path), "civic", gene=["VHL"], dry_run=dry_run)
+    assert (report["folded_variants"], report["folded_studies"]) == (5, 0)
 
     assert report["offline"] is True
     assert report["withheld"] == held, "every reason upstream counts, its measured zeros included"
@@ -362,6 +364,7 @@ def test_rows_held_back_because_nobody_asked_are_counted_and_have_a_next_step(
     assert "held back: 138 caid_unresolved" in out and "held back: 2 contested_variant" in out
     assert "gene_not_requested" not in out, "a reason that held nothing back is not printed"
     assert "draft-panel --source civic" in out
+    assert "folded: 5 evidence item(s)" in out and "studies.csv" not in out
 
 
 def test_a_reason_the_caller_cannot_act_on_adds_no_next_step(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -473,3 +476,24 @@ def test_every_drafter_that_reads_bases_is_handed_this_boxs_reference(tmp_path, 
             drafting.DRAFT_SOURCES[source].run(request)
         assert (seen.get("sequences") is sentinel) == wants, (source, wants, seen.get("sequences"))
     assert takes >= 2, "civic and cpic take the reference at enricher 0.12.1; fewer means the signatures were not read"
+
+
+def test_a_drafts_own_repeat_is_counted_apart_from_a_row_the_spec_held(tmp_path, capsys) -> None:
+    """Format 0.13 (RM562): a key drafted twice in one batch is `repeated_in_batch`, no longer `already_present`. Every
+    status upstream's own summary knows has a count here, and one it adds later is shown under its own name."""
+    from types import SimpleNamespace
+
+    from just_dna_compiler.draft import _ROW_STATUSES, DraftReport, RowOutcome
+
+    from just_dna_registry.services.drafting import ROW_STATUSES, _tables
+
+    assert set(ROW_STATUSES) == set(_ROW_STATUSES)
+    outcomes = [RowOutcome(("rs1",), s) for s in ("added", "added", "already_present", "repeated_in_batch")]
+    outcomes.append(SimpleNamespace(key=("rs1",), status="a_later_status", differences={}))
+    report = DraftReport("variants.csv", tmp_path / "variants.csv", outcomes, written=True)
+    (table,) = _tables(SimpleNamespace(reports=[report]))
+    assert (table["added"], table["already_present"], table["repeated_in_batch"]) == (2, 1, 1)
+    assert table["other"] == {"a_later_status": 1}
+    client_cli._echo_draft({"source": "clinvar", "tables": [table]}, dry_run=False)
+    line = next(line for line in capsys.readouterr().out.splitlines() if "variants.csv" in line)
+    assert "1 already present" in line and "1 repeated within this draft" in line and "1 a_later_status" in line

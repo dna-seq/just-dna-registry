@@ -1,7 +1,7 @@
 """
 `specfiles.py` mirrors constants that are private to `just-dna-compiler`, so it can drift silently.
 
-These tests are the tie-back. They reach into the compiler's `_TABLE_KINDS` / `_FACT_TABLES` /
+These tests are the tie-back. They reach into the compiler's `TABLE_KINDS` / `_FACT_TABLES` /
 `_INPUT_FILES` on purpose — the alternative is a hand-maintained list that goes stale the release a
 table kind is added, and the failure mode of staleness is a module the registry rejects at publish
 for no reason the author can see.
@@ -527,6 +527,14 @@ def test_a_check_record_is_the_publishers_word_unless_this_servers_run_wrote_it(
     assert theirs.subjects == 999 and theirs.skipped is None, (
         "the unverifiable half changed shape — re-read the surface's wording before changing this"
     )
+
+    # Since 0.42 the module page says whose each record is (upstream's RM613), by whole record: the forged pass sits
+    # under a check our run did put, as a skip, and still reads as the upload's.
+    detail = client.get("/api/v1/modules/just-dna-seq/coronary").json()["verification"]["checks"]
+    whose = {check["check"]: check["written_here"] for check in detail}
+    assert set(whose) == set(published)
+    assert whose["genome_build_agreement"] is False and whose["acmg_secondary_findings"] is False
+    assert True in whose.values(), whose
 
 
 def _forged_verification(module_hash: str) -> bytes:

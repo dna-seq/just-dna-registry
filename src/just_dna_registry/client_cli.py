@@ -1563,10 +1563,12 @@ def _echo_draft(report: dict, *, dry_run: bool) -> None:
 
     for table in report.get("tables", []):
         bits = [f"{table.get('added', 0)} added"]
-        for key, label in (("already_present", "already present"), ("differs", "differ"),
+        for key, label in (("already_present", "already present"),
+                           ("repeated_in_batch", "repeated within this draft"), ("differs", "differ"),
                            ("appended_unkeyed", "appended unkeyed"), ("invalid", "invalid")):
             if table.get(key):
                 bits.append(f"{table[key]} {label}")
+        bits += [f"{count} {status}" for status, count in sorted((table.get("other") or {}).items())]
         colour = typer.colors.GREEN if table.get("added") else typer.colors.YELLOW
         typer.secho(f"  {table.get('csv')}: {', '.join(bits)}", fg=colour)
         for entry in table.get("differences", []):
@@ -1586,6 +1588,9 @@ def _echo_draft(report: dict, *, dry_run: bool) -> None:
         typer.secho(
             f"  kept: {report['unjudged_links']} citation link(s) ClinVar does not say the role of", fg=typer.colors.YELLOW
         )
+    for key, table in (("folded_variants", "variants.csv"), ("folded_studies", "studies.csv")):
+        if report.get(key):
+            typer.echo(f"  folded: {report[key]} evidence item(s) share a row of {table} with another")
     for warning in report.get("warnings", []):
         typer.secho(f"  ! {warning}", fg=typer.colors.YELLOW)
 
@@ -1616,6 +1621,9 @@ def derived(
     chrom: str | None = typer.Option(None, "--chrom", help="alphagenome expression: the chromosome"),
     start: int | None = typer.Option(None, "--start", help="alphagenome expression: interval start"),
     end: int | None = typer.Option(None, "--end", help="alphagenome expression: interval end"),
+    plan_only: bool = typer.Option(
+        False, "--plan-only", help="alphagenome expression: say what the interval would cost, ask the Atlas nothing"
+    ),
     url: str | None = UrlOpt,
     token: str | None = TokenOpt,
 ) -> None:
@@ -1636,7 +1644,7 @@ def derived(
     with _client(url, token, need_token=True) as c:
         blob = c.derived(
             namespace, name, spec_dir, pack=pack, passes=passes, offline=not online,
-            gene=gene, chrom=chrom, start=start, end=end,
+            gene=gene, chrom=chrom, start=start, end=end, plan_only=plan_only,
         )
 
     if out is not None:

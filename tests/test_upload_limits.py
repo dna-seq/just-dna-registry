@@ -297,6 +297,7 @@ def _spec_on_disk(tmp_path: Path, *extra: tuple[str, bytes]) -> Path:
     (spec / "variants.csv").write_text(_VARIANTS)
     (spec / "studies.csv").write_text(_STUDIES)
     for name, data in extra:
+        (spec / name).parent.mkdir(parents=True, exist_ok=True)
         (spec / name).write_bytes(data)
     return spec
 
@@ -393,6 +394,27 @@ def test_a_publish_stores_only_what_a_rebuild_or_the_manifest_can_name(tmp_path:
     assert "logs/author.log" in attested_logs and "logs/author.log" in names
     assert "published.json" not in names
     assert "notes/scratch.txt" not in names
+
+
+@pytest.mark.parametrize("where", ["draft_rows.csv", "derived/draft_rows.csv"])
+def test_a_drafters_row_record_is_stored_and_reaches_every_wire_form(tmp_path: Path, where: str) -> None:
+    """Format 0.13's `draft_rows.csv` (RM560). The enrichment reads it, so a sweep that rebuilt the spec without it would
+    compare drafted rows with the source they were copied from; and the archive form must not drop what the loose keeps."""
+    record = b"source,dataset,row_digest\ncpic,2026-12-01,sha256:" + b"0" * 64 + b"\n"
+    client = _app(tmp_path, compile_strict=False)
+    packed = pack_spec(_spec_on_disk(tmp_path, (where, record)))
+    url = "/api/v1/modules/just-dna-seq/coronary"
+    for body in (_parts((where, record)), {"archive": ("spec.tar.gz", packed)}):
+        dry = client.post(f"{url}/validate", files=body, headers=_AUTH)
+        assert dry.status_code == 200, dry.text
+        assert any("draft_rows.csv" in note and "download" in note for note in dry.json()["info"]), dry.json()["info"]
+    resp = client.post(
+        f"{url}/versions", data={"version": "1.0.0"}, files=_parts((where, record)), headers=_AUTH,
+    )
+    assert resp.status_code == 201, resp.text
+    stored = [p for p in (tmp_path / "a").rglob("draft_rows.csv") if p.is_file()]
+    assert [p.read_bytes() for p in stored] == [record]
+    assert (stored[0].parent / "variants.csv").is_file(), "stored at the spec root, where a rebuild looks"
 
 
 def test_the_client_does_not_upload_a_publish_receipt(tmp_path: Path) -> None:

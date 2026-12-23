@@ -1328,7 +1328,9 @@ The lead owns it. It is **`unattended`**: the release after 0.41, built from the
    - Between the deploy and the sweep, the same data published under another name passes the `409`: its new signature does not match the module's stored old one. The minor therefore ships the sweep in the same night as the deploy (the existing minor default).
    - The lead checks whether upstream exposes the signature under the previous spelling rules.
      - If it does, the `409` check compares both, and the gap disappears.
-     - If it does not, file it upstream rather than recomputing the signature here. CLAUDE.md's "the signature does not move" goes in the same change.
+     - It does not (read at v0.13.0). **Settled 2026-12-23 with correspondence (654217734), nothing filed**: `registry
+       rederive-signatures`, dry run then `--apply`, right after the deploy and before the sweep. It recomputes every
+       version's catalog signature from the stored tables, the older versions a sweep never re-publishes included. CLAUDE.md's "the signature does not move" goes in the same change.
 3. **Which modules the sweep reaches is read from upstream's records, never listed by name here.**
    - Ask `needs_recompile` and `needs_rederive` for 0.13. RM545 and RM605 (the `effect_unit` fill) are declared corrections.
    - RM604 (`studies.parquet.variant_loci`) moves `artifact.digest` on every module that has studies. If the record declares it an addition, it starts no sweep, and that is correct.
@@ -1373,7 +1375,10 @@ the two disagree). Upstream cut `v0.13.0`, so size the floors against the cut, n
   - RM605 is not a declared correction at the cut (the compiler record declares only its warning). RM601's enricher
     record is empty although the note says to run `enrich --rederive`. Correspondence asks upstream which of note and
     record is right.
-  - The lead measures which catalog modules carry haplotype sites placed by coordinates only.
+  - **Measured 2026-12-23: RM601 reaches no module on either box.** Six polygon modules carry 49 haplotype sites placed by
+    coordinates only, production none, and none of the 49 authors a `ref`, which RM601's fill needs. The sweep still
+    selects and re-derives all six on 0.13.0 (RM631, enricher 0.12.3, is in their span); on copies nothing drifted and no
+    ALT was added. So no module is left out of the sweep, and the 0.13.1 record correction is not waited for.
 - **Item 2: the 409, with a step before deploy night.**
   - Upstream exposes no signature under the old rules, so the "file upstream" branch applies; the lead has asked
     correspondence to file it.
@@ -1551,7 +1556,7 @@ the rehearsal has passed and before production moves.
   `docs/INTEGRATION_0_37.md` on 2026-12-23, 0.39's (the baseline) with its release, 0.40's on its branch. From here on
   the note is part of every release that moves the client contract or adopts an even upstream minor.
 
-- **Say which check records this server's run wrote** (E11's second half, the pm, 2026-12-20; **severity medium**, owner:
+- ✅ **Say which check records this server's run wrote** (**built on branch 0.42, 2026-12-23**, as `written_here`; E11's second half, the pm, 2026-12-20; **severity medium**, owner:
   lead; a minor). After the 0.38.8 patch every record reads as the publisher's word, ours included, because `producer`
   and `checked_at` are the uploader's to set. Upstream took S227 as **RM613**, sized into their 0.13 as candidate 4:
   `EnrichmentResult` returns the records this run wrote, skip or not. We then state that per record in a

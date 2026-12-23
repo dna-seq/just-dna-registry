@@ -78,7 +78,9 @@ export interface VerificationCheck {
   witness_source: string | null;
   independence: string | null;
   undecided: number | null;
+  drafted_copies: number | null;
   agreement_is_evidence: boolean | null;
+  written_here: boolean | null;
 }
 
 export interface VerificationInfo {

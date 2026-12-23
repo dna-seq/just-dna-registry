@@ -6,6 +6,41 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.42.0] — 2026-12-23
+
+**Client surface:** no call breaks. A client older than 0.42 cannot read what a 0.42 server compiles: format 0.13 is a
+lockstep, so upgrade `registry-client` and the server together.
+
+- **Format, compiler and enricher floor at 0.13.0.** A 0.12 reader refuses every verification record a 0.13 enricher
+  writes (`drafted_copies`, upstream RM560) and any manifest with one of the four new warning codes. `content_signature`
+  moves for a module whose DOI or ontology term is not written in its key form (RM545), so run `registry
+  rederive-signatures` right after the move, dry run first: until then the duplicate check misses such data uploaded
+  under another name, older versions included, which no sweep re-publishes.
+- **A module's page says who wrote each of its check records** (upstream RM613). `verification.checks[].written_here`:
+  `true` when this registry's own run wrote the record, `false` when it came with the uploaded spec, so it is the
+  publisher's word, `null` when that was not recorded (published before 0.42, or upgraded from such a version). Kept in
+  the catalog beside the version, never in the manifest, which anyone can write. The console has a *written by* column.
+- **A draft's report counts a key it drafted twice on its own** (`repeated_in_batch`, RM562), apart from a row your spec
+  already held (`already_present`); `registry-client draft` prints both. A row status added upstream later is counted
+  under `other`, by its name.
+- **The `gwas` pass of `POST .../derived` says how many rsIDs the GWAS Catalog never answered for** (RM606).
+- **`POST .../derived?plan_only=true` says what an AlphaGenome interval would cost before it is scored** (RM610), where
+  the operator opened the Atlas: free, for any size. `RegistryClient.derived(plan_only=)`, `registry-client derived
+  --plan-only`.
+- **`registry warm-caches --verify` reads each selected lane's files and compares them with their recorded digests**
+  (RM612). A damaged or missing file is named, nothing is provisioned, and it exits 1. Not part of the plain dry run,
+  because it reads the lanes whole.
+- **`registry rederive-signatures` lists a split only where two modules shared a signature.** It listed every module
+  whose versions differ, 124 on the test server, around the merges an operator has to read.
+- **An uploaded `draft_rows.csv` is kept with the version** (RM560), so an upgrade knows which rows were copied from a
+  source and does not count a copy as agreement with it. Both upload forms carry it, and the answer says that a download
+  does not. `POST /drafts` hands it back with the drafted tables.
+- **`verification.checks[].drafted_copies`**: the rows a check left out as copies of the release it compares with. The
+  console has a column for it.
+- **Every finding of the `/hint/*` routes carries its `code`** (RM634), so a caller matches
+  `citation_not_open_access` rather than the sentence; `null` where upstream names none.
+- **A CIViC draft counts the evidence items that share a row** (`folded_variants`, `folded_studies`).
+
 ## [0.41.0] — 2026-12-23
 
 **Client surface:** no call breaks. `RegistryClient` takes a new optional `store`, and `hf://datasets/ORG/REPO` as its URL.

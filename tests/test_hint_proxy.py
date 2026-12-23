@@ -260,6 +260,25 @@ def test_every_field_of_the_other_three_hint_shapes_survives_the_proxy() -> None
     )
 
 
+def test_a_findings_code_survives_the_json_step(tmp_path) -> None:
+    """RM634: a caller is told to match the code, and a `CodedWarning` is a `str`, so serializing it alone loses it."""
+    from types import SimpleNamespace
+
+    from just_dna_compiler.hints import Finding
+    from just_dna_format.findings import CodedWarning
+
+    from just_dna_registry.services.hints import HintScrubber, _findings
+
+    found = [
+        Finding(None, "pmid", "warning", CodedWarning("citation_not_open_access", "not open access")),
+        Finding(None, "pmid", "info", "a plain sentence"),
+    ]
+    rows = _findings(SimpleNamespace(findings=found), HintScrubber())
+    assert [(r["message"], r["code"]) for r in rows] == [
+        ("not open access", "citation_not_open_access"), ("a plain sentence", None),
+    ]
+
+
 def test_the_lane_attributes_the_dashboard_reads_all_exist() -> None:
     """`lane_status` reads ten attributes off `CacheLane`, and a rename is silent until it is not.
 

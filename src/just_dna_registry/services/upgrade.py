@@ -30,7 +30,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import yaml
-from just_dna_compiler.compiler import _FACT_TABLES, _TABLE_KINDS, AUTHORED_NON_KIND_TABLES
+from just_dna_compiler.compiler import _FACT_TABLES, AUTHORED_NON_KIND_TABLES, TABLE_KINDS
 from just_dna_format.alleles import split_genotype
 from just_dna_format.identity import parse_version
 from just_dna_format.layout import sidecar_spellings
@@ -42,6 +42,7 @@ from pydantic import BaseModel, Field
 
 from just_dna_registry.config import Settings
 from just_dna_registry.db.repository import Repository
+from just_dna_registry.manifest_views import OwnChecks
 from just_dna_registry.services.enrich import declared_rederive
 from just_dna_registry.services.held import COMPILE_FAILED, HeldRederivation
 from just_dna_registry.services.held import find as find_held
@@ -185,7 +186,7 @@ def plan_variants_upgrade(variants_csv_text: str) -> UpgradePlan:
 # list this replaced had drifted by four tables on 0.7 (`overrides.csv`, `expression_effects.csv`,
 # `clin_sig_concordance.csv`, `clin_sig_authority_calls.csv`), each read by an `extra="forbid"` model,
 # so an unknown column in one was neither trimmed nor reported and failed the recompile instead: the
-# 0.10 failure above, back through a list nobody updated. `_TABLE_KINDS` (the authored annotation
+# 0.10 failure above, back through a list nobody updated. `TABLE_KINDS` (the authored annotation
 # tables) and `_FACT_TABLES` (the derived sidecars, `sources.csv` among them) each carry their
 # `(csv, parquet, model)` binding. Two categories are in neither and are named here, because upstream
 # binds no model to them in those two: the SNP core (`variants.csv`, `studies.csv`, whose parquets are
@@ -200,7 +201,7 @@ def plan_variants_upgrade(variants_csv_text: str) -> UpgradePlan:
 _ROW_MODELS: dict[str, type[BaseModel]] = {
     "variants.csv": VariantRow,
     "studies.csv": StudyRow,
-    **{csv_name: model for csv_name, _, model in (*_TABLE_KINDS, *_FACT_TABLES)},
+    **{csv_name: model for csv_name, _, model in (*TABLE_KINDS, *_FACT_TABLES)},
     **{table.csv: table.model for table in AUTHORED_NON_KIND_TABLES},
     **dict.fromkeys(sidecar_spellings("sources.csv"), SourceRow),
 }
@@ -1131,6 +1132,9 @@ def upgrade_version(
             keep_snapshots=releases if fill else None,
             keep_from=from_held if fill else None,
             rehearse=rehearse,
+            # The kept spec's records came from the held run as well as from the predecessor, and nothing kept says
+            # which, so whatever this run did not write reads as *cannot say*.
+            carried_checks=_carried_checks(repo, namespace, name, version).model_copy(update={"complete": False}),
         )
         if drift_out is not None:
             drift_out.extend(from_held.drift_to_read)
@@ -1180,6 +1184,13 @@ def upgrade_version(
     return new_version, new_manifest
 
 
+def _carried_checks(repo: Repository, namespace: str, name: str, version: str) -> OwnChecks:
+    """What the predecessor's row says of its check records, which the upgrade re-publishes with the spec. Published
+    before 0.42 it says nothing, and a record there may be an earlier run's of this server: not complete."""
+    raw = repo.own_checks(namespace, name, version)
+    return OwnChecks.model_validate_json(raw) if raw else OwnChecks(complete=False)
+
+
 def _publish_upgrade(
     *,
     repo: Repository,
@@ -1227,4 +1238,5 @@ def _publish_upgrade(
         keep_as=version if prep.rederive else None,
         keep_snapshots=releases if prep.rederive else None,
         rehearse=rehearse,
+        carried_checks=_carried_checks(repo, namespace, name, version),
     )

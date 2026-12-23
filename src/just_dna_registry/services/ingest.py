@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from just_dna_format.manifest import ModuleManifest
 
 from just_dna_registry.db.repository import Repository
+from just_dna_registry.manifest_views import OwnChecks
 
 
 def now_iso() -> str:
@@ -26,6 +27,7 @@ def ingest_manifest(
     published_by: int | None = None,
     readme: str | None = None,
     store_commit: str | None = None,
+    own_checks: OwnChecks | None = None,
 ) -> int:
     """
     Insert a published version into the projection and refresh the module's latest pointer.
@@ -35,11 +37,13 @@ def ingest_manifest(
     `readme` is the spec's `README.md` text, threaded through because the manifest has no field to
     carry it (S5). `None` leaves any existing readme alone rather than clearing it — see
     `Repository.upsert_module`. `store_commit` is what storing the version's files returned.
+    `own_checks` says which check records this server's run wrote; `None` is *not recorded*.
     """
     stamp = created_at or now_iso()
     module_id = repo.upsert_module(manifest, updated_at=stamp, readme=readme)
     version_id = repo.insert_version(
         module_id, manifest, changelog=changelog, created_at=stamp, published_by=published_by, store_commit=store_commit,
+        own_checks=own_checks.model_dump_json() if own_checks is not None else None,
     )
     repo.recompute_latest(module_id)
     return version_id

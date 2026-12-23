@@ -364,6 +364,22 @@ def test_every_served_pass_answers_offline_with_no_egress_and_says_what_it_did(t
     assert all(o["status"] in {"ran", "skipped", "unavailable", "retired", "failed"} for o in outcomes.values())
 
 
+def test_gwas_rsids_nobody_answered_for_are_not_called_covered_or_absent(tmp_path, monkeypatch) -> None:
+    """Format 0.13 (RM606): rsIDs whose pages timed out after retries are in `unanswered`, never in `missing`."""
+    import just_dna_enricher.gwas as gwas
+
+    from just_dna_registry.config import Settings
+    from just_dna_registry.services import passes
+
+    def detail(**fields) -> str:
+        result = gwas.GwasResult(rows=[], covered=[], missing=["rs1"], **fields)
+        monkeypatch.setattr(gwas, "enrich_gwas", lambda *_a, **_kw: result)
+        return passes._gwas(tmp_path, Settings(), True).detail
+
+    assert "did not answer for 2" in detail(unanswered=["rs2", "rs3"])
+    assert "did not answer" not in detail()
+
+
 def test_concurrent_gwas_and_ld_runs_wait_on_one_gate_each(tmp_path, monkeypatch) -> None:
     """V33: upstream's two clients pace themselves per instance, so two runs handed no client egress at twice the
     pace. Each run gets its own client on the process's one gate, closed after it; an offline run gets none."""
@@ -508,6 +524,28 @@ def test_an_opened_atlas_runs_the_pass_and_reports_upstreams_result(tmp_path, mo
     assert outcome["status"] == "ran" and seen == [("CYP2C19", "10", 94762000, 94772000)], outcome
     spent = {up: e.spent for (_who, up), e in client.app.state.pace_ledger._entries.items()}
     assert spent.get("alphagenome") == 1, spent
+
+
+def test_an_expression_plan_is_free_unbounded_and_asks_nothing(tmp_path, monkeypatch) -> None:
+    """Upstream RM610, through upstream's own planning code: only the Atlas client is absent from this install, so its
+    presence is all that is faked, and any call it received would raise."""
+    import just_dna_enricher.expression as expression
+
+    monkeypatch.setattr(expression, "ATLAS_CLIENT_AVAILABLE", True)
+    monkeypatch.setattr(expression, "_scored_pages", lambda *a, **k: pytest.fail("the Atlas was asked"))
+    client = _app(tmp_path, proxy_alphagenome=True, proxy_alphagenome_max_bp=5_000, declared_use="non_commercial")
+    for offline in ("true", "false"):
+        resp = _post_passes(client, _EXPR, offline=offline, plan_only="true", **_INTERVAL)
+        assert resp.status_code == 200, resp.text
+        [outcome] = json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"]
+        assert outcome["status"] == "planned", outcome
+        assert "30,000 variants" in outcome["detail"] and "at most 5,000 bp" in outcome["detail"]
+    assert "alphagenome" not in {up for (_who, up) in client.app.state.pace_ledger._entries}
+
+    other = _post_passes(client, ("gwas",), plan_only="true")
+    assert other.status_code == 422 and other.json()["detail"]["error"] == "plan_needs_expression"
+    backwards = _post_passes(client, _EXPR, plan_only="true", **{**_INTERVAL, "end": _INTERVAL["start"]})
+    assert backwards.status_code == 422
 
 
 def test_a_retired_source_never_reads_as_an_outage(tmp_path, monkeypatch) -> None:

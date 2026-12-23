@@ -1,7 +1,8 @@
 """The parts of a module's detail that are read off its manifest alone. In the base install because two sides build a
 detail: the server from its catalog (`services/catalog.py`) and the store reader from the repo (`store.py`)."""
 
-from just_dna_format.manifest import ModuleManifest
+from just_dna_format.manifest import ModuleManifest, VerificationRecord
+from pydantic import BaseModel
 
 from just_dna_registry.models.api import (
     CardStats,
@@ -17,7 +18,27 @@ from just_dna_registry.models.api import (
 )
 
 
-def verification(manifest: ModuleManifest | None) -> VerificationInfo | None:
+class OwnChecks(BaseModel):
+    """Which verification records this registry's own runs wrote for one version (0.42, upstream RM613).
+
+    Kept in the catalog (`versions.own_checks`), never in the manifest: the manifest's block travels with the spec and
+    anyone can write one, so a mark inside it would be the publisher's to set. `complete` is whether every other record
+    is known to have arrived with an upload. It is false when an upgrade carried a version published before this was
+    recorded, whose records may be an earlier run's of ours: those read as *cannot say*, never as the publisher's.
+    """
+
+    records: list[VerificationRecord] = []
+    complete: bool = True
+
+    def wrote(self, record: VerificationRecord) -> bool | None:
+        # The whole record, as upstream compares it: a name alone would claim an upload's `ran` record that sits
+        # where our run wrote a skip.
+        if record in self.records:
+            return True
+        return False if self.complete else None
+
+
+def verification(manifest: ModuleManifest | None, own: OwnChecks | None = None) -> VerificationInfo | None:
     """The publisher's attestation, or `None` when the module said nothing.
 
     `None` and an empty block are **not** collapsed: absent means no attestation survived into the
@@ -48,7 +69,9 @@ def verification(manifest: ModuleManifest | None) -> VerificationInfo | None:
                 witness_source=record.witness_source,
                 independence=record.independence,
                 undecided=record.undecided,
+                drafted_copies=record.drafted_copies,
                 agreement_is_evidence=agreement_is_evidence(record.independence),
+                written_here=own.wrote(record) if own is not None else None,
             )
             for record in block.checks
         ],
@@ -108,7 +131,8 @@ def clin_sig_concordance(manifest: ModuleManifest | None) -> ClinSigConcordanceI
 
 
 def module_detail(
-    card: ModuleCard, *, readme: str, versions: list[VersionSummary], manifest: ModuleManifest | None
+    card: ModuleCard, *, readme: str, versions: list[VersionSummary], manifest: ModuleManifest | None,
+    own_checks: OwnChecks | None = None,
 ) -> ModuleDetail:
     """The card, its versions, and everything the latest manifest says that a card has no room for."""
     data = card.model_dump()
@@ -121,7 +145,7 @@ def module_detail(
         readme=readme,
         versions=versions,
         latest_manifest=manifest,
-        verification=verification(manifest),
+        verification=verification(manifest, own_checks),
         weighting=weighting(manifest),
         gwas_effects=gwas_effects(manifest),
         clin_sig_concordance=clin_sig_concordance(manifest),

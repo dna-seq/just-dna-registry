@@ -285,6 +285,9 @@ class EnrichOutcome:
     #: Under `rederived`, the drift a person may want to read: one line per subject in an arm outside
     #: `QUIET_DRIFT`, upstream's own rendering (`str(SubjectDrift)`). Reported, never a hold (0.31.1).
     drift_to_read: list[str] = field(default_factory=list)
+    #: The verification records this run itself wrote, upstream's own list (`own_verification_records`, RM613). A
+    #: record in the published block that is not one of these arrived with the spec.
+    own_checks: list[Any] = field(default_factory=list)
 
 
 #: The re-derivation arms the sweep reports as counts only (upstream's guide § 2 step 5: `respelled`
@@ -901,6 +904,22 @@ def repull_left_undone(name: str, where: Path | None) -> str | None:
     if pull_record_repo(where) is None:
         return "it still carries no pull record"
     return None
+
+
+def verify_lane_files(settings: Settings, names: Iterable[str]) -> dict[str, tuple[Any, ...]]:
+    """Each named lane's files against the digests its build or its hub release recorded (upstream RM612), by lane.
+
+    Upstream's `CacheFileVerification` rows: `answer` is `equal`, `differs`, `missing` or `cannot_say`. The locations are
+    exported first, because upstream resolves each lane from its own variable. No names is no lanes here: upstream reads
+    an empty selection as every lane, which would hash tens of gigabytes nobody asked about.
+    """
+    from just_dna_enricher.caches import verify_lanes
+
+    wanted = sorted(set(names))
+    if not wanted:
+        return {}
+    export_lane_locations(settings)
+    return {checked.lane.name: checked.files for checked in verify_lanes(wanted)}
 
 
 def derived_lane_ages(settings: Settings) -> list[LaneAge]:
@@ -1659,6 +1678,7 @@ def enrich_spec(
         filled=sorted(fill) if fill else [],
         drift=dict(Counter(d.case for d in result.rederived or [])),
         drift_to_read=[str(d) for d in result.rederived or [] if d.case not in QUIET_DRIFT],
+        own_checks=list(result.own_verification_records),
     )
     if action is not None:
         action.add_success_fields(

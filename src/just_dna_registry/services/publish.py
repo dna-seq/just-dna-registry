@@ -29,7 +29,7 @@ import tarfile
 import tempfile
 import threading
 import zipfile
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
@@ -49,6 +49,7 @@ from just_dna_format.manifest import (
     MARKETPLACE_COMPILED_BY,
     FileEntry,
     ModuleManifest,
+    VerificationRecord,
     write_manifest,
 )
 from just_dna_format.normalize import (
@@ -61,6 +62,7 @@ from pydantic import BaseModel, Field
 from just_dna_registry.config import Settings
 from just_dna_registry.db.repository import NamespaceReserved, Repository
 from just_dna_registry.maintenance import active_run
+from just_dna_registry.manifest_views import OwnChecks
 from just_dna_registry.models.api import ImportedManifest
 from just_dna_registry.services import claims as claims_service
 from just_dna_registry.services import held
@@ -73,6 +75,7 @@ from just_dna_registry.services.enrich import (
 )
 from just_dna_registry.services.ingest import ingest_manifest, now_iso
 from just_dna_registry.specfiles import (
+    DRAFT_ROWS_FILE,
     README_FILE,
     RECOGNIZED_SPEC_FILES,
     REQUIRED_SPEC_FILES,
@@ -377,7 +380,7 @@ def normalize_spec(spec_dir: Path) -> SpecNormalization:
     """
     layout = normalize_spec_layout(spec_dir)
     return SpecNormalization(
-        info=layout.notes + _drop_staged_answers(spec_dir) + normalize_module_block(spec_dir),
+        info=layout.notes + _drop_staged_answers(spec_dir) + _draft_rows_note(spec_dir) + normalize_module_block(spec_dir),
         warnings=layout.warnings,
         layout=layout,
     )
@@ -462,6 +465,27 @@ def _drop_staged_answers(spec_dir: Path) -> list[str]:
     return notes
 
 
+def _own_checks(written: Sequence[VerificationRecord], carried: OwnChecks | None) -> OwnChecks:
+    """This publish's record of which checks are ours. `carried` is an upgrade's: what the predecessor's row said."""
+    if carried is None:
+        return OwnChecks(records=list(written))
+    return OwnChecks(records=[*written, *(r for r in carried.records if r not in written)], complete=carried.complete)
+
+
+def _draft_rows_note(spec_dir: Path) -> list[str]:
+    """Say what happens to an uploaded `draft_rows.csv` (format 0.13, RM560). Returns notes.
+
+    Read by this run's checks and stored beside the spec for the next sweep's (`specfiles.DRAFT_ROWS_FILE`). Said because
+    the manifest has no entry for it, so a download comes without it and only the author's own copy travels.
+    """
+    if not (spec_dir / DRAFT_ROWS_FILE).is_file():
+        return []
+    return [
+        f"`{DRAFT_ROWS_FILE}` is read by the checks and kept with a published version for later upgrades, but a download "
+        f"does not include it: keep your own copy"
+    ]
+
+
 def normalize_spec_layout(spec_dir: Path) -> LayoutPlan:
     """Flatten an uploaded spec tree onto the layout the compiler reads. Returns what it did.
 
@@ -543,14 +567,15 @@ def publish_version(
     fill: Collection[str] | None = None,
     keep_from: held.HeldRederivation | None = None,
     rehearse: bool = False,
+    carried_checks: OwnChecks | None = None,
 ) -> ModuleManifest:
     """Publish from individually-uploaded spec files.
 
     `gate` is an already-acquired `EnrichmentGate` permit, released here in the worker's own
     `finally` — see `import_archive` for why the release cannot live on the caller's side.
 
-    `rederive`, `drift_out`, `hold_as`, `keep_as`, `keep_snapshots`, `fill`, `keep_from` and `rehearse` are
-    `registry upgrade`'s (M12) and no router passes them; see `_finalize`.
+    `rederive`, `drift_out`, `hold_as`, `keep_as`, `keep_snapshots`, `fill`, `keep_from`, `rehearse` and
+    `carried_checks` are     `registry upgrade`'s (M12) and no router passes them; see `_finalize`.
     """
     try:
         missing = [f for f in REQUIRED_SPEC_FILES if f not in files]
@@ -573,7 +598,7 @@ def publish_version(
                 spec_dir=spec_dir, allow_test_data=allow_test_data,
                 rederive=rederive, drift_out=drift_out, hold_as=hold_as,
                 keep_as=keep_as, keep_snapshots=keep_snapshots, fill=fill, keep_from=keep_from,
-                rehearse=rehearse,
+                rehearse=rehearse, carried_checks=carried_checks,
             )
     finally:
         if gate is not None:
@@ -661,6 +686,7 @@ def _finalize(
     fill: Collection[str] | None = None,
     keep_from: held.HeldRederivation | None = None,
     rehearse: bool = False,
+    carried_checks: OwnChecks | None = None,
 ) -> ModuleManifest:
     """Validate, enrich, recompile a prepared spec dir, store the version, and index it.
 
@@ -1036,6 +1062,7 @@ def _finalize(
                         published_by=published_by,
                         readme=readme_bytes.decode("utf-8", errors="replace") if readme_bytes else None,
                         store_commit=commit,
+                        own_checks=_own_checks(enriched.own_checks, carried_checks),
                     )
                 except NamespaceReserved as exc:
                     # Renamed by another process between the check above and the insert, which the

@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 import yaml
 from fastapi.testclient import TestClient
-from just_dna_compiler.compiler import _FACT_TABLES, _INPUT_FILES, _TABLE_KINDS
+from just_dna_compiler.compiler import _FACT_TABLES, _INPUT_FILES, TABLE_KINDS
 from just_dna_format.concordance import ClinSigAuthorityCallRow, ClinSigConcordanceRow
 from just_dna_format.expression import ExpressionEffectRow
 from just_dna_format.identity import parse_version
@@ -240,6 +240,10 @@ def test_recompile_republishes_on_contract_version(
     # Non-lossy: identical spec recompiled under the same contract is the same *data*.
     assert new_manifest.content_signature == upgraded.content_signature
     assert new_manifest.content_signature is not None  # or the line above passes on two Nones
+    # Whose the check records are survives both upgrades (0.42): this registry published every version, so none of
+    # them is *cannot say* and at least one is its own.
+    checks = client.get("/api/v1/modules/just-dna-seq/coronary").json()["verification"]["checks"]
+    assert None not in {c["written_here"] for c in checks} and True in {c["written_here"] for c in checks}, checks
 
 
 # ── Column trim (--trim, lossy) ───────────────────────────────────────────────────
@@ -281,7 +285,7 @@ def test_row_model_roster_covers_every_table_upstream_reads() -> None:
     # Denominator floor: an emptied or moved upstream registry must not read as "all covered".
     assert len(upstream) >= 15
     assert upstream <= set(_ROW_MODELS)
-    bound = (*_TABLE_KINDS, *_FACT_TABLES)
+    bound = (*TABLE_KINDS, *_FACT_TABLES)
     assert len(bound) >= 15
     assert {c: m for c, _, m in bound} == {c: _ROW_MODELS[c] for c, _, _ in bound}
 

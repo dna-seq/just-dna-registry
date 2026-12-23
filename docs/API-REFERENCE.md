@@ -4,7 +4,7 @@ Exhaustive reference for the registry HTTP API (v1). For the design rationale se
 [SPEC.md](SPEC.md); for the reference client see [CLIENT.md](CLIENT.md). Every route with its client method, on one
 page and held current by a test: [ROUTES.md](ROUTES.md).
 
-- **Normative for:** registry **0.14.x–0.41.x**, API `v1` (0.41 adds no route: `index` on `/health` of a server that stores on HuggingFace, and `start` alone as a key on a lane table with no `chrom`; **0.40 adds one route**, `GET /hint/litvar`, and `repeat_bands`, `drug_labels`, `variant_impact` and `litvar` on the check; `import_notes` on an import; `stale` and `stale_reason` on `GET /caches`; **0.39 adds one route**, `POST /lanes/{lane}/{table}/range`, `unreadable` on `GET /caches`, `rsid_warnings` on the check; **0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
+- **Normative for:** registry **0.14.x–0.42.x**, API `v1` (0.42 adds no route: `plan_only` on `POST .../derived`, `written_here` and `drafted_copies` on a detail's checks, `code` on a hint's findings; 0.41 adds no route: `index` on `/health` of a server that stores on HuggingFace, and `start` alone as a key on a lane table with no `chrom`; **0.40 adds one route**, `GET /hint/litvar`, and `repeat_bands`, `drug_labels`, `variant_impact` and `litvar` on the check; `import_notes` on an import; `stale` and `stale_reason` on `GET /caches`; **0.39 adds one route**, `POST /lanes/{lane}/{table}/range`, `unreadable` on `GET /caches`, `rsid_warnings` on the check; **0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
   /versions` takes a spec as one compressed `archive` part as well as loose `files`, carrying every
   member, logo included, and a second publish of a version that was indexed while it compiled now
   gets `409 version_exists` instead of a `500`. **0.26 adds no route either**: a `429
@@ -617,14 +617,15 @@ drafter would make the box a free panel generator whose licence acceptance belon
 - **Stateless, which is the safety argument.** A re-draft over an existing spec appends corrected
   rows *beside* the ones they supersede. Nothing is held between calls: you upload a tree, the
   drafter appends into that tree, the tree comes back. Draft into a fresh spec directory; if you
-  draft into one that already carries drafted rows, the `already_present` and `differs` counts are
+  draft into one that already carries drafted rows, the `already_present` and `differs` counts (`repeated_in_batch`,
+  since 0.42, is a key this very draft repeated) are
   how you see it. `?dry_run=true` reports and writes nothing — and says so in `next_step`, because a
   dry run's empty `needs_curation` means "nothing was written", not "nothing is owed".
 - **The report counts what the drafter held back** (0.39). `withheld` is upstream's own account, reason to count, its
   zeros measured; `null` is a drafter that keeps none (ClinPGx, CPIC), and MITOMAP adds `withheld_brackets`. ClinVar
   counts the citation links it excluded (format 0.12): a reason counted `null` could not be measured on that build, and
   `{}` means the citation table was not consulted. Since 0.40 `unjudged_links` counts the links it kept without knowing
-  their role, and `panel_provenance` is the block to copy into `module_spec.yaml` (both null for other sources).
+  their role, since 0.42 CIViC's `folded_variants` and `folded_studies` count evidence items that share another's row, and `panel_provenance` is the block to copy into `module_spec.yaml` (both null for other sources).
   `offline` is always `true`: no live registry is asked. Where CIViC rows were held back for that reason alone
   (`caid_unresolved`), `next_step` also says how to try them from your own machine.
 - **Snapshot-only by construction.** `download=False` and `offline=True` are forced, so the route
@@ -722,7 +723,7 @@ field the enricher reports survives but those the table names:
 | `VariantHint.snapshots` (label → path) | *(dropped)* | the one field carrying paths; upstream built it to be droppable |
 | `OldAssemblyHint.recovery` (an `RsidRecovery`) | its fields, inlined | same reason as `rsid_status` |
 | `VariantHint.source` | `source` | the link that placed the variant |
-| `RsidStatus.live_asked` | `rsid_live_asked` | since 0.39: whether dbSNP was asked live, or a snapshot spoke |
+| `RsidStatus.live_asked` | `rsid_live_asked` | since 0.39: whether dbSNP was asked live, or a snapshot spoke. `true` can also be an answer this server stored earlier and replayed (upstream RM633, fixed in their 0.14), so it does not date the answer |
 | `TraitStatus.consider` | `consider` | since 0.39: an obsolete term's candidates to review, never a successor |
 | `RsidRecovery.starting_here` | `starting_here` | since 0.39: records at this position with other alleles, never candidates |
 | `RsidRecovery.service_error` | `service_error` | since 0.39: the GRCh37 service's own error, scrubbed of paths |
@@ -730,7 +731,8 @@ field the enricher reports survives but those the table names:
 | — | `ambiguous` | the enricher exposes it as a property, so it does not survive serialization |
 
 `findings` and `alterations` keep their names but are lists of plain objects rather than `Finding` /
-`Alteration` dataclasses: `{level, column, message}` and `{column, value, source, applied, refusal,
+`Alteration` dataclasses: `{level, column, message, code}` (`code` since 0.42: upstream's warning code, `null` where it names none; match it,
+never the message) and `{column, value, source, applied, refusal,
 note}` — the latter is the enricher's own `as_report_rows` shape, scrubbed. `CitationHintReport` is
 field-for-field `CitationHint` plus `cost`.
 
@@ -1575,14 +1577,16 @@ exactly. An older server omits it.
 command names (`gwas`, `opentargets enrich`, `assertions`, `frequencies`, `gene-metrics`, `dosage`,
 `gene-validity`, `strchive-validity` (0.36), `ld-pairs`, `literature`, `alphagenome expression`), run after
 `enrich`, each on its own;
-`check.json` gains `passes: [{command, status: ran|skipped|unavailable|retired|failed, detail, tables}]`
+`check.json` gains `passes: [{command, status: ran|skipped|unavailable|retired|failed|planned, detail, tables}]`
 (`retired` since 0.40: the source closed the endpoint, so upgrade the enricher rather than re-run).
 `offline=true` (the default) answers from snapshots only and costs nothing; `offline=false` lets a pass's
 live leg run, charged per upstream on the `/hint` ledger before it runs (`429 hint_pace_decayed` past the
 allowance). gnomAD's legs need `REGISTRY_HINT_ALLOW_GNOMAD`; `alphagenome expression` needs
 `REGISTRY_PROXY_ALPHAGENOME` and one interval (`gene`, `chrom`, `start`, `end`, at most
 `REGISTRY_PROXY_ALPHAGENOME_MAX_BP`). Errors added: `422 unknown_pass`, `422 expression_needs_interval`,
-`422 expression_interval_too_large`. `GET /caches` gains each lane's `proxied` (`local`, `remote`,
+`422 expression_interval_too_large`. `plan_only=true` (0.42) answers that pass with status `planned` and what the
+interval would cost: nothing is asked or charged, and any interval size is accepted (`422 plan_needs_expression` without
+that pass). `GET /caches` gains each lane's `proxied` (`local`, `remote`,
 `unavailable`).
 
 ---
@@ -1881,8 +1885,15 @@ reads as confidence, which is why it is never rendered alone.
 `verification: {closed, closed_at, closed_by, producer, produced_at, checks[]} | null` — whether
 anything the module asserts was ever *checked* (RM45). Each entry of `checks` is
 `{check, subjects, findings, skipped, detail, source, release, checked_at, checked_source,
-witness_source, independence, undecided, agreement_is_evidence}`, where `skipped: null` means the check
-ran; `subjects: 0` beside a reason is *not* the same statement as `subjects: 0` without one.
+witness_source, independence, undecided, drafted_copies, agreement_is_evidence, written_here}`, where `skipped: null` means the
+check ran; `subjects: 0` beside a reason is *not* the same statement as `subjects: 0` without one.
+
+`drafted_copies` (0.42, format 0.13) counts the rows left out of the comparison because they were copied from the release
+they would be compared with, outside `subjects`: `0` is none, `null` is not reported.
+
+`written_here` is ours (0.42): `true` when this registry's own enrichment run wrote that whole record, `false` when
+it arrived with the uploaded spec and is the publisher's word, `null` when it was not recorded, which is a version
+published before 0.42 or upgraded from one. A detail read from a store (`hf://...`) answers `null` throughout.
 
 The four witness fields are format 0.8's (RM292), carried verbatim and `null` on a record written before
 it: `checked_source` is where the values came from (`authored`, or the source they were copied from),

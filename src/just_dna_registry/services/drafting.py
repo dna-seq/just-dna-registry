@@ -289,6 +289,13 @@ def _reports(result: Any) -> list[Any]:
     return [single] if single is not None else []
 
 
+#: The row outcomes the report has a count of its own for. A status upstream adds later is counted under `other` by its
+#: own name, never dropped: a total that silently misses rows reads as a complete one.
+ROW_STATUSES: tuple[str, ...] = (
+    "added", "already_present", "repeated_in_batch", "differs", "appended_unkeyed", "invalid",
+)
+
+
 def _tables(result: Any) -> list[dict[str, Any]]:
     tables = []
     for report in _reports(result):
@@ -307,11 +314,10 @@ def _tables(result: Any) -> list[dict[str, Any]]:
         tables.append({
             # `csv_name`, never `report.path` — that is an absolute path on this server.
             "csv": report.csv_name,
-            "added": counts.get("added", 0),
-            "already_present": counts.get("already_present", 0),
-            "differs": counts.get("differs", 0),
-            "appended_unkeyed": counts.get("appended_unkeyed", 0),
-            "invalid": counts.get("invalid", 0),
+            # `repeated_in_batch` (format 0.13, RM562) is a second row of this very draft under one key;
+            # `already_present` is a row the spec held before it. Two histories, so two counts.
+            **{status: counts.get(status, 0) for status in ROW_STATUSES},
+            "other": {status: n for status, n in sorted(counts.items()) if status not in ROW_STATUSES},
             "written": report.written,
             "header_extended": list(report.header_extended),
             "shifted": list(report.shifted),
@@ -509,6 +515,10 @@ def _pack(
         # although nothing said what they support. `panel_provenance` is the `module_spec.yaml` block recording which
         # panel was asked for: upstream leaves writing it to the caller, and a remote one never saw it.
         "unjudged_links": getattr(result, "unjudged_links", None),
+        # CIViC's two (format 0.13): evidence items that share a row with another, so they are in the tables although no
+        # row counts them. `None` for a drafter that folds nothing.
+        "folded_variants": getattr(result, "folded_variants", None),
+        "folded_studies": getattr(result, "folded_studies", None),
         "panel_provenance": panel.model_dump(mode="json") if panel is not None else None,
         "warnings": list(getattr(result, "warnings", [])),
         "normalized": list(info),

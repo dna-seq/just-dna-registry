@@ -234,12 +234,24 @@ class VerificationCheck(BaseModel):
         description="Rows the check's tolerance left without a verdict: outside `subjects`, so an "
         "abstention does not read as agreement. null for a check with no tolerance class.",
     )
+    drafted_copies: int | None = Field(
+        default=None,
+        description="Rows left out of the comparison because they were copied from the very release they would be "
+        "compared with (format 0.13): outside `subjects`. 0 = none were copies; null = not reported, which is every "
+        "record written before 0.13 and every skipped check.",
+    )
     agreement_is_evidence: bool | None = Field(
         default=None,
         description="Ours, read off `independence`: true when the witness is independent of where the "
         "values came from, so agreement supports them; false when the check compared a value with the "
         "source it was copied from (`self_consistent`), where agreement proves nothing about the value "
         "and only a disagreement says something (that the source moved); null when it cannot be said.",
+    )
+    written_here: bool | None = Field(
+        default=None,
+        description="Ours (0.42): true when this registry's own enrichment run wrote the record; false when it "
+        "arrived with the uploaded spec, so it is the publisher's word; null when that was not recorded (published "
+        "before 0.42, or carried by an upgrade from a version that was).",
     )
 
 
@@ -263,9 +275,9 @@ class VerificationInfo(BaseModel):
     **How much of this is ours, measured rather than assumed** (pinned by
     `tests/test_specfiles.py::test_a_check_record_is_the_publishers_word_unless_this_servers_run_wrote_it`):
 
-    * **Every record is the publisher's word unless this server's run wrote it, and nothing here says
-      which** (0.38.8; through 0.38.7 this said a check this server runs "cannot be forged", which was
-      false). Publish runs enrichment itself, and a record it writes as `ran` displaces whatever arrived
+    * **Every record is the publisher's word unless this server's run wrote it, and `written_here` says
+      which** since 0.42 (upstream's RM613; null for a version published before it). Through 0.38.7 this
+      said a check this server runs "cannot be forged", which was false. Publish runs enrichment itself, and a record it writes as `ran` displaces whatever arrived
       under the same name. A record it writes as *skipped* (`offline`, `not_requested`,
       `nothing_to_check`, `no_reference`) does not: an uploaded `ran` record that binds the authored
       bytes publishes as sent (upstream's RM72). Production skips `genome_build_agreement` offline on
