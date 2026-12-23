@@ -49,7 +49,7 @@ with `import_notes`.
   its provisioning call never does, so the plain run offered a build `--apply` then declined. Named, an absent or stale
   one is now built beside its place, after the run's pulls, and swapped in whole; unnamed, the listing says how to ask.
 
-## [0.39.3] — unreleased
+## [0.39.3] — 2026-12-23
 
 **Client surface:** unchanged.
 

@@ -297,8 +297,11 @@ def test_an_absent_lane_says_what_provisioning_it_costs_here(settings: Settings,
     held = closure[0]
     assert len(closure) >= 2 and held != derived.name, "no derived lane with a parent; the test reads nothing"
     presence = dict.fromkeys(lanes) | {held: tmp_path}
-    monkeypatch.setattr(enrich, "lane_presence", lambda s: presence)
+    # What `lane_status` reads. Patching `lane_presence` changed nothing it reads, so this asserted about the box's own
+    # lanes and failed the day whale built the rsID index (0.39.3's first suite).
+    monkeypatch.setattr(enrich, "lane_inspection", lambda s: enrich.LaneInspection(presence, {}))
     report = {lane.name: lane for lane in enrich.lane_status(settings, lane_readers()).lanes}
+    assert [name for name, lane in report.items() if lane.state == "present"] == [held]
 
     fetch = [n for n in closure if n != held]
     assert report[derived.name].provision_lanes == fetch
