@@ -1315,7 +1315,8 @@ consumers what 0.39 asks of them and offers.
 
 ## The HuggingFace store and its read-only mirror (requirements by the pm, 2026-12-22, D9)
 
-Owner: lead. **`unattended`**, a registry minor (new client surface), with or after the ledger's minor at the lead's
+(just-dna-lite's legacy HuggingFace collection was already retired, their RM21, 2026-12-20: the mirror is the
+fallback for its install from production, not a replacement; correction 2026-12-23.) Owner: lead. **`unattended`**, a registry minor (new client surface), with or after the ledger's minor at the lead's
 choice. Production moves its artifact store to a HuggingFace dataset repo, and that repo becomes a catalog a client
 reads with no registry running. Measured 2026-12-22: both boxes answer `storage: local`; the anonymous hub API answers
 401 for `just-dna-seq/registry` (missing or private, it cannot say which); production features **no namespace**, and its

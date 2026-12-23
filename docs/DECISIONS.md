@@ -153,3 +153,7 @@ independent settings: either mode runs on either backend, and nothing reads one 
 production's disk copies is a deletion, taken as its own step once the mirror has served. Rejected: history as git
 revisions only (a client would need a checkout to reach an old version); a mirror written by a script beside the
 server (it would drift from the catalog it copies); tying `hf` to `prod`.
+
+Correction, 2026-12-23 (a fact, not a new call): just-dna-lite had already retired its legacy HuggingFace
+collection (their RM21, 2026-12-20); its 19 defaults install from production at launch. So the mirror retires nothing
+there: it is that install's fallback when the registry does not answer. Their correspondence, relayed 2026-12-22.
