@@ -10,6 +10,7 @@ seqrepo clients at it.
 """
 
 import json
+import os
 import re
 import socket
 import threading
@@ -38,7 +39,7 @@ from just_dna_registry.services import reference as ref
 from just_dna_registry.services import seqrepo as seqrepo_service
 
 MT = f"ga4gh:{REFGET_GRCh38['MT']}"
-_REAL_FASTA = Path("/data/just-dna-cache/grch38_reference/GCF_000001405.40_GRCh38.p14_genomic.fna")
+_REAL_FASTA = Path(os.environ.get("JUST_DNA_PIPELINES_CACHE_DIR") or "/just-dna-cache") / "grch38_reference" / "GCF_000001405.40_GRCh38.p14_genomic.fna"
 
 
 def _mt_fasta(target: Path) -> None:

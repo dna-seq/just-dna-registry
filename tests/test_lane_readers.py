@@ -13,6 +13,7 @@ from typer.testing import CliRunner
 
 from just_dna_registry import cli
 from just_dna_registry.lane_tags import reader_tag
+from just_dna_registry.proxy_coverage import EXEMPT_LANES
 from just_dna_registry.services.drafting import DRAFT_SOURCES
 from just_dna_registry.services.enrich import ENRICH_LANES, LANE_GROUPS, cache_lanes
 from just_dna_registry.services.hints import HINT_LANES
@@ -44,7 +45,7 @@ def test_the_lanes_0_28_3_called_unread() -> None:
     # 0.30: the caching proxy's keyed lookup answers every lane, so none is unread any more; a lane only
     # it reads is one the box can drop and still serve remotely (see test_drop_caches).
     assert readers["alphagenome_avi"] == ("proxy: lookup",)
-    assert all("proxy: lookup" in found for found in readers.values())
+    assert {name for name, found in readers.items() if "proxy: lookup" not in found} == set(EXEMPT_LANES)
     assert set(readers["opentargets"]) >= {"proxy: passes", "proxy: lookup"}
 
 
@@ -88,3 +89,37 @@ def test_exclude_overrides_all_proxy_and_the_default_pair(tmp_path: Path, monkey
 def test_an_unknown_exclude_is_a_usage_error(tmp_path: Path, monkeypatch) -> None:
     out = _warm(tmp_path, monkeypatch, "--exclude", "alphagenom")
     assert "unknown lane(s): alphagenom" in out
+
+
+def test_warm_caches_with_no_flag_provisions_every_published_lane_a_publish_opens(tmp_path: Path, monkeypatch) -> None:
+    """0.39.2 (integration ledger V7): the default was Ensembl and ClinVar, so a box set up by it could publish and
+    then be refused its first re-derivation for want of dbSNP's history."""
+    from just_dna_registry.services.enrich import REDERIVE_REQUIRED_LANES, publish_lanes
+
+    lanes = cache_lanes()
+    assert set(REDERIVE_REQUIRED_LANES) | {"ensembl", "clinvar"} <= set(publish_lanes()) <= set(ENRICH_LANES)
+    # Never one that would have to be built because its terms forbid publishing it.
+    assert all(lanes[name].ensure is not None and lanes[name].unpublished is None for name in publish_lanes())
+    assert _queued(_warm(tmp_path, monkeypatch)) - {str(tmp_path)} >= set(publish_lanes())
+    assert "pubmind" not in _queued(_warm(tmp_path, monkeypatch))
+    assert "civic" not in _queued(_warm(tmp_path, monkeypatch, "--exclude", "civic"))
+
+
+def test_a_boot_without_the_thinner_lanes_names_them_and_still_boots(tmp_path: Path, monkeypatch, caplog) -> None:
+    """Said, never a gate: `enrich_require_cache` stays about the two lanes that decide a publish."""
+    from just_dna_registry import startup
+    from just_dna_registry.config import Settings
+    from just_dna_registry.services import enrich as service
+
+    here = dict.fromkeys(cache_lanes(), tmp_path) | {"dbsnp_history": None}
+    monkeypatch.setattr(service, "available_references", lambda s: {"ensembl": tmp_path, "clinvar": tmp_path})
+    monkeypatch.setattr(service, "lane_inspection", lambda s: service.LaneInspection(here, {}))
+    startup.validate_enrichment_caches(
+        Settings(db_path=tmp_path / "r.db", enrich_offline=True, enrich_require_cache=True)
+    )
+    assert "does not hold: dbsnp_history." in caplog.text
+
+
+def test_the_lane_every_enrichment_opens_unasked_is_tagged_publish() -> None:
+    """V37: `enrich()` checks HLA names through the lane's own ladder, so nothing in its signature says so."""
+    assert lane_readers()["ipd_imgt_hla"] == ("publish",)

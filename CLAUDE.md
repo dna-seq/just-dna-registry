@@ -563,7 +563,7 @@ docs/ROADMAP.md, 0.30). Through 0.29 it was built per surface, so 14 of 17 lanes
 had no route and nothing noticed. Now: every lane upstream registers (`CACHE_LANES`) answers keyed lookups
 (`POST /lanes/{lane}/{table}`, `services/lanes.py`), from this box's snapshot or read remotely from the
 lane's published repo (polars `hf://` with predicate pushdown, because upstream's readers open local paths
-only, RM430/RM431; since 0.33 a remote read resolves the head commit once and reads every file at `@<sha>`, reported
+only, RM430/RM431; a table keyed on an integer `rs` is asked by `rsid`, 0.39.2; since 0.33 a remote read resolves the head commit once and reads every file at `@<sha>`, reported
 as `revision` beside the `release` label `/caches` reads, through the one reader `enrich.lane_release`); every producer (`DERIVED_PRODUCERS`, keyed `(table, command)`) runs through
 `POST .../derived?passes=` (`services/passes.py`). A route says what it serves with
 `proxy_coverage.proxies(...)`, and `tests/test_proxy_coverage.py` reads the routes, so a lane or pass
@@ -902,7 +902,7 @@ running server, and one direction arms a delete endpoint on production data.
   `revert-run` undoes one newest-first and reads the DB and every journaled file back; it refuses
   over a change made since (a server's write) unless `--force`, and is a run itself. Three rules
   keep it whole. **Storage goes through `_storage()`**, which journals inside a run: a backend built
-  any other way writes files no revert can see. **`serve` is the one exclusion that runs** (`NOT_A_RUN`):
+  any other way writes files no revert can see. **`serve` is not a run, nor is `supervise`, which runs it** (`NOT_A_RUN`):
   its writes are requests, so its log is stdout plus `REGISTRY_LOG_FILE` (0.28.4), whose handler goes on uvicorn's own loggers too (`uvicorn_log_config`): they do not propagate, and a worker that fails to import the app logs only there. **`test_maintenance_commands.py` enumerates every command** and reverts each
   changing one to the byte, DB and storage tree both, so a new command without a row fails. **Runs
   are pruned** (0.28.2): every run ends with `plan_prune` per `REGISTRY_RUN_KEEP` (default 2, `0` off),
@@ -910,7 +910,7 @@ running server, and one direction arms a delete endpoint on production data.
   `run.log` and `run.json`, marked `pruned`, which `revert_run` refuses by name. Every revertible run from the
   newest catalog-wide `upgrade --apply` onward stays whole too (0.38.3): the run records `catalog_wide` about
   itself, because a count alone lost 0.38.0's production sweep to two single-module re-runs. `prune-runs` is the
-  second `NOT_A_RUN`: a run of it would copy the catalog to delete catalog copies. Hard
+  third `NOT_A_RUN`: a run of it would copy the catalog to delete catalog copies. Hard
   delete stays CLI-only and production still mounts no delete. `registry backup` stays for a
   snapshot outside any command, and its index still only counts up. **A snapshot lane is not the
   catalog**: `drop-caches` (`services/cache_drop.py`) is a run, logged, and `revert-run` does not bring

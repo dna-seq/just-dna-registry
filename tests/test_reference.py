@@ -22,6 +22,7 @@ from typer.testing import CliRunner
 from just_dna_registry import cli
 from just_dna_registry.config import Settings
 from just_dna_registry.services import reference as ref
+from just_dna_registry.services.enrich import publish_lanes
 
 FOLDER = "https://ftp.example.org/genomes/all/GCF_X"
 URL = f"{FOLDER}/GCF_X_genomic.fna.gz"
@@ -229,9 +230,11 @@ def _warm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *args: str) -> tuple[
     monkeypatch.setenv("REGISTRY_DB_PATH", str(tmp_path / "m.db"))
     monkeypatch.setenv(ref.CACHE_BASE_VAR, str(tmp_path / "cache"))
     monkeypatch.setenv("REGISTRY_REFERENCE_FASTA_URL", URL)
+    # Every lane a bare run selects (0.39.2): `--apply` would download it.
+    left_out = [arg for name in publish_lanes() for arg in ("--exclude", name)]
     cli.get_settings.cache_clear()
     try:
-        result = CliRunner().invoke(cli.app, ["warm-caches", "--no-ensembl", "--no-clinvar", *args])
+        result = CliRunner().invoke(cli.app, ["warm-caches", *left_out, *args])
     finally:
         cli.get_settings.cache_clear()
     return result.exit_code, result.output

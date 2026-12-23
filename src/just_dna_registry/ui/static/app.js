@@ -1701,6 +1701,11 @@
       return h("span", {}, badge("muted", "self-consistent", `${witness}. Agreement with the source a value was copied from proves nothing about the value.`), undecided);
     return h("span", { class: "faint" }, (c.independence ?? "not stated") + undecided);
   }
+  function sourceCell(c) {
+    if (c.skipped) return h("span", {}, [c.source, c.release].filter(Boolean).join(" "));
+    const release = c.release ?? (c.check === "rsid_coordinate_agreement" ? "mixes releases" : null);
+    return h("span", { title: c.detail ?? "" }, [c.source, release].filter(Boolean).join(" "));
+  }
   function signatureCell(signature) {
     if (!signature) return h("span", { class: "faint" }, "none (compiled before format 0.5)");
     return h(
@@ -1843,7 +1848,7 @@
                 h("td", {}, fmtInt(c2.subjects)),
                 h("td", {}, fmtInt(c2.findings)),
                 h("td", {}, c2.skipped ? badge("warn", c2.skipped, c2.detail ?? "") : h("span", { class: "faint" }, "—")),
-                h("td", { class: "small" }, [c2.source, c2.release].filter(Boolean).join(" ")),
+                h("td", { class: "small" }, sourceCell(c2)),
                 h("td", { class: "small" }, agreementCell(c2))
               )))
             ) : h("p", { class: "faint small" }, "no checks recorded")

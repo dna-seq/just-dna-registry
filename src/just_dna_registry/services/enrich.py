@@ -80,9 +80,8 @@ logger = logging.getLogger("registry.enrich")
 #: the same false attribution the PGx set is kept out for.
 RESOLUTION_REFERENCES: tuple[str, ...] = ("ensembl", "clinvar")
 
-#: gnomAD gene constraint. Pullable and reported by `registry warm-caches` — an operator may well
-#: want it on the box, and a future gene-metrics pass would read it — but nothing here consults it
-#: today, so it gates neither a publish nor a check and never appears in a finding about a module.
+#: gnomAD gene constraint. Read by the `gene-metrics` pass of `POST .../derived` (since 0.30) and by the keyed
+#: lane lookup, and by no publish and no `/check`, so it gates neither and never appears in a finding about a module.
 METRICS_REFERENCES: tuple[str, ...] = ("constraint",)
 
 #: The licence-gated PGx snapshots (enricher 0.5.1 / RM38). Kept apart from the three above because
@@ -135,6 +134,10 @@ REFERENCE_NAMES: tuple[str, ...] = (
 #: path was exported into the lane's own variable at boot.
 ENRICH_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind", "civic", "clinvar_gkm", "dbsnp_history")
 
+#: Lanes `enrich()` opens with no parameter for their path (the HLA name check): `lane_readers` tags them
+#: `publish`, so `drop-caches` says what a drop costs. Boot's `export_lane_locations` is what aims them.
+AMBIENT_ENRICH_LANES: tuple[str, ...] = ("ipd_imgt_hla",)
+
 #: The lanes a re-derivation must not run without (0.38), named rather than read off `ENRICH_LANES`: a
 #: re-derivation stamps the installed enricher into `verification.json`, so a table written without one of
 #: these has converged without its answers and nothing re-derives it again. `missing_rederive_lane` walks it.
@@ -180,6 +183,16 @@ def pullable_lanes() -> frozenset[str]:
     instead of showing a red cross an operator cannot act on.
     """
     return frozenset(name for name, lane in cache_lanes().items() if lane.ensure is not None)
+
+
+def publish_lanes() -> tuple[str, ...]:
+    """What `warm-caches` provisions with no flag: every lane an enrichment opens that has a published snapshot.
+
+    Through 0.39.1 the default was Ensembl and ClinVar alone, while every publish opened six lanes and a
+    re-derivation refused to run without `dbsnp_history` (integration ledger V7). A lane nothing publishes
+    (`pubmind`, whose terms forbid it) stays asked for by name: building it is a choice, never a default."""
+    pullable = pullable_lanes()
+    return tuple(name for name in ENRICH_LANES if name in pullable)
 
 
 def gated_lanes() -> frozenset[str]:
@@ -835,13 +848,16 @@ def repull_left_undone(name: str, where: Path | None) -> str | None:
 
 
 def derived_lane_ages(settings: Settings) -> list[LaneAge]:
-    """Every **present** lane with parents, and which enricher built it."""
+    """Every **present** lane with parents, and which enricher built it.
+
+    Never one upstream builds only when named (`named_only`, the rsID index: about 42 minutes): once a box built it,
+    every enricher patch would have rebuilt it here unasked (integration ledger V27)."""
     present = lane_presence(settings)
     installed = installed_enricher()
     return [
         LaneAge(name, Path(where), _builder_version(Path(where)), installed)
         for name, lane in cache_lanes().items()
-        if lane.parents and (where := present.get(name)) is not None
+        if lane.parents and lane.named_only is None and (where := present.get(name)) is not None
     ]
 
 
@@ -1002,7 +1018,11 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             if present.get(member.name) is None and member.name not in inspection.unreadable
         ]
 
-        if lane.ensure is not None:
+        if lane.per_host:
+            # 0.39.2 (V36): each host fetches its own copy from the source, and nothing publishes a snapshot to
+            # download (`ipd_imgt_hla`, whose curators ask hosts not to mirror); upstream's sentence says why.
+            route, reason = "buildable", lane.unpublished
+        elif lane.ensure is not None:
             route, reason = "pullable", None
         elif lane.rebuild is not None:
             route, reason = "buildable", lane.unpublished
@@ -1163,6 +1183,14 @@ def clin_sig_skip_note(reason: str | None) -> str | None:
             "clin_sig cross-check did not run: no ClinVar snapshot is provisioned on this "
             "deployment, so no authored clin_sig was compared. Run `registry warm-caches --apply` "
             "to make the check possible. An empty conflict list here means unchecked, not clean."
+        )
+    if reason == "unusable_snapshot":
+        # 0.39.2 (V23): a bare token through 0.39.1. Absent and unreadable are the two histories a pull and a repair
+        # tell apart; upstream's `clinvar_inspection_error` names the path, so the reason is ours in words.
+        return (
+            "clin_sig cross-check did not run: this deployment's ClinVar snapshot is here but could not be read, "
+            "so no authored clin_sig was compared. Repairing it is the operator's (`registry warm-caches` names a "
+            "lane it cannot read). An empty conflict list here means unchecked, not clean."
         )
     return f"clin_sig cross-check did not run: {reason}"
 
@@ -1425,6 +1453,9 @@ def enrich_spec(
             spec_dir,
             mode=settings.enrich_mode,
             offline=offline,
+            # Recorded on a bound PGS score's licence row (0.39.2, V18): `unstated`, its default, refuses an
+            # academic score at the compile although this deployment declared a use it allows.
+            declared_use=settings.declared_use,
             resolver=clients.ensembl if clients else None,
             pgs_client=pgs_client,
             gnomad_client=clients.gnomad if clients else None,
@@ -2038,6 +2069,7 @@ def _run_enrichment_passes(
             spec_dir,
             mode="best_effort",  # see EnrichmentReport.mode — strict raises, and this reports
             offline=offline,
+            declared_use=declared_use,  # the request's, which defaults to the deployment's
             resolver=clients.ensembl if clients else None,
             pgs_client=pgs_client,
             gnomad_client=clients.gnomad if clients else None,

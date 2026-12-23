@@ -19,6 +19,7 @@ Four rules, each of which a hand `rm` gets wrong somewhere:
   rsID-authored module refuse), and one with no published snapshot to pull back (PharmVar needs a
   personal key, ACMG a workbook). Both are recoverable; neither is cheap. OpenTargets left the second kind
   with enricher 0.8.2 (RM408), which published it, so a pulled one drops without `--force`.
+  A **partial** directory needs none, whatever reads its lane: no route can read it.
 * **Leftovers are offered separately** (`--leftovers`): `<lane>.pre-<version>` builds that a derived-lane
   rebuild kept, `.<lane>.rebuild-*` staging that a failed one left, and `.<lane>.dropping-*` from an
   interrupted removal, beside the lanes; since 0.28.6 also every **partial** lane directory (one that
@@ -211,7 +212,9 @@ def plan_drops(settings: Settings, names: list[str], *, leftovers: bool) -> Drop
         force: list[str] = []
         # The keyed lookup (0.30) reads a published lane remotely once it is gone from here, so on its
         # own it is no reason to keep the copy; an unpublished lane it can answer only from this copy.
-        if readers == (LOOKUP,) and route == "pull":
+        # A partial directory is not a snapshot, so nothing reads it whatever reads the lane (0.39.2, as
+        # `--leftovers` below has it).
+        if state == "partial" or (readers == (LOOKUP,) and route == "pull"):
             readers_that_need_it: tuple[str, ...] = ()
         else:
             readers_that_need_it = readers

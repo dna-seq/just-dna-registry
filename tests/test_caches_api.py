@@ -116,7 +116,9 @@ def test_the_route_a_lane_would_take_is_read_from_its_two_stages_independently(
     for name, lane in lanes.items():
         upstream = registry[name]
         expected = (
-            "pullable" if upstream.ensure is not None
+            # A per-host lane has an `ensure` that fetches from the source itself: nothing published to pull (V36).
+            "buildable" if upstream.per_host
+            else "pullable" if upstream.ensure is not None
             else "buildable" if upstream.rebuild is not None
             else "none"
         )
@@ -357,3 +359,14 @@ def test_an_unreadable_lane_is_its_own_state_and_stops_nothing(tmp_path, capsys)
         assert all(drop.lane not in {"ensembl", "dbsnp_history"} for drop in plan.drops)
     finally:
         locked.chmod(0o755)
+
+
+def test_a_lane_each_host_fetches_for_itself_is_not_called_published(tmp_path) -> None:
+    """0.39.2 (integration ledger V36): `ipd_imgt_hla` has an `ensure` stage, so it read as published, with no reason."""
+    from just_dna_enricher.caches import CACHE_LANES
+
+    per_host = {lane.name: lane.unpublished for lane in CACHE_LANES if lane.per_host}
+    assert per_host, "upstream has no per-host lane any more; drop the arm"
+    report = enrich.lane_status(Settings(db_path=tmp_path / "r.db"), {})
+    said = {lane.name: (lane.route, lane.route_reason) for lane in report.lanes if lane.name in per_host}
+    assert said == {name: ("buildable", why) for name, why in per_host.items()} and all(per_host.values())

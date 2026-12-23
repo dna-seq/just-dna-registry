@@ -159,8 +159,9 @@ def test_a_lane_only_the_proxy_or_an_enrichment_reads_needs_force(box) -> None:
 
 
 def test_a_partial_directory_is_removable_and_says_so(box) -> None:
+    """Without `--force`, though a pass reads the lane since 0.39.2: a partial directory is no snapshot."""
     code, out = _run("--lane", "mane", "--apply")
-    assert code == 0 and "mane [proxy: lookup] partial" in out, out
+    assert code == 0 and "mane [proxy: passes, lookup] partial" in out and "needs --force" not in out, out
     assert not box.partial.exists()
 
 

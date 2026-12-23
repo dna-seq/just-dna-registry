@@ -1379,6 +1379,10 @@ not `just-dna-seq/registry`. The lead asks for them on the desk with the exact s
 - **Integration ledger 2026-12-21, the patches** (`docs/INTEGRATION_LEDGER.md`, ids from
   `docs/integration-ledger/verified.md`, which holds each gap's evidence and fix; the pm, D3; owner: lead;
   **`unattended`, the two high ones first**). Every patch-sized confirmed gap, in as many patches as the lead likes:
+  **Shipped:** V1, V3 and V5's `warm-caches` half in 0.39.1; V6, V7, V14, V16 to V18, V21 to V23, V25, V27, V29, V32,
+  V36 to V39, V44, V52, V55 and V57 in 0.39.2. **V20 moved to the minor** (the lead, 2026-12-22): a successful import answers
+  the manifest alone, whose warnings are the compiler's, so telling the uploader needs a new response field. Left: V28,
+  V30, V31, V33 to V35, V40 to V43, V45 to V47, V49, V51, V56. The list as filed:
   **V3** (high, live: `_cpic` gets `sequences=`), **V1** (high: an offline `unreachable_rsids` is an unreadable lane to
   repair, never a re-run; the model doc, the hint, the `/check` note, the CLI, two reference docs and the test that
   pins the old premise); then V6, V7, V14, V16, V17, V18, V20, V21; then the low ones, V22, V23, V25, V27 to V47 (V26
@@ -1392,7 +1396,8 @@ not `just-dna-seq/registry`. The lead asks for them on the desk with the exact s
   (high: gnomAD's `unanswered`), V5 (a `stale` lane state, counted as a contract change here: a reader may treat the
   state as closed; plus `warm-caches` pulling parents before rebuilding derived lanes), V8, V9, V10, V11, V12, V13,
   V15 (a `retired` pass status, the more complete form), V19 and V50 (routes for upstream's three lane checks and
-  LitVar: the proxy serves every leg upstream offers, the person's parity), V24. V48 `waits until` the first
+  LitVar: the proxy serves every leg upstream offers, the person's parity), V24. V20 (a prebuilt import says which
+  verification records it dropped), moved here from the patches. V48 `waits until` the first
   published module binds a score (the *Fill a bound score's terms* item's query).
 - **Integration ledger 2026-12-21, box checks** (owner: lead; **`unattended`**, read-only on both boxes): U1, a
   catalog query for stored `overrides.csv` `suppress` keys ending `:None`; U2, the HLA allele names in the haplotype

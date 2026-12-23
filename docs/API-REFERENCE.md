@@ -686,11 +686,11 @@ and `snapshots` is the label → path map, which this service **never serializes
 because upstream keeps a third-party error's own first line as evidence, and it may name a file.
 
 **These are registry models, not the enricher's types — a consumer needs a thin translation.** Every
-field the enricher reports survives, but two are reshaped and one is replaced:
+field the enricher reports survives but those the table names:
 
 | enricher | here | why |
 |---|---|---|
-| `VariantHint.rsid_status` (a `RsidStatus`) | `rsid_state` + `rsid_current` | flattened, so a consumer does not need the dataclass |
+| `VariantHint.rsid_status` (a `RsidStatus`) | `rsid_state` + `rsid_current` + `rsid_live_asked` | flattened, so a consumer does not need the dataclass; its `warning`, `source_release` and `history_targets` are not carried yet |
 | `VariantHint.checked` (labels, since 0.7) | `cost.served_from` | a rename, not a scrub — it belongs with what the answer cost |
 | `VariantHint.snapshots` (label → path) | *(dropped)* | the one field carrying paths; upstream built it to be droppable |
 | `OldAssemblyHint.recovery` (an `RsidRecovery`) | its fields, inlined | same reason as `rsid_status` |

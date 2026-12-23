@@ -13,7 +13,9 @@ claim that this route reached nothing would fail loudly if the enricher ever sli
 import hashlib
 import io
 import json
+import os
 import tarfile
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -276,7 +278,8 @@ def test_the_report_says_what_the_enrichment_actually_did(tmp_path, field: str) 
 
 # ── 0.30: upstream's other passes, through `pass=` ────────────────────────────────────────────────────
 
-_CACHE = __import__("pathlib").Path("/data/just-dna-cache")
+#: The snapshots this run was given (whale's suite passes its own copy); through 0.39.1 a path only october had.
+_CACHE = Path(os.environ.get("JUST_DNA_PIPELINES_CACHE_DIR") or "/just-dna-cache")
 _SNAPSHOT_PASSES = ("opentargets enrich", "assertions", "gene-metrics")
 
 
@@ -498,3 +501,52 @@ def test_strchive_validity_writes_strchives_own_rows_from_the_snapshot(tmp_path)
     rows = pl.read_csv(spec / "gene_validity.csv")
     assert set(rows["submitter"]) == {"STRchive"}
     assert "HTT" in set(rows["gene"])
+
+
+def test_an_unusable_clinvar_snapshot_is_not_reported_absent(tmp_path, monkeypatch) -> None:
+    """0.39.2 (integration ledger V17): upstream sets `skipped_no_snapshot` for a snapshot that is absent and for one
+    that is here and cannot be used, and tells them apart in `snapshot_error`, whose sentence names the path."""
+    from just_dna_enricher import assertions
+
+    from just_dna_registry.config import Settings
+    from just_dna_registry.services import passes
+
+    where = tmp_path / "clinvar"
+    settings = Settings(db_path=tmp_path / "r.db", clinvar_cache=where)
+
+    def answers(**state):
+        result = assertions.ClinicalAssertionResult(rows=[], **state)
+        monkeypatch.setattr(assertions, "enrich_clinical_assertions", lambda *a, **k: result)
+        return passes._assertions(tmp_path, settings, True)
+
+    broken = answers(skipped_no_snapshot=True, snapshot_error=f"ClinVar reference at {where} is present but not usable")
+    assert broken.status == "skipped" and "could not be read" in broken.detail
+    assert "holds no" not in broken.detail and str(tmp_path) not in broken.detail
+    assert "holds no ClinVar" in answers(skipped_no_snapshot=True).detail
+    asked = answers(not_asked=["1:1:A:C"])
+    assert asked.status == "ran" and "1 not asked" in asked.detail
+
+
+def test_open_targets_says_which_variants_it_could_not_answer() -> None:
+    """V16: the detail gave row counts alone, so a variant whose part of the release was unreadable read as absent."""
+    import dataclasses
+
+    from just_dna_enricher.opentargets import OpenTargetsResult
+
+    from just_dna_registry.services.passes import _opentargets_caveats
+
+    result = OpenTargetsResult(
+        asked=["a", "b", "c"], not_in_release=["a"], not_read=["b"], allele_supplied=["c"], partial={"variant": (3, 5)},
+    )
+    said = "; ".join(_opentargets_caveats(result))
+    assert "3 variant(s) asked, 1 not in this release" in said
+    assert "1 unknown: the part of the release" in said and "variant: 3 of 5 parts read" in said
+    assert "1 answered at an allele the release supplied" in said and "withheld" not in said
+    # Every list of keys the result carries is said when it holds one, so a list upstream adds fails here.
+    lists = {
+        f.name for f in dataclasses.fields(OpenTargetsResult)
+        if isinstance(getattr(result, f.name), list) and "str" in str(f.type)
+    } - {"asked", "not_in_release"}
+    assert len(lists) >= 7, lists
+    for name in lists:
+        assert len(_opentargets_caveats(OpenTargetsResult(**{name: ["k"]}))) == 2, f"{name} is never said"

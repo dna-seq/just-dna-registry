@@ -138,6 +138,14 @@ function agreementCell(c: VerificationCheck): Child {
   return h("span", { class: "faint" }, (c.independence ?? "not stated") + undecided);
 }
 
+/** Where a check's answer came from. A check that ran and names no release read a table that mixes them (format 0.8),
+ * and its `detail` says which: an empty cell read as a release nobody recorded. */
+function sourceCell(c: VerificationCheck): Child {
+  if (c.skipped) return h("span", {}, [c.source, c.release].filter(Boolean).join(" "));
+  const release = c.release ?? (c.check === "rsid_coordinate_agreement" ? "mixes releases" : null);
+  return h("span", { title: c.detail ?? "" }, [c.source, release].filter(Boolean).join(" "));
+}
+
 function signatureCell(signature: string | null): Child {
   if (!signature) return h("span", { class: "faint" }, "none (compiled before format 0.5)");
   return h("span", { class: "mono", title: signature }, shortHash(signature, 24),
@@ -215,7 +223,7 @@ function trustPanel(m: ModuleDetail): HTMLDivElement {
             ? h("table", { class: "grid small" }, h("thead", {}, h("tr", {}, ["check", "subjects", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
               h("tbody", {}, v.checks.map((c) => h("tr", {}, h("td", { class: "mono" }, c.check), h("td", {}, fmtInt(c.subjects)), h("td", {}, fmtInt(c.findings)),
                 h("td", {}, c.skipped ? badge("warn", c.skipped, c.detail ?? "") : h("span", { class: "faint" }, "—")),
-                h("td", { class: "small" }, [c.source, c.release].filter(Boolean).join(" ")),
+                h("td", { class: "small" }, sourceCell(c)),
                 h("td", { class: "small" }, agreementCell(c))))))
             : h("p", { class: "faint small" }, "no checks recorded"))
           : h("p", { class: "faint small" }, "This version carries no verification block.")),

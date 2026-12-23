@@ -42,9 +42,11 @@ def _run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ensure, *args: str) ->
     monkeypatch.setenv("REGISTRY_DB_PATH", str(tmp_path / "m.db"))
     monkeypatch.setenv("JUST_DNA_PIPELINES_CACHE_DIR", str(tmp_path / "cache"))
     monkeypatch.delenv("JUST_DNA_ENSEMBL_CACHE", raising=False)
+    # Every other lane a bare run selects (0.39.2) is left out: `--apply` would download it.
+    others = [arg for name in enrich.publish_lanes() if name != "ensembl" for arg in ("--exclude", name)]
     cli.get_settings.cache_clear()
     try:
-        result = CliRunner().invoke(cli.app, ["warm-caches", "--no-clinvar", "--no-reference", *args])
+        result = CliRunner().invoke(cli.app, ["warm-caches", "--no-reference", *others, *args])
     finally:
         cli.get_settings.cache_clear()
     return result.exit_code, result.output

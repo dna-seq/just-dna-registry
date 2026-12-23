@@ -1979,6 +1979,10 @@ def warm_caches(
     authoring surface without the rest of `--all`; `--exclude LANE` (repeatable) is applied last and
     overrides every flag that adds, so `--all --exclude alphagenome_avi` is everything but that one.
 
+    **With no flag, every lane an enrichment opens that has a published snapshot** (0.39.2: Ensembl, ClinVar,
+    CIViC, ClinVar-GKM and dbSNP's history; through 0.39.1 the first two only, though a re-derivation refuses to
+    run without dbSNP's). `--exclude` leaves one out.
+
     Groups, because they gate different things. **Resolution** (ensembl, clinvar) decides whether a
     publish works. **PGx** (cpic, clinpgx, pharmvar — `--pgx`) is what makes a *hosted* `?pgx=` check
     legitimate rather than merely possible: without a snapshot the alternatives are fetching a source
@@ -1986,9 +1990,9 @@ def warm_caches(
     both published rate figures are per IP, so a server multiplies its callers onto one allowance.
     **Checks** (acmg — `--checks`) is the SF secondary-findings list; without it the pass falls back
     to a live page, which served SF v3.2 while the current list is v3.3 — a check quietly answering
-    about last year's genes. **Metrics** (constraint — `--constraint`) gates nothing here yet: the
-    gene-metrics pass writes an authored sidecar and this service never runs it, so its absence is
-    never reported as a finding about a module.
+    about last year's genes. **Metrics** (constraint — `--constraint`) gates no publish and no
+    `/check`: the caching proxy's `gene-metrics` pass reads it (`POST .../derived`), so its absence is never
+    reported as a finding about a module.
 
     **`--use` applies to the licence-gated lanes and to nothing else.** Under a data-usage policy the
     terms are accepted when the data is *taken*, so `unstated` skips them and `commercial` refuses.
@@ -2018,6 +2022,7 @@ def warm_caches(
         lane_staleness,
         lanes_to_repull,
         provisionable_lanes,
+        publish_lanes,
         pullable_lanes,
         rebuild_derived_lane,
         repull_left_undone,
@@ -2067,6 +2072,7 @@ def warm_caches(
 
     groups: tuple[tuple[str, tuple[str, ...], bool], ...] = (
         ("resolution", RESOLUTION_REFERENCES, True),
+        ("publish", publish_lanes(), True),
         ("metrics", METRICS_REFERENCES, constraint),
         ("pgx", PGX_REFERENCES, pgx),
         ("checks", CHECK_REFERENCES, checks),
@@ -2079,7 +2085,7 @@ def warm_caches(
     for _label, names, wanted in groups:
         if wanted:
             selected |= set(names)
-    # The two resolution lanes are individually switchable because they are the two a publish needs.
+    # The two resolution lanes have a switch of their own; any other lane is left out with `--exclude`.
     if not ensembl:
         selected.discard("ensembl")
     if not clinvar:

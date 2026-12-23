@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from just_dna_registry.api.deps import rate_limit, refund_rate_charge, settings_dep
 from just_dna_registry.config import Settings
-from just_dna_registry.proxy_coverage import proxies
+from just_dna_registry.proxy_coverage import EXEMPT_LANES, proxies
 from just_dna_registry.services import lanes as lane_service
 
 router = APIRouter(prefix="/lanes", tags=["hints"])
@@ -16,12 +16,12 @@ SettingsDep = Annotated[Settings, Depends(settings_dep)]
 
 
 def _all_lanes() -> tuple[str, ...]:
-    """Every lane upstream registers: the route answers any of them (held, or read from its repo)."""
+    """Every lane upstream registers but the exempt ones: held here, or read from its repo."""
     try:
         from just_dna_enricher.caches import CACHE_LANES
     except ImportError:
         return ()
-    return tuple(lane.name for lane in CACHE_LANES)
+    return tuple(lane.name for lane in CACHE_LANES if lane.name not in EXEMPT_LANES)
 
 
 class LaneLookup(BaseModel):
