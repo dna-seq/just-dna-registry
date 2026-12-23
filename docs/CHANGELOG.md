@@ -26,6 +26,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   small ones. Nothing the registry calls changed. An upload whose multipart part header holds a bare line feed is now refused.
 - **The docs name the servers by their short hosts**, `registry.just-dna.life` and `polygon.just-dna.life`. The longer
   `module-registry.` and `module-polygon.` names serve the same two boxes and stay, so nothing configured has to change.
+- **The upstream packages are pinned as `~=0.13.0`** (D11): this minor and no other, the one the registry and its client speak.
+  The same range as `>=0.13.0,<0.14` before it, so no install resolves differently.
 - **The release suite reads upstream's examples** (V51): a clone at the locked format release, so the four tests that skipped on
   the release box run there. The reference's header names 0.39's hint fields (V43).
 
