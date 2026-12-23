@@ -9,9 +9,11 @@ the pace ledger needs a stable identity to mean anything. gnomAD sits behind its
 that, default off, because 512 frequency lookups is 85% of what the whole deployment gets in an hour
 and `/check?frequencies=true` needs the same allowance to gate a publish.
 
-Order in every handler, and the sleep comes **before** the permit: request bucket, then the ledger
-(absorbed or `429`), then the work. A paced sleep inside an enrichment permit would block `/check` for
-its duration, which is the opposite of yielding.
+Order in every handler: request bucket, then the ledger (absorbed or `429`), then the work. **No handler here
+takes an enrichment permit**, the one exception to "whatever takes the shared bundle takes a permit": a hint is one
+key, or one bounded batch, its spend is metered per upstream before it runs, and the bundle's own gates keep the
+deployment's pace whoever calls. Taking one would let a publish, which holds the permit for minutes, turn every
+lookup into a `503`.
 """
 
 import asyncio

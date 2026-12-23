@@ -430,6 +430,16 @@ def shared_lookup_clients(settings: Settings | None = None) -> Any:
                         proxy_url="", proxy_token="", declared_use=resolved.declared_use
                     ),
                 )
+    if _shared_clients.ensembl.sequences is None and (bound := shared_sequences(settings)) is not None:
+        # The reference can bind while the server runs (`warm-caches --apply` in another process), and this bundle
+        # lives as long as the process: through 0.39.2 its resolver kept the `None` it was built with and went on
+        # reading indel anchors from the public service (integration ledger V49). Replaced rather than amended,
+        # because a resolver keeps the reader its first anchor built, and on the **same gate**, so the pace holds. The
+        # old one is not closed: a run that started before this may still be asking through it.
+        with _clients_lock:
+            old = _shared_clients.ensembl
+            if old.sequences is None:
+                _shared_clients.ensembl = type(old)(settings=old.settings, gate=old.gate, sequences=bound)
     return _shared_clients
 
 
@@ -461,6 +471,44 @@ def pgs_catalog_client(settings: Settings | None = None) -> Any:
             if _pgs_gate is None:
                 _pgs_gate = PacingGate(pgs._REQUEST_INTERVAL)
     return BoundedPgsCatalogClient(gate=_pgs_gate, max_rows=(settings or get_settings()).pgs_max_rows)
+
+
+_leg_gates: dict[str, Any] = {}
+
+
+def httpfs_installed() -> bool:
+    """Whether duckdb's `httpfs` extension is on this machine: the shared bundle reads an unheld lane from the Hub
+    through it, and upstream only ever *loads* it (`remote.RemoteSnapshots`), so without it that route is closed."""
+    import duckdb
+
+    with duckdb.connect(":memory:") as connection:
+        row = connection.execute(
+            "SELECT installed FROM duckdb_extensions() WHERE extension_name = 'httpfs'"
+        ).fetchone()
+    return bool(row and row[0])
+
+
+def install_httpfs() -> str | None:
+    """Fetch the extension from duckdb's own repository, once per duckdb version; the reason when it could not be."""
+    import duckdb
+
+    try:
+        with duckdb.connect(":memory:") as connection:
+            connection.install_extension("httpfs")
+    except duckdb.Error as exc:
+        return str(exc).splitlines()[0]
+    return None
+
+
+def paced_gate(service: str, interval: float) -> Any:
+    """The process's one gate for a service whose upstream client paces itself per instance (GWAS Catalog, Ensembl LD).
+
+    Each builds a fresh `PacingGate` when handed none, so two proxy runs would egress at twice the interval. One
+    enrichment at a time hid it (`enrich_max_concurrency` is 1 by default, and it is a setting), integration ledger V33."""
+    from just_dna_enricher.net import PacingGate
+
+    with _clients_lock:
+        return _leg_gates.setdefault(service, PacingGate(interval))
 
 
 def close_lookup_clients() -> None:
@@ -1456,6 +1504,9 @@ def enrich_spec(
             # Recorded on a bound PGS score's licence row (0.39.2, V18): `unstated`, its default, refuses an
             # academic score at the compile although this deployment declared a use it allows.
             declared_use=settings.declared_use,
+            # The bundle beside the single clients: `enrich()` has no parameter of its own for the NCBI client its dbSNP
+            # witness asks through, and built one without `enrich_http_timeout_seconds` (integration ledger V31).
+            clients=clients,
             resolver=clients.ensembl if clients else None,
             pgs_client=pgs_client,
             gnomad_client=clients.gnomad if clients else None,
@@ -2070,6 +2121,7 @@ def _run_enrichment_passes(
             mode="best_effort",  # see EnrichmentReport.mode — strict raises, and this reports
             offline=offline,
             declared_use=declared_use,  # the request's, which defaults to the deployment's
+            clients=clients,  # as in `enrich_spec`
             resolver=clients.ensembl if clients else None,
             pgs_client=pgs_client,
             gnomad_client=clients.gnomad if clients else None,

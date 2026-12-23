@@ -192,6 +192,19 @@ def test_the_panel_sources_are_spelled_the_way_the_enricher_spells_them() -> Non
         assert DRAFT_SOURCES[name].genes in {"many", "optional"}
 
 
+def test_every_upstream_draft_provider_is_served_or_named_with_a_reason() -> None:
+    """V40: `PANEL_SOURCES` is four of upstream's drafters; `DRAFT_PROVIDERS` is all of them, and a new one
+    (`prs_supplement`, 0.12) arrived with nothing here noticing."""
+    from just_dna_enricher.drafting import DRAFT_PROVIDERS
+
+    spelled = {"mitomap": "mitomap-miss"}  # one drafter, upstream's provider name and our source name
+    exempt = {"prs_supplement": "reads the author's own file, so there is no snapshot to lend (ROADMAP 0.39, D12)"}
+    assert len(DRAFT_PROVIDERS) >= 7, sorted(DRAFT_PROVIDERS)
+    assert set(exempt) <= set(DRAFT_PROVIDERS), "an exempt drafter upstream no longer has"
+    served = {spelled.get(name, name) for name in DRAFT_PROVIDERS if name not in exempt}
+    assert served == set(DRAFT_SOURCES)
+
+
 def test_every_draft_source_names_an_error_type_the_enricher_defines() -> None:
     """The catch list resolves, so it cannot name a class that moved and silently catch nothing.
 

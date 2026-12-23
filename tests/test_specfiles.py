@@ -8,6 +8,7 @@ for no reason the author can see.
 """
 
 import ast
+import csv
 import json
 from pathlib import Path
 
@@ -24,9 +25,11 @@ from just_dna_compiler.compiler import (
 from just_dna_enricher.verification import module_binding
 from just_dna_format.manifest import ModuleManifest
 from just_dna_format.verification import VerificationDoc
+from sdk_transport import sdk_transport
 
 from just_dna_registry import specfiles
 from just_dna_registry.api.app import create_app
+from just_dna_registry.client import RegistryClient
 from just_dna_registry.config import Settings
 from just_dna_registry.services.publish import SHORT_DESCRIPTION_MAX_CHARS
 from just_dna_registry.specfiles import (
@@ -688,6 +691,58 @@ def test_a_pgx_only_module_publishes_revalidates_and_upgrades(pgx_client) -> Non
     # deprecated name would be re-introducing the file 1.0 stops reading.
     assert {"resolution.csv", LICENSING_CSV} <= set(prep.files)
     assert SOURCES_CSV not in prep.files
+
+
+_METAPRS_EXAMPLE = Path("/data/sources/just-dna-format/reference_examples/metaprs_cad")
+#: 0.12's three prediction-model tables: two authored, one the enricher's.
+_MODEL_TABLES = ("model_terms.csv", "score_references.csv", "catalog_score_terms.csv")
+
+
+def test_the_prediction_model_tables_survive_publish_download_and_sweep(pgx_client, tmp_path) -> None:
+    """V51. Upstream's metaPRS example carries `model_terms.csv` and `catalog_score_terms.csv`; no example carries
+    `score_references.csv`, so a mean and its sd for the example's own model are added. Each table must come back from a
+    download as it was sent, compile to its parquet, and be the same after `registry upgrade` re-publishes."""
+    from just_dna_registry.services.upgrade import upgrade_version
+
+    if not _METAPRS_EXAMPLE.is_dir():
+        pytest.skip("just-dna-format reference examples not checked out beside this repo")
+    sent = {
+        p.name: p.read_bytes() for p in sorted(_METAPRS_EXAMPLE.iterdir()) if p.suffix in (".csv", ".yaml", ".md")
+    }
+    model = next(csv.DictReader(sent["model_terms.csv"].decode().splitlines()))["model"]
+    sent["score_references.csv"] = (
+        f"model,ancestry,statistic,value,pmid\n{model},EAS,mean,0.5,35195259\n{model},EAS,sd,1.5,35195259\n"
+    ).encode()
+    assert set(_MODEL_TABLES) <= set(sent)
+
+    name = "metaprs_cad"
+    published = pgx_client.post(
+        f"/api/v1/modules/just-dna-seq/{name}/versions",
+        data={"version": "1.0.0"},
+        files=[("files", (n, body, "text/plain")) for n, body in sent.items()],
+        headers={"Authorization": "Bearer mk_live_testkey"},
+    )
+    assert published.status_code == 201, published.text
+    first = ModuleManifest.model_validate(published.json())
+
+    state = pgx_client.app.state
+    swept = upgrade_version(
+        repo=state.repo, storage=state.storage, settings=state.settings,
+        namespace="just-dna-seq", name=name, version="1.0.0", manifest=first, recompile=True,
+    )
+    assert swept is not None
+    successor, second = swept
+    assert second.content_signature == first.content_signature
+
+    sdk = RegistryClient("http://testserver", transport=sdk_transport(pgx_client))
+    for version, manifest in (("1.0.0", first), (successor, second)):
+        dest = tmp_path / version
+        sdk.download("just-dna-seq", name, version, dest, include_inputs=True)
+        for table in _MODEL_TABLES:
+            assert (dest / table).read_bytes() == sent[table], (version, table)
+            assert (dest / table).with_suffix(".parquet").is_file(), (version, table)
+        assert {"model_terms.csv", "score_references.csv"} <= {e.name for e in manifest.inputs}
+        assert "catalog_score_terms.csv" in {e.name for e in manifest.derived or []}
 
 
 #: A PGx module that genuinely joins to nothing: rsID-keyed haplotypes with no coordinate column at

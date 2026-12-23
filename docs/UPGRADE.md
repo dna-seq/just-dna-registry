@@ -32,8 +32,8 @@ other rows are unproven until the dry run. Seven of upstream's 24 reference modu
 recompile (`variant_without_study`, `population_without_ancestry`); the summary counts them under `other`, by code.
 Two things change on the boxes with no command: a cache lane the server cannot read is reported `unreadable` and no
 longer stops the server booting, and an online enrichment fetches a bound score's PGS Catalog terms only up to
-`REGISTRY_PGS_MAX_ROWS` (default 1,000,000). Once both boxes run 0.12, `scripts/verify-lane.py` retires in favour of
-`just-dna-enricher cache verify` (upstream RM541).
+`REGISTRY_PGS_MAX_ROWS` (default 1,000,000). To check a pulled lane's bytes against
+the hub's, run `just-dna-enricher cache verify --only LANE` (upstream RM541; our stopgap script went in 0.39.3).
 
 ## 0.38 — format 0.11 (operator note — one new lane, then one sweep per box)
 

@@ -254,6 +254,33 @@ def test_the_dry_run_lists_the_reference_under_its_own_heading_and_asks_for_appl
     assert "(--no-reference)" in out
 
 
+def test_httpfs_is_reported_and_installed_only_on_apply(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """V28: without the extension a lane this box lacks cannot be read from the Hub, and upstream only loads it. The dry
+    run says so, `--apply` installs it, and an install that fails is said and fails nothing: held lanes do not need it."""
+    from just_dna_registry.services import enrich as enrich_service
+
+    installs: list[str] = []
+    outcome: list[str | None] = [None]
+
+    def install() -> str | None:
+        installs.append("asked")
+        return outcome[0]
+
+    monkeypatch.setattr(enrich_service, "install_httpfs", install)
+    monkeypatch.setattr(enrich_service, "httpfs_installed", lambda: True)
+    code, out = _warm(tmp_path, monkeypatch, "--no-reference", "--apply")
+    assert code == 0 and "httpfs extension is installed" in out and not installs, out
+
+    monkeypatch.setattr(enrich_service, "httpfs_installed", lambda: False)
+    code, out = _warm(tmp_path, monkeypatch, "--no-reference")
+    assert code == 0 and "httpfs extension is not installed" in out and not installs, out
+    code, out = _warm(tmp_path, monkeypatch, "--no-reference", "--apply")
+    assert code == 0 and "✓ remote reads" in out and installs == ["asked"], out
+    outcome[0] = "no route to the extension repository"
+    code, out = _warm(tmp_path, monkeypatch, "--no-reference", "--apply")
+    assert code == 0 and "could not be installed — no route to the extension repository" in out, out
+
+
 def test_apply_provisions_the_reference_and_the_next_dry_run_finds_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -2016,6 +2016,8 @@ def warm_caches(
         enricher_available,
         export_lane_locations,
         gated_lanes,
+        httpfs_installed,
+        install_httpfs,
         lane_destinations,
         lane_inspection,
         lane_presence,
@@ -2208,6 +2210,21 @@ def warm_caches(
         typer.echo(f"  – {where}: {ref_state.detail} (--no-reference)")
     else:
         typer.secho(f"  ✗ {where}: {ref_state.detail}", fg=typer.colors.YELLOW)
+
+    # The hint routes read a lane this box lacks from the Hub through it (0.39.3, V28). Never a failure of this
+    # command: every lane held locally is read without it.
+    if httpfs_installed():
+        typer.echo("remote reads: duckdb's httpfs extension is installed")
+    elif not apply:
+        typer.secho(
+            "remote reads: duckdb's httpfs extension is not installed, so a lane this box lacks cannot be read from "
+            "the Hub; --apply installs it",
+            fg=typer.colors.YELLOW,
+        )
+    elif (why := install_httpfs()) is None:
+        typer.secho("✓ remote reads: duckdb's httpfs extension installed", fg=typer.colors.GREEN)
+    else:
+        typer.secho(f"– remote reads: httpfs could not be installed — {why}", fg=typer.colors.YELLOW)
 
     if not missing and not stale and not ref_todo and (not hub_check or not apply):
         typer.secho("\nEvery selected lane is present.", fg=typer.colors.GREEN)

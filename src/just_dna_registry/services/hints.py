@@ -33,6 +33,7 @@ than measured afterwards, because nothing downstream reports what it actually sp
 bound and the field says so.
 """
 
+import re
 from collections.abc import Mapping
 from contextlib import nullcontext
 from dataclasses import asdict, dataclass, field
@@ -266,6 +267,21 @@ def _caches(settings: Settings) -> dict[str, Path | None]:
     return {f"{lane}_cache": configured.get(lane) for lane in HINT_LANES}
 
 
+#: An rsID as a caller types one: `rs332`, `RS332`, `332`, as `/lanes/dbsnp_history` reads it.
+_RSID_KEY = re.compile(r"\s*(?:rs)?([0-9]+)\s*", re.IGNORECASE)
+
+
+def rsid_key(rsid: str | None) -> str | None:
+    """`rsid` spelled `rs<digits>`; anything else as it came, for upstream to judge.
+
+    Upstream's dbSNP-history reader drops the first two characters of what it is asked, so `12332` was
+    answered with rs332's merge (their RM647, live here through 0.39.2). A spelling, not a guess: the
+    parameter is an rsID, and a bare number has one reading.
+    """
+    match = _RSID_KEY.fullmatch(rsid) if rsid else None
+    return f"rs{match[1]}" if match else rsid
+
+
 def run_variant(
     *,
     settings: Settings,
@@ -286,6 +302,7 @@ def run_variant(
     """
     from just_dna_enricher.lookup import lookup_variant
 
+    rsid = rsid_key(rsid)
     clients = None if offline else shared_lookup_clients()
     hint = lookup_variant(
         rsid=rsid, chrom=chrom, start=start, ref=ref, alts=alts,

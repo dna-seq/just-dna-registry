@@ -584,7 +584,17 @@ REDERIVE_CANNOT_SAY = "cannot_say"
 REDERIVE_DECLARED_DERIVATION = "declared_derivation"
 
 #: The authority a `source=cache` row names, to the snapshot lane whose release it would carry.
-_AUTHORITY_LANES: dict[str, str] = {"ensembl": "ensembl", "clinvar": "clinvar"}
+_AUTHORITY_LANES: dict[str, str] = {"ensembl": "ensembl", "clinvar": "clinvar", "dbsnp": "dbsnp_history"}
+
+
+def _links_never_stamped() -> frozenset[str]:
+    """The `source` values a current run leaves without a release on purpose, off upstream's own list.
+
+    Less `ensembl-graphql`, which is there because it is retired: only a pre-0.8 run wrote it, so a row naming
+    it is old, and a re-derivation re-answers it with a release."""
+    from just_dna_enricher.enrich.releases import LINKS_WITHOUT_A_RELEASE
+
+    return frozenset(LINKS_WITHOUT_A_RELEASE) - {"ensembl-graphql"}
 
 
 def installed_snapshot_releases(settings: Settings) -> dict[str, str | None]:
@@ -625,7 +635,8 @@ def rederive_reasons(
     """Why a stored `resolution.csv` needs re-deriving, with the rows behind each reason (0.30.1).
 
     * `no_source_release`: a row a source answered (not `authored`) naming no `source_release`, which no
-      0.8 run writes. A table with no such column at all is entirely this.
+      0.8 run writes, except from a link that has none to name (`gnomad`, `dbsnp`; counted here through 0.39.2,
+      integration ledger V47). A table with no such column at all is entirely this, whatever its links.
     * `older_snapshot_release`: a `source=cache` row naming a release other than the installed snapshot's
       for its authority: the staleness after a snapshot move, which the 0.28 check did not see.
     * `declared_correction`: upstream RM438 (enricher 0.8.5, undeclared in its release record) changed the
@@ -642,13 +653,15 @@ def rederive_reasons(
         reasons[code] = reasons.get(code, 0) + 1
 
     genotypes = _authored_genotype_alleles(variants_csv_text)
+    never_stamped = _links_never_stamped()
     for row in _rows(resolution_csv_text):
         source = (row.get("source") or "").strip()
         if source == "authored":
             continue
         release = (row.get("source_release") or "").strip()
         if not release:
-            add(REDERIVE_NO_SOURCE_RELEASE)
+            if source not in never_stamped or "source_release" not in row:
+                add(REDERIVE_NO_SOURCE_RELEASE)
             continue
         if source == "cache":
             authority = (row.get("authority") or "").strip()

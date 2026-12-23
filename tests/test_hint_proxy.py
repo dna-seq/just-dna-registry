@@ -9,7 +9,9 @@ keys against a provisioned snapshot must charge **nothing** and reach **nothing*
 """
 
 import json
+from pathlib import Path
 
+import polars as pl
 import pytest
 from test_preflight_api import (  # noqa: F401 — the two autouse fixtures register for this module
     _AUTH,
@@ -19,6 +21,7 @@ from test_preflight_api import (  # noqa: F401 — the two autouse fixtures regi
 )
 
 from just_dna_registry import pacing
+from just_dna_registry.config import Settings
 from just_dna_registry.services import hints as hint_service
 
 
@@ -458,3 +461,47 @@ def test_a_batch_shares_one_answer_run(tmp_path, monkeypatch) -> None:
     keys = [{"rsid": "rs1"}, {"rsid": "rs2"}]
     asked = hint_service.run_variant_batch(settings=None, scrub=None, keys=keys, frequencies=False, offline=False)
     assert len(asked) == 2 and len(runs) == 4 and len({id(run) for run in runs}) == 1
+
+
+@pytest.mark.parametrize(
+    ("asked", "handed"),
+    [("332", "rs332"), ("RS332", "rs332"), (" rs332 ", "rs332"), ("rs332", "rs332"),
+     ("rs33x", "rs33x"), ("NM_1", "NM_1"), ("", ""), (None, None)],
+)
+def test_an_rsid_is_handed_upstream_under_one_spelling(asked, handed) -> None:
+    assert hint_service.rsid_key(asked) == handed
+
+
+def _dbsnp_history(where: Path) -> Path:
+    """A dbSNP-history lane of one merge, rs332's, under the release label the installed reader requires."""
+    from just_dna_enricher import dbsnp_history as upstream
+
+    lane = where / "dbsnp_history"
+    (lane / "data").mkdir(parents=True)
+    pl.DataFrame({"rs": [332], "target": [121909001]}).write_parquet(lane / "data" / upstream.HISTORY_MERGED)
+    pl.DataFrame(
+        schema={"rs": pl.Int64, "chrom": pl.String, "start": pl.Int64, "ref": pl.String, "alts": pl.String}
+    ).write_parquet(lane / "data" / upstream.HISTORY_UNSUPPORTED)
+    build = str(upstream.DBSNP_HISTORY_BUILD)
+    (lane / "release.json").write_text(json.dumps({"dataset": f"dbsnp_{build}", "source_release": build}))
+    return lane
+
+
+def test_a_bare_number_is_never_answered_with_another_rsids_merge(tmp_path) -> None:
+    """Through 0.39.2 `12332` answered `merged` into rs121909001, which is rs332's record: upstream's history
+    reader drops two characters (RM647). Over a history holding rs332's merge and nothing for rs12332."""
+    history = _dbsnp_history(tmp_path)
+    settings = Settings(dbsnp_history_cache=history, ensembl_cache=tmp_path / "none", clinvar_cache=tmp_path / "none",
+                        pubmind_cache=tmp_path / "none")
+
+    def ask(rsid: str) -> dict:
+        return hint_service.run_variant(
+            settings=settings, scrub=hint_service.HintScrubber.build(settings), rsid=rsid, chrom=None, start=None,
+            ref=None, alts=None, frequencies=False, offline=True,
+        ).payload
+
+    # The anchor: the snapshot is read at all, or the absence below would prove nothing.
+    assert ask("rs332")["rsid_current"] == "rs121909001"
+    bare = ask("12332")
+    assert bare["rsid_current"] is None and bare == ask("rs12332"), bare
+    assert ask("332") == ask("rs332")

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from just_dna_enricher.caches import CACHE_LANES
 from sdk_transport import sdk_transport
 from test_preflight_api import no_network, pinned_environment  # noqa: F401 — autouse fixtures
 
@@ -16,6 +17,7 @@ from just_dna_registry.api.app import create_app
 from just_dna_registry.client import RegistryClient, RegistryError
 from just_dna_registry.client_cli import _lane_release_line, _lane_terms_lines
 from just_dna_registry.config import Settings
+from just_dna_registry.proxy_coverage import EXEMPT_LANES
 from just_dna_registry.services import lanes
 
 #: The snapshots this run was given (whale's suite passes its own copy); through 0.39.1 a path only october had.
@@ -436,3 +438,25 @@ def test_the_exempt_lane_is_refused_with_its_reason(tmp_path) -> None:
         with pytest.raises(RegistryError) as refused:
             ask()
         assert refused.value.status_code == 404 and EXEMPT_LANES["ipd_imgt_hla"] in str(refused.value)
+
+
+def _held_lanes() -> dict[str, Path]:
+    """The served lanes this run's snapshot folder holds, read through upstream's own lane defaults."""
+    if not _CACHE.is_dir():
+        return {}
+    return {
+        lane.name: _CACHE / lane.default_dir().name
+        for lane in CACHE_LANES
+        if lane.name not in EXEMPT_LANES and (_CACHE / lane.default_dir().name).is_dir()
+    }
+
+
+@pytest.mark.skipif(len(_held_lanes()) < 5, reason="needs this machine's snapshot lanes")
+@pytest.mark.parametrize("lane", sorted(_held_lanes()))
+def test_every_held_lane_has_a_table_a_key_can_ask(lane: str, tmp_path, monkeypatch) -> None:
+    """V35: the coverage guard reads what the route claims. `dbsnp_history` passed it for a release while its table
+    offered no key at all, so a lane is served only when at least one of its tables can be asked."""
+    monkeypatch.setenv("JUST_DNA_PIPELINES_CACHE_DIR", str(_CACHE))
+    source, tables = lanes.lane_tables(lane, Settings(db_path=tmp_path / "r.db"))
+    assert source.served_from == "local", source
+    assert tables and any(table["keys"] for table in tables), f"{lane}: no table takes a key: {tables}"

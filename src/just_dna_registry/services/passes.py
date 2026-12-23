@@ -25,7 +25,7 @@ from typing import Any
 
 from just_dna_registry.config import Settings
 from just_dna_registry.models.api import ProxyLiveLeg
-from just_dna_registry.services.enrich import shared_sequences
+from just_dna_registry.services.enrich import paced_gate, shared_sequences
 
 logger = logging.getLogger("registry.passes")
 
@@ -179,13 +179,17 @@ def _opentargets_caveats(result: Any) -> list[str]:
 def _assertions(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcome:
     from just_dna_enricher.assertions import ClinicalAssertionError, enrich_clinical_assertions
 
+    sequences = shared_sequences(settings)
+    # With no bound reference this pass's only live leg is the public sequence service, which no budget here covers,
+    # so it runs on the snapshot alone (0.39.3, V56; the seqrepo routes refuse the same way).
+    offline = offline or sequences is None
     try:
         result = enrich_clinical_assertions(
             spec_dir, mode=settings.enrich_mode, offline=offline, clinvar_cache=settings.clinvar_cache,
             download=False, write=True,
             # 0.39 (enricher 0.12, RM523): the local reference, once bound, so an offline run asks ClinVar about a
             # right-shifted indel at its left-aligned position too, as this box's `enrich()` already does.
-            sequences=shared_sequences(settings),
+            sequences=sequences,
         )
     except ClinicalAssertionError as exc:
         return PassOutcome("assertions", "failed", str(exc))
@@ -317,17 +321,29 @@ def _skipped_or(result: Any, command: str, ran: str) -> PassOutcome:
 
 
 def _gwas(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcome:
-    from just_dna_enricher.gwas import GwasError, GwasNotFound, GwasRetired, enrich_gwas
+    from just_dna_enricher.gwas import (
+        DEFAULT_REQUEST_INTERVAL,
+        GwasCatalogClient,
+        GwasError,
+        GwasNotFound,
+        GwasRetired,
+        enrich_gwas,
+    )
 
+    # Ours, so concurrent runs share one pace (0.39.3, V33); a caller's client is the caller's to close.
+    client = None if offline else GwasCatalogClient(gate=paced_gate("gwas_catalog", DEFAULT_REQUEST_INTERVAL))
     try:
         result = enrich_gwas(
             spec_dir, mode=settings.enrich_mode, offline=offline, write=True,
-            declared_use=settings.declared_use,
+            declared_use=settings.declared_use, client=client,
         )
     except (GwasRetired, GwasNotFound) as exc:
         return PassOutcome("gwas", "unavailable", str(exc))
     except GwasError as exc:
         return PassOutcome("gwas", "failed", str(exc))
+    finally:
+        if client is not None:
+            client.close()
     return _skipped_or(
         result, "gwas",
         f"{len(result.rows)} association(s); {len(result.covered)} variant(s) covered, "
@@ -430,14 +446,25 @@ def _strchive_validity(spec_dir: Path, settings: Settings) -> PassOutcome:
 
 
 def _ld_pairs(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcome:
-    from just_dna_enricher.ld_pairs import LdError, LdRetired, LdUnavailable, enrich_ld_pairs
+    from just_dna_enricher.ld_pairs import (
+        LD_MIN_INTERVAL,
+        LdClient,
+        LdError,
+        LdRetired,
+        LdUnavailable,
+        enrich_ld_pairs,
+    )
 
+    client = None if offline else LdClient(gate=paced_gate("ensembl_ld", LD_MIN_INTERVAL))  # as in `_gwas`
     try:
-        result = enrich_ld_pairs(spec_dir, offline=offline, write=True)
+        result = enrich_ld_pairs(spec_dir, offline=offline, write=True, client=client)
     except (LdUnavailable, LdRetired) as exc:
         return PassOutcome("ld-pairs", "unavailable", str(exc))
     except LdError as exc:
         return PassOutcome("ld-pairs", "failed", str(exc))
+    finally:
+        if client is not None:
+            client.close()
     return _skipped_or(result, "ld-pairs", f"{len(result.rows)} pair(s)")
 
 

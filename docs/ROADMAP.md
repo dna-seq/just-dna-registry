@@ -1381,8 +1381,8 @@ not `just-dna-seq/registry`. The lead asks for them on the desk with the exact s
   **`unattended`, the two high ones first**). Every patch-sized confirmed gap, in as many patches as the lead likes:
   **Shipped:** V1, V3 and V5's `warm-caches` half in 0.39.1; V6, V7, V14, V16 to V18, V21 to V23, V25, V27, V29, V32,
   V36 to V39, V44, V52, V55 and V57 in 0.39.2. **V20 moved to the minor** (the lead, 2026-12-22): a successful import answers
-  the manifest alone, whose warnings are the compiler's, so telling the uploader needs a new response field. Left: V28,
-  V30, V31, V33 to V35, V40 to V43, V45 to V47, V49, V51, V56. The list as filed:
+  the manifest alone, whose warnings are the compiler's, so telling the uploader needs a new response field. V28, V30,
+  V31, V33 to V35, V40 to V43, V45 to V47, V49, V51 and V56 in 0.39.3. Nothing left. The list as filed:
   **V3** (high, live: `_cpic` gets `sequences=`), **V1** (high: an offline `unreachable_rsids` is an unreadable lane to
   repair, never a re-run; the model doc, the hint, the `/check` note, the CLI, two reference docs and the test that
   pins the old premise); then V6, V7, V14, V16, V17, V18, V20, V21; then the low ones, V22, V23, V25, V27 to V47 (V26
@@ -1390,6 +1390,16 @@ not `just-dna-seq/registry`. The lead asks for them on the desk with the exact s
   read. V53's half of ours (hand the sequence source to offline `/hint/variant`) `waits until` upstream's S235 ships (accepted
   as their RM623, for enricher 0.12.3; 3fa9936). Done when each id is built or answered in the
   ledger's table.
+- **The rsID index on both boxes** (V26's other half; owner: lead; **`unattended`**, after 0.39.2 is deployed, since
+  0.39.1 would rebuild it at every enricher patch). Measured 2026-12-23 on two sweep tests: 66 of 86 seconds are
+  DuckDB scanning the whole Ensembl core for the module's rsIDs, about 22 seconds a publish on october, and neither box
+  holds `ensembl_rsid_index`, the lane upstream reads instead (the same answers, by its RM431). One `registry
+  warm-caches --lane ensembl_rsid_index --apply` on whale (about 42 minutes, 11 GB staging) serves both boxes and, as
+  the suite copies the boxes' lanes, the suite. Done when a publish on the polygon and the suite are timed before and
+  after.
+- **U1 and U2 settled 2026-12-23**, read off every latest version on both boxes (33 and 64 modules). U1: one stored
+  `overrides.csv`, no subject ending `:None`. U2: HLA names stand only in gene and prose columns; no haplotype or
+  diplotype table names an HLA allele, so no box needs `ipd_imgt_hla`.
 - **Integration ledger 2026-12-21, the minor** (the pm, D3; owner: lead; **`unattended`**, the first registry minor
   after 0.39, with our own integration note under D4). The gaps that add a response field, a status value or a
   route: **V2** (high: carry `clin_sig_comparison`, so a cross-check that asked nothing never reads clean), **V4**
