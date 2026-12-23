@@ -38,15 +38,18 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 16:00 CET)
+## Now (2026-12-23, 16:10 CET)
 
 - **First thing in any new session: the night timers.** `CronList`; they are session-only and die with a clear. Re-arm
   whichever is still ahead: 12-24 03:00 CET (#949, 0.40.1) and 12-25 03:00 CET (#956, 0.41.0).
-- **0.42's dry run over copies of both catalogs**, on whale: `/data/seats/lead-dry042/run.log`, starts by itself when the 0.42.0
-  suite ends, about 45 to 90 minutes. `polygon.dry.txt`, `production.dry.txt` and `*.sig.txt` beside it say what each box would
-  publish and hold: that is what 0.42's desk item needs. The folder is this seat's; remove it after the sweep.
-- **0.43 is open**: branch `0.43` off the 0.42 cut, worktree `.worktrees/0.43` (locked, no venv yet), S24's design in its
-  ROADMAP ("Design for 0.43"), with a critic since 15:55.
+- **0.42.0 is published** and tagged (merge 6c8514d); correspondence and the pm told. **Its desk item is still to file**, once
+  its dry run over copies of both catalogs has ended (on whale since 16:04, 45 to 90 minutes: `/data/seats/lead-dry042/run.log`;
+  `polygon.dry.txt`, `production.dry.txt`, `*.sig.txt` beside it say what each box would publish and hold). Default for it:
+  2026-12-26 03:00 CET, deploy, `rederive-signatures`, sweep, by UPGRADE.md's "0.42". The folder is this seat's; remove it after the sweep.
+- **0.43 is open**: branch `0.43`, worktree `.worktrees/0.43` (locked, no venv of its own; 0.42's with `PYTHONPATH=src` works).
+  - In it: the Atlas half of the variant-impact check canceled (upstream drops the score; S253, correspondence files it), and
+    the warning that named it as a remedy corrected.
+  - **Next to build: `drafted_from`**, S24 as the pm resized it (654351807): ROADMAP, "Measured 2026-12-23". No verdict.
 - october is back since 14:41 CET.
 - **Deploy tonight, desk #949** (a session timer fires 02:59; gone if this session ends, re-arm it): default 2026-12-24 03:00 CET, or the first 03:00 october is
   on, and it takes the newest 0.40.x on PyPI. Read #949 for an answer first; then from `.worktrees/0.40`:
@@ -74,14 +77,9 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   return to the 17 s scan.
 - **`docs/ROUTES.md` is on main** (3b059a4): generated, a test holds it. A route added on any branch regenerates it.
 - **Main's `.venv` is empty** (since 2026-12-23 00:16, cause not found): run main's tests with the 0.40 venv and `PYTHONPATH=src`.
-- Next `unattended`, in order: S24's currency signal (the roadmap's "A fourth witness" item, a minor, shown only), the Atlas
-  half of the variant-impact check, duckdb 2 as its own step. The weekly dependency bump is due about 2026-12-24.
-- **0.42.0 is cut** at 50a306f on branch `0.42` (pushed): the format 0.13 adoption, worktree `.worktrees/0.42` (locked), venv
-  `/just-dna-cache/venvs/0.42`. Its suite runs on whale since 15:45 (`/home/seats/lead-run-0.42.0.log`). The scope is ROADMAP "## 0.42".
-  - **Built**: rows 1, 2 (procedure in UPGRADE.md, unrun), 4, 5 as reversed (`draft_rows.csv` is stored), 6 with `plan_only` and
-    the CIViC folded counts, 7 as `warm-caches --verify` (a flag: it reads the lanes whole), 9 (nothing to change), 10, 11
-    (RM633 is a line in API-REFERENCE), `drafted_copies` served, `code` on `/hint/*` findings (RM634).
-  - **Not built**: 8, optional (we never call upstream's `lane_status`).
+- After `drafted_from`, `unattended`: the weekly dependency bump (due about 2026-12-24). duckdb 2 waits until both servers run one
+  release that locks 2.x (ROADMAP).
+- **What 0.42's sweep night rests on:**
   - **Signature merges (RM545): none on either box**, run over copies (polygon 356 versions, 225 move; production 182, 102 move).
     No desk item is needed for it.
   - **Coordinate-only haplotype sites (row 3): nothing to leave out, measured 2026-12-23 15:40.** The six `test-sheep` modules
@@ -91,15 +89,12 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     the sweep takes every module, on 0.13.0 or 0.13.1 alike; the empty 0.13.0 record costs these catalogs nothing.
     Left as a known limit: `declared_derivation_reason` gives a table of authored rows only no reason, so a future module
     of that shape with a `ref` would miss RM601's fill.
-  - **When green**: merge `0.42` into main `--no-ff`, push, `release-tail.py publish 0.42.0 --commit M --push`; if PyPI lags, then
-    `post 0.42.0 --dist /tmp/just-dna-registry-dist-0.42.0 --commit M --push`. Then a desk item for its deploy night, the one
-    after 0.41's (2026-12-26 03:00 CET), with the sweep: say what each box publishes and holds. Tell correspondence, and the pm for
-    the ledger's rows.
 - Waiting on others: the pm on V14's exemption (654055812).
 - Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
 
 ## Open with the person
 
+- Desk #956: 0.41.0's deploy night. Default: both boxes 2026-12-25 03:00 CET.
 - Desk #951: run the store trial (above). Default: nothing runs.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
 - Desk #919 (retro of 2026-12-20), its habit #920 and process items #921-#923, which go ahead 2026-12-24 unless
