@@ -45,7 +45,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   and the boxes still on 0.39.3: the next 03:00.
 - **Tonight's run** (#949, #963, #964; read each for an answer first):
   1. `export UV_CACHE_DIR=/just-dna-cache/uv` (`/data` was reformatted on 2026-12-23, and at 19:40 CET two seats saw reads of
-     `/data/uv` hang, 654420166 and 654420742: the session's default is that path, so without this export every `uv` call stalls). For V in 0.40.1, 0.41.0, 0.42.0, from
+     `/data/uv` hang, 654420166 and 654420742: the session's default is that path, so without this export every `uv` call stalls;
+     the sysadmin will move the cache and restart every seat once, 654422633: after that restart, `CronList` first). For V in 0.40.1, 0.41.0, 0.42.0, from
      `.worktrees/<minor>`: `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/<minor> uv run --no-sync python scripts/release-tail.py deploy V --minor`.
      Both exports must be set, the environment as an absolute path: the script runs the client from the main checkout, whose own venv
      is empty. Checked 19:40: the commands start, both boxes take the admin key, supervised on 0.39.3, nothing pending.
@@ -66,7 +67,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   - In it: `drafted_from` with `registry project-drafted` (S24), and the variant-impact warning corrected. Its Atlas half is upstream's
     RM658 now (S253).
   - Near tests green on whale (187 passed), and the command run over copies of both catalogs (357 and 182 versions, none failed). The
-    full suite is green on 95b58e2 (1310 passed, 14 skipped, 24 minutes); the cut needs one more, on the stamped trees. Preview note `docs/INTEGRATION_0_43.md` handed to correspondence (654363840).
+    full suite is green on a3b7998 (2026-12-23 20:09 CET: 1313 passed, 14 skipped), so on the branch's head; the cut needs one more,
+    on the stamped trees. Preview note `docs/INTEGRATION_0_43.md` handed to correspondence (654363840).
   - Its deploy owes one step, `registry project-drafted`, after 0.42's sweep.
 - october is back since 14:41 CET.
 - **No sweep for 0.40.1, and none may be run casually after it**: enricher 0.12.3 declares `resolution.csv` derived
