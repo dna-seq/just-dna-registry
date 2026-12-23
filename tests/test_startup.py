@@ -61,7 +61,7 @@ def test_the_hub_store_is_named_and_public_or_the_server_does_not_boot(
 #: Env names the template documents that are NOT `Settings` fields: the client CLI reads these
 #: directly (`client_cli.py`), so they have no server setting and must not read as stale.
 CLIENT_ONLY_ENV: frozenset[str] = frozenset(
-    {"REGISTRY_URL", "REGISTRY_TOKEN", "REGISTRY_TIMEOUT"}
+    {"REGISTRY_URL", "REGISTRY_TOKEN", "REGISTRY_TIMEOUT", "REGISTRY_STORE"}
 )
 
 

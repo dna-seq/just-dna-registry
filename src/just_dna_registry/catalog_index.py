@@ -10,8 +10,9 @@ copy of one is a number that was true once. `EXCLUDED_CARD_FIELDS` and `EXCLUDED
 out of the API's card and version entry, and a test holds the models to those, so a field either gains has to be placed.
 
 **The index may be behind the catalog, and never ahead of the files.** It is written after them, in a commit of its own:
-a publish stores its files, then its catalog row, and only then can an index be regenerated from the catalog. So every
-version it names is there to download, and a version published a moment ago may not be named yet.
+a publish stores its files, then its catalog row, and only then can an index be regenerated from the catalog. So a
+version it names is there to download, and one published a moment ago may not be named yet. A hard delete is the exception:
+its files go before the index follows.
 """
 
 import hashlib

@@ -29,8 +29,9 @@ is `just_dna_registry.catalog_index.CatalogIndex`, in the base install.
   `compiler_version`. `latest_version` is the newest one not yanked, or `null`.
 - **`listed: false`** is a module the registry answers by name and shows in no listing. Leave it out of yours.
 - **`namespace_aliases`** maps each retired namespace name to the one it stands for. Follow it before looking a module up.
-- **It can be behind, never ahead.** The index is written after a version's files. Every version it names is there to
-  download; one published a moment ago may not be named yet.
+- **It can be behind the registry.** It is written after a publish's files, so a version published a moment ago may not be
+  named yet, and what it names is there to download. The one exception is a deletion, which an operator does by hand and
+  production has no route for: the files go first, and until the index follows, that version answers `404`.
 
 A version's files are at `data/{namespace}/{name}/{version}/`, its `manifest.json` among them, and every version keeps
 its folder, so an old one is a path and not a git checkout.
@@ -58,8 +59,12 @@ install, over plain HTTPS, with no HuggingFace account. No repo name is built in
 - **Integrity**: each file is checked against the hash in its manifest, and the manifest's digest against the index, by
   `get_tarball` too. A mismatch is `IntegrityError`. Production does not sign, so the trust is in who can write the repo.
 - **One reader sees one commit** for up to five minutes: files and index never disagree within it.
-- Two small differences from the API: `owner=` does not follow a renamed account's old handle, and after a yank `readme` is
-  the latest version's own.
+- **Use one client for a batch.** The index it read, the commit it keeps to and the minute it leaves a silent registry
+  alone all belong to one `RegistryClient`. A new client per module reads the index again each time, and with `store=` and
+  the registry down waits for the connection again each time.
+- Three small differences from the API: `owner=` does not follow a renamed account's old handle; after a yank `readme` is
+  the latest version's own; and a module in a namespace the operators hid is a `404`, where the API still answers it by
+  name.
 
 **With `store=`**, a read goes to the registry first. The store answers it when the connection fails or times out, or a
 proxy says 502, 503 or 504; the client then logs one warning, counts it in `answered_by_store`, and leaves the registry
