@@ -1388,7 +1388,8 @@ index can lag by one commit and never names a file that is not there, which is t
   fill-store`: one commit per module, since the hub limits a repo's commits per hour; the manifest sent is the catalog's,
   with a line for each version whose stored one differs. Its dry run over a copy of production's catalog
   (2026-12-23, 76 seconds): all 182 versions whole, no stored manifest unlike the catalog's, 1.45 GB in 33 commits.
-  **Next**: the live rehearsal (item 7).
+  **Next**: the live rehearsal (item 7), written as `scripts/store-rehearsal.py` and tried against a registry on disk; its run
+  on the hub makes a public repo with the boxes' key, which auto mode refused the lead (2026-12-23), so the person starts it.
 
 Step 7 needs no new token (read 2026-12-23 through each box's settings: both name one with the `write` role on the
 `just-dna-seq` org; `just-dna-seq/registry` does not exist yet). **The key, decided by the
