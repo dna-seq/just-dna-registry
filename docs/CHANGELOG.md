@@ -6,10 +6,10 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
-## [0.40.0] — unreleased
+## [0.40.0] — 2026-12-23
 
-**Client surface:** no call breaks. `check` takes five new optional keywords, `hint_litvar` is new, `import_module` returns `ImportedManifest`, a `ModuleManifest`
-with `import_notes`.
+**Client surface:** no call breaks. `check` takes five new optional keywords, `hint_litvar` is new, and `import_module`
+returns `ImportedManifest`, a `ModuleManifest` with `import_notes`. For a consumer: [INTEGRATION_0_40.md](INTEGRATION_0_40.md).
 
 - **A ClinVar cross-check that asked nothing no longer reads clean** (V2). `/check` gains `clin_sig_comparison`: how many
   authored values were compared, had no ClinVar record, and were never asked, with why. Through 0.39 a run that
