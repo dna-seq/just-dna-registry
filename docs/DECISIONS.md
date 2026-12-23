@@ -171,3 +171,14 @@ order, each with its own operator steps from `UPGRADE.md`. The lead's queue of 1
 0.41.0) and 12-26 (#959, 0.42.0) was wrong for the second and third: all three were filed on 2026-12-23 before midnight
 CET, so all three default to 2026-12-24 03:00. Rejected: one minor per night, which made the newest release wait two
 extra nights for no stated reason.
+
+## D11 — the upstream packages are pinned to one minor, spelled `~=` (2026-12-23)
+
+The person, on the messenger, 2026-12-23, forwarded by october/bosun (654439850): "Also, pin exact compiler/enricher minor
+version (~=) that matches that registry client contract".
+
+`just-dna-format`, `just-dna-compiler` and `just-dna-enricher` are each declared as `~=X.Y.Z` in every extra: the minor the
+registry and `registry-client` speak, from the patch we need on. The next minor comes only with a registry release that
+adopts it. Published releases already carried the same range as a floor and a cap (`>=0.13.0,<0.14` in 0.42.0); from 0.43
+the spelling says it in one term, and a new floor cannot be written with its cap left behind. Rejected: `==X.Y.Z`, which
+would hold every install back from upstream's fixes until we release again.
