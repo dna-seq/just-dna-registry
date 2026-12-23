@@ -44,20 +44,14 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `/upgrade/status` reads every module current on 0.13.0. `mitomap_miss` rebuilt after the sweeps (its old build is kept beside it).
   Minutes and commands: UPGRADE.md "0.42". #949, #963 and #964 are closed. My rehearsal folders on whale are removed.
 - **D9 item 4 is done**: `just-dna-seq` is featured on production, 19 modules in `group=featured` (run `20261223T221616.129072Z-feature`).
-- **0.43 is being cut** (branch `0.43`): S46 half (b) added in 222ca6d (`closed_because`). Then: suite on whale, publish, its desk item,
-  deploy at the next 03:00 CET (D10), `registry project-drafted` on each box. S46 half (a), the `[atlas]` extra, is the pm's to weigh.
+- **0.43.0 is published** and tagged (merge 905d6e9; suite green on 74bccf7, 1314 passed, 14 skipped). **Deploy: desk #971**, 2026-12-24
+  03:00 CET by default (D10), on a timer in this session only: a new session deploys by hand, `scripts/release-tail.py deploy 0.43.0
+  --minor --box polygon`, then production, each followed by `registry project-drafted` (UPGRADE.md "0.43"). No sweep.
+  S46 half (b) is in it (`closed_because`); half (a), the `[atlas]` extra, is the pm's to weigh.
 - `/data` on october is very slow (654422633): `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`, and an absolute
   `UV_PROJECT_ENVIRONMENT` for `release-tail.py`, which runs the client from the main checkout.
-- The pins are `~=0.13.0` on `0.43` (D11).
 - Short names serve since 2026-12-23: `registry.just-dna.life` and `polygon.just-dna.life`; the long ones stay (sysadmin, 654399403). The docs on `0.43` use them.
-- **0.43 is feature-complete and pushed** (branch `0.43`, a3c1818 plus the short host names in the docs; worktree `.worktrees/0.43`, locked, venv
-  `/just-dna-cache/venvs/0.43`; `console/node_modules` is installed there).
-  - In it: `drafted_from` with `registry project-drafted` (S24), and the variant-impact warning corrected. Its Atlas half is upstream's
-    RM658 now (S253).
-  - Near tests green on whale (187 passed), and the command run over copies of both catalogs (357 and 182 versions, none failed). The
-    full suite is green on a3b7998 (2026-12-23 20:09 CET: 1313 passed, 14 skipped), so on the branch's head; the cut needs one more,
-    on the stamped trees. Preview note `docs/INTEGRATION_0_43.md` handed to correspondence (654363840).
-  - Its deploy owes one step, `registry project-drafted`, after 0.42's sweep.
+- Worktree `.worktrees/0.43` (locked) and venv `/just-dna-cache/venvs/0.43` stay until the deploy is done.
 - october is back since 14:41 CET.
 - **No sweep for 0.40.1, and none may be run casually after it**: enricher 0.12.3 declares `resolution.csv` derived
   differently (RM631), and that reason acts alone, so the next plain `upgrade --apply` re-publishes nearly every module.
@@ -98,6 +92,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 
 ## Open with the person
 
+- Desk #971: 0.43.0's deploy. Default: 2026-12-24 03:00 CET.
 - Desk #965: run the store trial once more (above). Default: nothing runs.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;
