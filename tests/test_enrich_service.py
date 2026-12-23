@@ -25,6 +25,7 @@ from unittest import mock
 
 import httpx
 import pytest
+from format_checkout import FORMAT_CHECKOUT
 
 from just_dna_registry import cli
 from just_dna_registry.config import Settings
@@ -429,7 +430,7 @@ def test_a_pgx_module_is_not_zero_subjects(tmp_path: Path) -> None:
     """
     from just_dna_compiler.compiler import validate_spec
 
-    example = Path("/data/sources/just-dna-format/reference_examples/pgx_slco1b1_simvastatin")
+    example = FORMAT_CHECKOUT / "reference_examples" / "pgx_slco1b1_simvastatin"
     if not example.is_dir():
         pytest.skip("just-dna-format reference examples not checked out beside this repo")
 
@@ -531,6 +532,13 @@ def test_each_skip_reason_reaches_whoever_can_act_on_it() -> None:
     absent = clin_sig_skip_note("no_snapshot")
     assert "warm-caches" in absent
     assert "unchecked, not clean" in absent
+
+    # V23: here and unreadable is a repair, not a pull, and upstream's bare token never reaches the publisher.
+    unreadable = clin_sig_skip_note("unusable_snapshot")
+    assert "could not be read" in unreadable
+    assert "unchecked, not clean" in unreadable
+    assert "warm-caches --apply" not in unreadable
+    assert "unusable_snapshot" not in unreadable
 
 
 def test_the_tautology_reason_is_passed_through_as_written() -> None:

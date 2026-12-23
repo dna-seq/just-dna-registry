@@ -1,5 +1,8 @@
 # Integrating registry 0.39 — what changed against 0.38, and what 0.39 exposes
 
+> This is the baseline note (D7), as of 0.39. Where it calls something missing, read [0.40](INTEGRATION_0_40.md),
+> [0.41](INTEGRATION_0_41.md) and [0.42](INTEGRATION_0_42.md) for what has shipped since.
+
 For the registry's consumers: **just-dna-lite** (the webui and its Store), **just-dna-pipelines** (inside
 just-dna-lite) and **just-module-creator**, and anyone else who calls the REST API or `RegistryClient`. The full
 list of changes is in [CHANGELOG.md](CHANGELOG.md) under 0.39.0. This note covers only what a consumer has to act on
