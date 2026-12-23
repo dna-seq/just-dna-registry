@@ -95,7 +95,10 @@ def test_read_here_and_readers_say_what_in_this_service_opens_each_lane(client: 
         if lane["group"] is not None:
             assert lane["read_here"]
 
-    assert {name for name, lane in lanes.items() if lane["group"]} == set(enrich.REFERENCE_NAMES)
+    # 0.40: and the lanes of `/check`'s opt-in agreement legs, which a boot does not warn about.
+    assert not set(enrich.AGREEMENT_LANES) & set(enrich.REFERENCE_NAMES)
+    grouped = {name for name, lane in lanes.items() if lane["group"]}
+    assert grouped == {*enrich.REFERENCE_NAMES, *enrich.AGREEMENT_LANES}
     # The widening is the point: lanes only enrichment opens are read here and carry no group.
     beyond_groups = {name for name, lane in lanes.items() if lane["read_here"] and not lane["group"]}
     assert set(enrich.ENRICH_LANES) - set(enrich.REFERENCE_NAMES) <= beyond_groups
