@@ -186,6 +186,9 @@ def _findings(hint: Any, scrub: HintScrubber) -> list[dict[str, Any]]:
             "level": finding.level,
             "column": finding.column,
             "message": scrub.text(str(finding.message), snapshots),
+            # Upstream's warning code (`CodedWarning`), which JSON drops with the `str` subclass. A caller matches this,
+            # never the sentence (RM634); `None` is a finding upstream gave no code.
+            "code": getattr(finding.message, "code", None),
         }
         for finding in getattr(hint, "findings", [])
     ]

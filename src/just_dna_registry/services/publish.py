@@ -44,7 +44,6 @@ from just_dna_compiler.compiler import (
 )
 from just_dna_format.identity import canonical_id
 from just_dna_format.integrity import sha256_bytes
-from just_dna_format.layout import DRAFT_ROWS_CSV
 from just_dna_format.manifest import (
     LOGO_EXTENSIONS,
     MARKETPLACE_COMPILED_BY,
@@ -76,6 +75,7 @@ from just_dna_registry.services.enrich import (
 )
 from just_dna_registry.services.ingest import ingest_manifest, now_iso
 from just_dna_registry.specfiles import (
+    DRAFT_ROWS_FILE,
     README_FILE,
     RECOGNIZED_SPEC_FILES,
     REQUIRED_SPEC_FILES,
@@ -475,15 +475,14 @@ def _own_checks(written: Sequence[VerificationRecord], carried: OwnChecks | None
 def _draft_rows_note(spec_dir: Path) -> list[str]:
     """Say what happens to an uploaded `draft_rows.csv` (format 0.13, RM560). Returns notes.
 
-    It is the drafter's record of which rows it wrote from which release, local by upstream's design ("does not travel
-    on publish"). It stays in the tree for this run, where the enricher reads it to leave a drafted row out of the
-    comparison with the source it was copied from, and storage never takes it (`kept_spec_names`). Said, because a
-    `drafted_copies` count in the published records then has no file beside it.
+    Read by this run's checks and stored beside the spec for the next sweep's (`specfiles.DRAFT_ROWS_FILE`). Said because
+    the manifest has no entry for it, so a download comes without it and only the author's own copy travels.
     """
+    if not (spec_dir / DRAFT_ROWS_FILE).is_file():
+        return []
     return [
-        f"`{path.relative_to(spec_dir).as_posix()}` read for this run's checks and not stored: it is your drafter's "
-        f"local record of which rows it wrote, so keep your own copy"
-        for path in sorted(spec_dir.rglob(DRAFT_ROWS_CSV)) if path.is_file()
+        f"`{DRAFT_ROWS_FILE}` is read by the checks and kept with a published version for later upgrades, but a download "
+        f"does not include it: keep your own copy"
     ]
 
 

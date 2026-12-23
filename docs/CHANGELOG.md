@@ -24,8 +24,14 @@ lockstep, so upgrade `registry-client` and the server together.
   already held (`already_present`); `registry-client draft` prints both. A row status added upstream later is counted
   under `other`, by its name.
 - **The `gwas` pass of `POST .../derived` says how many rsIDs the GWAS Catalog never answered for** (RM606).
-- **An uploaded `draft_rows.csv` is read for the run's checks and not stored, and the answer says so** (RM560). It is a
-  drafter's local record; `POST /drafts` hands it back with the drafted tables.
+- **An uploaded `draft_rows.csv` is kept with the version** (RM560), so an upgrade knows which rows were copied from a
+  source and does not count a copy as agreement with it. Both upload forms carry it, and the answer says that a download
+  does not. `POST /drafts` hands it back with the drafted tables.
+- **`verification.checks[].drafted_copies`**: the rows a check left out as copies of the release it compares with. The
+  console has a column for it.
+- **Every finding of the `/hint/*` routes carries its `code`** (RM634), so a caller matches
+  `citation_not_open_access` rather than the sentence; `null` where upstream names none.
+- **A CIViC draft counts the evidence items that share a row** (`folded_variants`, `folded_studies`).
 
 ## [0.41.0] — unreleased
 

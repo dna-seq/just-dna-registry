@@ -37,16 +37,16 @@ def test_the_detail_view_carries_the_witness_and_reads_independence_by_member() 
                            independence="self_consistent"),
         VerificationRecord(check="clinical_significance", subjects=4, findings=1,
                            checked_source="authored", witness_source="clinvar",
-                           independence="independent", undecided=2),
+                           independence="independent", undecided=2, drafted_copies=3),
         VerificationRecord(check="clinical_significance", subjects=4),  # written before 0.8
     ]))
     assert info is not None
-    rows = [(c.checked_source, c.witness_source, c.independence, c.undecided, c.agreement_is_evidence)
+    rows = [(c.checked_source, c.witness_source, c.independence, c.undecided, c.drafted_copies, c.agreement_is_evidence)
             for c in info.checks]
     assert rows == [
-        ("clinvar", "clinvar", "self_consistent", None, False),
-        ("authored", "clinvar", "independent", 2, True),
-        (None, None, None, None, None),
+        ("clinvar", "clinvar", "self_consistent", None, None, False),
+        ("authored", "clinvar", "independent", 2, 3, True),
+        (None, None, None, None, None, None),
     ]
 
 

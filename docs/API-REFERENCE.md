@@ -625,7 +625,7 @@ drafter would make the box a free panel generator whose licence acceptance belon
   zeros measured; `null` is a drafter that keeps none (ClinPGx, CPIC), and MITOMAP adds `withheld_brackets`. ClinVar
   counts the citation links it excluded (format 0.12): a reason counted `null` could not be measured on that build, and
   `{}` means the citation table was not consulted. Since 0.40 `unjudged_links` counts the links it kept without knowing
-  their role, and `panel_provenance` is the block to copy into `module_spec.yaml` (both null for other sources).
+  their role, since 0.42 CIViC's `folded_variants` and `folded_studies` count evidence items that share another's row, and `panel_provenance` is the block to copy into `module_spec.yaml` (both null for other sources).
   `offline` is always `true`: no live registry is asked. Where CIViC rows were held back for that reason alone
   (`caid_unresolved`), `next_step` also says how to try them from your own machine.
 - **Snapshot-only by construction.** `download=False` and `offline=True` are forced, so the route
@@ -723,7 +723,7 @@ field the enricher reports survives but those the table names:
 | `VariantHint.snapshots` (label → path) | *(dropped)* | the one field carrying paths; upstream built it to be droppable |
 | `OldAssemblyHint.recovery` (an `RsidRecovery`) | its fields, inlined | same reason as `rsid_status` |
 | `VariantHint.source` | `source` | the link that placed the variant |
-| `RsidStatus.live_asked` | `rsid_live_asked` | since 0.39: whether dbSNP was asked live, or a snapshot spoke |
+| `RsidStatus.live_asked` | `rsid_live_asked` | since 0.39: whether dbSNP was asked live, or a snapshot spoke. `true` can also be an answer this server stored earlier and replayed (upstream RM633, fixed in their 0.14), so it does not date the answer |
 | `TraitStatus.consider` | `consider` | since 0.39: an obsolete term's candidates to review, never a successor |
 | `RsidRecovery.starting_here` | `starting_here` | since 0.39: records at this position with other alleles, never candidates |
 | `RsidRecovery.service_error` | `service_error` | since 0.39: the GRCh37 service's own error, scrubbed of paths |
@@ -731,7 +731,8 @@ field the enricher reports survives but those the table names:
 | — | `ambiguous` | the enricher exposes it as a property, so it does not survive serialization |
 
 `findings` and `alterations` keep their names but are lists of plain objects rather than `Finding` /
-`Alteration` dataclasses: `{level, column, message}` and `{column, value, source, applied, refusal,
+`Alteration` dataclasses: `{level, column, message, code}` (`code` since 0.42: upstream's warning code, `null` where it names none; match it,
+never the message) and `{column, value, source, applied, refusal,
 note}` — the latter is the enricher's own `as_report_rows` shape, scrubbed. `CitationHintReport` is
 field-for-field `CitationHint` plus `cost`.
 
@@ -1882,8 +1883,11 @@ reads as confidence, which is why it is never rendered alone.
 `verification: {closed, closed_at, closed_by, producer, produced_at, checks[]} | null` — whether
 anything the module asserts was ever *checked* (RM45). Each entry of `checks` is
 `{check, subjects, findings, skipped, detail, source, release, checked_at, checked_source,
-witness_source, independence, undecided, agreement_is_evidence, written_here}`, where `skipped: null` means the
+witness_source, independence, undecided, drafted_copies, agreement_is_evidence, written_here}`, where `skipped: null` means the
 check ran; `subjects: 0` beside a reason is *not* the same statement as `subjects: 0` without one.
+
+`drafted_copies` (0.42, format 0.13) counts the rows left out of the comparison because they were copied from the release
+they would be compared with, outside `subjects`: `0` is none, `null` is not reported.
 
 `written_here` is ours (0.42): `true` when this registry's own enrichment run wrote that whole record, `false` when
 it arrived with the uploaded spec and is the publisher's word, `null` when it was not recorded, which is a version

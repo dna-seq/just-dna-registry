@@ -17,13 +17,16 @@ grows. The scope is the *0.42* section of [ROADMAP.md](ROADMAP.md).
 - `GET /modules/{ns}/{name}`: `verification.checks[].written_here`. `true`: this registry's own run wrote the record. `false`:
   it came with the uploaded spec. `null`: not recorded (published before 0.42, or upgraded from such a version, or read from
   a store). Treat `null` as *cannot say*, never as `false`.
-- `draft-report.json`: each table gains `repeated_in_batch`, the keys this very draft repeated, which `already_present`
+- The same entries carry `drafted_copies`: rows left out of the comparison as copies of the release compared with.
+- `/hint/*`: each finding has a `code` (upstream's warning code, or `null`). Match it, never the message.
+- `draft-report.json`: CIViC's `folded_variants` and `folded_studies` (`null` for other sources), and each table gains `repeated_in_batch`, the keys this very draft repeated, which `already_present`
   counted until now; and `other`, a map of any row status this release does not know.
 - `POST .../derived`: the `gwas` pass's `detail` says how many rsIDs the GWAS Catalog never answered for.
 
 ## 3. Uploading
 
-- A `draft_rows.csv` in a spec is read for that run's checks and not stored; `info` says so. Keep your own copy.
+- Send `draft_rows.csv` when your drafter wrote one, loose or in the archive. The checks read it, and it is kept with the
+  version for later upgrades. A download does not include it (`info` says so), so keep your own copy.
 
 ## 4. Operators
 

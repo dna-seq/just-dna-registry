@@ -234,6 +234,12 @@ class VerificationCheck(BaseModel):
         description="Rows the check's tolerance left without a verdict: outside `subjects`, so an "
         "abstention does not read as agreement. null for a check with no tolerance class.",
     )
+    drafted_copies: int | None = Field(
+        default=None,
+        description="Rows left out of the comparison because they were copied from the very release they would be "
+        "compared with (format 0.13): outside `subjects`. 0 = none were copies; null = not reported, which is every "
+        "record written before 0.13 and every skipped check.",
+    )
     agreement_is_evidence: bool | None = Field(
         default=None,
         description="Ours, read off `independence`: true when the witness is independent of where the "

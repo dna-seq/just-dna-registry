@@ -1588,6 +1588,9 @@ def _echo_draft(report: dict, *, dry_run: bool) -> None:
         typer.secho(
             f"  kept: {report['unjudged_links']} citation link(s) ClinVar does not say the role of", fg=typer.colors.YELLOW
         )
+    for key, table in (("folded_variants", "variants.csv"), ("folded_studies", "studies.csv")):
+        if report.get(key):
+            typer.echo(f"  folded: {report[key]} evidence item(s) share a row of {table} with another")
     for warning in report.get("warnings", []):
         typer.secho(f"  ! {warning}", fg=typer.colors.YELLOW)
 

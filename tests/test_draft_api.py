@@ -348,9 +348,11 @@ def test_rows_held_back_because_nobody_asked_are_counted_and_have_a_next_step(
     held = dict.fromkeys(civic_draft.CIVIC_WITHHELD_REASONS, 0) | {"caid_unresolved": 138, "contested_variant": 2}
     monkeypatch.setattr(drafting, "resolve_snapshots", lambda source, settings: {"civic": tmp_path})
     monkeypatch.setattr(
-        civic_draft, "draft_panel_from_civic", lambda *a, **k: civic_draft.CivicDraftResult(withheld=held)
+        civic_draft, "draft_panel_from_civic", lambda *a, **k: civic_draft.CivicDraftResult(
+            withheld=held, folded_variants=5)
     )
     report = _draft(_app(tmp_path), "civic", gene=["VHL"], dry_run=dry_run)
+    assert (report["folded_variants"], report["folded_studies"]) == (5, 0)
 
     assert report["offline"] is True
     assert report["withheld"] == held, "every reason upstream counts, its measured zeros included"
@@ -362,6 +364,7 @@ def test_rows_held_back_because_nobody_asked_are_counted_and_have_a_next_step(
     assert "held back: 138 caid_unresolved" in out and "held back: 2 contested_variant" in out
     assert "gene_not_requested" not in out, "a reason that held nothing back is not printed"
     assert "draft-panel --source civic" in out
+    assert "folded: 5 evidence item(s)" in out and "studies.csv" not in out
 
 
 def test_a_reason_the_caller_cannot_act_on_adds_no_next_step(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:

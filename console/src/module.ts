@@ -227,8 +227,9 @@ function trustPanel(m: ModuleDetail): HTMLDivElement {
         v ? h("div", { class: "stack" },
           kv([["closed", yesNo(v.closed)], ["closed by", v.closed_by], ["closed at", v.closed_at], ["producer", v.producer], ["produced at", v.produced_at]]),
           v.checks.length
-            ? h("table", { class: "grid small" }, h("thead", {}, h("tr", {}, ["check", "written by", "subjects", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
-              h("tbody", {}, v.checks.map((c) => h("tr", {}, h("td", { class: "mono" }, c.check), h("td", { class: "small" }, writtenByCell(c)), h("td", {}, fmtInt(c.subjects)), h("td", {}, fmtInt(c.findings)),
+            ? h("table", { class: "grid small" }, h("thead", {}, h("tr", {}, ["check", "written by", "subjects", "copies left out", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
+              h("tbody", {}, v.checks.map((c) => h("tr", {}, h("td", { class: "mono" }, c.check), h("td", { class: "small" }, writtenByCell(c)), h("td", {}, fmtInt(c.subjects)),
+                h("td", { title: "Rows copied from the release they would be compared with" }, c.drafted_copies === null ? h("span", { class: "faint" }, "—") : fmtInt(c.drafted_copies)), h("td", {}, fmtInt(c.findings)),
                 h("td", {}, c.skipped ? badge("warn", c.skipped, c.detail ?? "") : h("span", { class: "faint" }, "—")),
                 h("td", { class: "small" }, sourceCell(c)),
                 h("td", { class: "small" }, agreementCell(c))))))

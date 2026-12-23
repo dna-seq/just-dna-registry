@@ -36,6 +36,7 @@ from pathlib import PurePosixPath
 
 from just_dna_format.layout import (
     DERIVED_SUBDIR,
+    DRAFT_ROWS_CSV,
     LICENSING_CSV,  # noqa: F401 — re-exported: the sidecar's canonical spelling, imported from here
     SIDECAR_SPELLINGS,
     SOURCES_CSV,
@@ -198,6 +199,14 @@ PROVENANCE_FILE: str = "provenance.json"
 #: somewhere to put it.
 VERIFICATION_FILE: str = VERIFICATION_JSON
 
+#: The drafter's record of which rows it wrote, from which source release (format 0.13, RM560). Upstream's own
+#: publisher leaves it behind; this registry keeps it, because its own `enrich()` reads it on a publish, on `/check` and
+#: in a sweep: a row copied from a source is left out of the comparison with that source, and `drafted_copies` counts it.
+#: Dropped, a later sweep would compare a copy with its original and call that agreement. Recognized, so a rebuild
+#: carries it and both upload forms keep it. The manifest has no entry for it, so it is **not** in `DERIVED_FILES`: a
+#: download does not bring it.
+DRAFT_ROWS_FILE: str = DRAFT_ROWS_CSV
+
 #: The module's prose, projected onto the catalog card at publish (S5). `README.md` and not
 #: `MODULE.md`: it is what an author writes without being told to, it is what the ecosystem's other
 #: registries read, and it is what the reporting consumer tried first. A comment in `upgrade.py`
@@ -284,7 +293,7 @@ _SPEC_DATA_SPELLINGS: tuple[str, ...] = tuple(
 #: dropped on the next rebuild, which is what happened to `licensing.csv` before 0.16.2 and to the
 #: readme before 0.14.
 RECOGNIZED_SPEC_FILES: tuple[str, ...] = (
-    SPEC_YAML, PROVENANCE_FILE, README_FILE, VERIFICATION_FILE
+    SPEC_YAML, PROVENANCE_FILE, README_FILE, VERIFICATION_FILE, DRAFT_ROWS_FILE
 ) + _SPEC_DATA_SPELLINGS
 
 #: The registry's own precondition before it hands a spec to the compiler. Just the manifest of

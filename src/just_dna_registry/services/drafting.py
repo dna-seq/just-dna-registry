@@ -515,6 +515,10 @@ def _pack(
         # although nothing said what they support. `panel_provenance` is the `module_spec.yaml` block recording which
         # panel was asked for: upstream leaves writing it to the caller, and a remote one never saw it.
         "unjudged_links": getattr(result, "unjudged_links", None),
+        # CIViC's two (format 0.13): evidence items that share a row with another, so they are in the tables although no
+        # row counts them. `None` for a drafter that folds nothing.
+        "folded_variants": getattr(result, "folded_variants", None),
+        "folded_studies": getattr(result, "folded_studies", None),
         "panel_provenance": panel.model_dump(mode="json") if panel is not None else None,
         "warnings": list(getattr(result, "warnings", [])),
         "normalized": list(info),
