@@ -27,7 +27,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `registry-polygon` (3655, `/home/seats/staging/just-dna-registry`, `--mode test`), git clones run as `uv run --no-sync
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
-  (`--apply` on stale). At v0.1.406 since 2026-12-23.
+  (`--apply` on stale). At v0.1.407 since 2026-12-23.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
@@ -38,10 +38,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 08:42 CET)
+## Now (2026-12-23, 15:15 CET)
 
-- **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
-- **Deploy tonight, desk #949** (no answer on it as of 08:15): default 2026-12-24 03:00 CET, or the first 03:00 october is
+- october is back since 14:41 CET.
+- **Deploy tonight, desk #949** (no answer on it as of 15:03): default 2026-12-24 03:00 CET, or the first 03:00 october is
   on, and it takes the newest 0.40.x on PyPI. Read #949 for an answer first; then from `.worktrees/0.40`:
   `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.40 uv run --no-sync python scripts/release-tail.py deploy 0.40.1 --minor`
   (polygon, then production; both read 0.39.3 at 07:17); `/health` on both, `GET /caches` lists no lane `stale`, one
@@ -53,41 +53,40 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   design is in that branch's ROADMAP, under the item. **Everything is built**: index, keeper, offline reader, and since
   6a835a5 the commit per version (item 1) and the move, `registry fill-store` (item 8). Its dry run over a copy of
   production's catalog: 182 versions whole, no stored manifest unlike the catalog's, 1.45 GB, 33 commits.
-  - **Suite**: green on 6181d64 (1280 passed), the commit the two subscribers were sent. 0.41's head since holds S44 and
-    main; it needs its own suite before the cut.
+  - **0.41.0 is cut** at 09e700a on branch `0.41` (pushed), with S44 and main. Its suite runs on whale since 15:08
+    (`/home/seats/lead-run-0.41.0.log`, about 25 minutes). **When green**: merge `0.41` into main `--no-ff`, push, then
+    `release-tail.py publish 0.41.0 --commit M --push` (no `--deploy`: a minor), then a desk item for its deploy night (default 03:00
+    CET, no sweep: the format stays 0.12), then tell correspondence it is published. Its note says no public store exists yet.
   - **The live rehearsal (item 7) waits on the person: desk #951**, a Your move, `bash ~/moves/run-951.sh`. Auto mode
     refused it to this seat, so never run it here by another way. Its output lands in `~/moves/951.txt`; a failure there is
     this seat's to fix. Not yet tried against the hub: whether `HfFileSystem`'s listing cache hides a fresh commit from
     `list_files`, and how long `resolve/main` serves an old index.
-  - **After it passes**: the person's fine-grained key for production, as its own `**Your move:**`, then the cut of 0.41
-    and production's move by `docs/UPGRADE.md`. The cut itself does not need the rehearsal if the 0.13 adoption is waiting.
+  - **After it passes**: the person's fine-grained key for production, as its own `**Your move:**`, then
+    production's move by `docs/UPGRADE.md`, and the repo's name goes into `INTEGRATION_0_41.md`.
 - The pm was told of the one departure (the index in a commit of its own): 654191405, no answer yet.
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any
   Ensembl pull** (`warm-caches --lane ensembl_rsid_index --apply` from 0.40): it pins the core, and a stale one is a silent
   return to the 17 s scan.
-- **S44 is merged into 0.41** (a01ce72; the pm sized it so, 654214960), in the 0.41 note's "since the preview". The suite on
-  6181d64 does not cover it: 0.41 needs its suite again before the cut. Merge main into 0.41 first (`docs/ROUTES.md`).
 - **`docs/ROUTES.md` is on main** (3b059a4): generated, a test holds it. A route added on any branch regenerates it.
 - **Main's `.venv` is empty** (since 2026-12-23 00:16, cause not found): run main's tests with the 0.40 venv and `PYTHONPATH=src`.
 - Next `unattended`, in order: S24's currency signal (the roadmap's "A fourth witness" item, a minor, shown only), the Atlas
   half of the variant-impact check, duckdb 2 as its own step. The weekly dependency bump is due about 2026-12-24.
 - **0.42, the format 0.13 adoption, is nearly built**: branch `0.42` off 0.41, worktree `.worktrees/0.42` (locked), venv
-  `/just-dna-cache/venvs/0.42`, head 6066aa7, pushed. The scope is ROADMAP "## 0.42" (rows 1 to 11) with its *Corrections from the D3 read*.
+  `/just-dna-cache/venvs/0.42`, head 7dee5fb (the cut 0.41 merged in), pushed. The scope is ROADMAP "## 0.42" (rows 1 to 11) with its *Corrections from the D3 read*.
   - **Built**: rows 1, 2 (procedure in UPGRADE.md, unrun), 4, 5 as reversed (`draft_rows.csv` is stored), 6 with `plan_only` and
     the CIViC folded counts, 7 as `warm-caches --verify` (a flag: it reads the lanes whole), 9 (nothing to change), 10, 11
     (RM633 is a line in API-REFERENCE), `drafted_copies` served, `code` on `/hint/*` findings (RM634).
   - **Not built**: 8, optional (we never call upstream's `lane_status`).
-  - **Suite**: green on 117eaee (1287 passed). A new one runs on whale on 889f306, started 08:36
-    (`/home/seats/lead-run-0.42.0.log`, it outlives october). It lacks only the split fix and UPGRADE.md. Read it first.
-  - **Signature merges (RM545), `~/lead-rm545/` on whale**: polygon done over a copy, 356 versions, 225 move, **no two modules merge**.
-    Production's run is detached, `prod.log` there, ends `DONE`: a `NEW` line under "merges after" is a desk item before 0.42's
-    deploy. Then remove `~/lead-rm545` and `~/lead-rm545-probe.py`.
+  - **Suite**: green on 889f306 (1293 passed), every feature in. Since then: the split fix, documents, 0.41's cut.
+  - **Signature merges (RM545): none on either box**, run over copies (polygon 356 versions, 225 move; production 182, 102 move).
+    No desk item is needed for it.
   - **Coordinate-only haplotype sites (row 3)**: on the polygon, 6 `test-sheep` modules (cyp2b6 1, cyp2c9 10, cyp2d6 10, nudt15 2,
-    tpmt 7, statin_response 19 sites); production's are in the same log. Whether a sweep re-derives them waits on upstream's
+    tpmt 7, statin_response 19 sites), none on production. Whether a sweep re-derives them waits on upstream's
     answer, which correspondence is asking for.
-  - **Preview sent** to correspondence at 6066aa7 (654228502), for just-module-creator and just-dna-lite; a red suite on 889f306 is to
-    be said there. What lands after it goes in the note under *What changed since the preview*.
-  - **Next**: the cut of 0.41, then 0.42's: merge 0.41 in, stamp, suite, publish, a desk item for the deploy night.
+  - **Preview sent** at 6066aa7 to both subscribers (654228863, 654228880). What lands after it goes in the note under *What
+    changed since the preview*.
+  - **Next**: after 0.41 is on PyPI, set `version = "0.42.0"` by hand, commit, `release-tail.py cut 0.42.0 --push`, suite, merge, publish,
+    a desk item for its deploy night (procedure in UPGRADE.md; the person is told what each box publishes and holds).
 - Waiting on others: the pm on V14's exemption (654055812).
 - Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
 
