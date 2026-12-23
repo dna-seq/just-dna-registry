@@ -501,6 +501,7 @@ class _Findings:
     ref_mismatches: list = field(default_factory=list)
     clin_sig_conflicts: list = field(default_factory=list)
     clin_sig_not_checked: str | None = None
+    clin_sig_comparison: object | None = None
     stale_rsids: list = field(default_factory=list)
     par_twins_dropped: list = field(default_factory=list)
     unreachable_rsids: list = field(default_factory=list)

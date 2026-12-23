@@ -46,6 +46,7 @@ from just_dna_registry.models.api import (
     CacheLaneStatus,
     CacheStatusReport,
     CheckReport,
+    ClinSigComparisonSummary,
     ClinSigConflictEntry,
     EnrichmentReport,
     FrequencyCheck,
@@ -1202,6 +1203,25 @@ def enrichment_subject_count(spec_dir: Path, stats: SpecStats) -> int:
         return stats.variant_count + sum(stats.table_rows.get(n, 0) for n in FALLBACK_SUBJECT_TABLES)
 
 
+def clin_sig_partial_note(comparison: Any) -> str | None:
+    """The line for a cross-check that ran and withheld some authored values, or `None` (0.40, V2).
+
+    `clin_sig_not_checked` stays `None` for it, so without this a run that asked ClinVar nothing read as a clean
+    one. The sentence is upstream's own (`str(ClinSigComparison)`), which words each reason."""
+    if comparison is None or not comparison.not_asked:
+        return None
+    return f"clin_sig cross-check was partial: {comparison}. The conflict list says nothing about the ones not asked."
+
+
+def _clin_sig_comparison(comparison: Any) -> ClinSigComparisonSummary | None:
+    if comparison is None:
+        return None
+    return ClinSigComparisonSummary(
+        compared=comparison.compared, no_record=comparison.no_record, not_asked=comparison.not_asked,
+        not_asked_reasons=dict(Counter(reason for _key, reason in comparison.not_asked_reasons)),
+    )
+
+
 def clin_sig_skip_note(reason: str | None) -> str | None:
     """Turn `EnrichmentResult.clin_sig_not_checked` into a line for a publisher, or `None`.
 
@@ -1297,6 +1317,9 @@ def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     skipped = clin_sig_skip_note(result.clin_sig_not_checked)
     if skipped:
         notes.append(skipped)
+    partial = clin_sig_partial_note(result.clin_sig_comparison)
+    if partial:
+        notes.append(partial)
     unreachable = list(result.unreachable_rsids)
     if unreachable and offline:
         notes.append(offline_unreachable_sentence(unreachable))
@@ -2177,6 +2200,9 @@ def _run_enrichment_passes(
     skipped_clinsig = clin_sig_skip_note(result.clin_sig_not_checked)
     if skipped_clinsig:
         notes.append(skipped_clinsig)
+    partial_clinsig = clin_sig_partial_note(result.clin_sig_comparison)
+    if partial_clinsig:
+        notes.append(partial_clinsig)
     # Said in prose as well as in the field, for the reader who is looking at an unresolved list and
     # deciding what to do about it. Deliberately not merged with the missing-snapshot lines above: those
     # say resolution took a slower route, this says a question came back with no answer at all.
@@ -2225,6 +2251,7 @@ def _run_enrichment_passes(
         # Structured, beside the prose copy appended to `notes` above: a CI job branching on "was my
         # clin_sig actually checked" needs a token it can compare, not a sentence it has to match.
         clin_sig_not_checked=result.clin_sig_not_checked,
+        clin_sig_comparison=_clin_sig_comparison(result.clin_sig_comparison),
         stale_rsids=[
             StaleRsidEntry(
                 rsid=s.rsid, state=s.state, current=s.current, fatal=s.is_fatal
@@ -2267,7 +2294,8 @@ def _frequency_check(spec_dir: Path, offline: bool, clients: Any) -> FrequencyCh
     `write=False`: a dry run answers a question, it does not leave a `frequencies.csv` behind in a
     temp directory nobody will read. The pass still returns every row it built.
 
-    The three list fields are three different answers and are deliberately not merged. `covered` is
+    The list fields are different answers and are deliberately not merged. `unanswered` (0.40) is an allele gnomAD
+    answered with an error: through 0.39 it was in no list at all. `covered` is
     an allele gnomAD served counts for; `missing` is one it was asked about and does not have — a
     fact about a locus it does cover; `uncovered` is one it cannot cover at all (the Y
     pseudoautosomal region is hard-masked), where recording an absence would state something nobody
@@ -2338,8 +2366,13 @@ def _frequency_check(spec_dir: Path, offline: bool, clients: Any) -> FrequencyCh
         covered=len(result.covered),
         missing=list(result.missing),
         uncovered=list(result.uncovered),
+        unanswered=list(result.unanswered),
         sources=list(result.sources),
         skipped_offline=False,
+        warnings=[
+            f"gnomAD answered {len(result.unanswered)} allele(s) with an error rather than a record, so nothing "
+            f"was established about them. Re-run to ask again."
+        ] if result.unanswered else [],
     )
 
 

@@ -1059,15 +1059,28 @@
       ["complete", yesNo(vrs.complete, "not minted")],
       ["unmintable", unmintable.length ? unmintable.map(([k, v]) => `${k}: ${v}`).join(", ") : "0"]
     ]));
+    const cs = e.clin_sig_comparison;
     const [clinSigCell, clinSigFlag] = notChecked(e.clin_sig_not_checked);
     out.append(passBox("ClinVar clinical significance", [
       ["conflicts", listOrNone(e.clin_sig_conflicts.map((c) => `${c.variant_key} authored ${c.authored} vs clinvar ${c.clinvar}${c.opposed ? " (opposed)" : ""}`)), n(e.clin_sig_conflicts) > 0],
-      ["not checked", clinSigCell, clinSigFlag]
+      ["not checked", clinSigCell, clinSigFlag],
+      // 0.40: a check that ran can have asked nothing. Absent from an older server.
+      ...cs ? [["compared", `${fmtInt(cs.compared)} (no ClinVar record: ${fmtInt(cs.no_record)})`], [
+        "never asked",
+        cs.not_asked ? `${fmtInt(cs.not_asked)}: ${Object.entries(cs.not_asked_reasons).map(([k, v]) => `${v} ${k}`).join(", ")}` : "0",
+        cs.not_asked > 0
+      ]] : []
     ]));
     const f = e.frequencies;
     if (f) out.append(passBox(
       "Frequencies (gnomAD)",
-      [["covered", fmtInt(f.covered)], ["missing", listOrNone(f.missing), n(f.missing) > 0], ["uncovered", listOrNone(f.uncovered)], ["sources", f.sources.join(", ") || "—"]],
+      [
+        ["covered", fmtInt(f.covered)],
+        ["missing", listOrNone(f.missing), n(f.missing) > 0],
+        ["uncovered", listOrNone(f.uncovered)],
+        ["answered with an error (re-run)", listOrNone(f.unanswered ?? []), n(f.unanswered ?? []) > 0],
+        ["sources", f.sources.join(", ") || "—"]
+      ],
       { warnings: f.warnings, unreachable: f.unreachable, retired: f.retired, skipped: f.skipped_offline ? "skipped: offline" : null }
     ));
     const l = e.literature;

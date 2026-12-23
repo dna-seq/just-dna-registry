@@ -374,7 +374,10 @@ def _frequencies(spec_dir: Path, settings: Settings, offline: bool, clients: Any
     except FrequencyEnrichmentError as exc:
         return PassOutcome("frequencies", "failed", str(exc))
     return _skipped_or(
-        result, "frequencies", f"{len(result.rows)} row(s); {len(result.covered)} variant(s) covered",
+        result, "frequencies",
+        f"{len(result.rows)} row(s); {len(result.covered)} variant(s) covered"
+        + (f"; gnomAD answered {len(result.unanswered)} with an error, so nothing is known of them: re-run"
+           if result.unanswered else ""),
     )
 
 

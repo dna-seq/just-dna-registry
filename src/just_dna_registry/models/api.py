@@ -1099,6 +1099,13 @@ class FrequencyCheck(BaseModel):
         default_factory=list, description="Never askable — distinct from asked and absent"
     )
     sources: list[str] = Field(default_factory=list)
+    unanswered: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Alleles gnomAD answered with an error rather than a record (0.40): nothing was established "
+            "about them. Never in `missing`, which is asked and absent. Re-run to ask again"
+        ),
+    )
     skipped_offline: bool = False
     unreachable: list[str] = Field(
         default_factory=list,
@@ -1410,6 +1417,20 @@ class AlleleMismatchEntry(BaseModel):
     )
 
 
+class ClinSigComparisonSummary(BaseModel):
+    """What the ClinVar cross-check put and what came back (0.40): the denominators of `clin_sig_conflicts`.
+
+    `compared: 0` with `not_asked` above zero is a check that ran and compared nothing."""
+
+    compared: int = Field(default=0, description="Authored values ClinVar held a record to compare with")
+    no_record: int = Field(default=0, description="Asked, and ClinVar holds nothing at those coordinates")
+    not_asked: int = Field(default=0, description="Authored values withheld, so never put to ClinVar")
+    not_asked_reasons: dict[str, int] = Field(
+        default_factory=dict,
+        description="How many were withheld for each reason, by upstream's own token. A new token may appear",
+    )
+
+
 class PlacementSummary(BaseModel):
     """Format 0.8's placement comparison (upstream RM267): an indel's placement is compared with a
     second authority, and a locus two authorities place as different events is **withheld**, never
@@ -1539,6 +1560,14 @@ class EnrichmentReport(BaseModel):
             "ClinVar snapshot on this deployment), or prose saying the module declares it was "
             "drafted from the very snapshot the check reads, which makes the comparison a value "
             "against itself and its zero structurally guaranteed."
+        ),
+    )
+    clin_sig_comparison: ClinSigComparisonSummary | None = Field(
+        default=None,
+        description=(
+            "How many authored values the cross-check compared, found no record for, and never asked (0.40). "
+            "Null when it did not run, which `clin_sig_not_checked` explains. Read it before an empty "
+            "`clin_sig_conflicts`: a check that ran can have asked nothing"
         ),
     )
     stale_rsids: list[StaleRsidEntry] = Field(default_factory=list)

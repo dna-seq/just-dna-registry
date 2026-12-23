@@ -313,6 +313,7 @@ export interface FrequencyCheck {
   covered: number;
   missing: string[];
   uncovered: string[];
+  unanswered: string[];
   sources: string[];
   skipped_offline: boolean;
   unreachable: string[];
@@ -396,6 +397,13 @@ export interface AlleleMismatchEntry {
   strand_flip: boolean;
 }
 
+export interface ClinSigComparisonSummary {
+  compared: number;
+  no_record: number;
+  not_asked: number;
+  not_asked_reasons: Record<string, number>;
+}
+
 export interface PlacementSummary {
   witnesses: string[];
   compared: number;
@@ -430,6 +438,7 @@ export interface EnrichmentReport {
   ref_mismatches: RefMismatchEntry[];
   clin_sig_conflicts: ClinSigConflictEntry[];
   clin_sig_not_checked: string | null;
+  clin_sig_comparison: ClinSigComparisonSummary | null;
   stale_rsids: StaleRsidEntry[];
   rsid_warnings: RsidWarningEntry[];
   par_twins_dropped: string[];

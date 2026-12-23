@@ -6,6 +6,17 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.40.0] — unreleased
+
+**Client surface:** unchanged. New response fields only.
+
+- **A ClinVar cross-check that asked nothing no longer reads clean** (V2). `/check` gains `clin_sig_comparison`: how many
+  authored values were compared, had no ClinVar record, and were never asked, with why. Through 0.39 a run that
+  withheld every value answered `clin_sig_conflicts: []` beside `clin_sig_not_checked: null`. The check, the publish
+  notes, `registry-client check` and the console say it.
+- **An allele gnomAD answered with an error is named** (V4), in `frequencies.unanswered`; it was in no list. The
+  `frequencies` pass of `POST .../derived` counts them in its line.
+
 ## [0.39.3] — unreleased
 
 **Client surface:** unchanged.

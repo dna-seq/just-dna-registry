@@ -480,6 +480,11 @@ was drafted from the very snapshot the check reads, which makes the comparison a
 and its zero structurally guaranteed. The same reason appears in prose on `notes`. None of them
 counts against `would_publish`: a check the *operator* disabled is not a defect in the module.
 
+**Then read `clin_sig_comparison` (0.40)**: `compared`, `no_record`, `not_asked` and `not_asked_reasons` (a count per
+reason; a new reason may appear). A check that ran can have asked nothing, so an empty conflict list with
+`compared: 0` found nothing out. `null` when the check did not run. `frequencies.unanswered` is the same rule for
+gnomAD: alleles it answered with an error, never in `missing`.
+
 `would_publish` is the field a CI job should branch on — it is derived server-side so the
 strict-publish contract lives in one place.
 

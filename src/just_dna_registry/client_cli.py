@@ -1778,12 +1778,27 @@ def check(
                 f"ClinVar says {conflict.clinvar!r} ({conflict.confidence})",
                 fg=typer.colors.YELLOW,
             )
+        # 0.40. A check that ran can have compared nothing; absent from an older server.
+        compared = getattr(e, "clin_sig_comparison", None)
+        if compared is not None and (compared.compared or compared.no_record or compared.not_asked):
+            reasons = ", ".join(f"{count} {reason}" for reason, count in compared.not_asked_reasons.items())
+            typer.secho(
+                f"  clin_sig: {compared.compared} compared with ClinVar, {compared.no_record} with no record there, "
+                f"{compared.not_asked} never asked" + (f" ({reasons})" if reasons else ""),
+                fg=typer.colors.YELLOW if compared.not_asked else None,
+            )
         for stale in e.stale_rsids:
             colour = typer.colors.RED if stale.fatal else typer.colors.YELLOW
             typer.secho(f"  {'✗' if stale.fatal else '!'} rsID {stale.rsid} is {stale.state}", fg=colour)
         # 0.39 (format 0.12): served or still placed, with a warning that does not refuse. Absent from an older server.
         for warned in getattr(e, "rsid_warnings", None) or []:
             typer.secho(f"  ! rsID {warned.rsid} ({warned.state}): {warned.warning}", fg=typer.colors.YELLOW)
+        # 0.40 (V4): neither served nor absent, and in no other line.
+        if e.frequencies is not None and (unanswered := getattr(e.frequencies, "unanswered", None)):
+            typer.secho(
+                f"  · frequencies: gnomAD answered {len(unanswered)} allele(s) with an error, so nothing is known of "
+                f"them: {', '.join(unanswered[:5])}. Re-run.", fg=typer.colors.YELLOW,
+            )
         # Before any pass's findings, because it decides how to read them. A pass that reached
         # nothing reports nothing, which is indistinguishable on screen from a pass that found
         # nothing — and unlike `unreachable_rsids` above, this one is not visible in any other line:
