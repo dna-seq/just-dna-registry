@@ -79,6 +79,7 @@ export interface VerificationCheck {
   independence: string | null;
   undecided: number | null;
   agreement_is_evidence: boolean | null;
+  written_here: boolean | null;
 }
 
 export interface VerificationInfo {

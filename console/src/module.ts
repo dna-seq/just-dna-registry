@@ -138,6 +138,13 @@ function agreementCell(c: VerificationCheck): Child {
   return h("span", { class: "faint" }, (c.independence ?? "not stated") + undecided);
 }
 
+/** Whose record this is. `null` is neither: a version published before 0.42, or carried from one. */
+function writtenByCell(c: VerificationCheck): Child {
+  if (c.written_here === true) return badge("good", "this registry", "Written by this registry's own run when the version was published.");
+  if (c.written_here === false) return badge("muted", "the upload", "It came with the uploaded spec: the publisher's word, not checked here.");
+  return h("span", { class: "faint" }, "not recorded");
+}
+
 /** Where a check's answer came from. A check that ran and names no release read a table that mixes them (format 0.8),
  * and its `detail` says which: an empty cell read as a release nobody recorded. */
 function sourceCell(c: VerificationCheck): Child {
@@ -214,14 +221,14 @@ function trustPanel(m: ModuleDetail): HTMLDivElement {
           ["attributions", l.attributions.length ? h("ul", { class: "small", style: "margin:0;padding-left:18px" }, l.attributions.map((a) => h("li", {}, a))) : h("span", { class: "faint" }, "none")],
         ])),
       h("div", {}, h("h3", {}, "Verification"),
-        // 0.38.8: a skip our run writes keeps an uploaded `ran` record (upstream RM72), and nothing in the
-        // block says which records our run wrote, so every row is shown as the publisher's word.
-        v ? h("p", { class: "small muted" }, "Each record is the publisher's word unless this server's own run wrote it, and nothing here says which: a check this server skipped keeps whatever record was uploaded for it.") : null,
+        // A skip our run writes keeps an uploaded `ran` record (upstream RM72), so each row says who wrote it
+        // (0.42, `written_here`), and a version published before that says so rather than guess.
+        v ? h("p", { class: "small muted" }, "A check this server skipped keeps whatever record was uploaded for it, so each row says who wrote it. One that came with the upload is the publisher's word.") : null,
         v ? h("div", { class: "stack" },
           kv([["closed", yesNo(v.closed)], ["closed by", v.closed_by], ["closed at", v.closed_at], ["producer", v.producer], ["produced at", v.produced_at]]),
           v.checks.length
-            ? h("table", { class: "grid small" }, h("thead", {}, h("tr", {}, ["check", "subjects", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
-              h("tbody", {}, v.checks.map((c) => h("tr", {}, h("td", { class: "mono" }, c.check), h("td", {}, fmtInt(c.subjects)), h("td", {}, fmtInt(c.findings)),
+            ? h("table", { class: "grid small" }, h("thead", {}, h("tr", {}, ["check", "written by", "subjects", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
+              h("tbody", {}, v.checks.map((c) => h("tr", {}, h("td", { class: "mono" }, c.check), h("td", { class: "small" }, writtenByCell(c)), h("td", {}, fmtInt(c.subjects)), h("td", {}, fmtInt(c.findings)),
                 h("td", {}, c.skipped ? badge("warn", c.skipped, c.detail ?? "") : h("span", { class: "faint" }, "—")),
                 h("td", { class: "small" }, sourceCell(c)),
                 h("td", { class: "small" }, agreementCell(c))))))

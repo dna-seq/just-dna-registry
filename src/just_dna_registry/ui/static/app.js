@@ -1771,6 +1771,11 @@
       return h("span", {}, badge("muted", "self-consistent", `${witness}. Agreement with the source a value was copied from proves nothing about the value.`), undecided);
     return h("span", { class: "faint" }, (c.independence ?? "not stated") + undecided);
   }
+  function writtenByCell(c) {
+    if (c.written_here === true) return badge("good", "this registry", "Written by this registry's own run when the version was published.");
+    if (c.written_here === false) return badge("muted", "the upload", "It came with the uploaded spec: the publisher's word, not checked here.");
+    return h("span", { class: "faint" }, "not recorded");
+  }
   function sourceCell(c) {
     if (c.skipped) return h("span", {}, [c.source, c.release].filter(Boolean).join(" "));
     const release = c.release ?? (c.check === "rsid_coordinate_agreement" ? "mixes releases" : null);
@@ -1900,9 +1905,9 @@
           "div",
           {},
           h("h3", {}, "Verification"),
-          // 0.38.8: a skip our run writes keeps an uploaded `ran` record (upstream RM72), and nothing in the
-          // block says which records our run wrote, so every row is shown as the publisher's word.
-          v ? h("p", { class: "small muted" }, "Each record is the publisher's word unless this server's own run wrote it, and nothing here says which: a check this server skipped keeps whatever record was uploaded for it.") : null,
+          // A skip our run writes keeps an uploaded `ran` record (upstream RM72), so each row says who wrote it
+          // (0.42, `written_here`), and a version published before that says so rather than guess.
+          v ? h("p", { class: "small muted" }, "A check this server skipped keeps whatever record was uploaded for it, so each row says who wrote it. One that came with the upload is the publisher's word.") : null,
           v ? h(
             "div",
             { class: "stack" },
@@ -1910,11 +1915,12 @@
             v.checks.length ? h(
               "table",
               { class: "grid small" },
-              h("thead", {}, h("tr", {}, ["check", "subjects", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
+              h("thead", {}, h("tr", {}, ["check", "written by", "subjects", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
               h("tbody", {}, v.checks.map((c2) => h(
                 "tr",
                 {},
                 h("td", { class: "mono" }, c2.check),
+                h("td", { class: "small" }, writtenByCell(c2)),
                 h("td", {}, fmtInt(c2.subjects)),
                 h("td", {}, fmtInt(c2.findings)),
                 h("td", {}, c2.skipped ? badge("warn", c2.skipped, c2.detail ?? "") : h("span", { class: "faint" }, "—")),

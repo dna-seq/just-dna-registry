@@ -42,6 +42,7 @@ from pydantic import BaseModel, Field
 
 from just_dna_registry.config import Settings
 from just_dna_registry.db.repository import Repository
+from just_dna_registry.manifest_views import OwnChecks
 from just_dna_registry.services.enrich import declared_rederive
 from just_dna_registry.services.held import COMPILE_FAILED, HeldRederivation
 from just_dna_registry.services.held import find as find_held
@@ -1131,6 +1132,9 @@ def upgrade_version(
             keep_snapshots=releases if fill else None,
             keep_from=from_held if fill else None,
             rehearse=rehearse,
+            # The kept spec's records came from the held run as well as from the predecessor, and nothing kept says
+            # which, so whatever this run did not write reads as *cannot say*.
+            carried_checks=_carried_checks(repo, namespace, name, version).model_copy(update={"complete": False}),
         )
         if drift_out is not None:
             drift_out.extend(from_held.drift_to_read)
@@ -1180,6 +1184,13 @@ def upgrade_version(
     return new_version, new_manifest
 
 
+def _carried_checks(repo: Repository, namespace: str, name: str, version: str) -> OwnChecks:
+    """What the predecessor's row says of its check records, which the upgrade re-publishes with the spec. Published
+    before 0.42 it says nothing, and a record there may be an earlier run's of this server: not complete."""
+    raw = repo.own_checks(namespace, name, version)
+    return OwnChecks.model_validate_json(raw) if raw else OwnChecks(complete=False)
+
+
 def _publish_upgrade(
     *,
     repo: Repository,
@@ -1227,4 +1238,5 @@ def _publish_upgrade(
         keep_as=version if prep.rederive else None,
         keep_snapshots=releases if prep.rederive else None,
         rehearse=rehearse,
+        carried_checks=_carried_checks(repo, namespace, name, version),
     )

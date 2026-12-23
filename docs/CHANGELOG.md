@@ -15,6 +15,10 @@ lockstep, so upgrade `registry-client` and the server together.
   writes (`drafted_copies`, upstream RM560) and any manifest with one of the four new warning codes. `content_signature`
   moves for a module whose DOI or ontology term is not written in its key form (RM545), so the catalog is swept the same
   night the server moves.
+- **A module's page says who wrote each of its check records** (upstream RM613). `verification.checks[].written_here`:
+  `true` when this registry's own run wrote the record, `false` when it came with the uploaded spec, so it is the
+  publisher's word, `null` when that was not recorded (published before 0.42, or upgraded from such a version). Kept in
+  the catalog beside the version, never in the manifest, which anyone can write. The console has a *written by* column.
 - **A draft's report counts a key it drafted twice on its own** (`repeated_in_batch`, RM562), apart from a row your spec
   already held (`already_present`); `registry-client draft` prints both. A row status added upstream later is counted
   under `other`, by its name.

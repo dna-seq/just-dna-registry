@@ -10,8 +10,9 @@ from just_dna_format.manifest import (
     VerificationRecord,
 )
 
-from just_dna_registry.manifest_views import verification
+from just_dna_registry.manifest_views import OwnChecks, verification
 from just_dna_registry.models.api import agreement_is_evidence
+from just_dna_registry.services.publish import _own_checks
 
 
 def _with(records: list[VerificationRecord]) -> ModuleManifest:
@@ -47,3 +48,30 @@ def test_the_detail_view_carries_the_witness_and_reads_independence_by_member() 
         ("authored", "clinvar", "independent", 2, True),
         (None, None, None, None, None),
     ]
+
+
+def test_a_record_is_ours_only_when_our_run_wrote_that_whole_record() -> None:
+    """0.42 (RM613). The upload's `ran` record under a check our run skipped shares the check's name and nothing else."""
+    ours = VerificationRecord(check="reference_allele", subjects=4, findings=0)
+    skipped = VerificationRecord(check="genome_build_agreement", skipped="offline")
+    forged = VerificationRecord(check="genome_build_agreement", subjects=999, findings=0)
+    manifest = _with([ours, forged])
+
+    def whose(own: OwnChecks | None) -> list[bool | None]:
+        info = verification(manifest, own)
+        assert info is not None and len(info.checks) == 2
+        return [check.written_here for check in info.checks]
+
+    assert whose(OwnChecks(records=[ours, skipped])) == [True, False]
+    # An upgrade of a version published before this was recorded: the other record may be an earlier run's of ours.
+    assert whose(OwnChecks(records=[ours, skipped], complete=False)) == [True, None]
+    assert whose(None) == [None, None]
+
+
+def test_an_upgrade_keeps_what_its_predecessor_knew_was_ours() -> None:
+    earlier = VerificationRecord(check="rsid_currency", subjects=4)
+    now = VerificationRecord(check="reference_allele", subjects=4)
+    known = _own_checks([now], OwnChecks(records=[earlier]))
+    assert known.records == [now, earlier] and known.complete
+    assert not _own_checks([now], OwnChecks(complete=False)).complete
+    assert _own_checks([now], None) == OwnChecks(records=[now])

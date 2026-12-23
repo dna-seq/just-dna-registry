@@ -1882,8 +1882,12 @@ reads as confidence, which is why it is never rendered alone.
 `verification: {closed, closed_at, closed_by, producer, produced_at, checks[]} | null` — whether
 anything the module asserts was ever *checked* (RM45). Each entry of `checks` is
 `{check, subjects, findings, skipped, detail, source, release, checked_at, checked_source,
-witness_source, independence, undecided, agreement_is_evidence}`, where `skipped: null` means the check
-ran; `subjects: 0` beside a reason is *not* the same statement as `subjects: 0` without one.
+witness_source, independence, undecided, agreement_is_evidence, written_here}`, where `skipped: null` means the
+check ran; `subjects: 0` beside a reason is *not* the same statement as `subjects: 0` without one.
+
+`written_here` is ours (0.42): `true` when this registry's own enrichment run wrote that whole record, `false` when
+it arrived with the uploaded spec and is the publisher's word, `null` when it was not recorded, which is a version
+published before 0.42 or upgraded from one. A detail read from a store (`hf://...`) answers `null` throughout.
 
 The four witness fields are format 0.8's (RM292), carried verbatim and `null` on a record written before
 it: `checked_source` is where the values came from (`authored`, or the source they were copied from),

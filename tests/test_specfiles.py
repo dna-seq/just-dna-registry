@@ -528,6 +528,14 @@ def test_a_check_record_is_the_publishers_word_unless_this_servers_run_wrote_it(
         "the unverifiable half changed shape — re-read the surface's wording before changing this"
     )
 
+    # Since 0.42 the module page says whose each record is (upstream's RM613), by whole record: the forged pass sits
+    # under a check our run did put, as a skip, and still reads as the upload's.
+    detail = client.get("/api/v1/modules/just-dna-seq/coronary").json()["verification"]["checks"]
+    whose = {check["check"]: check["written_here"] for check in detail}
+    assert set(whose) == set(published)
+    assert whose["genome_build_agreement"] is False and whose["acmg_secondary_findings"] is False
+    assert True in whose.values(), whose
+
 
 def _forged_verification(module_hash: str) -> bytes:
     return json.dumps(

@@ -240,6 +240,10 @@ def test_recompile_republishes_on_contract_version(
     # Non-lossy: identical spec recompiled under the same contract is the same *data*.
     assert new_manifest.content_signature == upgraded.content_signature
     assert new_manifest.content_signature is not None  # or the line above passes on two Nones
+    # Whose the check records are survives both upgrades (0.42): this registry published every version, so none of
+    # them is *cannot say* and at least one is its own.
+    checks = client.get("/api/v1/modules/just-dna-seq/coronary").json()["verification"]["checks"]
+    assert None not in {c["written_here"] for c in checks} and True in {c["written_here"] for c in checks}, checks
 
 
 # ── Column trim (--trim, lossy) ───────────────────────────────────────────────────

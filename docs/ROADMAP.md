@@ -1501,7 +1501,7 @@ the rehearsal has passed and before production moves.
   `docs/INTEGRATION_0_37.md` on 2026-12-23, 0.39's (the baseline) with its release, 0.40's on its branch. From here on
   the note is part of every release that moves the client contract or adopts an even upstream minor.
 
-- **Say which check records this server's run wrote** (E11's second half, the pm, 2026-12-20; **severity medium**, owner:
+- ✅ **Say which check records this server's run wrote** (**built on branch 0.42, 2026-12-23**, as `written_here`; E11's second half, the pm, 2026-12-20; **severity medium**, owner:
   lead; a minor). After the 0.38.8 patch every record reads as the publisher's word, ours included, because `producer`
   and `checked_at` are the uploader's to set. Upstream took S227 as **RM613**, sized into their 0.13 as candidate 4:
   `EnrichmentResult` returns the records this run wrote, skip or not. We then state that per record in a
