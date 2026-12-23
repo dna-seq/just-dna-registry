@@ -943,6 +943,36 @@ def rebuild_derived_lane(settings: Settings, age: LaneAge) -> tuple[bool | None,
     return True, f"{outcome.detail}; the {age.built_by} build is kept at {backup}"
 
 
+def build_named_lane(settings: Settings, name: str) -> tuple[bool | None, str]:
+    """Build a lane upstream builds only when named (`CacheLane.named_only`, the rsID index), where it is read (0.40).
+
+    `prepare_caches` answers such a lane with the command to run and builds nothing, even when it is asked for by
+    name, so `warm-caches --lane` offered a build that `--apply` then declined. A present one (over a parent that
+    moved) is swapped as every derived lane is, the old build kept. An absent one is staged beside its place, so no
+    reader ever resolves half of it, and a directory already holding something else is refused, never cleared.
+    """
+    from just_dna_enricher.caches import RebuildRequest, rebuild_lane
+
+    present = lane_presence(settings)
+    if (where := present.get(name)) is not None:
+        return rebuild_derived_lane(settings, LaneAge(name, where, _builder_version(where), installed_enricher()))
+    lane = cache_lanes()[name]
+    target = _lane_directory(lane, lane_destinations(settings).get(name))
+    if target is None:
+        return None, f"no place to build it is configured; set {lane.env_var}"
+    if target.exists() and (not target.is_dir() or any(target.iterdir())):
+        return False, f"{target} holds something that is not a readable snapshot: move it aside first"
+    parents = {parent: Path(held) for parent in lane.parents if (held := present.get(parent)) is not None}
+    target.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=f".{target.name}.rebuild-", dir=target.parent))
+    outcome = rebuild_lane(lane, RebuildRequest(out_dir=staging, parents=parents))
+    if outcome.built is not True:
+        return outcome.built, f"{outcome.detail} (staging left at {staging})"
+    staging.chmod(target.parent.stat().st_mode & 0o7777)  # `mkdtemp` makes it 0700; the server may be another user
+    staging.rename(target)
+    return True, outcome.detail
+
+
 #: Which group of passes here reads each lane, for the one field `REFERENCE_NAMES` cannot carry: a
 #: bare `read_here: true` says something opens it and not *what*, and an operator deciding whether a
 #: missing snapshot matters needs the second half. Derived from the same four tuples the boot check
@@ -1028,6 +1058,9 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
 
     inspection = lane_inspection(settings)
     present = inspection.present
+    # `stale` (V5): a derived lane over parents that moved, and one whose staleness cannot be read is unreadable.
+    moved = lane_staleness(lanes, inspection)
+    unreadable_reasons = {**inspection.unreadable, **moved.unreadable}
     configured = lane_destinations(settings)
     statuses: list[CacheLaneStatus] = []
     # A lane the box does not hold is still answered by the caching proxy when it has a repo to read
@@ -1039,8 +1072,12 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
         where = present.get(name)
         release: str | None = None
         unreadable = False
-        if where is not None:
-            state = "present"
+        if name in moved.unreadable:
+            state = "unreadable"
+        elif where is not None:
+            # `stale`: on disk over parents that moved since it was built. The release is still read: its label
+            # names the parent release it was joined over.
+            state = "stale" if name in moved.stale else "present"
             release, unreadable = lane_release(lane, where)
         elif name in inspection.unreadable:
             # Before any probe of our own: listing a directory the server may not read raises too (0.39).
@@ -1084,7 +1121,8 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             state=state,
             release=release or None,
             release_unreadable=unreadable,
-            unreadable_reason=inspection.unreadable.get(name),
+            unreadable_reason=unreadable_reasons.get(name),
+            stale_reason=moved.stale.get(name),
             route=route,
             route_reason=reason,
             build_command=lane.build_command,
@@ -1092,7 +1130,7 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             licence_skip=skip,
             read_here=bool(readers.get(name)),
             readers=list(readers.get(name, ())),
-            proxied="local" if state == "present" else "remote" if name in published else "unavailable",
+            proxied="local" if state in ("present", "stale") else "remote" if name in published else "unavailable",
             group=LANE_GROUPS.get(name),
             configured=configured.get(name) is not None,
             parents=list(lane.parents),

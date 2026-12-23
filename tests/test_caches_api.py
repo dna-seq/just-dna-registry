@@ -232,7 +232,9 @@ def test_a_present_lane_reports_its_release_or_says_it_could_not_be_read(
 ) -> None:
     """`release: null` must never be a placeholder — a caller has to tell a release from silence."""
     for lane in body(client)["lanes"]:
-        if lane["state"] != "present":
+        # A `stale` lane (0.40) is on disk and read locally, so it names its release too, and says why it is stale.
+        assert (lane["stale_reason"] is not None) == (lane["state"] == "stale")
+        if lane["state"] not in ("present", "stale"):
             assert lane["release"] is None
             continue
         assert lane["release"] is None or lane["release"].strip()

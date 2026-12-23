@@ -162,7 +162,7 @@ def test_the_cache_renderer_keeps_the_three_states_apart() -> None:
     """
     script = _source("caches.ts")
     for field in (
-        "partial", "absent", "present",
+        "partial", "absent", "present", "stale", "stale_reason",
         "licence_skip", "route_reason", "release_unreadable", "build_command",
         "enricher_available", "read_here", "configured", "parents",
     ):

@@ -207,6 +207,16 @@ def cache_status(
             label = lane.release or ("(unreadable release.json)" if lane.release_unreadable else "")
             typer.secho(f"  ✓ {lane.name:14} present  {tag} {label}", fg=typer.colors.GREEN)
             continue
+        if lane.state == "stale":
+            # 0.40: on disk, over parents that moved since it was built. Not a pull: a rebuild here.
+            label = f" {lane.release}" if lane.release else ""
+            typer.secho(
+                f"  ⟳ {lane.name:14} stale    {tag}{label} — "
+                f"{lane.stale_reason or 'its parents moved since it was built'}; "
+                f"`registry warm-caches --lane {lane.name} --apply` rebuilds it",
+                fg=typer.colors.YELLOW,
+            )
+            continue
         if lane.state == "partial":
             typer.secho(
                 f"  ! {lane.name:14} partial  {tag} — holds no readable snapshot; provisioning "

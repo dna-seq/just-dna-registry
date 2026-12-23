@@ -16,6 +16,13 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   notes, `registry-client check` and the console say it.
 - **An allele gnomAD answered with an error is named** (V4), in `frequencies.unanswered`; it was in no list. The
   `frequencies` pass of `POST .../derived` counts them in its line.
+- **`GET /caches` reads a derived lane over parents that moved as `state: stale`, with `stale_reason`** (V5; 0.39.1
+  carried the `warm-caches` half): the lane's own words, naming each parent's pinned and current release.
+  `registry-client caches` and the console render it, and a lane whose staleness cannot be read is `unreadable`. An
+  older client renders the unknown state as absent, which is why this waited for a minor.
+- **`registry warm-caches --lane ensembl_rsid_index --apply` builds the lane.** Upstream builds it only when named and
+  its provisioning call never does, so the plain run offered a build `--apply` then declined. Named, an absent or stale
+  one is now built beside its place, after the run's pulls, and swapped in whole; unnamed, the listing says how to ask.
 
 ## [0.39.3] — unreleased
 

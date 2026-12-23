@@ -2011,6 +2011,7 @@ def warm_caches(
         METRICS_REFERENCES,
         PGX_REFERENCES,
         RESOLUTION_REFERENCES,
+        build_named_lane,
         cache_lanes,
         derived_lane_ages,
         enricher_available,
@@ -2122,6 +2123,8 @@ def warm_caches(
     typer.secho("lanes:", bold=True)
     missing: list[str] = []
     stale: list[str] = []
+    # Lanes upstream builds only when named, that this run named (0.40): `prepare_caches` never builds one.
+    named_builds: list[str] = []
     for name in known:
         lane_obj = lanes[name]
         where = present.get(name)
@@ -2132,11 +2135,11 @@ def warm_caches(
                         fg=typer.colors.RED)
         elif where is not None and name in moved.stale and lane_obj.named_only is not None:
             # Built only when named (upstream RM431): never rebuilt here unasked, whatever it costs.
-            typer.secho(
-                f"  ⟳ {name} {tag}: {where} — stale: {moved.stale[name]}; not rebuilt here (built only when "
-                f"named): `just-dna-enricher cache rebuild --only {name}`",
-                fg=typer.colors.YELLOW,
-            )
+            asked = name in lane and name in selected
+            how = "rebuilt after any pull" if asked else f"rebuilt only when named: `--lane {name}`"
+            typer.secho(f"  ⟳ {name} {tag}: {where} — stale: {moved.stale[name]}; {how}", fg=typer.colors.YELLOW)
+            if asked:
+                named_builds.append(name)
         elif where is not None and name in moved.stale:
             # 0.39.1 (integration ledger V5): a derived lane over parents that moved since it was built. Rebuilt
             # after the pulls, so it joins the parents this run leaves on disk.
@@ -2184,6 +2187,14 @@ def warm_caches(
                 f"  ✗ {name} {tag}: not provisioned — {forecast}", fg=typer.colors.YELLOW
             )
             missing.append(name)
+        elif lane_obj.named_only is not None and name not in lane:
+            typer.echo(f"  – {name} {tag}: not provisioned; built only when named: `--lane {name}`")
+        elif lane_obj.named_only is not None:
+            typer.secho(
+                f"  ✗ {name} {tag}: not provisioned — build ({lane_obj.unpublished or 'unpublished'})",
+                fg=typer.colors.YELLOW,
+            )
+            named_builds.append(name)
         elif lane_obj.rebuild is not None:
             # Not a failure to report as one. Nothing publishes it, and the lane says why in its own
             # words — which is the sentence an operator can act on, unlike a red cross.
@@ -2226,7 +2237,7 @@ def warm_caches(
     else:
         typer.secho(f"– remote reads: httpfs could not be installed — {why}", fg=typer.colors.YELLOW)
 
-    if not missing and not stale and not ref_todo and (not hub_check or not apply):
+    if not missing and not stale and not named_builds and not ref_todo and (not hub_check or not apply):
         typer.secho("\nEvery selected lane is present.", fg=typer.colors.GREEN)
         if hub_check:
             typer.echo(
@@ -2245,6 +2256,8 @@ def warm_caches(
                 f"\n{len(stale)} derived lane(s) to rebuild: {', '.join(stale)}. Re-run with --apply "
                 f"(local, no network; the previous build is kept beside it)."
             )
+        for name in named_builds:
+            typer.echo(f"\n{name} to build. Re-run with --apply ({lanes[name].named_only}).")
         if hub_check:
             typer.echo(
                 f"\n{len(hub_check)} present pulled lane(s) --apply also compares with the hub's release: "
@@ -2299,11 +2312,16 @@ def warm_caches(
             or (name in after.stale and lanes[name].named_only is None)
         ]
         failed = 0
-        for name in targets:
-            if name not in stale:
-                why = after.stale.get(name) or f"built by enricher {fresh[name].built_by}"
-                typer.secho(f"⟳ {name}: stale after this run's pulls — {why}", fg=typer.colors.YELLOW)
-            built, detail = rebuild_derived_lane(settings, fresh[name])
+        # The named builds last: one takes most of an hour, and the others are ready without it.
+        for name in [*targets, *named_builds]:
+            if name in named_builds:
+                typer.echo(f"⟳ {name}: building — {lanes[name].named_only}")
+                built, detail = build_named_lane(settings, name)
+            else:
+                if name not in stale:
+                    why = after.stale.get(name) or f"built by enricher {fresh[name].built_by}"
+                    typer.secho(f"⟳ {name}: stale after this run's pulls — {why}", fg=typer.colors.YELLOW)
+                built, detail = rebuild_derived_lane(settings, fresh[name])
             if built is True:
                 typer.secho(f"✓ {name}: rebuilt — {detail}", fg=typer.colors.GREEN)
             elif built is None:
