@@ -44,7 +44,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   one per night). Missing (october reboots 21:15 to 23:15 CET tonight): arm it again, its prompt naming the steps below. Past 03:00
   and the boxes still on 0.39.3: the next 03:00.
 - **Tonight's run** (#949, #963, #964; read each for an answer first):
-  1. `export UV_CACHE_DIR=/just-dna-cache/uv` (`/data`, with `/data/uv`, is being reformatted). For V in 0.40.1, 0.41.0, 0.42.0, from
+  1. `export UV_CACHE_DIR=/just-dna-cache/uv` (`/data` was reformatted on 2026-12-23, so `/data/uv` is empty; it is back). For V in 0.40.1, 0.41.0, 0.42.0, from
      `.worktrees/<minor>`: `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/<minor> uv run --no-sync python scripts/release-tail.py deploy V --minor`.
      It moves the polygon, then production, and stops on a bad `/health`. After 0.40.1: `GET /caches` lists no lane `stale`, and one
      `/check?repeat_bands=true` on the polygon.
@@ -77,8 +77,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     of its own.
   - **The live rehearsal (item 7), desk #951: run once on 2026-12-23, 8 of 9 steps passed.** `revert-run` restored all 16 files, then
     read them as missing from `HfFileSystem`'s remembered listing. Fixed on `0.43` (reads name the head commit). **A second run
-    waits on the person**, `bash ~/moves/run-951.sh`, now from `origin/0.43`; auto mode refuses it to this seat, so never run it
-    here another way. Output in `~/moves/951.txt`, the first run's in `951.first.txt`. Changes showed in 1 to 5 s. Three of the undo's
+    waits on the person: desk #965**, `bash ~/moves/run-965.sh`, from `origin/0.43` (run-951.sh is the same trial); auto mode refuses it to this seat, so never run it
+    here another way. Output in `~/moves/965.txt` (or `951.txt`), the first run's in `951.first.txt`. Changes showed in 1 to 5 s. Three of the undo's
     16 one-file commits stalled 30 s each, cause unknown. No box moves to the store before 0.43.
   - **After it passes**: the person's fine-grained key for production, as its own `**Your move:**`, then
     production's move by `docs/UPGRADE.md`, and the repo's name goes into `INTEGRATION_0_41.md`.
@@ -106,7 +106,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 ## Open with the person
 
 - Desk #949, #963, #964: 0.40.1, 0.41.0 and 0.42.0 with its sweep. Default for all three: 2026-12-24 03:00 CET (D10).
-- Desk #951: run the store trial (above). Default: nothing runs.
+- Desk #965: run the store trial once more (above). Default: nothing runs.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;
   the script is `/data/seats/lead-org/make_org.py` on whale. Its older shared keys still work. No command turns a user account
