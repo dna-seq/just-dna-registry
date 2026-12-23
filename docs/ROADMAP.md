@@ -1387,8 +1387,11 @@ index can lag by one commit and never names a file that is not there, which is t
   every amendment today writes both, but nothing has compared the two on production's 182 versions.
 
 Step 7 needs no new token (read 2026-12-23 through each box's settings: both name one with the `write` role on the
-`just-dna-seq` org; `just-dna-seq/registry` does not exist yet). Before the first repo is made the lead puts one question
-on the desk: that broad token or one limited to the store's repo, with the exact steps for the second.
+`just-dna-seq` org; `just-dna-seq/registry` does not exist yet). **The key, decided by the
+lead 2026-12-23**: the rehearsal writes with the one the boxes have, to `just-dna-seq/registry-rehearsal`, made-up modules
+only; production gets a fine-grained key that writes its one dataset and nothing else, since the present one reaches three
+more orgs from a box open to the internet. Only the person can make that key: a `**Your move:**` with the exact steps, once
+the rehearsal has passed and before production moves.
 
 ## Next registry version (post-0.11)
 
