@@ -6,6 +6,12 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.40.1] — unreleased
+
+**Client surface:** unchanged.
+
+- Tests only so far: the two-publisher lock test no longer fails on a slow disk.
+
 ## [0.40.0] — 2026-12-23
 
 **Client surface:** no call breaks. `check` takes five new optional keywords, `hint_litvar` is new, and `import_module`

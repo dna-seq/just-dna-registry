@@ -302,7 +302,6 @@ def test_a_publish_waits_for_another_publishs_claims_rather_than_failing_on_the_
     assert _publish(client, api_key, "just-dna-seq", "coronary", "1.0.0").status_code == 201
     settings = app.state.settings
     second_repo = Repository(connect(settings.db_path))
-    second_repo.conn.execute("PRAGMA busy_timeout = 200")
     second_ready = threading.Event()
 
     project = claims_service.project
@@ -310,6 +309,10 @@ def test_a_publish_waits_for_another_publishs_claims_rather_than_failing_on_the_
     def project_then_signal(*args: object, **kwargs: object) -> object:
         projection = project(*args, **kwargs)
         if threading.current_thread().name == "second":
+            # Short from here on, where the test's subject starts. The reads before it are outside the commit lock and
+            # wait out the other publish's commits, which took over 200 ms on a loaded box (0.39.3's and 0.40.0's
+            # suites); the servers allow 5 s.
+            second_repo.conn.execute("PRAGMA busy_timeout = 200")
             second_ready.set()
         return projection
 
