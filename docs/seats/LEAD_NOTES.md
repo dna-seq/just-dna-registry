@@ -41,8 +41,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 ## Now (2026-12-23, 06:50 CET)
 
 - **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
-- **0.40.1** (branch `0.40.1`, cut at b22bc28, worktree `.worktrees/0.40`, venv `/just-dna-cache/venvs/0.40`): V53's half of
-  ours, the three tiers floored at 0.12.3, `duckdb<2` kept for the shared cache, the lock test. The suite runs on whale (`~/lead-run-0.40.1.log`); green: merge into main, `release-tail.py publish 0.40.1 --commit M --push`, **no `--deploy`** (it would carry the minor in ahead of #949).
+- **0.40.1 done but its deploy**: on PyPI, tagged, merged (2b8975d), 0.12.3 floors, V53's half, `duckdb<2` for the shared
+  cache. #949 carries an `**Update:**` naming it.
 - **Deploy tonight, desk #949**: default 2026-12-24 03:00 CET, or the first 03:00 october is on, and it takes the newest
   0.40.x on PyPI. Read #949 for an answer first; then from `.worktrees/0.40`: `UV_PROJECT_ENVIRONMENT=
   /just-dna-cache/venvs/0.40 uv run --no-sync python scripts/release-tail.py deploy 0.40.1 --minor` (polygon, then
@@ -60,7 +60,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   missing**: read through each box's own settings 2026-12-23, both name an `HF_TOKEN` with the `write` role, whose account
   administers the `just-dna-seq` org, and `just-dna-seq/registry` does not exist yet. It is a broad token (that account
   administers three more orgs) and creating a public repo is a publication: put both on the desk as one question
-  when the reader is in, before the first repo is made. Branch 0.41 sits on 0.40.1's head: merge main into it after 0.40.1 lands.
+  when the reader is in, before the first repo is made. Main (with 0.40.1) is merged into 0.41.
 - The pm was told of the one departure (the index in a commit of its own): 654191405, no answer yet.
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any
   Ensembl pull** (`warm-caches --lane ensembl_rsid_index --apply` from 0.40): it pins the core, and a stale one is a silent
