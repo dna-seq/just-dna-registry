@@ -48,15 +48,14 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   touched test files pass whole on october. **Cut it only when no suite runs**: `cut` checks out another commit in the
   suite's clone. Then suite, merge, publish, deploy, and `warm-caches --apply` once on whale (installs `httpfs`, V28).
 - **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
-- **Next**: box checks U1/U2; cap `duckdb<2` before the next lock upgrade (~2026-12-24).
+- **Between 0.39.2's deploy and 0.39.3's suite**: `warm-caches --lane ensembl_rsid_index --apply` on whale (ROADMAP,
+  "The rsID index on both boxes"; dry run fine). It is most of the suite's time and 20 s of every publish.
+- U1/U2 settled (ROADMAP). **Next**: cap `duckdb<2` before the next lock upgrade (~2026-12-24).
 - **Next minor**: V2, V4, V5's `stale` state (branch `v5-stale-state`, e90fc33), V8-V13, V15, V19, V20 (import's answer
   carries no field for it), V24, V50. After it D9, the HuggingFace store, `unattended`.
 - **Integration notes owed**: 0.37 and 0.36 (`docs/DECISIONS.md` D4). The next adoption is format 0.13: the pm scopes
   it from upstream's draft note; `docs/seats/LEAD.md`, "The integration pattern", says how it is built.
-- **Suite speed** (`unattended`, not filed on the roadmap yet): `test_rederive_sweep` alone takes 76 of the suite's 100
-  minutes. The time is DuckDB scanning the real snapshots in every test; `POLARS_MAX_THREADS=2` changed nothing
-  (measured 2026-12-22, load 46 either way). The lever is a cut-down snapshot for tests that need only a few variants,
-  or splitting the three slowest files.
+- **Suite speed**: the rsID index above; measure before cutting any snapshot down.
 - Waiting on others: the pm on V14's exemption and V20's size (654055812).
 - Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
 
