@@ -817,6 +817,11 @@ counter is `None`, never `0`. A field the card or the version list gains is carr
 refused, and a version check the store answered is not cached as the registry's. **What both tiers read off a manifest
 lives in the base install** (`manifest_views.py`, `bundle.py`), because the reader has no server to ask.
 
+**What the store holds is asked of the hub's listing, never remembered** (`services/store_fill.py`, `registry fill-store`):
+wanted is what the catalog's manifest attests, held is the sha256 or git hash the hub lists, and the copy, its check and a
+re-run are that one comparison. It is the one command that writes outside `_storage()`: a revert takes back the commits it
+recorded, not the copies.
+
 **A redirect is only for a caller that follows it.** `RegistryClient` before 0.41 followed none and kept the `302`'s empty
 body as the file, so `GET .../files/{path}` serves those clients the bytes (`version.follows_redirects`). Any new route that
 answers a redirect asks the same.

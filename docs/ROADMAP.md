@@ -1382,9 +1382,13 @@ index can lag by one commit and never names a file that is not there, which is t
   that places every card field. So are the write in `HfStorage`, the two hooks (`services/index_keeper.py`), and the repo
   named explicitly and public (items 5, 6). So is the offline reader (item 3): `store.py`, a **transport** under `RegistryClient`
   and not a second client, so no method has a second version to drift; and the redirect that clients before 0.41 cannot
-  follow, found on the way. **Next**: the commit recorded per version (item 1); the move command (item 8), which also
-  writes each version's `manifest.json` from the catalog's copy: the API serves that one and the reader the stored file, and
-  every amendment today writes both, but nothing has compared the two on production's 182 versions.
+  follow, found on the way. So is the commit per version (item 1): `versions.store_commit`, **a commit that holds the folder as
+  the index describes it** and not the one that first wrote it, since the index names an amended logo or owner that the first does not hold, and a namespace
+  rename makes a folder the old commit never had. So is the move command (item 8), `registry
+  fill-store`: one commit per module, since the hub limits a repo's commits per hour; the manifest sent is the catalog's,
+  with a line for each version whose stored one differs. Its dry run over a copy of production's catalog
+  (2026-12-23, 76 seconds): all 182 versions whole, no stored manifest unlike the catalog's, 1.45 GB in 33 commits.
+  **Next**: the live rehearsal (item 7).
 
 Step 7 needs no new token (read 2026-12-23 through each box's settings: both name one with the `write` role on the
 `just-dna-seq` org; `just-dna-seq/registry` does not exist yet). **The key, decided by the

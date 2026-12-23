@@ -303,16 +303,16 @@ class JournaledStorage:
         self.inner = inner
         self._run = run
 
-    def store_module(self, key: str, files: Mapping[str, bytes]) -> None:
+    def store_module(self, key: str, files: Mapping[str, bytes]) -> str | None:
         with self._run.lock:
             for name, data in files.items():
                 if self.inner.exists(key, name):
                     self._run.record("overwrite", key, name, before=self.inner.read_file(key, name), after=data)
                 else:
                     self._run.record("add", key, name, before=None, after=data)
-            self.inner.store_module(key, files)
+            return self.inner.store_module(key, files)
 
-    def copy_module(self, src: str, dst: str, overrides: Mapping[str, bytes]) -> int:
+    def copy_module(self, src: str, dst: str, overrides: Mapping[str, bytes]) -> str | None:
         # Journaled as the writes it makes at `dst`, with the bytes each one lands, so a revert of a
         # namespace rename removes (or restores) exactly what the copy put there.
         with self._run.lock:

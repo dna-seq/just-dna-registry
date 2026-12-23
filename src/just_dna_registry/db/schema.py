@@ -94,6 +94,7 @@ CREATE TABLE IF NOT EXISTS versions (
     changelog       TEXT NOT NULL DEFAULT '',
     created_at      TEXT NOT NULL DEFAULT '',
     published_by    INTEGER REFERENCES accounts(id),   -- authoring account (RBAC own-scoping + funding)
+    store_commit    TEXT,   -- a commit of an `hf` store that holds this version's files as catalogued; NULL: none recorded
     UNIQUE(module_id, version)
 );
 
@@ -327,6 +328,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE versions ADD COLUMN downloads INTEGER NOT NULL DEFAULT 0")
     if "published_by" not in ver_cols:  # 0.9.0 authoring account (RBAC own-scoping + author funding)
         conn.execute("ALTER TABLE versions ADD COLUMN published_by INTEGER REFERENCES accounts(id)")
+    if "store_commit" not in ver_cols:  # 0.41 (D9): which commit of an `hf` store holds the version's files
+        conn.execute("ALTER TABLE versions ADD COLUMN store_commit TEXT")
     if "content_hash" not in ver_cols:
         # Name-independent content signature (0.9.1): gates cross-name republish dedup on publish.
         conn.execute("ALTER TABLE versions ADD COLUMN content_hash TEXT NOT NULL DEFAULT ''")

@@ -6,11 +6,12 @@ import pytest
 from conftest import seed_into
 from fastapi.testclient import TestClient
 from test_hf_storage import _FakeHub, _hf
+from test_v05 import _files
 from typer.testing import CliRunner
 
 from just_dna_registry import cli
 from just_dna_registry.api import app as app_module
-from just_dna_registry.catalog_index import INDEX_FILE, CatalogIndex
+from just_dna_registry.catalog_index import INDEX_FILE, CatalogIndex, IndexedVersion
 from just_dna_registry.config import Settings, get_settings
 from just_dna_registry.maintenance import list_runs
 from just_dna_registry.services.index_build import build_index
@@ -127,6 +128,48 @@ def test_a_registry_command_and_its_revert_each_bring_the_index_up(app, box, hub
     assert not _index(hub).modules[0].featured
     commits = hub.commits
     assert run.invoke(cli.app, ["show-keys", "owner"]).exit_code == 0 and hub.commits == commits
+
+
+def _pinned(hub: _FakeHub, namespace: str, name: str) -> tuple[IndexedVersion, dict[str, bytes]]:
+    """The module's one version in the index, and its folder at the commit the index names for it."""
+    module = next(m for m in _index(hub).modules if (m.namespace, m.name) == (namespace, name))
+    (version,) = module.versions
+    folder = f"data/{namespace}/{name}/{version.version}/"
+    tree = hub.trees[version.commit or ""]
+    return version, {p.removeprefix(folder): data for p, data in tree.items() if p.startswith(folder)}
+
+
+def test_each_version_names_the_commit_that_holds_its_files_as_listed(app, box, hub) -> None:
+    """Published, amended, moved to another namespace by a `registry` run and moved back by its revert: at every step the
+    folder at the commit named is the folder the store has now, and the commit is the files' own, not the index's."""
+    box.enrich_enabled = False  # what is asked is where the files went, not what is in them
+    keeper: IndexKeeper = app.state.index_keeper
+
+    def held(namespace: str) -> str:
+        assert keeper.refresh()
+        version, folder = _pinned(hub, namespace, "cardio")
+        now = {p.removeprefix(f"data/{namespace}/cardio/1.0.0/"): data for p, data in hub.files.items()
+               if p.startswith(f"data/{namespace}/cardio/1.0.0/")}
+        assert folder == now and {"manifest.json", "weights.parquet"} <= set(folder)
+        assert version.commit is not None and version.commit != hub.head  # the index's own came after
+        return version.commit
+
+    client = TestClient(app)
+    base = "/api/v1/modules/just-dna-seq/cardio/versions"
+    done = client.post(base, data={"version": "1.0.0"}, files=_files(logo=False), headers=_KEY)
+    assert done.status_code == 201, done.text
+    published = held("just-dna-seq")
+    done = client.post(f"{base}/1.0.0/logo", files={"logo": ("logo.png", b"\x89PNG", "image/png")}, headers=_KEY)
+    assert done.status_code == 200, done.text
+    amended = held("just-dna-seq")
+
+    run = CliRunner()
+    done = run.invoke(cli.app, ["rename-namespace", "just-dna-seq", "seq-new", "--apply", "--yes"])
+    assert done.exit_code == 0, done.output
+    renamed = held("seq-new")
+    done = run.invoke(cli.app, ["revert-run", list_runs(box)[-1].name, "--yes"])
+    assert done.exit_code == 0, done.output
+    assert held("just-dna-seq") == amended and len({published, amended, renamed}) == 3
 
 
 @pytest.mark.parametrize("mode", ["prod", "test"])

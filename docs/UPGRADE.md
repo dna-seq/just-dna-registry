@@ -1,5 +1,21 @@
 # Contract upgrades & the stale-module procedure
 
+## 0.41 — moving a box's files to HuggingFace (operator note — optional, unrun on a live box)
+
+Nothing here is needed to run 0.41: a box on `REGISTRY_STORAGE_BACKEND=local` stays as it is, and no module is
+recompiled. To move one, from its deployment folder, with `HF_TOKEN` (a key that writes the one dataset) in its `.env`:
+
+1. `registry fill-store --store ORG/REPO` reports what would be sent, and names every file that is not what its manifest
+   says. A version marked ✗ has a damaged artifact on the disk: put it right first.
+2. `registry fill-store --store ORG/REPO --apply` creates the repo, public, if there is none, copies, and writes the index.
+3. Set `REGISTRY_STORAGE_BACKEND=hf` and `REGISTRY_HF_REPO_ID=ORG/REPO`, and restart. `/health` reads `storage: hf`, and
+   `index: current` within a minute.
+4. Run step 2 again, for anything published between it and the restart. Its last line says `0 to send` when there is nothing.
+
+**What this ends:** a `registry` run journaled before step 3 can no longer be reverted, since its files were written to the
+disk and `revert-run` would put them back in the store. Keep the disk's copy: deleting it is a step of its own, decided
+once the store has served. To go back, set the backend to `local`; a version published meanwhile is in the store alone.
+
 ## 0.39 — format 0.12 (operator note — warm the lanes, rehearse, then one sweep per box)
 
 A coordinated cut: all three tiers at 0.12.1 (0.12.1, not 0.12.0, for what the sweep writes; see the changelog). A 0.11 reader refuses 0.12 output, so both boxes move before anyone

@@ -21,10 +21,15 @@ For a consumer: [INTEGRATION_0_41.md](INTEGRATION_0_41.md), a draft.
   to a `RegistryClient` older than 0.41. Neither of our servers ran on this backend, so nobody met it.
 
 - **A registry that stores on HuggingFace keeps an index of its catalog in the repo** (D9). `index.json`, at the root:
-  every module with its card, its versions (each as the API lists it), its latest one, and the retired namespace names, so the repo can be read as
+  every module with its card, its versions (each as the API lists it, with the commit that holds its files), its latest one, and the retired namespace names, so the repo can be read as
   a catalog with no registry running. The server brings it up after every write request and at boot, a `registry`
   command at its end, and neither writes it when it already says the same. A hub that refuses fails no publish: the
   index stays behind until the next change, and `/health` says so (`index`, on this backend only).
+- **`registry fill-store --store ORG/REPO` moves a server's files to HuggingFace** (D9). It copies every stored version from
+  the box's disk, one commit per module, and writes the index. It sends only what the store lacks, holds each file to the
+  hash in the catalog's manifest and to the hub's own listing, and deletes nothing; a run that stopped is finished by the
+  next. A version whose artifact is damaged on the disk is named and not sent, and then no index is written. Reports only
+  without `--apply`. `docs/UPGRADE.md` has the order.
 - **The `hf` backend's repo has no default name, and must be public.** `REGISTRY_HF_REPO_ID` defaulted to production's
   store, so a test server switched to `hf` would have written into it. With no name, or a private repo, whose modules
   nobody could download, the server refuses to boot. Neither of our servers runs on `hf` yet.

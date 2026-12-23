@@ -6,6 +6,7 @@ models. Everything is a projection of `manifest.json`, so ingest rebuilds rows f
 import json
 import logging
 import sqlite3
+from collections.abc import Mapping
 from typing import Any
 
 from just_dna_format.identity import latest as latest_version
@@ -352,7 +353,8 @@ class Repository:
         ]
 
     def rename_namespace_rows(
-        self, old: str, new: str, manifests: dict[tuple[str, str], str], *, retired_at: str
+        self, old: str, new: str, manifests: dict[tuple[str, str], str], *, retired_at: str,
+        commits: Mapping[tuple[str, str], str | None] | None = None,
     ) -> None:
         """Move namespace `old` to `new` in one transaction, keeping `old` as an alias of it (0.29).
 
@@ -362,7 +364,8 @@ class Repository:
         one of its own aliases reclaims it. Run it on a connection of its own; raises
         `NamespaceReserved` when `new` became somebody else's alias, `sqlite3.IntegrityError` when it
         became a namespace, and `NamespaceChanged` when the versions under `old` are not exactly the
-        ones `manifests` names (a publish landed meanwhile), each after rolling back."""
+        ones `manifests` names (a publish landed meanwhile), each after rolling back. `commits` is what each version's copy returned:
+        the commit recorded under the old name holds no folder of the new one."""
         c = self.conn
         c.commit()
         try:
@@ -392,9 +395,9 @@ class Repository:
             c.execute("UPDATE namespace_members SET namespace = ? WHERE namespace = ?", (new, old))
             for (name, version), body in manifests.items():
                 c.execute(
-                    "UPDATE versions SET manifest_json = ? WHERE version = ? AND module_id = "
+                    "UPDATE versions SET manifest_json = ?, store_commit = ? WHERE version = ? AND module_id = "
                     "(SELECT id FROM modules WHERE namespace = ? AND name = ?)",
-                    (body, version, new, name),
+                    (body, (commits or {}).get((name, version)), version, new, name),
                 )
             c.execute("UPDATE namespace_aliases SET target = ? WHERE target = ?", (new, old))
             c.execute(
@@ -1129,6 +1132,7 @@ class Repository:
         changelog: str,
         created_at: str,
         published_by: int | None = None,
+        store_commit: str | None = None,
     ) -> int:
         """Insert a version row + facet rows from a manifest. Returns version id. `published_by` is
         the authoring account (drives RBAC own-scoping + author funding); None for legacy imports."""
@@ -1138,9 +1142,9 @@ class Repository:
         facets = version_facets(manifest)
         cur = self.conn.execute(
             "INSERT INTO versions(module_id, version, digest, content_hash, manifest_json, "
-            "compile_success, yanked, changelog, created_at, published_by, "
+            "compile_success, yanked, changelog, created_at, published_by, store_commit, "
             + ", ".join(facets)
-            + ") VALUES (?,?,?,?,?,?,0,?,?,?"
+            + ") VALUES (?,?,?,?,?,?,0,?,?,?,?"
             + ",?" * len(facets)
             + ")",
             (
@@ -1149,7 +1153,7 @@ class Repository:
                 # Empty for a manifest that predates it; `registry rederive-signatures` fills those.
                 module_id, manifest.identity.version, manifest.artifact.digest,
                 manifest.content_signature or "", manifest.model_dump_json(),
-                int(manifest.compilation.compile_success), changelog, created_at, published_by,
+                int(manifest.compilation.compile_success), changelog, created_at, published_by, store_commit,
                 *facets.values(),
             ),
         )
@@ -1282,7 +1286,7 @@ class Repository:
     def list_all_versions(self, namespace: str | None = None) -> list[sqlite3.Row]:
         """Every published version with its `(namespace, name, version)` — for ops-wide audits."""
         sql = (
-            "SELECT m.namespace, m.name, v.version, v.manifest_json, v.needs_upgrade "
+            "SELECT m.namespace, m.name, v.version, v.manifest_json, v.needs_upgrade, v.store_commit "
             "FROM versions v JOIN modules m ON m.id = v.module_id"
         )
         params: tuple[str, ...] = ()
@@ -1333,19 +1337,30 @@ class Repository:
         )
 
     def set_version_manifest(
-        self, namespace: str, name: str, version: str, manifest: ModuleManifest
+        self, namespace: str, name: str, version: str, manifest: ModuleManifest, *,
+        store_commit: str | None = None,
     ) -> bool:
         """Replace a version's stored manifest_json projection. Used by out-of-digest amendments
-        (e.g. logo replacement) that keep `artifact.digest` — the byte identity — unchanged."""
+        (e.g. logo replacement) that keep `artifact.digest` — the byte identity — unchanged. `store_commit` is
+        what storing the amended files returned: the older commit does not hold them."""
         module = self.get_module_row(namespace, name)
         if module is None:
             return False
         cur = self.conn.execute(
-            "UPDATE versions SET manifest_json = ? WHERE module_id = ? AND version = ?",
-            (manifest.model_dump_json(), module["id"], version),
+            "UPDATE versions SET manifest_json = ?, store_commit = ? WHERE module_id = ? AND version = ?",
+            (manifest.model_dump_json(), store_commit, module["id"], version),
         )
         self.conn.commit()
         return cur.rowcount > 0
+
+    def set_store_commit(self, namespace: str, name: str, version: str, commit: str | None) -> None:
+        """Record a commit of the store that holds this version's files (`registry fill-store`)."""
+        self.conn.execute(
+            "UPDATE versions SET store_commit = ? WHERE version = ? AND module_id = "
+            "(SELECT id FROM modules WHERE namespace = ? AND name = ?)",
+            (commit, version, namespace, name),
+        )
+        self.conn.commit()
 
     def _count(self, sql: str, params: tuple[Any, ...] | list[int]) -> None:
         """Bump a popularity counter, or log that it was not bumped when another process holds the database.

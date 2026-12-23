@@ -25,6 +25,7 @@ import typer
 from click.testing import Result
 from conftest import seed_into
 from fastapi.testclient import TestClient
+from test_hf_storage import _FakeHub, _hf
 from typer.testing import CliRunner
 
 from just_dna_registry import cli, maintenance
@@ -174,6 +175,8 @@ ROWS: tuple[Row, ...] = (
     Row("merge-accounts/dry", ("merge-accounts", "carol", "bob"), False),
     Row("rename-account/apply", ("rename-account", "antonkulaga", "anton-renamed", "--apply", "--yes"), True),
     Row("rename-account/dry", ("rename-account", "antonkulaga", "anton-renamed"), False),
+    Row("fill-store/apply", ("fill-store", "--store", "org/repo", "--apply"), True),
+    Row("fill-store/dry", ("fill-store", "--store", "org/repo"), False),
     Row("rename-namespace/apply", ("rename-namespace", NS, "renamed-space", "--apply", "--yes"), True),
     Row("rename-namespace/dry", ("rename-namespace", NS, "renamed-space"), False),
     # Scoped to the sandbox namespace: the box's legacy module stores placeholder bytes for its parquets,
@@ -393,6 +396,9 @@ def box(seed_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Box:
     # Beside the DB by default, which is inside the box but outside the storage tree; set anyway, so a
     # snapshot can never land in the tree the oracle digests.
     monkeypatch.setenv("REGISTRY_BACKUP_DIR", str(made.root / "backups"))
+    # The one command that writes to the hub, which is not the box's storage: an in-memory one per row.
+    hub = _FakeHub("org/repo")
+    monkeypatch.setattr(cli, "_store_to_fill", lambda _settings, _store, create: _hf(hub))
     return made
 
 

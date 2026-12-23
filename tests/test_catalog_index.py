@@ -35,7 +35,7 @@ def test_every_card_field_is_carried_or_named_as_left_out() -> None:
 def test_every_field_of_a_version_is_carried_or_named_as_left_out() -> None:
     carried, left_out = set(IndexedVersion.model_fields), set(catalog_index.EXCLUDED_VERSION_FIELDS)
     assert left_out and not carried & left_out
-    assert (carried - {"published_at", "compiler_version"}) | left_out == set(VersionSummary.model_fields)
+    assert (carried - {"published_at", "compiler_version", "commit"}) | left_out == set(VersionSummary.model_fields)
 
 
 def test_the_index_says_what_the_api_says(app, client, settings) -> None:

@@ -25,8 +25,11 @@ is `just_dna_registry.catalog_index.CatalogIndex`, in the base install.
 - **`server.format`** is the `just-dna-format` version behind the artifacts. Hold it to the rule a live server is held
   to, `version.contract_compatible`.
 - **`modules[]`** is the module card an anonymous reader sees, without its counters (downloads, stars, views, reviews),
-  and with every version as `GET .../versions` lists it, without its download count, plus `published_at` and
-  `compiler_version`. `latest_version` is the newest one not yanked, or `null`.
+  and with every version as `GET .../versions` lists it, without its download count, plus `published_at`,
+  `compiler_version` and `commit`. `latest_version` is the newest one not yanked, or `null`.
+- **`commit`** is a commit of the repo that holds that version's files as they are listed. To pin a version, read its files at
+  `resolve/{commit}/` in place of `resolve/main/`: a later logo, readme or owner change does not reach you, and the
+  artifact never changes at either. `null` where none was recorded; read those at `main`.
 - **`listed: false`** is a module the registry answers by name and shows in no listing. Leave it out of yours.
 - **`namespace_aliases`** maps each retired namespace name to the one it stands for. Follow it before looking a module up.
 - **It can be behind the registry.** It is written after a publish's files, so a version published a moment ago may not be
@@ -73,6 +76,9 @@ written: a publish raises instead of resting on a version check the store answer
 seconds. When the store cannot answer either, the registry's own failure is raised.
 
 ## 4. Operators
+
+`registry fill-store --store ORG/REPO` copies a box's stored versions to a store and writes its index; `docs/UPGRADE.md`
+has the order of the move.
 
 `REGISTRY_HF_REPO_ID` has no default any more. With `REGISTRY_STORAGE_BACKEND=hf` and no repo named, or a private repo,
 the server refuses to boot. `/health` gains `index` (`current`, `pending`, `behind`) on such a server, and only there.

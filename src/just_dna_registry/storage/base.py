@@ -22,8 +22,9 @@ def version_key(namespace: str, name: str, version: str) -> str:
 class StorageBackend(Protocol):
     """Store for a compiled module version's files, addressed by a version key."""
 
-    def store_module(self, key: str, files: Mapping[str, bytes]) -> None:
-        """Persist every file of a module version under `key` (relative names, may be nested)."""
+    def store_module(self, key: str, files: Mapping[str, bytes]) -> str | None:
+        """Persist every file of a module version under `key` (relative names, may be nested). Returns the commit
+        that holds them, or `None` from a backend that keeps no history."""
         ...
 
     def exists(self, key: str, name: str) -> bool:
@@ -51,9 +52,9 @@ class StorageBackend(Protocol):
         """Delete one file under `key`. Idempotent. Used to revert a file a maintenance run added."""
         ...
 
-    def copy_module(self, src: str, dst: str, overrides: Mapping[str, bytes]) -> int:
+    def copy_module(self, src: str, dst: str, overrides: Mapping[str, bytes]) -> str | None:
         """Copy every file under `src` to `dst`, writing `overrides` instead for the names it holds
-        (and adding any it holds that `src` lacks). Returns the number of files at `dst`. A namespace
+        (and adding any it holds that `src` lacks). Returns the commit, as `store_module` does. A namespace
         rename's copy (0.29): on HuggingFace the large files are copied server-side, not re-uploaded."""
         ...
 

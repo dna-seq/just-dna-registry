@@ -20,12 +20,17 @@ class LocalStorage:
     def _dir(self, key: str) -> Path:
         return self.root / key
 
-    def store_module(self, key: str, files: Mapping[str, bytes]) -> None:
+    def path(self, key: str, name: str) -> Path:
+        """Where `name` is on this disk, whether or not it is there."""
+        return self._dir(key) / name
+
+    def store_module(self, key: str, files: Mapping[str, bytes]) -> str | None:
         target = self._dir(key)
         for name, data in files.items():
             dest = target / name
             dest.parent.mkdir(parents=True, exist_ok=True)  # handles nested names (logs/…)
             dest.write_bytes(data)
+        return None
 
     def exists(self, key: str, name: str) -> bool:
         return (self._dir(key) / name).is_file()
@@ -37,16 +42,15 @@ class LocalStorage:
         # Local backend has no external URL; the API streams the bytes instead.
         return None
 
-    def copy_module(self, src: str, dst: str, overrides: Mapping[str, bytes]) -> int:
-        names = sorted({*self.list_files(src), *overrides})
-        for name in names:
+    def copy_module(self, src: str, dst: str, overrides: Mapping[str, bytes]) -> str | None:
+        for name in sorted({*self.list_files(src), *overrides}):
             dest = self._dir(dst) / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             if name in overrides:
                 dest.write_bytes(overrides[name])
             else:
                 shutil.copyfile(self._dir(src) / name, dest)
-        return len(names)
+        return None
 
     def remove(self, key: str) -> None:
         shutil.rmtree(self._dir(key), ignore_errors=True)

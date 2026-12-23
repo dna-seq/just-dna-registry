@@ -105,10 +105,11 @@ class OverlayStorage:
     def _path(key: str, name: str) -> str:
         return f"{key.strip('/')}/{name}"
 
-    def store_module(self, key: str, files: Mapping[str, bytes]) -> None:
+    def store_module(self, key: str, files: Mapping[str, bytes]) -> str | None:
         self.scratch.store_module(key, files)
         for name in files:
             self._tombstones.discard(self._path(key, name))
+        return None
 
     def exists(self, key: str, name: str) -> bool:
         if self.scratch.exists(key, name):
@@ -132,12 +133,11 @@ class OverlayStorage:
         }
         return sorted(visible | set(self.scratch.list_files(key)))
 
-    def copy_module(self, src: str, dst: str, overrides: Mapping[str, bytes]) -> int:
+    def copy_module(self, src: str, dst: str, overrides: Mapping[str, bytes]) -> str | None:
         # Through this overlay's own read and write, so a copy reads what the overlay shows and lands
         # in scratch only (a namespace rename replayed must not write into the base).
         names = sorted({*self.list_files(src), *overrides})
-        self.store_module(dst, {n: overrides[n] if n in overrides else self.read_file(src, n) for n in names})
-        return len(names)
+        return self.store_module(dst, {n: overrides[n] if n in overrides else self.read_file(src, n) for n in names})
 
     def remove_file(self, key: str, name: str) -> None:
         self.scratch.remove_file(key, name)

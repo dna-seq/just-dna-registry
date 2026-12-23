@@ -60,6 +60,11 @@ class IndexedVersion(BaseModel):
     content_signature: str | None = None
     published_at: str | None = None
     compiler_version: str | None = None
+    commit: str | None = Field(
+        default=None,
+        description="A commit of the repo that holds this version's files as they are listed here, to pin it by; null "
+                    "where none was recorded",
+    )
     created_at: str = Field(description="When the registry first catalogued it, as on the API's version list")
     changelog: str
     compile_success: bool

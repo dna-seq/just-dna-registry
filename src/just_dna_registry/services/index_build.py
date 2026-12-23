@@ -23,7 +23,7 @@ from just_dna_registry.version import VersionInfo
 
 
 def _versions(repo: Repository, module_id: int, namespace: str, name: str) -> list[IndexedVersion]:
-    """Each version as the API's version list gives it, plus when it was published and by which compiler."""
+    """Each version as the API's version list gives it, plus when it was published, by which compiler, and in which commit."""
     rows = repo.get_versions(module_id)
     moves = _toolchain_moves(rows)
     out: list[IndexedVersion] = []
@@ -34,6 +34,7 @@ def _versions(repo: Repository, module_id: int, namespace: str, name: str) -> li
             **summary.model_dump(exclude=set(EXCLUDED_VERSION_FIELDS)),
             published_at=(manifest.published_at if manifest else None) or row["created_at"] or None,
             compiler_version=manifest.compilation.compiler_version if manifest else None,
+            commit=row["store_commit"],
         ))
     return out
 
