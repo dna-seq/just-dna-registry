@@ -560,6 +560,11 @@ never reads as agreement. **Genes are authored**: upstream's MANE spans are quer
 do not inherit the listing's featured-first order. One key per request: an authoring surface, never a
 per-person annotation service.
 
+**What a module was drafted from is the second projection (0.43, S24)**: `services/drafted.py` reads the licensing ledger's
+`annotation` legs into `versions.drafted_from`, by the same rules (at publish, never a reason to fail one, a projector
+stamp, `registry project-drafted` backfills). It is the publisher's word and shows no verdict: whether a source has
+published since was measured and declined (docs/ROADMAP.md, "Measured 2026-12-23").
+
 ## The caching proxy (0.25) — what this box holds, other people can borrow
 
 **Since 0.30 it is defined by lane and by pass, and two guards hold it to upstream's rosters** (the
@@ -848,8 +853,9 @@ marketplace".
 ## Deployment modes (0.12)
 
 `REGISTRY_MODE` is `prod` (default) or `test`. Two deployments of one image: production is
-`module-registry.just-dna.life`; the **polygon** is `module-polygon.just-dna.life`, default port
-+100 (8100). An unknown mode **refuses to boot** — a typo that resolved either way is invisible from a
+`registry.just-dna.life`; the **polygon** is `polygon.just-dna.life`, default port
++100 (8100). Since 2026-12-23 these short names are what docs and examples use; `module-registry.` and
+`module-polygon.just-dna.life` serve the same boxes and stay. An unknown mode **refuses to boot** — a typo that resolved either way is invisible from a
 running server, and one direction arms a delete endpoint on production data.
 
 - **The mode is a server concept only. Never gate the client on it.** `RegistryClient` always exposes

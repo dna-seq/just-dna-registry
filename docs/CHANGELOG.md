@@ -6,6 +6,35 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.43.0] — 2026-12-23
+
+**Client surface:** unchanged.
+
+- **A module's page says what it was drafted from** (S24). `drafted_from` on the module detail: each source the latest
+  version's authored tables came from, with its release as recorded ("clinvar, clinvar_2026-06-27"), read from the version's
+  licensing ledger at publish and kept in the catalog. It is the publisher's word and carries no verdict: nothing says a
+  newer release exists. `null` is *cannot say*, `[]` a ledger that names no such source. The console has a *Drafted from*
+  block. For versions already published, an operator runs `registry project-drafted` once after the move.
+- **`/check?variant_impact=` no longer sends an author to the Atlas for a variant too close to `impact_threshold`.** The run it
+  named (`just-dna-enricher alphagenome check`) asks, and reports neither the score nor the side. The warning says what
+  the snapshot holds, a rounded interval, and that a slightly different threshold decides the variant.
+- **A server on the HuggingFace store no longer works from an old folder listing.** The library remembers each folder it has
+  looked at, and never learns of our own writes. So a file stored after a look at its folder read as missing: the first live
+  trial's `revert-run` put every file back and then reported them not restored. Every read now names the head commit, asked
+  again after each write. A box storing on its own disk was never affected. Move a box to the store from 0.43, not before.
+- **`GET /caches` no longer calls the AlphaGenome leg open on a server that cannot run it** (S46). The polygon had the switch
+  on and no Atlas client, so every `alphagenome expression` request failed, a `plan_only` one too. Such a leg now reads
+  `open: false`, the new `proxy_live_legs[].closed_because` says why, and the pass is `skipped` with the same sentence,
+  free of charge. `registry-client caches` and the console print it.
+- **Weekly dependency bump**: fastapi 0.168.4, starlette 1.11.2, python-multipart 0.0.37, huggingface-hub 2.8.0, typer 0.29.5 and five
+  small ones. Nothing the registry calls changed. An upload whose multipart part header holds a bare line feed is now refused.
+- **The docs name the servers by their short hosts**, `registry.just-dna.life` and `polygon.just-dna.life`. The longer
+  `module-registry.` and `module-polygon.` names serve the same two boxes and stay, so nothing configured has to change.
+- **The upstream packages are pinned as `~=0.13.0`** (D11): this minor and no other, the one the registry and its client speak.
+  The same range as `>=0.13.0,<0.14` before it, so no install resolves differently.
+- **The release suite reads upstream's examples** (V51): a clone at the locked format release, so the four tests that skipped on
+  the release box run there. The reference's header names 0.39's hint fields (V43).
+
 ## [0.42.0] — 2026-12-23
 
 **Client surface:** no call breaks. A client older than 0.42 cannot read what a 0.42 server compiles: format 0.13 is a

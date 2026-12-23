@@ -106,7 +106,8 @@ def test_a_score_too_close_to_the_threshold_is_named_never_decided(tmp_path: Pat
                             f"Y,{row['pos']},{row['ref']},{alt},{'/'.join(sorted((row['ref'], alt)))},0.1,risk,x,G,c\n"}
     leg = _run(tmp_path, LaneLegs(variant_impact=True, impact_threshold=inside), spec, offline=False).variant_impact
     assert leg.withheld == [f"Y:{row['pos']} {row['ref']}>{alt}: offline"] and leg.withheld_count == 1, leg
-    assert any("does not ask the Atlas" in warning for warning in leg.warnings)
+    (said,) = [warning for warning in leg.warnings if "too close to PHRED" in warning]
+    assert "1 variant(s)" in said and "Atlas" not in said  # upstream's Atlas run names no side, so it is no remedy
 
 
 def test_litvar_asks_nothing_past_its_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

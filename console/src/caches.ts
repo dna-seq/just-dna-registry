@@ -117,7 +117,7 @@ export async function viewCaches(root: HTMLElement): Promise<void> {
       // The proxy's operator-gated live legs (0.32): closed, a pass that needs one skips it.
       (report.proxy_live_legs ?? []).map((leg) =>
         badge(leg.open ? "good" : "warn",
-          leg.open ? `live ${leg.upstream}: open` : `live ${leg.upstream}: closed (${leg.setting})`))),
+          leg.open ? `live ${leg.upstream}: open` : `live ${leg.upstream}: closed (${leg.closed_because ?? leg.setting})`))),
     h("p", { class: "small muted" },
       "Reports only — nothing here downloads or builds. Provisioning is ",
       h("code", {}, "registry warm-caches"), ", an operator command on the box that holds the caches."),

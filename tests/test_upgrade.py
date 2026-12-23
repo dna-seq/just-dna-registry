@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 import yaml
 from fastapi.testclient import TestClient
+from format_checkout import FORMAT_CHECKOUT
 from just_dna_compiler.compiler import _FACT_TABLES, _INPUT_FILES, TABLE_KINDS
 from just_dna_format.concordance import ClinSigAuthorityCallRow, ClinSigConcordanceRow
 from just_dna_format.expression import ExpressionEffectRow
@@ -426,7 +427,7 @@ def test_trim_drops_yaml_keys_and_republishes(
 # ── The documented 0.5.4 → 0.6 catalog procedure ──────────────────────────────
 
 
-_V054_CORPUS = Path("/data/sources/just-dna-format")
+_V054_CORPUS = FORMAT_CHECKOUT
 
 
 def _v054_specs(tmp_path: Path) -> list[Path]:

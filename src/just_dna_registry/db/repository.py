@@ -1134,6 +1134,7 @@ class Repository:
         published_by: int | None = None,
         store_commit: str | None = None,
         own_checks: str | None = None,
+        drafted_from: str | None = None,
     ) -> int:
         """Insert a version row + facet rows from a manifest. Returns version id. `published_by` is
         the authoring account (drives RBAC own-scoping + author funding); None for legacy imports."""
@@ -1143,9 +1144,9 @@ class Repository:
         facets = version_facets(manifest)
         cur = self.conn.execute(
             "INSERT INTO versions(module_id, version, digest, content_hash, manifest_json, "
-            "compile_success, yanked, changelog, created_at, published_by, store_commit, own_checks, "
+            "compile_success, yanked, changelog, created_at, published_by, store_commit, own_checks, drafted_from, "
             + ", ".join(facets)
-            + ") VALUES (?,?,?,?,?,?,0,?,?,?,?,?"
+            + ") VALUES (?,?,?,?,?,?,0,?,?,?,?,?,?"
             + ",?" * len(facets)
             + ")",
             (
@@ -1155,6 +1156,7 @@ class Repository:
                 module_id, manifest.identity.version, manifest.artifact.digest,
                 manifest.content_signature or "", manifest.model_dump_json(),
                 int(manifest.compilation.compile_success), changelog, created_at, published_by, store_commit, own_checks,
+                drafted_from,
                 *facets.values(),
             ),
         )
@@ -1177,6 +1179,26 @@ class Repository:
             "WHERE m.namespace = ? AND m.name = ? AND v.version = ?", (namespace, name, version),
         ).fetchone()
         return row["own_checks"] if row is not None else None
+
+    def drafted_from(self, namespace: str, name: str, version: str) -> str | None:
+        """The stored `manifest_views.DraftedFrom` JSON of one version; `None` when none was projected (before 0.43)."""
+        row = self.conn.execute(
+            "SELECT v.drafted_from FROM versions v JOIN modules m ON m.id = v.module_id "
+            "WHERE m.namespace = ? AND m.name = ? AND v.version = ?", (namespace, name, version),
+        ).fetchone()
+        return row["drafted_from"] if row is not None else None
+
+    def drafted_from_rows(self, namespace: str | None = None) -> list[sqlite3.Row]:
+        """Every version with what is projected of it, yanked ones too: a yank taken back shows that version again."""
+        return self.conn.execute(
+            "SELECT v.id, m.namespace, m.name, v.version, v.drafted_from FROM versions v "
+            "JOIN modules m ON m.id = v.module_id WHERE (? IS NULL OR m.namespace = ?) "
+            "ORDER BY m.namespace, m.name, v.id", (namespace, namespace),
+        ).fetchall()
+
+    def store_drafted_from(self, version_id: int, drafted_from: str) -> None:
+        self.conn.execute("UPDATE versions SET drafted_from = ? WHERE id = ?", (drafted_from, version_id))
+        self.conn.commit()
 
     def store_claims(self, version_id: int, projection: Any, projector: str) -> None:
         """Write one version's variant claims (0.31, `services/claims.py`) and keep only the module's latest

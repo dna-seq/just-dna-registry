@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from format_checkout import FORMAT_CHECKOUT
 from just_dna_compiler.compiler import (
     _FACT_TABLES,
     _INPUT_FILES,
@@ -610,7 +611,7 @@ def test_is_spec_file_rejects_compiled_output() -> None:
 
 # ── The composition rule, end to end ──────────────────────────────────────────
 
-_PGX_EXAMPLE = Path("/data/sources/just-dna-format/reference_examples/cyp2c19_star_alleles")
+_PGX_EXAMPLE = FORMAT_CHECKOUT / "reference_examples" / "cyp2c19_star_alleles"
 
 
 @pytest.fixture
@@ -701,7 +702,7 @@ def test_a_pgx_only_module_publishes_revalidates_and_upgrades(pgx_client) -> Non
     assert SOURCES_CSV not in prep.files
 
 
-_METAPRS_EXAMPLE = Path("/data/sources/just-dna-format/reference_examples/metaprs_cad")
+_METAPRS_EXAMPLE = FORMAT_CHECKOUT / "reference_examples" / "metaprs_cad"
 #: 0.12's three prediction-model tables: two authored, one the enricher's.
 _MODEL_TABLES = ("model_terms.csv", "score_references.csv", "catalog_score_terms.csv")
 

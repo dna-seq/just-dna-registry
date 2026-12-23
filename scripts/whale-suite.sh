@@ -9,6 +9,8 @@
 # 2. A private copy of the box's snapshot lanes ($CACHE, rsync, so a second run copies only what moved): the tests
 #    read real lanes, and a fresh clone with none failed 31 tests on 2026-12-14. The boxes' own cache is never
 #    written. AlphaGenome's and Open Targets' lanes and `*.pre-*` leftovers are not read by the suite.
+#    Upstream's examples come from a clone of `just-dna-format` at the locked release (public, about a minute), which
+#    `JUST_DNA_FORMAT_CHECKOUT` names: without it four tests skipped here and ran only on the workstation (V51).
 # 3. ruff, then a queue of test files that $WORKERS processes take from, one file each, at nice 18, the slowest first
 #    by the last run's times ($TIMES). Four fixed shards took 102, 52, 49 and 50 minutes (0.39.0): most of the wait
 #    was one shard. Each file has its own REGISTRY_DB_PATH: importing api/app.py runs init_db on the clone's
@@ -44,6 +46,14 @@ for d in "$LANES"/*; do
   nice -n 18 rsync -a --delete "$d" "$CACHE"/ || { echo "copy failed: $d"; exit 4; }
 done
 echo "lanes copied: $(du -sh "$CACHE" | cut -f1)"
+
+FORMAT=${FORMAT:-$HOME/lead-format}
+tag=v$(awk '/^name = "just-dna-format"$/ {getline; gsub(/"/, "", $3); print $3; exit}' "$CLONE/uv.lock")
+[ -d "$FORMAT/.git" ] || git clone -q https://github.com/dna-seq/just-dna-format.git "$FORMAT"
+git -C "$FORMAT" fetch -q --tags origin && git -C "$FORMAT" checkout -q --detach "$tag" \
+  || { echo "no just-dna-format checkout at $tag"; exit 5; }
+export JUST_DNA_FORMAT_CHECKOUT="$FORMAT"
+echo "just-dna-format examples at $tag"
 
 uv run --no-sync ruff check . > "$RUN/ruff.log" 2>&1 || { tail -n 20 "$RUN/ruff.log"; echo "red $trees" > "$RUN/result"; exit 1; }
 

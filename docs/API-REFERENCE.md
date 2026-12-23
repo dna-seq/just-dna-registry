@@ -4,7 +4,7 @@ Exhaustive reference for the registry HTTP API (v1). For the design rationale se
 [SPEC.md](SPEC.md); for the reference client see [CLIENT.md](CLIENT.md). Every route with its client method, on one
 page and held current by a test: [ROUTES.md](ROUTES.md).
 
-- **Normative for:** registry **0.14.x–0.42.x**, API `v1` (0.42 adds no route: `plan_only` on `POST .../derived`, `written_here` and `drafted_copies` on a detail's checks, `code` on a hint's findings; 0.41 adds no route: `index` on `/health` of a server that stores on HuggingFace, and `start` alone as a key on a lane table with no `chrom`; **0.40 adds one route**, `GET /hint/litvar`, and `repeat_bands`, `drug_labels`, `variant_impact` and `litvar` on the check; `import_notes` on an import; `stale` and `stale_reason` on `GET /caches`; **0.39 adds one route**, `POST /lanes/{lane}/{table}/range`, `unreadable` on `GET /caches`, `rsid_warnings` on the check; **0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
+- **Normative for:** registry **0.14.x–0.43.x**, API `v1` (0.43 adds no route: `drafted_from` on the module detail, `closed_because` on `/caches`' live legs; 0.42 adds no route: `plan_only` on `POST .../derived`, `written_here` and `drafted_copies` on a detail's checks, `code` on a hint's findings; 0.41 adds no route: `index` on `/health` of a server that stores on HuggingFace, and `start` alone as a key on a lane table with no `chrom`; **0.40 adds one route**, `GET /hint/litvar`, and `repeat_bands`, `drug_labels`, `variant_impact` and `litvar` on the check; `import_notes` on an import; `stale` and `stale_reason` on `GET /caches`; **0.39 adds one route**, `POST /lanes/{lane}/{table}/range`, `unreadable` on `GET /caches`, `rsid_warnings` on the check, `source`, `rsid_live_asked`, `consider`, `starting_here` and `service_error` on the hints; **0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
   /versions` takes a spec as one compressed `archive` part as well as loose `files`, carrying every
   member, logo included, and a second publish of a version that was indexed while it compiled now
   gets `409 version_exists` instead of a `500`. **0.26 adds no route either**: a `429
@@ -58,8 +58,9 @@ page and held current by a test: [ROUTES.md](ROUTES.md).
   deployment reports its own with `GET /api/v1/version` (and its `mode` with `GET /health`). Every
   schema below is exact for a server in that range rather than indicative, so a consumer does not
   have to write defensive code against shapes we already specified (S2).
-- **Base URL:** `https://module-registry.just-dna.life` (production; the polygon is
-  `module-polygon.just-dna.life`). Ask the host which it is — `GET /health` reports `mode`.
+- **Base URL:** `https://registry.just-dna.life` (production; the polygon is
+  `polygon.just-dna.life`). Ask the host which it is — `GET /health` reports `mode`.
+  The longer `module-registry.just-dna.life` and `module-polygon.just-dna.life` serve the same two boxes and stay.
   `module-marketplace.just-dna.life` is a **former** name from before the 0.9 rename, kept as a
   legacy domain and used in no current documentation. If you meet it somewhere, it is old, not a
   third deployment.
@@ -813,9 +814,13 @@ arrive by and the reason it has not.
      "parents": []}
   ],
   "proxy_live_legs": [
-    {"upstream": "gnomad", "open": false, "setting": "REGISTRY_HINT_ALLOW_GNOMAD",
+    {"upstream": "gnomad", "open": false,
+     "closed_because": "the operator has not opened it to the proxy (REGISTRY_HINT_ALLOW_GNOMAD)",
+     "setting": "REGISTRY_HINT_ALLOW_GNOMAD",
      "passes": ["frequencies", "gene-metrics"], "hint_flags": ["frequencies"]},
-    {"upstream": "alphagenome", "open": false, "setting": "REGISTRY_PROXY_ALPHAGENOME",
+    {"upstream": "alphagenome", "open": false,
+     "closed_because": "the operator has not opened it to the proxy (REGISTRY_PROXY_ALPHAGENOME)",
+     "setting": "REGISTRY_PROXY_ALPHAGENOME",
      "passes": ["alphagenome expression"], "hint_flags": []}
   ]
 }
@@ -875,7 +880,9 @@ question a publisher has after a `/check` reported a source skipped.
   the `passes=` commands listed skip their live leg (`POST .../derived`), and the `hint_flags` are a
   `403` on `/hint/variants`. So a client can tell before it spends a run, rather than from the skip
   afterwards. It covers the proxy only, never `/check`, and it is read per request, outside the
-  report's 30-second memo. `null` is a server before 0.32, never "every leg open".
+  report's 30-second memo. `null` is a server before 0.32, never "every leg open". `closed_because` (0.43, S46)
+  says why a leg is closed: the switch is off, or it is on and the server lacks the client the leg needs. Through
+  0.42 the second case was reported `open`, and the pass then failed.
 - `enricher_available: false` is one deployment fact rather than fifteen separate failures: the
   `server` extra is what carries `just-dna-enricher`, and a client that cannot tell the two apart
   tells an operator to provision snapshots on a box with nothing to read them with.
@@ -1607,7 +1614,7 @@ route does. SDK: `lane_range(lane, table, chrom, start, end, *, limit=None)`.
 
 Reference bases from this box's bound GRCh38 FASTA, on seqrepo-rest-service's paths, so seqrepo's own
 clients use the registry with nothing changed but the URI:
-`seqrepo+https://module-registry.just-dna.life/api/v1/seqrepo` for vrs-python's `create_dataproxy` /
+`seqrepo+https://registry.just-dna.life/api/v1/seqrepo` for vrs-python's `create_dataproxy` /
 `SeqRepoRESTDataProxy`, and for the enricher's `SequenceProxy(uri=...)` (`--sequence-uri`). That is how a
 client with no FASTA mints an indel's VRS id or left-aligns it. Upstream's minter reads one window per indel,
 so a run of N indels costs about N requests plus a ping and one metadata read per contig; vrs-python's raw
@@ -1872,6 +1879,13 @@ each `null` when that version carries none.
 so neither does this. **`null` is the load-bearing value**: it means the module has not said, which a
 consumer must read as *do not combine these weights with another module's*, not as *safe*.
 
+`drafted_from: [{source, dataset}] | null` (0.43) — each source the latest version's authored tables were drafted from, with
+the release as the licensing ledger records it, in whatever spelling. The ledger's rows on the `annotation` layer only: a
+source this server merely looked a variant up in is not here. The ledger travels with the spec, so this is the publisher's
+word, and a row written by hand may name a paper (`pmid:11325323`) or a person. **No verdict**: it does not say whether a newer release exists. `dataset: null` is a
+source whose release was not recorded. `[]` is a ledger that names no such source; `null` is *cannot say* (no ledger, not yet
+read by `registry project-drafted`, or a detail read from a store).
+
 `gwas_effects: {row_count, variant_count, with_effect_allele, without_effect_allele, measures[],
 units[], traits[], sources[], datasets[]} | null` — the GWAS Catalog effect-size sidecar (RM90).
 **Read `units` and `without_effect_allele` before using any of it.** More than one entry in `units`
@@ -1984,7 +1998,7 @@ lowercase hex, `sha256:`-prefixed. A downloader verifies with `just_dna_format.v
 ## Deployment modes, and the two routes only a test instance serves (0.12)
 
 `REGISTRY_MODE` selects `prod` (default) or `test`. Production is
-`module-registry.just-dna.life`; the **polygon** is `module-polygon.just-dna.life` (default port
+`registry.just-dna.life`; the **polygon** is `polygon.just-dna.life` (default port
 8100 against production's 8000). An unrecognised mode refuses to boot.
 
 Three behaviours differ, and nothing else does:

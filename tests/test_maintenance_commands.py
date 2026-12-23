@@ -155,6 +155,17 @@ def _unproject(box: Box) -> dict[str, str]:
     return {}
 
 
+def _undrafted(box: Box) -> dict[str, str]:
+    """No version's ledger read yet, as on a catalog published before 0.43: the state `project-drafted` fills."""
+    conn = sqlite3.connect(box.db)
+    try:
+        conn.execute("UPDATE versions SET drafted_from = NULL")
+        conn.commit()
+    finally:
+        conn.close()
+    return {}
+
+
 def _a_run_to_revert(box: Box) -> dict[str, str]:
     """A cheap changing run for the `revert-run` row to undo."""
     before = _run_names(box)
@@ -182,6 +193,7 @@ ROWS: tuple[Row, ...] = (
     # Scoped to the sandbox namespace: the box's legacy module stores placeholder bytes for its parquets,
     # which a projection rightly refuses (exit 1).
     Row("project-claims", ("project-claims", "--namespace", TEST_NS), True, setup=_unproject),
+    Row("project-drafted", ("project-drafted",), True, setup=_undrafted),
     Row("show-keys", ("show-keys", "carol"), False),
     Row("export-keys/stdout", ("export-keys",), False),
     Row("export-keys/file", ("export-keys", "--out", "{root}/auth-export.json"), False),

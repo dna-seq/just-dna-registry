@@ -21,8 +21,8 @@ field for field, to the pydantic model behind it.
 
 **Mounted on the server** — every registry serves it at `/ui/` (`/` and `/ui` redirect there):
 
-- <https://module-registry.just-dna.life/ui/> — production
-- <https://module-polygon.just-dna.life/ui/> — the polygon
+- <https://registry.just-dna.life/ui/> — production
+- <https://polygon.just-dna.life/ui/> — the polygon
 
 `REGISTRY_UI_ENABLED=false` turns the whole surface off; `/` goes back to a 404 and nothing under
 `/ui` answers. The API is untouched either way. Nothing the console adds enters `/openapi.json`: it
@@ -33,8 +33,8 @@ proxies the API to any registry:
 
 ```bash
 pip install just-dna-registry                      # no server extra needed
-registry-client ui --url https://module-polygon.just-dna.life
-registry-client ui --url https://module-registry.just-dna.life --token mk_live_…
+registry-client ui --url https://polygon.just-dna.life
+registry-client ui --url https://registry.just-dna.life --token mk_live_…
 ```
 
 The page can only talk to its own origin (the server sets no CORS policy, on purpose), so the

@@ -66,9 +66,36 @@ OPERATOR_GATED_LEGS: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 
 
+def _atlas_client_available() -> bool:
+    """Whether the installed enricher can build an Atlas client: its `[atlas]` extra, which this package does not
+    install, is what carries one."""
+    try:
+        from just_dna_enricher import expression
+    except ImportError:
+        return False
+    return bool(expression.ATLAS_CLIENT_AVAILABLE)
+
+
+def leg_closed_because(settings: Settings, upstream: str) -> str | None:
+    """Why this deployment does not run `upstream`'s live leg for the proxy, `None` when it does.
+
+    Two histories close a leg, and the switch alone names one: through 0.42 a box with the Atlas switched on and no
+    Atlas client was reported open, and every request for the pass then failed (0.43, S46)."""
+    field_name = OPERATOR_GATED_LEGS[upstream][0]
+    setting = f"{Settings.model_config.get('env_prefix') or ''}{field_name}".upper()
+    if not getattr(settings, field_name):
+        return f"the operator has not opened it to the proxy ({setting})"
+    if upstream == "alphagenome" and not _atlas_client_available():
+        return (
+            f"the operator opened it ({setting}), but this server has no Atlas client: the enricher's `atlas` extra "
+            f"is not installed here"
+        )
+    return None
+
+
 def leg_open(settings: Settings, upstream: str) -> bool:
-    """Whether the operator opened `upstream`'s live leg to the proxy."""
-    return bool(getattr(settings, OPERATOR_GATED_LEGS[upstream][0]))
+    """Whether this deployment runs `upstream`'s live leg for the proxy."""
+    return leg_closed_because(settings, upstream) is None
 
 
 def live_legs(settings: Settings) -> list[ProxyLiveLeg]:
@@ -76,11 +103,12 @@ def live_legs(settings: Settings) -> list[ProxyLiveLeg]:
     prefix = str(Settings.model_config.get("env_prefix") or "")
     return [
         ProxyLiveLeg(
-            upstream=upstream, open=leg_open(settings, upstream), setting=f"{prefix}{field_name}".upper(),
+            upstream=upstream, open=because is None, closed_because=because, setting=f"{prefix}{field_name}".upper(),
             passes=[command for command in PASS_ORDER if upstream in PASS_UPSTREAMS.get(command, ())],
             hint_flags=list(flags),
         )
         for upstream, (field_name, flags) in OPERATOR_GATED_LEGS.items()
+        for because in (leg_closed_because(settings, upstream),)
     ]
 
 
@@ -520,11 +548,9 @@ def _expression(
 ) -> PassOutcome:
     from just_dna_enricher.expression import ExpressionError, ExpressionUnavailable, enrich_expression
 
-    if not leg_open(settings, "alphagenome"):
-        return PassOutcome(
-            "alphagenome expression", "skipped",
-            "the operator has not opened AlphaGenome's Atlas to the proxy (REGISTRY_PROXY_ALPHAGENOME)",
-        )
+    closed = leg_closed_because(settings, "alphagenome")
+    if closed:
+        return PassOutcome("alphagenome expression", "skipped", f"AlphaGenome's Atlas is closed here: {closed}")
     if offline and not (interval and interval.plan_only):
         return PassOutcome(
             "alphagenome expression", "skipped",

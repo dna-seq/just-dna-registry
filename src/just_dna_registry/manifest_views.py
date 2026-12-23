@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from just_dna_registry.models.api import (
     CardStats,
     ClinSigConcordanceInfo,
+    DraftedSource,
     GwasEffectsInfo,
     ModuleCard,
     ModuleDetail,
@@ -36,6 +37,17 @@ class OwnChecks(BaseModel):
         if record in self.records:
             return True
         return False if self.complete else None
+
+
+class DraftedFrom(BaseModel):
+    """`versions.drafted_from`: what one version's licensing ledger said its authored tables came from (0.43).
+
+    `sources` is `None` for a version with no ledger. The column itself is NULL where nothing has read one yet, which
+    is what `registry project-drafted` fills; both reach a reader as *cannot say*.
+    """
+
+    projector: str
+    sources: list[DraftedSource] | None
 
 
 def verification(manifest: ModuleManifest | None, own: OwnChecks | None = None) -> VerificationInfo | None:
@@ -132,7 +144,7 @@ def clin_sig_concordance(manifest: ModuleManifest | None) -> ClinSigConcordanceI
 
 def module_detail(
     card: ModuleCard, *, readme: str, versions: list[VersionSummary], manifest: ModuleManifest | None,
-    own_checks: OwnChecks | None = None,
+    own_checks: OwnChecks | None = None, drafted_from: DraftedFrom | None = None,
 ) -> ModuleDetail:
     """The card, its versions, and everything the latest manifest says that a card has no room for."""
     data = card.model_dump()
@@ -149,6 +161,7 @@ def module_detail(
         weighting=weighting(manifest),
         gwas_effects=gwas_effects(manifest),
         clin_sig_concordance=clin_sig_concordance(manifest),
+        drafted_from=drafted_from.sources if drafted_from is not None else None,
         # Verbatim, and `list()` rather than a copy of the reasoning: nothing here orders, ranks or
         # derives from it. See `ModuleDetail.authority_precedence`.
         authority_precedence=list(manifest.authority_precedence) if manifest else [],

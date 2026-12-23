@@ -148,6 +148,16 @@ class LicensingInfo(BaseModel):
     declared_uses: list[str] = Field(default_factory=list)
 
 
+class DraftedSource(BaseModel):
+    """One source an author's own tables were drafted from, as the module's licensing ledger records it (0.43, S24)."""
+
+    source: str = Field(description="The ledger's `source`, e.g. `clinvar`")
+    dataset: str | None = Field(
+        default=None,
+        description="The release it was drafted from, in whatever spelling was recorded; `null`: the ledger names none",
+    )
+
+
 class WeightingInfo(BaseModel):
     """What the module says its authored `weight` column means (0.6, RM92). All three free text.
 
@@ -516,6 +526,16 @@ class ModuleDetail(ModuleCard):
         ),
     )
     gwas_effects: GwasEffectsInfo | None = None
+    drafted_from: list[DraftedSource] | None = Field(
+        default=None,
+        description=(
+            "Each source the latest version's authored tables were drafted from, with its release as recorded "
+            "(0.43): the licensing ledger's rows on the `annotation` layer. The ledger travels with the spec, so this "
+            "is the publisher's word, and a row may be written by hand. It carries no verdict: nothing here says a "
+            "newer release exists. `[]`: there is a ledger and it names no such source. `null`: cannot say (the "
+            "version has no ledger, the server has not read it yet, or the detail was read from a store)"
+        ),
+    )
 
 
 class Page[T](BaseModel):
@@ -1990,6 +2010,11 @@ class ProxyLiveLeg(BaseModel):
 
     upstream: str = Field(description="The rate budget the leg spends (`gnomad`, `alphagenome`), as `/hint` charges name it")
     open: bool = Field(description="Whether this deployment runs the leg for a caller who asks online")
+    closed_because: str | None = Field(
+        default=None,
+        description="Why the leg does not run here (0.43): the operator's switch is off, or it is on and this server "
+        "lacks the client. `null` when open, and from a server before 0.43",
+    )
     setting: str = Field(description="The operator's switch, as an environment variable")
     passes: list[str] = Field(
         default_factory=list, description="The `passes=` commands whose live leg this is; closed, they skip it"

@@ -50,6 +50,7 @@ from just_dna_registry.maintenance import (
 from just_dna_registry.models.api import VALID_ACCOUNT_TYPES, AccountRename, NamespaceRename
 from just_dna_registry.permissions import VALID_NS_ROLES, VALID_ORG_ROLES
 from just_dna_registry.replay import ReplayRefused, replay_upgrade
+from just_dna_registry.services import drafted
 from just_dna_registry.services import held as held_store
 from just_dna_registry.services.accounts import RenameRefused, merge_accounts, rename_account
 from just_dna_registry.services.deploy import Point, deploy_root, read_state
@@ -647,6 +648,27 @@ def project_claims_command(
     typer.echo(
         f"{len(report.projected)} projected, {report.current} already current, {len(report.failed)} failed"
     )
+    if report.failed:
+        raise typer.Exit(code=1)
+
+
+@app.command("project-drafted")
+def project_drafted_command(
+    every: bool = typer.Option(False, "--all", help="Read every version again, not only the unread or out-of-date ones"),
+    namespace: str = typer.Option(None, "--namespace", "-n", help="Limit to one namespace"),
+) -> None:
+    """Fill `drafted_from` on the module page (0.43) for versions published before it: the sources each version's
+    licensing ledger names for its authored tables, with their releases. Reads one small stored file per version and
+    publishes nothing. A maintenance run, so it is logged, snapshotted and revertible; running it again finishes what a
+    failure left."""
+    settings = get_settings()
+    namespace = _current_namespace(settings, namespace)
+    _echo_mode(settings)
+    repo = _open_existing_db(settings)
+    report = drafted.backfill(repo, _storage(settings), every=every, namespace=namespace)
+    for line in report.failed:
+        typer.secho(f"  ✗ {line}", fg=typer.colors.RED)
+    typer.echo(f"{len(report.projected)} projected, {report.current} already current, {len(report.failed)} failed")
     if report.failed:
         raise typer.Exit(code=1)
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Which latest versions on a live catalog carry X (desk #613).
 
-    uv run --no-sync python scripts/catalog-census.py --url https://module-polygon.just-dna.life --has-file resolution.csv
+    uv run --no-sync python scripts/catalog-census.py --url https://polygon.just-dna.life --has-file resolution.csv
     uv run --no-sync python scripts/catalog-census.py --url URL --gene CYP2 --manifest-path compilation.compiler_version
 
 Reads public routes only (the listing, then each module's latest manifest through `RegistryClient`), makes no
@@ -115,7 +115,7 @@ def latest_cards(client: RegistryClient, include_blacklisted: bool) -> list[dict
 
 @app.command()
 def main(
-    url: str = typer.Option(..., help="The registry's base URL, e.g. https://module-registry.just-dna.life"),
+    url: str = typer.Option(..., help="The registry's base URL, e.g. https://registry.just-dna.life"),
     has_file: str | None = typer.Option(None, help="A file name in inputs, derived or artifact files (exact or basename)"),
     gene: str | None = typer.Option(None, help="A gene symbol prefix, case-folded, over stats.genes"),
     manifest_path: str | None = typer.Option(None, help="A dotted ModuleManifest path, e.g. compilation.compiler_version; set and non-empty matches"),

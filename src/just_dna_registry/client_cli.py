@@ -205,7 +205,8 @@ def cache_status(
             typer.secho(f"live leg {leg.upstream}: open ({reaches})", fg=typer.colors.GREEN)
         else:
             typer.secho(
-                f"live leg {leg.upstream}: closed by the operator ({leg.setting}); {reaches} skip it",
+                f"live leg {leg.upstream}: closed: "
+                f"{leg.closed_because or f'by the operator ({leg.setting})'}; {reaches} skip it",
                 fg=typer.colors.YELLOW,
             )
     shown = 0

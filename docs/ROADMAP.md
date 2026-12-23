@@ -124,7 +124,7 @@ parquet isn't byte-deterministic across arrow versions. Not needed today.)
 
 ### Current state (2026-07-07) — v0.4.0, live
 
-**Live** at <https://module-registry.just-dna.life>. Depends on the published PyPI packages
+**Live** at <https://registry.just-dna.life>. Depends on the published PyPI packages
 `just-dna-format>=0.1.0` + `just-dna-compiler>=0.1.0`. **39 tests green**; full integration run
 passed against the live server. Packaged **client-first**: default install is the reference client
 (`from just_dna_registry import RegistryClient`); the server is the `[server]` extra.
@@ -1555,12 +1555,12 @@ the rehearsal has passed and before production moves.
 - **Integration ledger 2026-12-21, the minor: built on branch 0.40** (2026-12-23; owner: lead): V2, V4, V5, V8 to V13,
   V15, V19, V20, V24 and V50, with `docs/INTEGRATION_0_40.md`. Published on PyPI as 0.40.0; what is left is its deploy (desk #949). V48
   `waits until` the first published module binds a score (the *Fill a bound score's terms* item's query).
-- **The Atlas half of the variant-impact check** (from V19; severity low, owner: lead; **`unattended`**, the minor after
-  0.40). `/check?variant_impact=` reads the snapshot and names the variants too close to `impact_threshold`; upstream can
-  ask the Atlas about those, one paced call each, 200 by default. **Rarely worth it**: over the
-  whole lane (2026-12-23) 2,001 of 41,474 score values are an interval at all, the widest 0.0007 PHRED. Left out of 0.40 because a `/check` holds the one
-  enrichment permit meanwhile. To build: under `REGISTRY_PROXY_ALPHAGENOME`, a small cap of our own, charged on the
-  `alphagenome` ledger, the channel closed after. Done when a straddling variant comes back refined on the polygon.
+- **The Atlas half of the variant-impact check: canceled** (from V19; the lead, 2026-12-23). `/check?variant_impact=` names the
+  variants too close to `impact_threshold`, and upstream can ask the Atlas about each. **The answer never comes back**: on a
+  score its `_refine` appends the variant to `refined` and drops the number (`alphagenome_check.py`, enricher 0.13.0), so
+  neither the result nor its own CLI says which side of the threshold the variant is on. Ours would have held the one
+  enrichment permit for paced calls to return a count, for a case that is rare (2,001 of 41,474 score values are an
+  interval, the widest 0.0007 PHRED). The gap goes upstream; reopen when a refined variant carries its score.
 - **Integration ledger 2026-12-21, box checks** (owner: lead; **`unattended`**, read-only on both boxes): U1, a
   catalog query for stored `overrides.csv` `suppress` keys ending `:None`; U2, the HLA allele names in the haplotype
   and diplotype tables of the HLA-gene modules (if any, `ipd_imgt_hla` is built on whale); V5's cause, read from the
@@ -2285,10 +2285,46 @@ the rehearsal has passed and before production moves.
     fixed by the author re-drafting from a fresh spec directory (a re-draft appends beside the
     superseded rows, so an in-place one makes things worse), never by `registry upgrade`.
 
-  **State (the pm, 2026-12-16): `unattended`, owner: lead, a minor on the first registry minor branch after 0.39.**
-  Nothing blocks it: the shape is the operator-side refresh above, and the rules are written. The first build
-  shows the verdict on the detail view and in the JSON only. Whether it may filter or sort is decided after it
-  ships, as its own additive minor: a facet added later breaks nobody, and one withdrawn later does.
+  **Design for 0.43 (the lead, 2026-12-23), not built: read *Measured* below it first.**
+
+  - *What a version recorded* is projected into the catalog, not read from storage: `versions.source_datasets`, a JSON list
+    of `{source, layer, dataset}` from the stored licensing table, blank `dataset` rows left out. Storage may be HuggingFace
+    since 0.41, so a read per request would be egress on an anonymous route. Written at publish and never a reason to fail
+    one; NULL is *not projected*, `[]` is *records no release*. The refresh command fills NULLs for each module's latest version.
+  - *What a source publishes now* is a table, `source_releases(source, label, checked_at, failure, failed_at)`, written only by
+    `registry refresh-sources`: every member of upstream's `default_probes()`, asked once. An answer replaces `label` and
+    `checked_at` (a NULL label is *answered and named none*) and clears the failure. A failure writes `failure` (upstream's
+    reason word) and `failed_at` and **leaves the last good answer standing**, since "behind" proven last week is still true.
+  - *The verdict* is made at read time by upstream's `check_dataset_currency`, always with injected probes over that table,
+    never `None`, which would build upstream's live ones on a request path. A test holds the detail route to no socket.
+  - *Served* as `source_currency` on the module detail, outside `verification`: `legs[]` of `source`, `layer`, `recorded`,
+    `current`, `behind`, `unchecked`, `checked_at`, `last_failure`, and `not_checked` for the block. Upstream's words pass
+    through by name; two are ours, because upstream's would be false: `never_refreshed`, a source upstream can probe and
+    this box has not, and `not_projected`. `behind: null` is always unknown, on the page too. From a store: `null`.
+  - *Not in it*: no filter, no sort, no card field, no rebuild trigger, no schedule (the operator's timer).
+
+  **Measured 2026-12-23, after its critic: the verdict has almost nothing to say.**
+
+  - **Counted over a copy of production, each module's latest version** (33): every one carries a label for a probeable source,
+    but on a *derived* layer (`resolution`), which nobody drafted: this server looked those rows up in its own snapshot. On the
+    layer S24 means (`annotation`, upstream's `DRAFTED_LAYERS`) five have one: four ClinVar (`cardio`, `cancer` 2026-11-15,
+    `pathogenic`, `smell` 2026-06-27) and one `PGS Catalog 2026-08`, a spelling no probe returns. The polygon has one, the same
+    PGS label. ClinVar publishes weekly, so the four read *behind* always, and the other 29 *unknown*.
+  - **Upstream's comparison is inequality over a live probe, and a stored answer breaks it** (both run): a label *newer* than
+    the last refresh reads `behind: true`, and so does any other spelling (`clinvar_eutils_...`, `PGS Catalog 2026-08`).
+  - **If the verdict is ever built**: drafted layers only (a derived leg's remedy is the operator's pull and re-derivation, not
+    a re-draft); `behind: false` turns `null` once a later probe failed, and the page says "no newer release as of", never
+    "current"; both guards above; the probe answers outside the catalog DB, or each scheduled refresh becomes a changing run
+    that blocks `revert-run` of the last sweep; the backfill as a command of its own with a projector stamp; and no enricher
+    installed is a stated reason, never an error on a module page.
+  - **Sized by the pm, 2026-12-23 (654351807): the smaller one, in 0.43; the verdict is declined for now.** Reopen it when a
+    drafted source that releases slower than ClinVar is carried by several catalog modules. The smaller one: serve what was drafted from what, with no verdict: `drafted_from` on the detail, the
+    `annotation` legs' `source` and `dataset` as recorded, projected at publish. "ClinVar, 2026-06-27" tells a reader what S24
+    wanted them to know, for every source and in every spelling (12 of the 33 modules), with no probe, schedule or guard.
+
+  **State (2026-12-23): `drafted_from` is built on branch 0.43** (`services/drafted.py`, `registry project-drafted`), for every
+  version and not the latest alone, since a yank shows an older one. The verdict stays declined under the reopening
+  condition above.
 
 - ✅ **done** (2d1b6fd, in 0.28.0, `columns.py`; marked 2026-11-14). **Name the format release a rejected column arrived in** (**severity medium, unattended**: its gate, the format 0.7
   deployment in the next bullet, was met on 2026-11-04; owner: lead; motivated by **S18**, reopened and

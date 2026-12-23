@@ -6,12 +6,12 @@ consumers browse, search, download, and integrity-verify. The webui and Dagster 
 consumers of this API; since 0.23 the server also carries its own small **console** at `/ui/`, a
 browser page over the same API for publishers and operators (not a replacement for the webui's Store).
 
-**Live:** <https://module-registry.just-dna.life> · health `GET /health` · API under `/api/v1`
-· interactive docs at [`/docs`](https://module-registry.just-dna.life/docs) · console at
-[`/ui/`](https://module-registry.just-dna.life/ui/).
+**Live:** <https://registry.just-dna.life> · health `GET /health` · API under `/api/v1`
+· interactive docs at [`/docs`](https://registry.just-dna.life/docs) · console at
+[`/ui/`](https://registry.just-dna.life/ui/).
 
 **Two instances, one image** (0.12). Production is the catalog above. The **polygon**
-(<https://module-polygon.just-dna.life>, `REGISTRY_MODE=test`) is where you rehearse a publish: it
+(<https://polygon.just-dna.life>, `REGISTRY_MODE=test`) is where you rehearse a publish: it
 accepts `test-`prefixed data and lets you *delete* it again, which production deliberately does not.
 
 See [docs/SPEC.md](docs/SPEC.md) for the full design and [docs/ROADMAP.md](docs/ROADMAP.md) for
@@ -32,7 +32,7 @@ calls + integrity verification:
 ```python
 from just_dna_registry import RegistryClient
 
-with RegistryClient("https://module-registry.just-dna.life", token="mk_live_…") as mkt:
+with RegistryClient("https://registry.just-dna.life", token="mk_live_…") as mkt:
     print(mkt.list_modules())
     mkt.import_module("just-dna-seq", "coronary", "1.0.0", "coronary_v1.zip")   # publish a zip
     mkt.download("just-dna-seq", "coronary", "1.0.0", "./coronary")             # fetch + verify
@@ -42,7 +42,7 @@ with RegistryClient("https://module-registry.just-dna.life", token="mk_live_…"
 Or the `registry-client` CLI (ships with the client install):
 
 ```bash
-export REGISTRY_URL=https://module-registry.just-dna.life REGISTRY_TOKEN=mk_live_…
+export REGISTRY_URL=https://registry.just-dna.life REGISTRY_TOKEN=mk_live_…
 registry-client list
 registry-client download just-dna-seq coronary 1.0.0 ./coronary
 ```
@@ -55,8 +55,8 @@ amends, the `/validate` and `/check` dry runs with their full reports, publish, 
 onboarding. The same page runs from the client install against any registry:
 
 ```bash
-registry-client ui --url https://module-polygon.just-dna.life          # proxies the API locally
-registry-client ui --url https://module-registry.just-dna.life --token mk_live_…
+registry-client ui --url https://polygon.just-dna.life          # proxies the API locally
+registry-client ui --url https://registry.just-dna.life --token mk_live_…
 ```
 
 `REGISTRY_UI_ENABLED=false` turns it off on a server. See [docs/UI.md](docs/UI.md).

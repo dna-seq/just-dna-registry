@@ -5,7 +5,7 @@ re-implementing REST calls + integrity verification. It ships as a Python librar
 (`RegistryClient`) and an equivalent CLI (`registry-client`). Wire protocol:
 [API-REFERENCE.md](API-REFERENCE.md). Every route and the method that calls it: [ROUTES.md](ROUTES.md).
 
-**Normative for:** client **0.14.x–0.42.x** against a server speaking API `v1` (0.42 adds `derived(plan_only=)`, and reads format 0.13, which an older client cannot; 0.41 adds `store=` and an `hf://datasets/ORG/REPO` URL; 0.37 adds `seqrepo_ping`, `seqrepo_metadata` and `seqrepo_sequence`; 0.34.1 adds `rotate_key`; 0.34 adds `deploy_status` and `deploy`; 0.33 adds no method: `lane_tables` and `lane_rows` answers carry `release`, `release_unreadable` and `revision`; 0.32 adds `upgrade_status`; 0.31 adds `variant_claims`, `gene_claims` and `list_modules(pgs_id=)`; 0.30 adds `lane_tables`, `lane_rows`, and `derived(passes=, offline=, gene=, chrom=, start=, end=)`; 0.29 adds `rename_namespace`; 0.25 added nine methods
+**Normative for:** client **0.14.x–0.43.x** against a server speaking API `v1` (0.43 adds no method: `get_module` answers carry `drafted_from`; 0.42 adds `derived(plan_only=)`, and reads format 0.13, which an older client cannot; 0.41 adds `store=` and an `hf://datasets/ORG/REPO` URL; 0.37 adds `seqrepo_ping`, `seqrepo_metadata` and `seqrepo_sequence`; 0.34.1 adds `rotate_key`; 0.34 adds `deploy_status` and `deploy`; 0.33 adds no method: `lane_tables` and `lane_rows` answers carry `release`, `release_unreadable` and `revision`; 0.32 adds `upgrade_status`; 0.31 adds `variant_claims`, `gene_claims` and `list_modules(pgs_id=)`; 0.30 adds `lane_tables`, `lane_rows`, and `derived(passes=, offline=, gene=, chrom=, start=, end=)`; 0.29 adds `rename_namespace`; 0.25 added nine methods
 and moved none; 0.26 adds none and gives `RegistryError` its `headers`, `retry_after` and `bucket`;
 0.27 adds none and gives `publish` a `pack=` keyword and an archive path, needing a 0.27 server;
 0.28 adds `merge_accounts`, `rename_account` and `admin_rename_account`, gives `publish` `recover_within=`
@@ -43,7 +43,7 @@ The base URL may also be a registry's store, `hf://datasets/ORG/REPO`: read-only
 (*Reading a store*, below).
 
 ```bash
-export REGISTRY_URL=https://module-registry.just-dna.life
+export REGISTRY_URL=https://registry.just-dna.life
 export REGISTRY_TOKEN=mk_live_…
 ```
 
@@ -97,7 +97,7 @@ export REGISTRY_TOKEN=mk_live_…
 ```python
 from just_dna_registry import RegistryClient, RegistryError
 
-with RegistryClient("https://module-registry.just-dna.life", token="mk_live_…") as mkt:
+with RegistryClient("https://registry.just-dna.life", token="mk_live_…") as mkt:
     ...
 ```
 
@@ -125,7 +125,7 @@ other status and any registry before 0.26. `str(err)` names both when present.
 - **`seqrepo_ping() -> dict`, `seqrepo_metadata(identifier) -> dict`, `seqrepo_sequence(identifier,
   start=None, end=None) -> str`** (0.37) — reference bases from the deployment's bound GRCh38 FASTA, on
   seqrepo's REST paths. These methods are for a look; the clients that mint VRS ids take the URI instead:
-  `seqrepo+https://module-registry.just-dna.life/api/v1/seqrepo` for vrs-python's `create_dataproxy` and
+  `seqrepo+https://registry.just-dna.life/api/v1/seqrepo` for vrs-python's `create_dataproxy` and
   the enricher's `SequenceProxy(uri=...)`. `identifier` is `ga4gh:SQ.…`, `refseq:NC_…`, `GRCh38:1` or
   `GRCh38:chr1`; at most 20,000 bases per read (`422 window_too_large`); a box with no bound reference
   answers `503 reference_unavailable`. For a whole spec, `derived` mints its indels' ids on the server.
@@ -460,8 +460,8 @@ if the module doesn't exist yet (use `publish`) or `VERSION` isn't greater than 
 ### `ui`  *(0.23)*
 
 ```bash
-registry-client ui --url https://module-polygon.just-dna.life                 # opens a browser
-registry-client ui --url https://module-registry.just-dna.life --token mk_live_… --no-open
+registry-client ui --url https://polygon.just-dna.life                 # opens a browser
+registry-client ui --url https://registry.just-dna.life --token mk_live_… --no-open
 registry-client ui --port 0 --host 127.0.0.1                                  # any free port
 ```
 
@@ -658,8 +658,8 @@ client.deploy("previous")                   # rewind to what ran before the last
 ```
 
 ```bash
-registry-client deploy --url https://module-registry.just-dna.life           # what the box runs
-registry-client deploy 0.34.1 --wait --url https://module-registry.just-dna.life
+registry-client deploy --url https://registry.just-dna.life           # what the box runs
+registry-client deploy 0.34.1 --wait --url https://registry.just-dna.life
 ```
 
 See [UPGRADE.md](UPGRADE.md) for the order these must run in and why.

@@ -46,7 +46,7 @@ its folder, so an old one is a path and not a git checkout.
 
 ```python
 RegistryClient("hf://datasets/ORG/REPO")                    # the store alone, no registry
-RegistryClient("https://module-registry.just-dna.life", store="ORG/REPO")   # the store when the registry is away
+RegistryClient("https://registry.just-dna.life", store="ORG/REPO")   # the store when the registry is away
 ```
 
 The CLI takes the first as `--url` (or `$REGISTRY_URL`) and the second's store as `$REGISTRY_STORE`. It is in the base

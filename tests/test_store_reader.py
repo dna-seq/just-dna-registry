@@ -150,6 +150,7 @@ def test_every_read_says_what_the_api_says(api, offline) -> None:
         assert set(ours) == set(theirs) and _comparable(ours) == _comparable(theirs)
         assert ours["readme"].startswith(f"# {name}") and ours["stats"]["genes"] == ["APOE", "LPA", "TP53", "SOD2"]
         assert {ours[f] for f in _COUNTERS} == {None}
+        assert ours["drafted_from"] is None  # the index does not carry it: cannot say, never "none"
         assert offline.manifest(_SEQ, name, "1.0.0") == api.manifest(_SEQ, name, "1.0.0")
         assert offline.logs(_SEQ, name, "1.0.0") == api.logs(_SEQ, name, "1.0.0")
     for page in (1, 2):

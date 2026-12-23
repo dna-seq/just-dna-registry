@@ -1,5 +1,18 @@
 # Contract upgrades & the stale-module procedure
 
+## 0.43 — what a module was drafted from (operator note — one command per box; run on copies of both catalogs, **unrun on a live box**)
+
+No sweep and no new module versions. After the move, on each box, from its deployment folder:
+
+```
+registry project-drafted
+```
+
+It took 40 seconds for the polygon's 357 versions and 85 for production's 182, on copies, with none failing. It reads each
+published version's licensing ledger from storage and fills `drafted_from` on the module page. Until it has
+run, every module published by an earlier release shows *Not known for this version*, 0.42's sweep included. It is logged and
+revertible, names any version it could not read (exit 1), and running it again finishes those.
+
 ## 0.42 — format 0.13 (operator note — signatures first, then one sweep per box; run on 2026-12-23)
 
 A coordinated cut: all three tiers at 0.13.0. A 0.12 reader refuses 0.13 output, so move both boxes before telling anyone a
@@ -40,7 +53,8 @@ without those five flags the same command also asks the hub about each pulled la
 ## 0.41 — moving a box's files to HuggingFace (operator note — optional, unrun on a live box)
 
 Nothing here is needed to run 0.41: a box on `REGISTRY_STORAGE_BACKEND=local` stays as it is, and no module is
-recompiled. To move one, from its deployment folder, with `HF_TOKEN` (a key that writes the one dataset) in its `.env`:
+recompiled. **Move one from 0.43 on**: earlier releases can read an old folder
+listing back from the store. To move one, from its deployment folder, with `HF_TOKEN` (a key that writes the one dataset) in its `.env`:
 
 1. `registry fill-store --store ORG/REPO` reports what would be sent, and names every file that is not what its manifest
    says. A version marked ✗ has a damaged artifact on the disk: put it right first.
@@ -574,8 +588,8 @@ Confirm the tier actually moved before going on — the version the box *serves*
 matters, not the one in the lock. `/health` does **not** carry it; `/api/v1/version` does, and the
 field is `format`. Both of these were run verbatim on 2026-09-12 before being written here:
 
-    curl -s https://module-registry.just-dna.life/api/v1/version
-    curl -s https://module-polygon.just-dna.life/api/v1/version
+    curl -s https://registry.just-dna.life/api/v1/version
+    curl -s https://polygon.just-dna.life/api/v1/version
 
 On that date both answered `{"api":"v1","registry":"0.18.2","format":"0.6.1","compiler":"0.6.1",…}`
 — so **the live boxes are seven releases behind**, and the jump crosses what were two coordinated
@@ -980,7 +994,7 @@ block a publish and there is nothing for an operator to configure.
 strict side: production refuses `test-`prefixed data and serves no delete verb. An unrecognised value
 refuses to boot rather than guessing.
 
-**Standing up the polygon** (`module-polygon.just-dna.life`): same image, `REGISTRY_MODE=test`, its **own**
+**Standing up the polygon** (`polygon.just-dna.life`): same image, `REGISTRY_MODE=test`, its **own**
 `REGISTRY_DB_PATH` and artifact storage — never production's. It listens on **8100** by default (prod
 8000), a hundred apart so a misdirected client is refused rather than answered by the wrong catalog.
 `registry serve` prints the mode and, on a polygon, the three behaviours that differ.
