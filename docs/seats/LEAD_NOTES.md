@@ -37,7 +37,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 05:10 CET)
+## Now (2026-12-23, 06:10 CET)
 
 - **0.39.2 and 0.39.3 done**: on PyPI, tagged, both boxes serve 0.39.3 (`12332` no longer answers with rs332's merge);
   `httpfs` installed on whale (V28). `.worktrees/0.39.1` is finished and unlocked.
@@ -45,19 +45,20 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `/hint/variant` went from 17 s to 0.9 s. Built with `just-dna-enricher cache rebuild --only ensembl_rsid_index --out
   /data/seats/dna-cache` (6 minutes; `warm-caches --lane` declines it until 0.40). **Rebuild it after any Ensembl pull**:
   it pins the core, and a stale one is a silent return to the scan.
-- **A suite takes about 25 minutes now, not 97** (the index). `test_publish_auth`'s two-publisher lock test failed once in
-  0.39.3's queue and passed alone; from 0.40 it prints what each publish ended on. Read that if it fails again.
+- **A suite takes about 25 minutes now, not 97** (the index).
 - **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
 - U1/U2 settled (ROADMAP). **Next**: cap `duckdb<2` before the next lock upgrade (~2026-12-24).
-- **0.40.0, code complete and stamped** (branch 0.40, 274bc4a, locked worktree `.worktrees/0.40`, venv
-  `/just-dna-cache/venvs/0.40`): suite started 05:04 CET, log `/home/seats/lead-run-0.40.0.log`. Green: merge `--no-ff`
-  into main, push, `publish 0.40.0 --commit <merge> --push` **without `--deploy`**, file the desk item, then at 03:00 CET
-  on 2026-12-24 (or the first 03:00 october is on) `release-tail.py deploy 0.40.0 --minor`. No sweep. Whale's suite skips
-  the AlphaGenome tests (that lane is not copied); october ran them on the real lane 2026-12-23. Then D9, `unattended`.
+- **0.40.0 is on PyPI, tagged, merged (8cae10d), not deployed.** Desk #949, default: **2026-12-24 03:00 CET, or the
+  first 03:00 october is on**. Then, from `.worktrees/0.40`: read #949 for an answer; `UV_PROJECT_ENVIRONMENT=
+  /just-dna-cache/venvs/0.40 uv run --no-sync python scripts/release-tail.py deploy 0.40.0 --minor` (polygon, then
+  production); check `/health` on both, `GET /caches` lists no lane `stale`, one `/check?repeat_bands=true` on the polygon; no
+  sweep; post `**Withdrawn:** default applied:` on #949; post the daily line.
+- **0.40.1** (branch 0.40.1, worktree `.worktrees/0.40`, same venv): the flaky lock test fixed (it failed on a 200 ms wait
+  before the lock; the servers wait 5 s). Tests only: ship it with the first real patch, not alone.
+- **Next to build**: D9, the HuggingFace store, `unattended`; the roadmap's other `unattended` items after it.
 - Integration notes for 0.36 and 0.37 are written (D4). The next adoption is format 0.13: the pm scopes
   it from upstream's draft note; `docs/seats/LEAD.md`, "The integration pattern", says how it is built.
-- **Suite speed**: compare 0.39.3's `seconds.txt` with 0.39.2's (`~/lead-run-*/seconds.txt` on whale) before cutting any snapshot.
-- Waiting on others: the pm on V14's exemption and V20's size (654055812).
+- Waiting on others: the pm on V14's exemption (654055812); V20 is built in 0.40.
 - Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
 
 ## Open with the person
