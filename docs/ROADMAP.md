@@ -1480,7 +1480,7 @@ the rehearsal has passed and before production moves.
   renderer and `registry-client lane` print it. Done means: MITOMAP's answers carry CC-BY-3.0 with its attribution,
   `acmg`'s carry upstream's reason, and `terms` is unchanged. `Client surface:` unchanged (a new response field).
 
-- **A lane table with no `chrom` column answers `start` alone** (proposed by S44, just-module-creator, 2026-12-19;
+- ✅ **A lane table with no `chrom` column answers `start` alone** (**built 2026-12-23 on branch `s44-start-key`, off 0.41**; proposed by S44, just-module-creator, 2026-12-19;
   **severity low, unattended**, owner: lead; filed by correspondence; a minor, not sized by the pm yet). 0.38.6 stopped
   listing `start` on such a table, since `lookup` refused it alone (`position_needs_both`) and refused `chrom` beside
   it (`unknown_key`). MITOMAP's `mmutation` and `rtmutation` are the two today: upstream keys them on `start` with no

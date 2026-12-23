@@ -26,7 +26,7 @@ def _all_lanes() -> tuple[str, ...]:
 
 class LaneLookup(BaseModel):
     keys: dict[str, list[Any]] = Field(
-        description="Key column -> values, ANDed across columns: rsid, gene, chrom+start, ..."
+        description="Key column -> values, ANDed across columns: rsid, gene, chrom+start (start alone on a table with no chrom), ..."
     )
 
 
