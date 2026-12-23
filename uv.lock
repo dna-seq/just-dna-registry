@@ -586,7 +586,7 @@ wheels = [
 
 [[package]]
 name = "just-dna-compiler"
-version = "0.12.1"
+version = "0.12.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "just-dna-format" },
@@ -594,9 +594,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/64/62/c769e89793c1c4ee97e53479d8237baa9a641533ab66b7486524e93b2e9e/just_dna_compiler-0.12.1.tar.gz", hash = "sha256:7cdbd5f10e48441d7f90da8c5d7a5ef3bc06969113d5af647b5055ba7def7fb6", size = 349537, upload-time = "2026-12-21T00:59:26.761Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/14/ec/e853d0ba1f2f96615cfe63c9f25f7891fdcdac1b806d73bd6d3bbb0752fa/just_dna_compiler-0.12.3.tar.gz", hash = "sha256:8105f38ea601f2152266412f351cfe183f3b0bab89f9cf49367bbfdd7a6aeff8", size = 351038, upload-time = "2026-12-22T08:17:57.755Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/03/7f/3a15149d76e99f0db0693309ee5619f0e4efe4f97f310491b0f7da6614f3/just_dna_compiler-0.12.1-py3-none-any.whl", hash = "sha256:c0c9312c5049492f769916bab3673da75335e7688872e05c587a2cd68ea3b296", size = 377009, upload-time = "2026-12-21T00:59:25.555Z" },
+    { url = "https://files.pythonhosted.org/packages/13/70/938789292747c3334d818ae7c702a66700a591dcd6e5d5c423b3af5731f1/just_dna_compiler-0.12.3-py3-none-any.whl", hash = "sha256:d701d53a16b2d689103eb9b8f85b7a456ec1d9247defbb13293a944ca9e03bbf", size = 378535, upload-time = "2026-12-22T08:17:56.472Z" },
 ]
 
 [package.optional-dependencies]
@@ -606,7 +606,7 @@ compat = [
 
 [[package]]
 name = "just-dna-enricher"
-version = "0.12.1"
+version = "0.12.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "duckdb" },
@@ -620,27 +620,27 @@ dependencies = [
     { name = "tenacity" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a2/24/5e2d5111383539f535261962aea0af6417451364bc65720ec068b68ed523/just_dna_enricher-0.12.1.tar.gz", hash = "sha256:372d82151b907b18616f78af1116715f282b8961d2d17dc55784ae95e42e69f5", size = 1247662, upload-time = "2026-12-21T00:59:30.626Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e5/99/e38914526131b347f53676a86d6e1ebca247b72df6b529003a2ab138f610/just_dna_enricher-0.12.3.tar.gz", hash = "sha256:394b51404365331db8312d23575540a9c5188b6f28624aa9146fca1be4026ac5", size = 1252133, upload-time = "2026-12-22T08:18:01.716Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/79/e0/f17f0bd86b741f4c1d6b3acc31149380baa650cf2b78787549f019687e0b/just_dna_enricher-0.12.1-py3-none-any.whl", hash = "sha256:850d0024a0dcb0b45ccd5ca05d3ecbf205874c2baf84ed70d78b0d18d875a6b0", size = 1358743, upload-time = "2026-12-21T00:59:29.079Z" },
+    { url = "https://files.pythonhosted.org/packages/8e/d4/23de4521238cc8afcf32480b50b3619f97de0545989d4cec29139d21f56f/just_dna_enricher-0.12.3-py3-none-any.whl", hash = "sha256:3adcb8f76afc7ee5b3f7be4a0d2cc0e136c03833c4b1ff542715463c8ed8e6e3", size = 1363243, upload-time = "2026-12-22T08:18:00.164Z" },
 ]
 
 [[package]]
 name = "just-dna-format"
-version = "0.12.1"
+version = "0.12.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/24/72/9eed4404f592f9223ce4ca914ea9b5270e513cc65843a0460f2e63c20a40/just_dna_format-0.12.1.tar.gz", hash = "sha256:c888775442ce6fb48ed50933be8e3c3b0d0c147bf6fd2d29959258ba58c7c5bd", size = 383903, upload-time = "2026-12-21T00:59:23.295Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6d/ff/dbeec2ec627a7a6de9414888c55c21872afa6a3d9eca8f5936c74b407dd2/just_dna_format-0.12.3.tar.gz", hash = "sha256:9ef42fba79fcb2d9fddc62ff642ca2ac619dddb5d996c40c3f1aff8f9b6d2ad8", size = 384137, upload-time = "2026-12-22T08:17:54.429Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6a/b8/93ed95b8569dffce59fd7f3c95b63f2a308e2deb3f9470140b80939e3e9f/just_dna_format-0.12.1-py3-none-any.whl", hash = "sha256:80fdc2f4d67c0d18d245512962385bcaa298061f54d9704930db4889da44b795", size = 419437, upload-time = "2026-12-21T00:59:22.025Z" },
+    { url = "https://files.pythonhosted.org/packages/5c/57/990727c99d2483065e6a8bed645720714229bb7ce40449672ac808749788/just_dna_format-0.12.3-py3-none-any.whl", hash = "sha256:f0b51e154eefb5f4ef637d73a91317f3b5600174debcc50027039a62cad48638", size = 419640, upload-time = "2026-12-22T08:17:53.347Z" },
 ]
 
 [[package]]
 name = "just-dna-registry"
-version = "0.40.0"
+version = "0.40.1"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
@@ -657,6 +657,7 @@ compiler = [
     { name = "just-dna-compiler" },
 ]
 server = [
+    { name = "duckdb" },
     { name = "eliot" },
     { name = "fastapi" },
     { name = "huggingface-hub" },
@@ -680,15 +681,16 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "duckdb", marker = "extra == 'server'", specifier = "<2" },
     { name = "eliot", marker = "extra == 'server'", specifier = ">=1.17.5" },
     { name = "fastapi", marker = "extra == 'server'", specifier = ">=0.139.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "huggingface-hub", marker = "extra == 'server'", specifier = ">=0.34.0" },
-    { name = "just-dna-compiler", marker = "extra == 'compiler'", specifier = ">=0.12.1,<0.13" },
-    { name = "just-dna-compiler", marker = "extra == 'server'", specifier = ">=0.12.1,<0.13" },
-    { name = "just-dna-compiler", extras = ["compat"], marker = "extra == 'compat'", specifier = ">=0.12.1,<0.13" },
-    { name = "just-dna-enricher", marker = "extra == 'server'", specifier = ">=0.12.1,<0.13" },
-    { name = "just-dna-format", specifier = ">=0.12.1,<0.13" },
+    { name = "just-dna-compiler", marker = "extra == 'compiler'", specifier = ">=0.12.3,<0.13" },
+    { name = "just-dna-compiler", marker = "extra == 'server'", specifier = ">=0.12.3,<0.13" },
+    { name = "just-dna-compiler", extras = ["compat"], marker = "extra == 'compat'", specifier = ">=0.12.3,<0.13" },
+    { name = "just-dna-enricher", marker = "extra == 'server'", specifier = ">=0.12.3,<0.13" },
+    { name = "just-dna-format", specifier = ">=0.12.3,<0.13" },
     { name = "pydantic", marker = "extra == 'server'", specifier = ">=2.13.4" },
     { name = "pydantic-settings", marker = "extra == 'server'", specifier = ">=2.7.0" },
     { name = "pyjwt", marker = "extra == 'server'", specifier = ">=2.10.0" },

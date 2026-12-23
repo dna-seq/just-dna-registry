@@ -6,6 +6,23 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.40.1] — 2026-12-23
+
+**Client surface:** unchanged.
+
+- **A snapshot-only `/hint/variant` places a withdrawn indel** (integration ledger V53). dbSNP's history records an
+  insertion or deletion without the base before it, and the offline lookup was handed no reference to read it from, so
+  it answered "needs a reference anchor" on a server holding the whole genome. It now reads the server's own bound
+  FASTA, still asking nobody and charging nothing. Without a bound reference the answer is as before.
+- **Format, compiler and enricher floor at 0.12.3.** gnomAD's answer for a multi-allelic rsID (`rs334`) no longer loses
+  the whole batch it was asked in (upstream RM631). A fresh install of the `server` extra resolved duckdb 2, on which
+  enricher 0.12.1 refuses every folded-key lookup (RM629): the floor carries the fix, and duckdb is held below 2 as
+  well, because duckdb 1 cannot open a file duckdb 2 wrote and our servers share one cache folder.
+- **No sweep is asked for, and the next one re-derives more** (operators). Upstream declares `resolution.csv` derived
+  differently since 0.12.3 (RM631, gnomAD's live link), so the next `registry upgrade --apply`, whatever it is run for,
+  re-publishes every module whose table an older enricher wrote, one PATCH each. Read its `--dry-run` first.
+- Tests: the two-publisher lock test no longer fails on a slow disk.
+
 ## [0.40.0] — 2026-12-23
 
 **Client surface:** no call breaks. `check` takes five new optional keywords, `hint_litvar` is new, and `import_module`

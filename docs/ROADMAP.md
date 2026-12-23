@@ -1372,11 +1372,11 @@ on the desk: that broad token or one limited to the store's repo, with the exact
 
 ## Next registry version (post-0.11)
 
-- **Cap `duckdb<2` before the next `uv lock --upgrade`** (upstream RM629, relayed by correspondence 2026-12-22;
-  owner: lead; **`waits until`** the next dependency bump, the weekly one due about 2026-12-24). On duckdb 2.0.1
-  enricher 0.12.1 fails every folded-key lookup (`BinderException`) and two damaged-file fallbacks crash. Our lock
-  holds 1.5.6, so nothing breaks today, but nothing caps it. A constraint with RM629's reason beside it; it lifts when
-  upstream names the enricher release that makes 2.x safe (correspondence relays it).
+- **duckdb 2, as its own step** (owner: lead; severity low; capped at `duckdb<2` in 0.40.1, 2026-12-23). The first
+  reason for the cap is gone: enricher 0.12.3 runs on 2.x (upstream RM629), and it is our floor. What is left is that
+  duckdb 1.x cannot open a database file 2.x wrote, and both servers read one cache folder. **State: `waits until`
+  both servers run one release that locks 2.x**, moved in one night: lift the cap, relock, deploy both, and only then
+  build a lane (`warm-caches --apply`). A rollback to 1.x after that needs the lanes rebuilt.
 - **Integration ledger 2026-12-21, the patches** (`docs/INTEGRATION_LEDGER.md`, ids from
   `docs/integration-ledger/verified.md`, which holds each gap's evidence and fix; the pm, D3; owner: lead;
   **`unattended`, the two high ones first**). Every patch-sized confirmed gap, in as many patches as the lead likes:
@@ -1388,8 +1388,8 @@ on the desk: that broad token or one limited to the store's repo, with the exact
   repair, never a re-run; the model doc, the hint, the `/check` note, the CLI, two reference docs and the test that
   pins the old premise); then V6, V7, V14, V16, V17, V18, V20, V21; then the low ones, V22, V23, V25, V27 to V47 (V26
   stays as decided in 0.35 unless the lead reopens it), V49, V51, V52; and V55 (medium), V56, V57, added after the
-  read. V53's half of ours (hand the sequence source to offline `/hint/variant`) `waits until` upstream's S235 ships (accepted
-  as their RM623, for enricher 0.12.3; 3fa9936). Done when each id is built or answered in the
+  read. V53's half of ours (the sequence source handed to an offline `/hint/variant`) is **built in 0.40.1** on enricher
+  0.12.3 (their RM623). Done when each id is built or answered in the
   ledger's table.
 - **The rsID index on both boxes: done 2026-12-23** (V26's other half). Built in 6 minutes on whale, read by both. Before
   and after: a snapshot-only rsID lookup 17 s and 0.9 s, the release suite 97 and 25 minutes. It pins the Ensembl core,
