@@ -587,6 +587,7 @@ export interface CacheLaneStatus {
 export interface ProxyLiveLeg {
   upstream: string;
   open: boolean;
+  closed_because: string | null;
   setting: string;
   passes: string[];
   hint_flags: string[];

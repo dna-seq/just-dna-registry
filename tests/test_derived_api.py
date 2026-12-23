@@ -513,6 +513,7 @@ def test_an_opened_atlas_runs_the_pass_and_reports_upstreams_result(tmp_path, mo
     from just_dna_registry.services import derived as derived_service
 
     monkeypatch.setattr(expression, "enrich_expression", atlas)
+    monkeypatch.setattr(expression, "ATLAS_CLIENT_AVAILABLE", True)
     # The box's own enrichment stays offline (the default): the caller's offline=false still reaches the
     # Atlas (0.30.1; through 0.30.0 the box's setting won and the pass answered "skipped: offline").
     client = _app(tmp_path, proxy_alphagenome=True)

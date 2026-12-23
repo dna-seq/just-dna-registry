@@ -2010,6 +2010,11 @@ class ProxyLiveLeg(BaseModel):
 
     upstream: str = Field(description="The rate budget the leg spends (`gnomad`, `alphagenome`), as `/hint` charges name it")
     open: bool = Field(description="Whether this deployment runs the leg for a caller who asks online")
+    closed_because: str | None = Field(
+        default=None,
+        description="Why the leg does not run here (0.43): the operator's switch is off, or it is on and this server "
+        "lacks the client. `null` when open, and from a server before 0.43",
+    )
     setting: str = Field(description="The operator's switch, as an environment variable")
     passes: list[str] = Field(
         default_factory=list, description="The `passes=` commands whose live leg this is; closed, they skip it"

@@ -273,10 +273,41 @@ def test_a_closed_live_leg_is_said_up_front_and_a_flipped_switch_is_never_served
     skip = passes._frequencies(tmp_path, closed, offline=False, clients=None)
     assert skip.status == "skipped" and a["gnomad"]["setting"] in skip.detail
 
+    monkeypatch.setattr(passes, "_atlas_client_available", lambda: True)  # the switches are what is asked here
     for upstream, leg in a.items():
+        assert (leg["closed_because"] is None) is leg["open"], leg
         assert leg["passes"] or leg["hint_flags"], f"{upstream} reaches nothing"
         monkeypatch.setenv(leg["setting"], "true")
         assert passes.leg_open(Settings(), upstream) is True, leg["setting"]
+
+
+def test_a_leg_switched_on_without_its_client_is_closed_and_says_so(tmp_path, monkeypatch) -> None:
+    """S46 (0.43): the polygon had the Atlas switched on and no `[atlas]` extra, was reported open, and failed every
+    request. Upstream's own flag decides, the report and the pass give one reason, and nothing is charged."""
+    import just_dna_enricher.expression as expression
+
+    from just_dna_registry.services import passes
+
+    settings = Settings(
+        db_path=tmp_path / "a.db", storage_backend="local", storage_root=tmp_path / "sa", proxy_alphagenome=True
+    )
+    interval = passes.ExpressionInterval("CYP2C19", "10", 94762000, 94772000, plan_only=True)
+
+    def leg() -> dict:
+        with TestClient(create_app(settings)) as client:
+            return next(x for x in body(client)["proxy_live_legs"] if x["upstream"] == "alphagenome")
+
+    monkeypatch.setattr(expression, "ATLAS_CLIENT_AVAILABLE", False)
+    closed = leg()
+    assert closed["open"] is False and "`atlas` extra" in closed["closed_because"]
+    skip = passes._expression(tmp_path, settings, False, interval)
+    assert skip.status == "skipped" and closed["closed_because"] in skip.detail
+    assert passes.estimate_charges({}, ["alphagenome expression"], settings) == {}
+
+    monkeypatch.setattr(expression, "ATLAS_CLIENT_AVAILABLE", True)
+    opened = leg()
+    assert opened["open"] is True and opened["closed_because"] is None
+    assert passes.estimate_charges({}, ["alphagenome expression"], settings) == {"alphagenome": 1}
 
 
 def test_the_live_legs_are_said_on_a_deployment_without_the_network_tier(tmp_path, monkeypatch) -> None:

@@ -22,6 +22,10 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   looked at, and never learns of our own writes. So a file stored after a look at its folder read as missing: the first live
   trial's `revert-run` put every file back and then reported them not restored. Every read now names the head commit, asked
   again after each write. A box storing on its own disk was never affected. Move a box to the store from 0.43, not before.
+- **`GET /caches` no longer calls the AlphaGenome leg open on a server that cannot run it** (S46). The polygon had the switch
+  on and no Atlas client, so every `alphagenome expression` request failed, a `plan_only` one too. Such a leg now reads
+  `open: false`, the new `proxy_live_legs[].closed_because` says why, and the pass is `skipped` with the same sentence,
+  free of charge. `registry-client caches` and the console print it.
 - **Weekly dependency bump**: fastapi 0.168.4, starlette 1.11.2, python-multipart 0.0.37, huggingface-hub 2.8.0, typer 0.29.5 and five
   small ones. Nothing the registry calls changed. An upload whose multipart part header holds a bare line feed is now refused.
 - **The docs name the servers by their short hosts**, `registry.just-dna.life` and `polygon.just-dna.life`. The longer
