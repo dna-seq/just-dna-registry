@@ -30,6 +30,8 @@ lockstep, so upgrade `registry-client` and the server together.
 - **`registry warm-caches --verify` reads each selected lane's files and compares them with their recorded digests**
   (RM612). A damaged or missing file is named, nothing is provisioned, and it exits 1. Not part of the plain dry run,
   because it reads the lanes whole.
+- **`registry rederive-signatures` lists a split only where two modules shared a signature.** It listed every module
+  whose versions differ, 124 on the test server, around the merges an operator has to read.
 - **An uploaded `draft_rows.csv` is kept with the version** (RM560), so an upgrade knows which rows were copied from a
   source and does not count a copy as agreement with it. Both upload forms carry it, and the answer says that a download
   does not. `POST /drafts` hands it back with the drafted tables.

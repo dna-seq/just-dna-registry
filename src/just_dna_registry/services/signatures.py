@@ -148,26 +148,24 @@ def collision_report(
     the distinct modules that now do. Both are keyed on `(namespace, name)`, not on version: two
     versions of the *same* module sharing a signature is normal and allowed.
     """
-    by_old: dict[str, set[str]] = defaultdict(set)
     by_new: dict[str, set[str]] = defaultdict(set)
     for change in changes:
         if change.new is None:
             continue
         module = f"{change.namespace}/{change.name}"
-        if change.old:
-            by_old[change.old].add(module)
         by_new[change.new].add(module)
 
-    # A split is one old hash whose modules land on more than one new hash.
-    new_by_module: dict[str, set[str]] = defaultdict(set)
+    # A split is one old hash that two modules shared and no longer do. Read off the versions that held that hash: a
+    # module's other versions have other data, so theirs say nothing here (0.42: the polygon's 124 "splits" were that).
+    landed: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     for change in changes:
-        if change.new is not None:
-            new_by_module[f"{change.namespace}/{change.name}"].add(change.new)
+        if change.new is not None and change.old:
+            landed[change.old][f"{change.namespace}/{change.name}"].add(change.new)
 
     splits = [
         (old, sorted(modules))
-        for old, modules in sorted(by_old.items())
-        if len({n for m in modules for n in new_by_module[m]}) > 1
+        for old, modules in sorted(landed.items())
+        if len(modules) > 1 and len(set().union(*modules.values())) > 1
     ]
     merges = [
         (new, sorted(modules)) for new, modules in sorted(by_new.items()) if len(modules) > 1

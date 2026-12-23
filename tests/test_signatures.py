@@ -181,3 +181,19 @@ def test_collisions_are_reported_by_module_not_by_version(tmp_path: Path) -> Non
     changes = plan_rederivation(client.app.state.repo, client.app.state.storage)
     splits, merges = collision_report(changes)
     assert splits == [] and merges == []
+
+
+def test_a_split_needs_two_modules_that_shared_the_old_hash() -> None:
+    """One module whose two versions hold different data is no split; the polygon's 124 were all that shape."""
+    from just_dna_registry.services.signatures import SignatureChange
+
+    def change(name: str, version: str, old: str, new: str) -> SignatureChange:
+        return SignatureChange(version_id=0, namespace="ns", name=name, version=version, old=old, new=new,
+                               genome_build="GRCh38", error=None)
+
+    alone = [change("alpha", "1.0.0", "a", "A"), change("alpha", "1.1.0", "b", "B")]
+    assert collision_report(alone) == ([], [])
+    parted = [*alone, change("beta", "1.0.0", "b", "C")]
+    assert collision_report(parted) == ([("b", ["ns/alpha", "ns/beta"])], [])
+    joined = [*alone, change("gamma", "1.0.0", "c", "B")]
+    assert collision_report(joined) == ([], [("B", ["ns/alpha", "ns/gamma"])])
