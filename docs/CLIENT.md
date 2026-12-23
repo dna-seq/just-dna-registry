@@ -5,7 +5,7 @@ re-implementing REST calls + integrity verification. It ships as a Python librar
 (`RegistryClient`) and an equivalent CLI (`registry-client`). Wire protocol:
 [API-REFERENCE.md](API-REFERENCE.md). Every route and the method that calls it: [ROUTES.md](ROUTES.md).
 
-**Normative for:** client **0.14.x–0.38.x** against a server speaking API `v1` (0.37 adds `seqrepo_ping`, `seqrepo_metadata` and `seqrepo_sequence`; 0.34.1 adds `rotate_key`; 0.34 adds `deploy_status` and `deploy`; 0.33 adds no method: `lane_tables` and `lane_rows` answers carry `release`, `release_unreadable` and `revision`; 0.32 adds `upgrade_status`; 0.31 adds `variant_claims`, `gene_claims` and `list_modules(pgs_id=)`; 0.30 adds `lane_tables`, `lane_rows`, and `derived(passes=, offline=, gene=, chrom=, start=, end=)`; 0.29 adds `rename_namespace`; 0.25 added nine methods
+**Normative for:** client **0.14.x–0.41.x** against a server speaking API `v1` (0.41 adds `store=` and an `hf://datasets/ORG/REPO` URL; 0.37 adds `seqrepo_ping`, `seqrepo_metadata` and `seqrepo_sequence`; 0.34.1 adds `rotate_key`; 0.34 adds `deploy_status` and `deploy`; 0.33 adds no method: `lane_tables` and `lane_rows` answers carry `release`, `release_unreadable` and `revision`; 0.32 adds `upgrade_status`; 0.31 adds `variant_claims`, `gene_claims` and `list_modules(pgs_id=)`; 0.30 adds `lane_tables`, `lane_rows`, and `derived(passes=, offline=, gene=, chrom=, start=, end=)`; 0.29 adds `rename_namespace`; 0.25 added nine methods
 and moved none; 0.26 adds none and gives `RegistryError` its `headers`, `retry_after` and `bucket`;
 0.27 adds none and gives `publish` a `pack=` keyword and an archive path, needing a 0.27 server;
 0.28 adds `merge_accounts`, `rename_account` and `admin_rename_account`, gives `publish` `recover_within=`
@@ -37,6 +37,10 @@ and token to the constructor.
 |---|---|---|---|
 | Base URL | `REGISTRY_URL` | `--url` | `http://127.0.0.1:8000` |
 | API key | `REGISTRY_TOKEN` | `--token` | — (required for publish/import/update) |
+| Store to read while the registry does not answer (0.41) | `REGISTRY_STORE` | — | — |
+
+The base URL may also be a registry's store, `hf://datasets/ORG/REPO`: read-only, with no registry running
+(*Reading a store*, below).
 
 ```bash
 export REGISTRY_URL=https://module-registry.just-dna.life
@@ -164,6 +168,20 @@ other status and any registry before 0.26. `str(err)` names both when present.
   (empty if none).
 - **`lookup_by_digests(digests) -> dict[str, list[dict]]`** — batch: `{digest: matches}` in one
   request (classify many local modules; digests come from their `manifest.json`).
+
+### Reading a store (0.41)
+
+A registry that keeps its artifacts in a HuggingFace dataset repo can be read there with no registry running.
+
+- **`RegistryClient("hf://datasets/ORG/REPO")`** answers `list_modules`, `get_module`, `resolve_version`, `versions`,
+  `manifest`, `logs`, `download`, `get_tarball`, `server_version` and `assert_compatible` as a registry does. Anything
+  else, every write included, raises **`StoreCannotAnswer`** (a `RegistryError`, in `just_dna_registry.errors`), and so
+  does a listing filter the store's index cannot apply (`gene`, `pgs_id`, `sort="downloads"`, ...). Counters are `None`.
+- **`RegistryClient(url, store="ORG/REPO")`** asks the registry, and reads the store when the registry does not answer (no
+  connection, a timeout, a proxy's 502, 503 or 504). It logs a warning and counts the reads in **`answered_by_store`**.
+  Nothing is written while it does.
+
+The whole contract, the index's shape included: [INTEGRATION_0_41.md](INTEGRATION_0_41.md).
 
 ### Onboarding (community self-service)
 

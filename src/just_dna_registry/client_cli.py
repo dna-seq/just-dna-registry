@@ -23,9 +23,11 @@ from just_dna_format.manifest import read_manifest, write_manifest
 
 from just_dna_registry import columns
 from just_dna_registry.client import RegistryClient, RegistryError, sent_input_hashes
+from just_dna_registry.errors import StoreCannotAnswer
 from just_dna_registry.installid import generate_install_id
 from just_dna_registry.lane_tags import reader_tag
 from just_dna_registry.specfiles import DERIVED_NOTE_FILE, DERIVED_REPORT_FILE, DRAFT_REPORT_FILE
+from just_dna_registry.store import STORE_SCHEME
 from just_dna_registry.ui import standalone
 from just_dna_registry.version import VersionInfo, compatibility_error
 
@@ -40,6 +42,7 @@ app = typer.Typer(help="Registry test client", no_args_is_help=True)
 
 _URL_ENV = "REGISTRY_URL"
 _TOKEN_ENV = "REGISTRY_TOKEN"
+_STORE_ENV = "REGISTRY_STORE"
 _SKIP_VERSION_ENV = "REGISTRY_SKIP_VERSION_CHECK"
 
 #: The `/check` passes whose `unreachable` list `check` renders. Named here rather than written into
@@ -72,6 +75,9 @@ class _CliClient(RegistryClient):
         super().__exit__(exc_type, exc, tb)
         if isinstance(exc, RegistryError) and exc.status_code == 429:
             _explain_rate_limit(exc)
+            raise typer.Exit(code=1) from exc
+        if isinstance(exc, StoreCannotAnswer):
+            typer.secho(f"✗ {exc.detail}.", fg=typer.colors.RED, err=True)
             raise typer.Exit(code=1) from exc
         detail = exc.detail if isinstance(exc, RegistryError) and isinstance(exc.detail, dict) else {}
         if isinstance(exc, RegistryError) and detail.get("error") == "spec_memory_busy":
@@ -125,10 +131,14 @@ def _client(url: str | None, token: str | None, *, need_token: bool = False) -> 
     timeout = float(os.getenv("REGISTRY_TIMEOUT", "600"))  # big modules recompile for minutes
     # Escape hatch: set REGISTRY_SKIP_VERSION_CHECK=1 to bypass the contract guard knowingly.
     check_version = os.getenv(_SKIP_VERSION_ENV, "").strip().lower() not in ("1", "true", "yes")
-    return _CliClient(base, tok, timeout=timeout, check_version=check_version)
+    # A store to read from while the registry does not answer; meaningless where `base` is a store itself.
+    store = (os.getenv(_STORE_ENV) or None) if not base.startswith(STORE_SCHEME) else None
+    return _CliClient(base, tok, timeout=timeout, check_version=check_version, store=store)
 
 
-UrlOpt = typer.Option(None, "--url", help=f"Registry base URL (or ${_URL_ENV})")
+UrlOpt = typer.Option(
+    None, "--url", help=f"Registry base URL, or a registry's store as {STORE_SCHEME}ORG/REPO, read-only (or ${_URL_ENV})"
+)
 TokenOpt = typer.Option(None, "--token", help=f"API key for publish (or ${_TOKEN_ENV})")
 
 
@@ -460,7 +470,7 @@ def list_modules(
         typer.echo(
             f"  {item['namespace']}/{item['name']}@{item['latest_version']}"
             f"  [{item['stats']['variant_count']} variants, {item['stats']['gene_count']} genes]"
-            f"  ↓{item['downloads']}  — {item['title']}"
+            f"  ↓{'?' if item['downloads'] is None else item['downloads']}  — {item['title']}"
         )
 
 
@@ -1127,6 +1137,8 @@ def ui(
     loopback, and combining a token with any other host needs `--expose-token` said out loud.
     """
     upstream = url or os.getenv(_URL_ENV) or "http://127.0.0.1:8000"
+    if upstream.startswith(STORE_SCHEME):
+        raise typer.BadParameter(f"the console needs a running registry, and {upstream} is a store")
     tok = token or os.getenv(_TOKEN_ENV)
     if tok and host not in ("127.0.0.1", "localhost", "::1") and not expose_token:
         raise typer.BadParameter(

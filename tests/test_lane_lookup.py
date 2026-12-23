@@ -117,26 +117,64 @@ def test_positions_match_as_pairs_never_as_a_cross_product(tmp_path, monkeypatch
     assert len(crossed.rows) == 6
 
 
-def test_a_table_with_no_chrom_column_lists_no_position_key(tmp_path, monkeypatch) -> None:
-    """S44 (0.38.6): MITOMAP's mutation tables carry `start` and no `chrom`; the listing offered `start`, and
-    every lookup by it was refused (`position_needs_both` alone, `unknown_key` with chrom). A table that has
-    chrom still lists it, and a lone `start` is still refused, so the listing and the lookup agree."""
+def test_start_alone_is_a_key_only_where_the_table_has_no_chrom(tmp_path, monkeypatch) -> None:
+    """S44: MITOMAP's mutation tables carry `start` and no `chrom`, every row being chrMT. Through 0.38.5 the listing
+    offered `start` there and every lookup by it was refused; 0.38.6 stopped listing it; now it answers. A table
+    that has a chrom still refuses `start` alone, and the listing and the lookup agree on both."""
     import polars as pl
 
     _fake_remote(tmp_path, monkeypatch, size=10)
-    pl.DataFrame({"gene": ["MT-TL1"], "allele": ["A3243G"], "start": [3243]}).write_parquet(
-        tmp_path / "hub" / "mito.parquet"
-    )
+    pl.DataFrame({
+        "gene": ["MT-TL1", "MT-TL1", "MT-TK"], "allele": ["A3243G", "A3243T", "A8344G"], "start": [3243, 3243, 8344],
+    }).write_parquet(tmp_path / "hub" / "mito.parquet")
+    pl.DataFrame({"gene": ["MT-TK"], "pos": [8344]}).write_parquet(tmp_path / "hub" / "mitopos.parquet")
     _, tables = lanes.lane_tables("alphagenome_avi", Settings())
     keys = {t["table"]: t["keys"] for t in tables}
-    assert set(keys) == {"avi", "mito"}
-    assert keys["mito"] == ["gene", "allele"]
+    assert set(keys) == {"avi", "mito", "mitopos"}
+    assert set(keys["mito"]) == {"gene", "allele", "start"} and set(keys["mitopos"]) == {"gene", "start"}
     assert {"chrom", "start"} <= set(keys["avi"])
+
+    def ask(table: str, **given) -> list[dict]:
+        return lanes.lookup("alphagenome_avi", table, given, Settings()).rows
+
+    assert {r["allele"] for r in ask("mito", start=[3243])} == {"A3243G", "A3243T"}
+    assert {r["start"] for r in ask("mito", start=[3243, 8344])} == {3243, 8344}
+    assert [r["allele"] for r in ask("mito", start=[3243, 8344], gene=["MT-TK"])] == ["A8344G"]
+    assert [r["pos"] for r in ask("mitopos", start=[8344])] == [8344]
+    for table, given, code in (
+        ("avi", {"start": [2]}, "position_needs_both"),
+        ("mito", {"chrom": ["MT"]}, "position_needs_both"),
+        ("mito", {"chrom": ["MT"], "start": [3243]}, "unknown_key"),
+    ):
+        with pytest.raises(lanes.LaneLookupError) as refused:
+            ask(table, **given)
+        assert refused.value.code == code, (table, given)
+
+
+def test_a_lane_read_by_gene_alone_refuses_a_start_rather_than_ignoring_it(tmp_path, monkeypatch) -> None:
+    """The JSON and CSV lanes filter by gene and read no other key, so `start` beside a gene must not pass unread."""
+    _fake_remote(tmp_path, monkeypatch, size=10)
+    small = tmp_path / "loci.json"
+    small.write_text('[{"gene": "HTT", "start": 5}]')
+    table = lanes.LaneTable("loci", [str(small)], [1], "json")
+    source = lanes.LaneSource("local", {"loci": table}, None, False, None)
+    monkeypatch.setattr(lanes, "lane_source", lambda lane, settings: source)
+    assert len(lanes.lookup("strchive", "loci", {"gene": ["HTT"]}, Settings()).rows) == 1
     with pytest.raises(lanes.LaneLookupError) as refused:
-        lanes.lookup("alphagenome_avi", "mito", {"start": [3243]}, Settings())
+        lanes.lookup("strchive", "loci", {"gene": ["HTT"], "start": [9]}, Settings())
     assert refused.value.code == "position_needs_both"
-    found = lanes.lookup("alphagenome_avi", "mito", {"gene": ["MT-TL1"]}, Settings())
-    assert [r["start"] for r in found.rows] == [3243]
+
+
+@pytest.mark.skipif(not (_CACHE / "mitomap").is_dir(), reason="needs this machine's MITOMAP snapshot")
+def test_mitomaps_own_table_answers_m_3243_by_position(tmp_path) -> None:
+    client = _client(tmp_path, mitomap_cache=_CACHE / "mitomap")
+    sdk = RegistryClient("http://testserver", transport=sdk_transport(client), check_version=False)
+    listed = {t["table"]: t["keys"] for t in sdk.lane_tables("mitomap")["tables"]}
+    for table in ("mitomap-mmutation", "mitomap-rtmutation"):
+        assert "start" in listed[table] and "chrom" not in listed[table]
+    found = sdk.lane_rows("mitomap", "mitomap-rtmutation", {"start": [3243]})
+    assert found["rows"] and {r["start"] for r in found["rows"]} == {3243}
+    assert found["compares"] == {"start": "exactly"}
 
 
 def test_a_big_remote_table_needs_a_position_key(tmp_path, monkeypatch) -> None:

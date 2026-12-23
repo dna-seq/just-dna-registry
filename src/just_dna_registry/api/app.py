@@ -48,6 +48,7 @@ from just_dna_registry.pacing import PaceLedger
 from just_dna_registry.ratelimit import default_limiter
 from just_dna_registry.services.enrich import EnrichmentGate, close_lookup_clients
 from just_dna_registry.services.hints import observed_intervals
+from just_dna_registry.services.index_keeper import IndexKeeper
 from just_dna_registry.services.spec_budget import SpecBudget
 from just_dna_registry.startup import (
     export_enricher_credentials,
@@ -63,6 +64,9 @@ from just_dna_registry.ui.mount import mount_ui
 from just_dna_registry.version import VersionInfo
 
 _request_log = logging.getLogger("registry.request")
+
+#: Methods that change nothing in the catalog but counters, which the store's index leaves out.
+_READS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
 def _build_storage(settings: Settings) -> StorageBackend:
@@ -87,7 +91,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.index_keeper.ask()  # a change made while no server ran, or an index that could not be written
         yield
+        app.state.index_keeper.close()
         # Release the shared enricher HTTP clients. They hold connections open for the process's
         # lifetime by design — that is what keeps the outbound pacing honest across requests — so
         # they need closing explicitly rather than whenever the collector gets to them.
@@ -104,6 +110,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.conn = conn
     app.state.repo = Repository(conn)
     app.state.storage = _build_storage(settings)
+    # The store's `index.json` (0.41, D9). Asked for by the middleware below after every write request, never by a route.
+    app.state.index_keeper = IndexKeeper(settings, app.state.storage)
     app.state.rate_limiter = default_limiter(settings)
     # Process-wide cap on simultaneous enrichment runs, layered on top of the per-caller `enrich`
     # token bucket: the bucket bounds one caller, this bounds the server's outbound spend. It is also
@@ -150,6 +158,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "unhandled error: %s %s", request.method, request.url.path
             )
             raise
+        if request.method not in _READS and response.status_code < 400:
+            app.state.index_keeper.ask()
         response.headers["X-Registry-Version"] = server_versions.registry
         response.headers["X-Format-Version"] = server_versions.format or ""
         response.headers["X-API-Version"] = server_versions.api
@@ -211,6 +221,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "uptime_seconds": round(time.monotonic() - started_monotonic, 1),
             "enrichment": app.state.enrichment_gate.occupancy(),
         }
+        if app.state.index_keeper.keeps_one:
+            body["index"] = app.state.index_keeper.status()
         try:
             body["catalog"] = app.state.repo.catalog_counts()
         except Exception as exc:  # noqa: BLE001 — see the docstring; reporting beats propagating

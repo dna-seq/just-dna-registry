@@ -6,10 +6,40 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased]
+## [0.41.0] — 2026-12-23
 
-**Client surface:** unchanged.
+**Client surface:** no call breaks. `RegistryClient` takes a new optional `store`, and `hf://datasets/ORG/REPO` as its URL.
+For a consumer: [INTEGRATION_0_41.md](INTEGRATION_0_41.md).
 
+No public store exists yet: production moves to HuggingFace after a live trial, which has not run. What reads and writes
+the hub here is tested against a stand-in for it.
+
+- **`RegistryClient` reads a registry's store with no registry running** (D9), alone or as the fallback of one that does
+  not answer. Listings, module details, versions, manifests and downloads keep their return types and their checks; a
+  write, a hint or a filter the store's index cannot apply refuses by name, and a counter comes back `None`. In
+  `registry-client`: `--url hf://datasets/ORG/REPO`, or `REGISTRY_STORE` beside a registry's URL.
+- **A download from a server that stores on HuggingFace works, from old clients too.** Such a server answers a file with a
+  redirect to the hub, and `RegistryClient` never followed one: `download()` would have kept the redirect's empty body
+  as the file and failed its own check. It follows now, sending the hub no key, and the server gives the bytes themselves
+  to a `RegistryClient` older than 0.41. Neither of our servers ran on this backend, so nobody met it.
+
+- **A registry that stores on HuggingFace keeps an index of its catalog in the repo** (D9). `index.json`, at the root:
+  every module with its card, its versions (each as the API lists it, with the commit that holds its files), its latest one, and the retired namespace names, so the repo can be read as
+  a catalog with no registry running. The server brings it up after every write request and at boot, a `registry`
+  command at its end, and neither writes it when it already says the same. A hub that refuses fails no publish: the
+  index stays behind until the next change, and `/health` says so (`index`, on this backend only).
+- **`registry fill-store --store ORG/REPO` moves a server's files to HuggingFace** (D9). It copies every stored version from
+  the box's disk, one commit per module, and writes the index. It sends only what the store lacks, holds each file to the
+  hash in the catalog's manifest and to the hub's own listing, and deletes nothing; a run that stopped is finished by the
+  next. A version whose artifact is damaged on the disk is named and not sent, and then no index is written. Reports only
+  without `--apply`. `docs/UPGRADE.md` has the order.
+- **The `hf` backend's repo has no default name, and must be public.** `REGISTRY_HF_REPO_ID` defaulted to production's
+  store, so a test server switched to `hf` would have written into it. With no name, or a private repo, whose modules
+  nobody could download, the server refuses to boot. Neither of our servers runs on `hf` yet.
+- **A lane table with no `chrom` column answers `start` alone** (S44). MITOMAP's `mitomap-mmutation` and
+  `mitomap-rtmutation` hold chrMT rows only and carry no `chrom`, so a position could not be asked there at all:
+  `start: [3243]` now returns their m.3243 rows, and `GET /lanes/mitomap` lists `start` for both. A table that has a
+  `chrom` still refuses `start` alone (`422 position_needs_both`), read off the table's own columns.
 - **Every route and its client method, in one list** ([ROUTES.md](ROUTES.md), S2's second half). Generated from the
   table the parity test reads, for both deployment modes, and a test fails when it falls behind the app. The table
   existed since 0.8 and could only be read in the tests.

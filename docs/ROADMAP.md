@@ -1474,9 +1474,37 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
     schema, and correspondence sends the preview to `just-dna-lite` (which builds its fallback from it, D5) and
     `just-module-creator`.
 
+**Design (the lead, 2026-12-23), on branch `0.41`.** One departure from item 1, and why. **The index goes in a commit of
+its own, after the files, not in the publish's.** A publish stores its files and then inserts its catalog row
+(`services/publish._finalize`), so an index regenerated from the catalog inside the files' commit would have to be
+built from a row not written yet, or the database's write lock held across an upload to the hub. Written after, the
+index can lag by one commit and never names a file that is not there, which is the half of the promise a reader needs.
+- **Two doors, not fifteen.** Every change to the catalog passes the end of a write request or the end of a `registry`
+  run, so those two refresh the index, and boot does once. The guard test then holds two hooks, not a list of commands.
+- **Written only when it says something new**: `CatalogIndex.content_key` leaves out the time and the counters, so a
+  star or a `/check` writes nothing. A sweep writes once, at its end.
+- **Two writers cannot undo each other**: the commit names the head it was built after (`parent_commit`); refused, it
+  is built again from the catalog. The run's journal does not hold the index, since a revert regenerates it.
+- **A failed index write never fails a publish**: it is logged, shown on `/health`, and made good by the next one.
+- **Built**: the contract (`catalog_index.py`, base install) and the builder (`services/index_build.py`), with a test
+  that places every card field. So are the write in `HfStorage`, the two hooks (`services/index_keeper.py`), and the repo
+  named explicitly and public (items 5, 6). So is the offline reader (item 3): `store.py`, a **transport** under `RegistryClient`
+  and not a second client, so no method has a second version to drift; and the redirect that clients before 0.41 cannot
+  follow, found on the way. So is the commit per version (item 1): `versions.store_commit`, **a commit that holds the folder as
+  the index describes it** and not the one that first wrote it, since the index names an amended logo or owner that the first does not hold, and a namespace
+  rename makes a folder the old commit never had. So is the move command (item 8), `registry
+  fill-store`: one commit per module, since the hub limits a repo's commits per hour; the manifest sent is the catalog's,
+  with a line for each version whose stored one differs. Its dry run over a copy of production's catalog
+  (2026-12-23, 76 seconds): all 182 versions whole, no stored manifest unlike the catalog's, 1.45 GB in 33 commits.
+  **Next**: the live rehearsal (item 7), written as `scripts/store-rehearsal.py` and tried against a registry on disk; its run
+  on the hub makes a public repo with the boxes' key, which auto mode refused the lead (2026-12-23), so the person starts it.
+
 Step 7 needs no new token (read 2026-12-23 through each box's settings: both name one with the `write` role on the
-`just-dna-seq` org; `just-dna-seq/registry` does not exist yet). Before the first repo is made the lead puts one question
-on the desk: that broad token or one limited to the store's repo, with the exact steps for the second.
+`just-dna-seq` org; `just-dna-seq/registry` does not exist yet). **The key, decided by the
+lead 2026-12-23**: the rehearsal writes with the one the boxes have, to `just-dna-seq/registry-rehearsal`, made-up modules
+only; production gets a fine-grained key that writes its one dataset and nothing else, since the present one reaches three
+more orgs from a box open to the internet. Only the person can make that key: a `**Your move:**` with the exact steps, once
+the rehearsal has passed and before production moves.
 
 ## Next registry version (post-0.11)
 
@@ -1560,7 +1588,7 @@ on the desk: that broad token or one limited to the store's repo, with the exact
   renderer and `registry-client lane` print it. Done means: MITOMAP's answers carry CC-BY-3.0 with its attribution,
   `acmg`'s carry upstream's reason, and `terms` is unchanged. `Client surface:` unchanged (a new response field).
 
-- **A lane table with no `chrom` column answers `start` alone** (proposed by S44, just-module-creator, 2026-12-19;
+- ✅ **A lane table with no `chrom` column answers `start` alone** (**merged into 0.41, 2026-12-23**; proposed by S44, just-module-creator, 2026-12-19;
   **severity low, unattended**, owner: lead; filed by correspondence; **sized by the pm 2026-12-23: into 0.41 before its cut**, additive (one
   more accepted key, no call breaks), named in `INTEGRATION_0_41.md`'s "what changed since the preview" (D8)). 0.38.6 stopped
   listing `start` on such a table, since `lookup` refused it alone (`position_needs_both`) and refused `chrom` beside

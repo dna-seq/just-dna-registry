@@ -54,6 +54,8 @@ from just_dna_registry.services import held as held_store
 from just_dna_registry.services.accounts import RenameRefused, merge_accounts, rename_account
 from just_dna_registry.services.deploy import Point, deploy_root, read_state
 from just_dna_registry.services.enrich import enricher_available, snapshot_not_current
+from just_dna_registry.services.index_build import build_index
+from just_dna_registry.services.index_keeper import refreshed_after
 from just_dna_registry.services.namespaces import NamespaceRenameRefused, rename_namespace
 from just_dna_registry.services.pmid_check import verify_pmids
 from just_dna_registry.services.publish import PublishError, Rehearsed
@@ -71,7 +73,7 @@ from just_dna_registry.services.upgrade import (
     reference_bound,
     upgrade_version,
 )
-from just_dna_registry.startup import export_enricher_credentials, legacy_db_message
+from just_dna_registry.startup import export_enricher_credentials, legacy_db_message, validate_hf_access
 from just_dna_registry.storage.base import StorageBackend
 from just_dna_registry.storage.local import LocalStorage
 from just_dna_registry.supervisor import FolderTaken, StepFailed, Supervisor, detect_source
@@ -157,6 +159,9 @@ def main(
         ctx.with_resource(
             maintenance_run(settings, command, f"registry --mode {settings.mode} {argv}".rstrip())
         )
+        # Closed before the run is, so its lines are in the run's log (0.41). Unjournaled: a revert regenerates it.
+        if settings.storage_backend != "local":
+            ctx.with_resource(refreshed_after(settings, _raw_storage(settings)))
 
 
 def _echo_mode(settings: Settings) -> None:
@@ -192,12 +197,19 @@ def _open_existing_db(settings: Settings) -> Repository:
 
 
 def _storage(settings: Settings) -> StorageBackend:
+    return journaled(_raw_storage(settings))
+
+
+def _raw_storage(settings: Settings) -> StorageBackend:
+    """The backend with no journal. For the store's index alone: any other write goes through `_storage`."""
     if settings.storage_backend == "local":
-        return journaled(LocalStorage(settings.local_storage_dir))
+        return LocalStorage(settings.local_storage_dir)
     if settings.storage_backend == "hf":
         from just_dna_registry.storage.hf import HfStorage  # imports huggingface_hub lazily
 
-        return journaled(HfStorage(settings.hf_repo_id, token=settings.hf_token))
+        if not settings.hf_repo_id:
+            raise typer.BadParameter("storage_backend=hf needs REGISTRY_HF_REPO_ID (org/name)")
+        return HfStorage(settings.hf_repo_id, token=settings.hf_token)
     raise typer.BadParameter(f"unsupported storage_backend {settings.storage_backend!r}")
 
 
@@ -546,6 +558,69 @@ def rename_namespace_command(
         typer.echo("nothing in the catalog moved; run the same command again to finish")
         raise typer.Exit(code=1)
     typer.echo(f"renamed {done.namespace} to {done.name}: {done.copied} version(s) moved")
+
+
+def _store_to_fill(settings: Settings, store: str, *, create: bool) -> Any:
+    """The HuggingFace store `fill-store` copies to, which the server need not be running on yet. `create` checks the
+    key and the repo as a server's boot on it would, and makes the repo, public, where there is none."""
+    from just_dna_registry.storage.hf import HfStorage  # imports huggingface_hub lazily
+
+    if create:
+        validate_hf_access(settings.model_copy(update={"storage_backend": "hf", "hf_repo_id": store}))
+    return HfStorage(store, token=settings.hf_token)
+
+
+@app.command("fill-store")
+def fill_store_command(
+    store: str = typer.Option(None, "--store", help="The dataset repo, org/name. Default: REGISTRY_HF_REPO_ID"),
+    apply: bool = typer.Option(False, "--apply", help="Copy; without it, report only"),
+) -> None:
+    """Copy every stored version from this box's disk to its HuggingFace store, and write the store's index (0.41).
+
+    Before a box moves to `REGISTRY_STORAGE_BACKEND=hf`, and once more after, for what was published in between. Sends
+    only what the store lacks, checks each file against the hub's own listing and the version's manifest, and deletes
+    nothing. Running it again finishes a copy that stopped. `revert-run` takes back what it recorded in the catalog, and
+    not the copies: they are in the store, not on this box. Exits 1 if any version could not be stored whole."""
+    from just_dna_registry.services.store_fill import ModuleFill, fill_store  # imports huggingface_hub
+
+    settings = get_settings()
+    _echo_mode(settings)
+    name = store or settings.hf_repo_id
+    if not name:
+        raise typer.BadParameter("name the store: --store org/name, or REGISTRY_HF_REPO_ID")
+    repo = _open_existing_db(settings)
+    target = _store_to_fill(settings, name, create=apply)
+
+    def show(line: ModuleFill) -> None:
+        what = f"{line.sent} of {line.versions} versions, {line.files} files, {line.bytes / 1e6:.1f} MB"
+        if not line.sent:
+            what = f"{line.versions} versions, nothing to send"
+        mark = "✗" if line.failed else "✓" if apply else "·"
+        typer.echo(f"  {mark} {line.module}: {what}" + (f" -> {line.commit[:12]}" if line.commit else ""))
+        for label in line.manifests_differ:
+            typer.secho(f"      ! {label}: manifest.json on the disk is not the catalog's, which is the one sent",
+                        fg=typer.colors.YELLOW)
+        for label in line.missing:
+            typer.secho(f"      ! {label} is named by the manifest and is nowhere with those bytes", fg=typer.colors.YELLOW)
+        for label in line.failed:
+            typer.secho(f"      ✗ {label}", fg=typer.colors.RED)
+
+    typer.echo(f"{settings.local_storage_dir} -> {name}")
+    lines = fill_store(repo, LocalStorage(settings.local_storage_dir), target, apply=apply, report=show)
+    failed = sum(bool(line.failed) for line in lines)
+    typer.echo(
+        f"{len(lines)} modules, {sum(line.versions for line in lines)} versions: {sum(line.sent for line in lines)} to send, "
+        f"{sum(line.bytes for line in lines) / 1e6:.1f} MB; {failed} modules with a version that is not whole"
+    )
+    if failed:
+        # An index may be behind the store and never ahead of it, so one that would name an absent file is not written.
+        typer.echo("the store's index was not written; put right what is marked ✗ and run this again")
+        raise typer.Exit(code=1)
+    if not apply:
+        typer.echo("dry run: nothing was sent (pass --apply)")
+        return
+    commit = target.write_index(lambda: build_index(repo, settings))
+    typer.echo(f"index written: {commit}" if commit else "the store's index already says this")
 
 
 @app.command("project-claims")

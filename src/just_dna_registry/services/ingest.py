@@ -25,6 +25,7 @@ def ingest_manifest(
     created_at: str | None = None,
     published_by: int | None = None,
     readme: str | None = None,
+    store_commit: str | None = None,
 ) -> int:
     """
     Insert a published version into the projection and refresh the module's latest pointer.
@@ -33,12 +34,12 @@ def ingest_manifest(
 
     `readme` is the spec's `README.md` text, threaded through because the manifest has no field to
     carry it (S5). `None` leaves any existing readme alone rather than clearing it — see
-    `Repository.upsert_module`.
+    `Repository.upsert_module`. `store_commit` is what storing the version's files returned.
     """
     stamp = created_at or now_iso()
     module_id = repo.upsert_module(manifest, updated_at=stamp, readme=readme)
     version_id = repo.insert_version(
-        module_id, manifest, changelog=changelog, created_at=stamp, published_by=published_by
+        module_id, manifest, changelog=changelog, created_at=stamp, published_by=published_by, store_commit=store_commit,
     )
     repo.recompute_latest(module_id)
     return version_id

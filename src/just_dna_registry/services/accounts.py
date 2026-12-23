@@ -238,13 +238,13 @@ def amend_owner(
         manifest.owner = new
         body = manifest.model_dump_json(indent=2).encode("utf-8") + b"\n"
         try:
-            storage.store_module(version_key(v["namespace"], v["name"], v["version"]),
-                                 {"manifest.json": body})
+            commit = storage.store_module(version_key(v["namespace"], v["name"], v["version"]),
+                                          {"manifest.json": body})
         except Exception as exc:  # noqa: BLE001 - any backend failure is one version's, reported
             logger.warning("owner -> %s: %s not amended: %s", new, where, exc)
             failed.append(f"{where}: {type(exc).__name__}")
             continue
-        repo.set_version_manifest(v["namespace"], v["name"], v["version"], manifest)
+        repo.set_version_manifest(v["namespace"], v["name"], v["version"], manifest, store_commit=commit)
         touched.add((v["namespace"], v["name"]))
         amended += 1
     for namespace, name in sorted(touched):

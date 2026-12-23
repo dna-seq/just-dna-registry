@@ -14,11 +14,11 @@ from typing import Any
 from urllib.parse import quote
 
 import httpx
-from just_dna_format.integrity import sha256_bytes, verify_manifest
+from just_dna_format.integrity import IntegrityError, sha256_bytes, verify_manifest
 from just_dna_format.manifest import ModuleManifest, write_manifest
 
+from just_dna_registry.errors import RegistryError, VersionMismatchError
 from just_dna_registry.models.api import (
-    ALIAS_HEADER,
     CacheStatusReport,
     CheckReport,
     CitationHintReport,
@@ -34,6 +34,14 @@ from just_dna_registry.models.api import (
     VersionRef,
 )
 from just_dna_registry.specfiles import DERIVED_DIR, DERIVED_FILES, SPEC_YAML, plan_layout
+from just_dna_registry.store import (
+    CONNECT_SECONDS,
+    HUB,
+    STORE_SCHEME,
+    FallbackTransport,
+    StoreTransport,
+    store_repo,
+)
 from just_dna_registry.version import VersionInfo, compatibility_error
 
 API_PREFIX: str = "/api/v1"
@@ -214,66 +222,6 @@ class _Http(httpx.Client):
         return super().request(method, url, params=params, **kwargs)
 
 
-class RegistryError(RuntimeError):
-    """A non-2xx response from the registry API.
-
-    `headers` is the response's, lower-cased, because through 0.25.2 this carried the status and
-    body only — so a `429`'s `Retry-After`, sent by the server and forwarded by the console proxy,
-    reached no Python caller (S23). `retry_after` and `bucket` read the two headers a `429
-    rate_limited` carries; both are `None` where the server sent neither. `namespace_current` reads
-    `X-Namespace-Current`, which a `409 namespace_taken` carries when the name asked for is a renamed
-    namespace's old name (0.29).
-    """
-
-    def __init__(
-        self, status_code: int, detail: Any, *, headers: Mapping[str, str] | None = None
-    ) -> None:
-        self.status_code = status_code
-        self.detail = detail
-        self.headers: dict[str, str] = {k.lower(): v for k, v in (headers or {}).items()}
-        message = f"HTTP {status_code}: {detail}"
-        if self.bucket is not None:
-            message += f" ({self.bucket} bucket"
-            if self.retry_after is not None:
-                message += f", retry after {self.retry_after}s"
-            message += ")"
-        elif self.retry_after is not None:
-            message += f" (retry after {self.retry_after}s)"
-        if self.namespace_current is not None:
-            message += f" (that name now resolves to {self.namespace_current})"
-        super().__init__(message)
-
-    @property
-    def namespace_current(self) -> str | None:
-        """The namespace an old name points to, from `X-Namespace-Current` (0.29), else `None`."""
-        return self.headers.get(ALIAS_HEADER.lower())
-
-    @property
-    def retry_after(self) -> int | None:
-        """Seconds from `Retry-After`, or `None` when absent (or not an integer count of seconds)."""
-        value = self.headers.get("retry-after")
-        if value is None or not value.strip().isdigit():
-            return None
-        return int(value)
-
-    @property
-    def bucket(self) -> str | None:
-        """Which token bucket refused, from `X-RateLimit-Bucket` on a `429 rate_limited`."""
-        return self.headers.get("x-ratelimit-bucket")
-
-
-class VersionMismatchError(RegistryError):
-    """The server and this client disagree on the API / `just-dna-format` contract, so exchanging
-    compiled artifacts would collide. Raised before publish/download rather than letting a cryptic
-    digest or shape error surface downstream."""
-
-    def __init__(self, message: str, *, server: VersionInfo, client: VersionInfo) -> None:
-        # 409 Conflict mirrors the API's "your request conflicts with server state" family.
-        super().__init__(409, message)
-        self.server = server
-        self.client = client
-
-
 class ModeMismatchError(RegistryError):
     """The server is not the deployment the caller said they were aiming at.
 
@@ -295,7 +243,14 @@ class ModeMismatchError(RegistryError):
 
 
 class RegistryClient:
-    """Thin sync client over the registry REST API."""
+    """Thin sync client over the registry REST API, or over a registry's store with no registry running (0.41).
+
+    `RegistryClient("hf://datasets/org/repo")` reads the store: listings, versions, manifests and downloads, with the
+    same return types and checks. Anything else raises `StoreCannotAnswer`, and a counter comes back `None`.
+
+    `RegistryClient(url, store="org/repo")` asks the registry, and answers a read from the store when the registry does
+    not. It logs a warning when it does, and `answered_by_store` counts them. Nothing is written on that footing.
+    """
 
     def __init__(
         self,
@@ -305,8 +260,27 @@ class RegistryClient:
         transport: httpx.BaseTransport | None = None,
         check_version: bool = True,
         expect_mode: str | None = None,
+        store: str | StoreTransport | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
+        api = self.base_url + API_PREFIX
+        self._fallback: FallbackTransport | None = None
+        waits: float | httpx.Timeout = timeout
+        if self.base_url.startswith(STORE_SCHEME):
+            if store is not None:
+                raise ValueError(f"{self.base_url} is a store already: it falls back to no other")
+            # A name for the requests to carry; `StoreTransport` reads the path and asks the hub itself.
+            api = f"{HUB}/datasets/{store_repo(self.base_url)}{API_PREFIX}"
+            transport = StoreTransport(
+                self.base_url, transport=transport, check_version=check_version, timeout=timeout
+            )
+            token = None
+        elif store is not None:
+            if isinstance(store, str):
+                store = StoreTransport(store, check_version=check_version, timeout=timeout)
+            self._fallback = FallbackTransport(api, transport, store)
+            transport = self._fallback
+            waits = httpx.Timeout(timeout, connect=min(CONNECT_SECONDS, timeout))
         self.local_version = VersionInfo.local()
         headers = {
             # Advertise the client's versions so the server can log/guard the exchange too.
@@ -318,9 +292,9 @@ class RegistryClient:
             headers["Authorization"] = f"Bearer {token}"
         # `transport` lets tests drive the ASGI app in-process (httpx.ASGITransport).
         self._http = _Http(
-            base_url=self.base_url + API_PREFIX,
+            base_url=api,
             headers=headers,
-            timeout=timeout,
+            timeout=waits,
             transport=transport,
         )
         self._check_version = check_version
@@ -344,6 +318,11 @@ class RegistryClient:
 
     def __exit__(self, *exc: object) -> None:
         self.close()
+
+    @property
+    def answered_by_store(self) -> int:
+        """How many of this client's reads its `store` answered because the registry did not. `0` without one."""
+        return self._fallback.answered if self._fallback is not None else 0
 
     # ── Version guard ───────────────────────────────────────────────────────────
 
@@ -379,7 +358,7 @@ class RegistryClient:
                 base_url=self.base_url,
             )
         if not self._check_version:
-            self._compat_checked = True
+            self._compat_checked = self._fallback is None or not self._fallback.on_store
             return
         if server is None:
             _log.warning(
@@ -390,7 +369,9 @@ class RegistryClient:
         message = compatibility_error(server, self.local_version)
         if message is not None:
             raise VersionMismatchError(message, server=server, client=self.local_version)
-        self._compat_checked = True  # only cache a clean pass, so a mismatch re-raises on retry
+        # Only a clean pass is cached, so a mismatch re-raises on retry, and only the registry's own: what its store
+        # said is not what the registry will say when it is back.
+        self._compat_checked = self._fallback is None or not self._fallback.on_store
 
     def _json(self, resp: httpx.Response) -> Any:
         if resp.status_code >= 400:
@@ -545,7 +526,11 @@ class RegistryClient:
         )
 
     def _fetch_file(self, namespace: str, name: str, version: str, rel: str) -> bytes:
-        resp = self._http.get(f"/modules/{namespace}/{name}/versions/{version}/files/{rel}")
+        # A server whose store is a hub answers a redirect to it; httpx follows none by default, and drops the
+        # `Authorization` header when it follows one to another host.
+        resp = self._http.get(
+            f"/modules/{namespace}/{name}/versions/{version}/files/{rel}", follow_redirects=True
+        )
         if resp.status_code >= 400:
             raise RegistryError(resp.status_code, resp.text, headers=resp.headers)
         return resp.content
@@ -622,6 +607,8 @@ class RegistryClient:
         if manifest.provenance is not None and manifest.provenance.file:
             names.append(manifest.provenance.file)
         for rel in names:
+            if Path(rel).is_absolute() or ".." in Path(rel).parts:
+                raise IntegrityError(f"{namespace}/{name}@{version}: the manifest names a file outside it: {rel}")
             out = dest / rel
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_bytes(self._fetch_file(namespace, name, version, rel))

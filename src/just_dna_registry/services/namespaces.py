@@ -158,17 +158,18 @@ def rename_namespace(
     # Storage first. A copy that fails leaves the catalog naming the old namespace, which still holds
     # every file, so nothing is lost and the same rename run again finishes it.
     manifests: dict[tuple[str, str], str] = {}
+    commits: dict[tuple[str, str], str | None] = {}
     for v in rows:
         name, version = v["name"], v["version"]
         old_key, new_key = version_key(current, name, version), version_key(new, name, version)
         body = _amended(v["manifest_json"], new)
         try:
-            storage.copy_module(old_key, new_key, {"manifest.json": body.encode("utf-8") + b"\n"})
+            commit = storage.copy_module(old_key, new_key, {"manifest.json": body.encode("utf-8") + b"\n"})
         except Exception as exc:  # noqa: BLE001 - any backend failure is one version's, reported
             logger.warning("namespace %s -> %s: %s not copied: %s", current, new, old_key, exc)
             report.failed.append(f"{current}/{name}@{version}: {type(exc).__name__}")
             continue
-        manifests[(name, version)] = body
+        manifests[(name, version)], commits[(name, version)] = body, commit
         report.copied += 1
     if report.failed:
         return report
@@ -180,7 +181,7 @@ def rename_namespace(
     own = connect(settings.db_path)
     try:
         with _COMMIT_LOCK:
-            Repository(own).rename_namespace_rows(current, new, manifests, retired_at=now_iso())
+            Repository(own).rename_namespace_rows(current, new, manifests, commits=commits, retired_at=now_iso())
     except (NamespaceReserved, sqlite3.IntegrityError) as exc:  # claimed or renamed since the check
         raise NamespaceRenameRefused("namespace_taken", f"{new!r} is taken", conflict=True) from exc
     except NamespaceChanged as exc:

@@ -1027,7 +1027,7 @@ def _finalize(
                         "version_exists",
                         errors=[f"{namespace}/{name}@{version} was published while this run compiled"],
                     )
-                storage.store_module(key, stored)
+                commit = storage.store_module(key, stored)
                 try:
                     version_id = ingest_manifest(
                         repo,
@@ -1035,6 +1035,7 @@ def _finalize(
                         changelog=changelog,
                         published_by=published_by,
                         readme=readme_bytes.decode("utf-8", errors="replace") if readme_bytes else None,
+                        store_commit=commit,
                     )
                 except NamespaceReserved as exc:
                     # Renamed by another process between the check above and the insert, which the
@@ -1133,11 +1134,11 @@ def amend_logo(
     manifest.logo = FileEntry(name=logo_name, sha256=sha256_bytes(data), size=len(data))
 
     key = version_key(namespace, name, version)
-    storage.store_module(
+    commit = storage.store_module(
         key,
         {logo_name: data, "manifest.json": manifest.model_dump_json(indent=2).encode("utf-8") + b"\n"},
     )
-    repo.set_version_manifest(namespace, name, version, manifest)
+    repo.set_version_manifest(namespace, name, version, manifest, store_commit=commit)
     return manifest
 
 
@@ -1180,14 +1181,14 @@ def amend_readme(
     manifest.readme = FileEntry(name=README_FILE, sha256=sha256_bytes(data), size=len(data))
 
     key = version_key(namespace, name, version)
-    storage.store_module(
+    commit = storage.store_module(
         key,
         {
             README_FILE: data,
             "manifest.json": manifest.model_dump_json(indent=2).encode("utf-8") + b"\n",
         },
     )
-    repo.set_version_manifest(namespace, name, version, manifest)
+    repo.set_version_manifest(namespace, name, version, manifest, store_commit=commit)
     repo.set_module_readme(namespace, name, text)
     return text
 

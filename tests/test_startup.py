@@ -17,14 +17,51 @@ def test_local_backend_skips_hf_check() -> None:
 
 def test_hf_backend_without_token_exits() -> None:
     with pytest.raises(SystemExit) as exc:
-        validate_hf_access(Settings(storage_backend="hf", hf_token=None))
+        validate_hf_access(Settings(storage_backend="hf", hf_repo_id="org/repo", hf_token=None))
     assert exc.value.code == 1
+
+
+class _Hub:
+    """What the boot check asks of the hub, for a token that may write."""
+
+    private = False
+
+    def __init__(self, token: str) -> None:
+        self.token = token
+
+    def whoami(self) -> dict:
+        return {"name": "org-bot"}
+
+    def create_repo(self, repo_id: str, **asked: object) -> None:
+        assert (repo_id, asked) == ("org/repo", {"repo_type": "dataset", "private": False, "exist_ok": True})
+
+    def repo_info(self, repo_id: str, *, repo_type: str) -> "_Hub":
+        return self
+
+
+@pytest.mark.parametrize(
+    ("repo", "private", "refusal"),
+    [("org/repo", False, None), ("org/repo", True, "is private"), (None, False, "REGISTRY_HF_REPO_ID")],
+)
+def test_the_hub_store_is_named_and_public_or_the_server_does_not_boot(
+    monkeypatch, caplog, repo, private, refusal
+) -> None:
+    """No default repo: a test box switched to `hf` would have written into production's (D9). And a private one serves
+    nobody, since a download is a redirect to it."""
+    monkeypatch.setattr("huggingface_hub.HfApi", type("Hub", (_Hub,), {"private": private}))
+    settings = Settings(storage_backend="hf", hf_token="t", **({"hf_repo_id": repo} if repo else {}))
+    if refusal is None:
+        validate_hf_access(settings)
+        return
+    with pytest.raises(SystemExit):
+        validate_hf_access(settings)
+    assert refusal in caplog.text
 
 
 #: Env names the template documents that are NOT `Settings` fields: the client CLI reads these
 #: directly (`client_cli.py`), so they have no server setting and must not read as stale.
 CLIENT_ONLY_ENV: frozenset[str] = frozenset(
-    {"REGISTRY_URL", "REGISTRY_TOKEN", "REGISTRY_TIMEOUT"}
+    {"REGISTRY_URL", "REGISTRY_TOKEN", "REGISTRY_TIMEOUT", "REGISTRY_STORE"}
 )
 
 

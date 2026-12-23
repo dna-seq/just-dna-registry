@@ -133,7 +133,9 @@ class Settings(BaseSettings):
     # production backend and is wired in a later milestone.
     storage_backend: str = "local"
     local_storage_dir: Path = Path("data/artifacts")
-    hf_repo_id: str = "just-dna-seq/registry"
+    # The dataset repo of the `hf` backend, `org/name`. No default (0.41): a test box switched to `hf` would have
+    # written into production's store. With `hf` and no name the server refuses to boot.
+    hf_repo_id: str | None = None
     # HF write token used by the (pending) HfStorage backend to manage the dataset repo. Reads
     # REGISTRY_HF_TOKEN first, then the conventional HF_TOKEN that huggingface_hub itself uses.
     hf_token: str | None = Field(

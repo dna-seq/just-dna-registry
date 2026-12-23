@@ -209,6 +209,10 @@ def validate_hf_access(settings: Settings) -> None:
 
     from huggingface_hub import HfApi  # server extra; only imported when HF is selected
 
+    if not settings.hf_repo_id:
+        logger.error("storage_backend=hf but no dataset repo named — set REGISTRY_HF_REPO_ID (org/name).")
+        sys.exit(1)
+
     if not settings.hf_token:
         logger.error(
             "storage_backend=hf but no HF token — set HF_TOKEN (or REGISTRY_HF_TOKEN)."
@@ -220,13 +224,21 @@ def validate_hf_access(settings: Settings) -> None:
         who = api.whoami()  # validates the token (401 if invalid)
         # create_repo(exist_ok=True) is idempotent and requires write access → verifies it AND
         # ensures the dataset repo exists. Raises (403) if the token can't write.
-        api.create_repo(settings.hf_repo_id, repo_type="dataset", exist_ok=True)
+        # `private=False` is for a repo it creates; one that exists keeps its visibility, checked below.
+        api.create_repo(settings.hf_repo_id, repo_type="dataset", private=False, exist_ok=True)
+        private = api.repo_info(settings.hf_repo_id, repo_type="dataset").private
     except Exception as exc:  # noqa: BLE001 — any failure here is fatal at startup
         logger.error(
             "HF token invalid or lacks write access to dataset %s: %s",
             settings.hf_repo_id,
             exc,
         )
+        sys.exit(1)
+
+    if private:
+        # A module's files are served as redirects to the hub, and an offline reader holds no token (D9).
+        logger.error("dataset %s is private, so nobody could fetch a module from it. Make it public.",
+                     settings.hf_repo_id)
         sys.exit(1)
 
     logger.info(

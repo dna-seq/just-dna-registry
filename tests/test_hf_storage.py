@@ -1,7 +1,13 @@
 """HfStorage path/URL construction (offline). Live commit/read is integration-tested separately
 with a real token + public dataset repo (needs network/creds)."""
 
+import hashlib
 import sqlite3
+from pathlib import Path
+
+import httpx
+from huggingface_hub import RepoFile, RepoFolder
+from huggingface_hub.errors import HfHubHTTPError, RemoteEntryNotFoundError
 
 from just_dna_registry.config import Settings
 from just_dna_registry.maintenance import journaled, maintenance_run, revert_run
@@ -49,6 +55,18 @@ class _FakeHub:
         self.commits = 0
         self.lfs: set[str] = set()
         self.copied = 0
+        self.trees: dict[str, dict[str, bytes]] = {}  # the whole repo at each commit
+        self.refuse: Exception | None = None
+
+    @property
+    def head(self) -> str:
+        return f"sha{self.commits}"
+
+    def repo_info(self, repo_id: str, **_: object):
+        assert repo_id == self.repo_id
+        if self.refuse is not None:
+            raise self.refuse
+        return type("DatasetInfo", (), {"sha": self.head})()
 
     def _in_repo(self, fs_path: str) -> str:
         prefix = f"datasets/{self.repo_id}/"
@@ -60,6 +78,12 @@ class _FakeHub:
         return self._in_repo(path) in self.files
 
     def cat_file(self, path: str) -> bytes:
+        if path.startswith(f"datasets/{self.repo_id}@"):  # a file at one commit; only the index is read so
+            commit, _, name = path.split("@", 1)[1].partition("/")
+            assert name == "index.json"
+            if name not in self.trees.get(commit, {}):
+                raise FileNotFoundError(path)
+            return self.trees[commit][name]
         return self.files[self._in_repo(path)]
 
     def find(self, path: str, detail: bool = False) -> list[str]:
@@ -70,8 +94,10 @@ class _FakeHub:
         return found
 
     # HfApi
-    def create_commit(self, *, repo_id: str, operations, **_: object) -> None:
+    def create_commit(self, *, repo_id: str, operations, parent_commit: str | None = None, **_: object):
         assert repo_id == self.repo_id
+        if parent_commit is not None and parent_commit != self.head:
+            raise HfHubHTTPError("the head moved", response=httpx.Response(412, request=httpx.Request("POST", "http://hub")))
         for op in operations:
             if hasattr(op, "src_path_in_repo"):  # CommitOperationCopy: the hub copies LFS files only
                 assert op.src_path_in_repo in self.lfs, f"copied a non-LFS file: {op.src_path_in_repo}"
@@ -79,8 +105,28 @@ class _FakeHub:
                 self.lfs.add(op.path_in_repo)
                 self.copied += 1
             else:
-                self.files[op.path_in_repo] = op.path_or_fileobj
+                sent = op.path_or_fileobj
+                self.files[op.path_in_repo] = sent if isinstance(sent, bytes) else Path(sent).read_bytes()
+                if op.path_in_repo.endswith(".parquet"):
+                    self.lfs.add(op.path_in_repo)
         self.commits += 1
+        self.trees[self.head] = dict(self.files)
+        return type("CommitInfo", (), {"oid": self.head})()
+
+    def list_repo_tree(self, repo_id: str, path_in_repo: str, *, revision: str, **_: object) -> list:
+        """As the hub lists them: folders too, git's name for each file, and the sha256 of one it keeps in LFS."""
+        assert repo_id == self.repo_id
+        tree = self.trees.get(revision, self.files if revision == self.head else {})
+        found = {p: data for p, data in tree.items() if p.startswith(path_in_repo + "/")}
+        if not found:
+            raise RemoteEntryNotFoundError("none", response=httpx.Response(404, request=httpx.Request("GET", "http://hub")))
+
+        def one(path: str, data: bytes) -> RepoFile:
+            pointer = {"size": len(data), "oid": hashlib.sha256(data).hexdigest(), "pointerSize": 134}
+            blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+            return RepoFile(path=path, size=len(data), oid=blob, **({"lfs": pointer} if path in self.lfs else {}))
+
+        return [RepoFolder(path=path_in_repo, oid="0" * 40), *(one(p, d) for p, d in found.items())]
 
     def get_paths_info(self, repo_id: str, paths: list[str], **_: object) -> list:
         assert repo_id == self.repo_id
@@ -163,7 +209,8 @@ def test_copy_module_copies_lfs_files_server_side_in_one_commit_and_journals_eve
     settings = Settings(db_path=db, run_dir=tmp_path / "runs")
 
     with maintenance_run(settings, "rename-namespace", "x") as run:
-        assert journaled(storage).copy_module("old/m/1.0.0", "new/m/1.0.0", {"manifest.json": b"new"}) == 3
+        commit = journaled(storage).copy_module("old/m/1.0.0", "new/m/1.0.0", {"manifest.json": b"new"})
+    assert commit == hub.head
     assert hub.commits == commits + 1 and hub.copied == 1
     assert {p: hub.files[p] for p in hub.files if p.startswith("data/new/")} == {
         "data/new/m/1.0.0/manifest.json": b"new", "data/new/m/1.0.0/weights.parquet": b"P",
