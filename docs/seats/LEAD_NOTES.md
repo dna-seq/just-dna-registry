@@ -38,10 +38,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 07:50 CET)
+## Now (2026-12-23, 08:42 CET)
 
 - **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
-- **Deploy tonight, desk #949** (no answer on it as of 07:20): default 2026-12-24 03:00 CET, or the first 03:00 october is
+- **Deploy tonight, desk #949** (no answer on it as of 08:15): default 2026-12-24 03:00 CET, or the first 03:00 october is
   on, and it takes the newest 0.40.x on PyPI. Read #949 for an answer first; then from `.worktrees/0.40`:
   `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.40 uv run --no-sync python scripts/release-tail.py deploy 0.40.1 --minor`
   (polygon, then production; both read 0.39.3 at 07:17); `/health` on both, `GET /caches` lists no lane `stale`, one
@@ -71,20 +71,22 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **Main's `.venv` is empty** (since 2026-12-23 00:16, cause not found): run main's tests with the 0.40 venv and `PYTHONPATH=src`.
 - Next `unattended`, in order: S24's currency signal (the roadmap's "A fourth witness" item, a minor, shown only), the Atlas
   half of the variant-impact check, duckdb 2 as its own step. The weekly dependency bump is due about 2026-12-24.
-- **0.42, the format 0.13 adoption, is being built**: branch `0.42` off 0.41, worktree `.worktrees/0.42` (locked), venv
-  `/just-dna-cache/venvs/0.42`, head beba06b. The scope is ROADMAP "## 0.42" (rows 1 to 11).
-  - **Built**: row 1 (floors, lock), 4 (`written_here`), 5, 10, and of 6 the draft counts and the gwas line.
-  - **Suite on 117eaee**, before row 4, runs on whale (`/home/seats/lead-run-0.42.0.log`; it outlives october). Read it first.
-  - **Row 4's two upgrade tests passed** (08:15). The pm's D3 read (1e5f8ad, `docs/integration-ledger/0_13.md`) folded ten
-    fixes into the scope as *Corrections from the D3 read*: read those before going on. One reverses
-    what is built: `draft_rows.csv` is to be **stored** (our own `enrich()` reads it), so row 5's note, test, changelog and
-    integration text change with it; and `/hint/citation` findings need a `code` (RM634).
-  - **Left** (1's tally check is done: `sweep_report` falls to `other` and nothing else keeps a list): 2's sweep procedure in UPGRADE.md, 3, 6's
-    `plan_only` on the AlphaGenome pass (`unplaced` passes through as text already), 7 (`verify_lanes` in `warm-caches`), 8 (`LaneAge` on
-    `LaneStatus.builder_version`), 9 (the `pathogenic` label), 11, the rest of `docs/INTEGRATION_0_42.md`.
-  - **The signature gap is settled, nothing filed upstream** (654217734): `registry rederive-signatures`, dry run then
-    `--apply`, right after the deploy, then the sweep. 0.13.0's one `correction` has no `requires`, so the sweep
-    reaches every module compiled before it.
+- **0.42, the format 0.13 adoption, is nearly built**: branch `0.42` off 0.41, worktree `.worktrees/0.42` (locked), venv
+  `/just-dna-cache/venvs/0.42`, head f8a304a, pushed. The scope is ROADMAP "## 0.42" (rows 1 to 11) with its *Corrections from the D3 read*.
+  - **Built**: rows 1, 2 (procedure in UPGRADE.md, unrun), 4, 5 as reversed (`draft_rows.csv` is stored), 6 with `plan_only` and
+    the CIViC folded counts, 7 as `warm-caches --verify` (a flag: it reads the lanes whole), 9 (nothing to change), 10, 11
+    (RM633 is a line in API-REFERENCE), `drafted_copies` served, `code` on `/hint/*` findings (RM634).
+  - **Not built**: 8, optional (we never call upstream's `lane_status`).
+  - **Suite**: green on 117eaee (1287 passed). A new one runs on whale on 889f306, started 08:36
+    (`/home/seats/lead-run-0.42.0.log`, it outlives october). It lacks only the split fix and UPGRADE.md. Read it first.
+  - **Signature merges (RM545), `~/lead-rm545/` on whale**: polygon done over a copy, 356 versions, 225 move, **no two modules merge**.
+    Production's run is detached, `prod.log` there, ends `DONE`: a `NEW` line under "merges after" is a desk item before 0.42's
+    deploy. Then remove `~/lead-rm545` and `~/lead-rm545-probe.py`.
+  - **Coordinate-only haplotype sites (row 3)**: on the polygon, 6 `test-sheep` modules (cyp2b6 1, cyp2c9 10, cyp2d6 10, nudt15 2,
+    tpmt 7, statin_response 19 sites); production's are in the same log. Whether a sweep re-derives them waits on upstream's
+    answer, which correspondence is asking for.
+  - **Next**: `docs/INTEGRATION_0_42.md` names every built item; read it once against the changelog, mark the preview complete, and
+    name the commit to correspondence. Then the cut, after 0.41's.
 - Waiting on others: the pm on V14's exemption (654055812).
 - Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
 
