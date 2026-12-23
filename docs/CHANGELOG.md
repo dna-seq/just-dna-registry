@@ -6,7 +6,7 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
-## [0.42.0] — unreleased
+## [0.42.0] — 2026-12-23
 
 **Client surface:** no call breaks. A client older than 0.42 cannot read what a 0.42 server compiles: format 0.13 is a
 lockstep, so upgrade `registry-client` and the server together.
