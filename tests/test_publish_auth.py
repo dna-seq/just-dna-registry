@@ -346,7 +346,8 @@ def test_a_publish_waits_for_another_publishs_claims_rather_than_failing_on_the_
     second.join(300)
     second_repo.conn.close()
 
-    assert second_ready.is_set()
+    # What each thread ended on: this failed once on a loaded box (0.39.3's suite) and said only `False`.
+    assert second_ready.is_set(), outcome
     assert isinstance(outcome["first"], ModuleManifest), outcome["first"]
     assert isinstance(outcome["second"], ModuleManifest), outcome["second"]
     versions = {r["version"] for r in app.state.repo.list_all_versions("just-dna-seq")}
