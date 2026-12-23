@@ -41,10 +41,13 @@ lockstep, so upgrade `registry-client` and the server together.
   `citation_not_open_access` rather than the sentence; `null` where upstream names none.
 - **A CIViC draft counts the evidence items that share a row** (`folded_variants`, `folded_studies`).
 
-## [0.41.0] — unreleased
+## [0.41.0] — 2026-12-23
 
 **Client surface:** no call breaks. `RegistryClient` takes a new optional `store`, and `hf://datasets/ORG/REPO` as its URL.
-For a consumer: [INTEGRATION_0_41.md](INTEGRATION_0_41.md), a draft.
+For a consumer: [INTEGRATION_0_41.md](INTEGRATION_0_41.md).
+
+No public store exists yet: production moves to HuggingFace after a live trial, which has not run. What reads and writes
+the hub here is tested against a stand-in for it.
 
 - **`RegistryClient` reads a registry's store with no registry running** (D9), alone or as the fallback of one that does
   not answer. Listings, module details, versions, manifests and downloads keep their return types and their checks; a

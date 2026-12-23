@@ -1366,6 +1366,56 @@ The lead owns it. It is **`unattended`**: the release after 0.41, built from the
     - RM642: a live CPIC recommendation carries the whole per-gene activity-score map. Check that `_cpic` reads the snapshot route's text.
     - RM647: `dbsnp_history` declares no rsID compare. Check our lane-key handling for that lane after S44.
 
+**Corrections from the D3 read** (2026-12-23, `docs/integration-ledger/0_13.md`; they replace the items above where
+the two disagree). Upstream cut `v0.13.0`, so size the floors against the cut, not the preview.
+
+- **Item 3: expect one PATCH per module on each box.** This was read, not run.
+  - `contract_acts` (`services/upgrade.py:519`) acts on the 0.12→0.13 contract gap, and the 0.13 record cannot refute it.
+  - RM545's correction carries no `requires`, so `declared_movement` keeps it for every manifest.
+  - RM605 is not a declared correction at the cut (the compiler record declares only its warning). RM601's enricher
+    record is empty although the note says to run `enrich --rederive`. Correspondence asks upstream which of note and
+    record is right.
+  - The lead measures which catalog modules carry haplotype sites placed by coordinates only.
+- **Item 2: the 409, with a step before deploy night.**
+  - Upstream exposes no signature under the old rules, so the "file upstream" branch applies; the lead has asked
+    correspondence to file it.
+  - **RM545 can merge two published modules.** Two modules whose DOI or CURIE spellings used to differ can now share one
+    hash, and the 409 check matches every version of every other module (`db/repository.py:997`). The sweep's
+    re-publish of the second would then be refused as `duplicate_content`.
+  - So before deploy night, run `registry rederive-signatures --dry-run` on both boxes to list any such pair. That use
+    of the command has not been run yet. A pair found is a desk item, never a silent hold.
+  - Weigh re-keying stored `content_hash` against its cost: the served `content_signature` would then disagree with the
+    immutable manifest (`services/catalog.py:384`).
+- **Item 5 reversed: `draft_rows.csv` is stored and carried.**
+  - Publish and `/check` run `enrich()` over the upload, and `enrich()` reads this file. It decides which checks are
+    skipped and what `drafted_copies` says.
+  - Dropping it would leave stored verification records resting on a file the catalog threw away, and a sweep
+    re-enriching without it. Upstream's "does not travel" is about their own publish, not ours.
+  - The archive form of `/validate`, `/check` and `/drafts` drops it today (`specfiles.py:380`) while the loose form
+    keeps it. That breaks "every spec route takes both wire forms", so fix it.
+  - Handing it back from `/drafts` already works (`services/drafting.py:564`).
+- **Item 1: `drafted_copies` is served, not just tolerated.** `VerificationCheck` (`services/catalog.py:220`) projects
+  named fields only. Add it there, in `console/src/types.ts` and in the check table.
+- **Item 6, corrected.**
+  - RM611 and RM615 do not apply: no supplement drafter runs here (D12).
+  - The console has no `/drafts` view, so `repeated_in_batch` concerns the report, the client and the CLI. Today it is
+    dropped from the report (`services/drafting.py:300`), so carry it.
+  - Add `CivicDraftResult.folded_variants` and `folded_studies`.
+  - `unplaced` needs nothing: no code branches on a reason.
+- **RM634 added: `/hint/citation` keeps each finding's code.** `_findings` keeps only the text
+  (`services/hints.py:182`), so just-module-creator cannot follow upstream's "match the code" through us. Add a `code`
+  field beside the message.
+- **`symbolic_deletion_spellable` reaches no publisher here.** Upstream only logs it and puts it on no `EnrichmentResult`
+  field. Correspondence files it upstream as a result field, as `rsid_warnings` was. Do not capture logs here.
+- **Items 7, 8, 10 and 11, details.**
+  - `verify_lanes` takes no `locations=`, so call it after `export_lane_locations`.
+  - Item 8 is optional: we never call `caches.lane_status`.
+  - The `_TABLE_KINDS` imports are `services/upgrade.py:33` and `tests/test_upgrade.py:14`.
+  - RM642 cannot reach us (`_cpic` drafts from the snapshot only), and RM647 is fixed at the cut and already guarded.
+  - **RM633 is live here**: `client_cli.py:1337` and `:1857` print a replayed `live_asked` as a live answer. Label it
+    *cannot say* until upstream ships `replayed` (0.14).
+  - RM651, a known issue at the cut, touches our `unreachable` reporting; upstream's next patch fixes it.
+
 **Done means:**
 - every row of upstream's note is accounted for in `docs/integration-ledger/0_13.md` (D3; the pm's read, which follows this sizing);
 - the floors are moved at upstream's cut;
