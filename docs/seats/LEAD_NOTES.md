@@ -81,8 +81,13 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   - **Signature merges (RM545): none on either box**, run over copies (polygon 356 versions, 225 move; production 182, 102 move).
     No desk item is needed for it.
   - **Coordinate-only haplotype sites (row 3)**: on the polygon, 6 `test-sheep` modules (cyp2b6 1, cyp2c9 10, cyp2d6 10, nudt15 2,
-    tpmt 7, statin_response 19 sites), none on production. Whether a sweep re-derives them waits on upstream's
-    answer, which correspondence is asking for.
+    tpmt 7, statin_response 19 sites), none on production.
+    **RM601, decided 2026-12-23** (654335846, 654336350): the 0.13.0 wheel's derivation record is empty by mistake, fixed for
+    0.13.1 (not cut), so a sweep on 0.13.0 skips these six and stamps them so that a sweep on 0.13.1 skips them too (read, not run).
+    0.42 does not wait: floor at 0.13.1 if it is on PyPI at our cut, else ship on 0.13.0. Production sweeps either way; on 0.13.0 the
+    polygon's sweep leaves these six out (one `-n`/`-m` run per other module, or an exclude flag) until 0.13.1.
+    **Check before the cut**: `declared_derivation_reason` (`services/upgrade.py`, about 684-708) counts only rows whose `source` is not
+    `authored`, and RM601 fills authored rows, so a module with authored rows only may get no reason even on 0.13.1.
   - **Preview sent** at 6066aa7 to both subscribers (654228863, 654228880). What lands after it goes in the note under *What
     changed since the preview*.
   - **Next**: after 0.41 is on PyPI, set `version = "0.42.0"` by hand, commit, `release-tail.py cut 0.42.0 --push`, suite, merge, publish,
