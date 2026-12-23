@@ -1375,7 +1375,10 @@ the two disagree). Upstream cut `v0.13.0`, so size the floors against the cut, n
   - RM605 is not a declared correction at the cut (the compiler record declares only its warning). RM601's enricher
     record is empty although the note says to run `enrich --rederive`. Correspondence asks upstream which of note and
     record is right.
-  - The lead measures which catalog modules carry haplotype sites placed by coordinates only.
+  - **Measured 2026-12-23: RM601 reaches no module on either box.** Six polygon modules carry 49 haplotype sites placed by
+    coordinates only, production none, and none of the 49 authors a `ref`, which RM601's fill needs. The sweep still
+    selects and re-derives all six on 0.13.0 (RM631, enricher 0.12.3, is in their span); on copies nothing drifted and no
+    ALT was added. So no module is left out of the sweep, and the 0.13.1 record correction is not waited for.
 - **Item 2: the 409, with a step before deploy night.**
   - Upstream exposes no signature under the old rules, so the "file upstream" branch applies; the lead has asked
     correspondence to file it.
