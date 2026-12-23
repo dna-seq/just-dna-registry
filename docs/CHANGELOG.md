@@ -6,7 +6,7 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
-## [0.39.2] — 2026-12-22
+## [0.39.2] — 2026-12-23
 
 **Client surface:** unchanged.
 
@@ -39,7 +39,8 @@ The integration ledger's medium patches (`docs/INTEGRATION_LEDGER.md`) and the s
 - **Smaller:** a lane upstream builds only when named (`ensembl_rsid_index`, about 42 minutes) is not rebuilt by
   `warm-caches` after an enricher patch (V27); the expression pass reads the configured MANE lane, and `/caches` says
   so (V32); the console names the release of a verification check that ran over mixed releases (V25); `warm-caches
-  --help` says what reads `constraint` (V39).
+  --help` says what reads `constraint` (V39). `drop-caches --lane` removes a **partial** lane directory without
+  `--force` whatever reads the lane, as `--leftovers` did: no route can read one.
 - **Tests over real snapshots run on the release box.** They named a path only one machine had, so whale's suite had
   skipped them since they were written; they follow `JUST_DNA_PIPELINES_CACHE_DIR` now.
 
