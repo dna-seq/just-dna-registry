@@ -42,3 +42,12 @@ through correspondence.
 
 **0.39 under D3**: 0.12's note is accounted for (146 of 146). 0.39 is done once its two missing items (V2, V22) and
 its partial ones are built or decided, and `docs/INTEGRATION_0_39.md` (D4, D7) is written.
+
+## Read of 2026-12-23: upstream 0.13, from the preview (d537508f), checked against the cut v0.13.0
+
+The pm's read under D3 and D5, for registry 0.42. It is a read-only audit against `main` and nothing was run:
+[`integration-ledger/0_13.md`](integration-ledger/0_13.md). Its 70 items: done 20, missing 18, partial 5, not
+applicable 20, upstream's 6, cannot say 1. The missing and partial items come to ten fixes. They are folded into the
+0.42 scope as "Corrections from the D3 read" in `docs/ROADMAP.md`. 0.42 is done under D3 once each one is built or
+decided.
+
