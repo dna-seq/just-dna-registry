@@ -485,6 +485,13 @@ reason; a new reason may appear). A check that ran can have asked nothing, so an
 `compared: 0` found nothing out. `null` when the check did not run. `frequencies.unanswered` is the same rule for
 gnomAD: alleles it answered with an error, never in `missing`.
 
+**More siblings since 0.40.** `hla_assignment` (null when the module names no HLA allele): `findings` is the count of
+names deleted or never assigned in `release`, and null, with `skipped` saying why, where nothing was compared.
+`answer_usage` lists, per source and release, the subjects served from this registry's stored answers and those asked
+live. `live_asked` on `stale_rsids` and `rsid_warnings` is `false` when dbSNP did not answer and its history did.
+`literature.quotes_checked` is what `quotes_found` is out of; `quotes_unexamined` is the part of `quotes_unchecked` no
+run has read, and `fulltext_misses` the PMIDs whose text was read and lacks the quote.
+
 `would_publish` is the field a CI job should branch on — it is derived server-side so the
 strict-publish contract lives in one place.
 
@@ -603,7 +610,8 @@ drafter would make the box a free panel generator whose licence acceptance belon
 - **The report counts what the drafter held back** (0.39). `withheld` is upstream's own account, reason to count, its
   zeros measured; `null` is a drafter that keeps none (ClinPGx, CPIC), and MITOMAP adds `withheld_brackets`. ClinVar
   counts the citation links it excluded (format 0.12): a reason counted `null` could not be measured on that build, and
-  `{}` means the citation table was not consulted.
+  `{}` means the citation table was not consulted. Since 0.40 `unjudged_links` counts the links it kept without knowing
+  their role, and `panel_provenance` is the block to copy into `module_spec.yaml` (both null for other sources).
   `offline` is always `true`: no live registry is asked. Where CIViC rows were held back for that reason alone
   (`caid_unresolved`), `next_step` also says how to try them from your own machine.
 - **Snapshot-only by construction.** `download=False` and `offline=True` are forced, so the route
@@ -695,7 +703,7 @@ field the enricher reports survives but those the table names:
 
 | enricher | here | why |
 |---|---|---|
-| `VariantHint.rsid_status` (a `RsidStatus`) | `rsid_state` + `rsid_current` + `rsid_live_asked` | flattened, so a consumer does not need the dataclass; its `warning`, `source_release` and `history_targets` are not carried yet |
+| `VariantHint.rsid_status` (a `RsidStatus`) | `rsid_state` + `rsid_current` + `rsid_live_asked` | flattened, so a consumer does not need the dataclass; since 0.40 also `rsid_warning`, `rsid_warning_code`, `rsid_source_release` and `rsid_history_targets` (more than one: a split) |
 | `VariantHint.checked` (labels, since 0.7) | `cost.served_from` | a rename, not a scrub — it belongs with what the answer cost |
 | `VariantHint.snapshots` (label → path) | *(dropped)* | the one field carrying paths; upstream built it to be droppable |
 | `OldAssemblyHint.recovery` (an `RsidRecovery`) | its fields, inlined | same reason as `rsid_status` |

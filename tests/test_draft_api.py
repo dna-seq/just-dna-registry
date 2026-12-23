@@ -392,6 +392,9 @@ def test_a_drafter_with_no_such_account_says_null_not_zero(tmp_path, monkeypatch
     monkeypatch.setattr(pgx_draft, "draft_gene", lambda *a, **k: pgx_draft.PgxDraftResult())
     report = _draft(_app(tmp_path), "cpic", gene=["CYP2C19"], dry_run=True)
     assert report["withheld"] is None and "withheld_brackets" not in report
+    # 0.40: the two ClinVar keeps are null here for the same reason, and nothing tells the author to copy a block.
+    assert report["panel_provenance"] is None and report["unjudged_links"] is None
+    assert "panel_provenance" not in report["next_step"]
 
 
 @pytest.mark.skipif(_CLINVAR is None, reason="this box has no ClinVar snapshot")
@@ -403,6 +406,11 @@ def test_the_real_clinvar_drafter_accounts_for_the_citations_it_excluded(tmp_pat
     report = _draft(_app(tmp_path, clinvar_cache=_CLINVAR), "clinvar", gene=["F5"], dry_run=True)
     assert CLINVAR_WITHHELD_REASONS, "upstream's reasons are the denominator"
     assert set(report["withheld"]) in (set(), set(CLINVAR_WITHHELD_REASONS))
+    # V11 and V24 (0.40): the block a remote author has to write, valid as `module_spec.yaml` takes it.
+    from just_dna_format.manifest import PanelProvenance
+
+    assert PanelProvenance.model_validate(report["panel_provenance"]).genes == ["F5"]
+    assert "`panel_provenance`" in report["next_step"] and "unjudged_links" in report
     client_cli._echo_draft(report, dry_run=True)
     out = capsys.readouterr().out
     for reason, count in report["withheld"].items():

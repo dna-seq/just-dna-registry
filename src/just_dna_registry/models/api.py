@@ -1051,6 +1051,13 @@ class StaleRsidEntry(BaseModel):
             "reported in `rsid_warnings` instead"
         ),
     )
+    live_asked: bool | None = Field(
+        default=None,
+        description=(
+            "Whether a live dbSNP batch gave this state (0.40): `false` is the history lane answering while dbSNP was "
+            "out, so the state may be older than dbSNP's; `null` is no live batch asked"
+        ),
+    )
 
 
 class RsidWarningEntry(BaseModel):
@@ -1063,6 +1070,54 @@ class RsidWarningEntry(BaseModel):
         default=None, description="The warning's code, a member of upstream's `VALID_WARNING_CODES`"
     )
     warning: str = Field(description="The warning in upstream's words")
+    live_asked: bool | None = Field(
+        default=None,
+        description=(
+            "Whether a live dbSNP batch gave this state (0.40): `false` is the history lane answering while dbSNP was "
+            "out, so the state may be older than dbSNP's; `null` is no live batch asked"
+        ),
+    )
+
+
+class HlaAssignmentSummary(BaseModel):
+    """Whether the module's HLA allele names are ones IPD-IMGT/HLA assigns (0.40). Every enrichment asks it."""
+
+    subjects: int = Field(description="Distinct HLA allele names read from the haplotype and diplotype tables")
+    findings: int | None = Field(
+        default=None,
+        description="Names deleted or never assigned in `release`. `null` means nothing was compared, never none found",
+    )
+    skipped: str | None = Field(
+        default=None,
+        description=(
+            "Why nothing was compared: `offline` or `no_reference` (this deployment holds no allele lists, which "
+            "only its operator can build), `unsupported` (a table that could not be read), or an outage. `null` when "
+            "the names were compared"
+        ),
+    )
+    detail: str = Field(default="", description="Upstream's account, naming the alleles and their rows; no paths")
+    release: str | None = Field(default=None, description="The IPD-IMGT/HLA release the names were compared with")
+    notice: str | None = Field(default=None, description="The attribution IPD-IMGT/HLA asks for, when it answered")
+
+
+class AnswerUsageEntry(BaseModel):
+    """One source and release: how many subjects were served from stored answers and how many asked live (0.40)."""
+
+    source: str
+    release: str | None = Field(default=None, description="`null` when the source states none")
+    stored: int = 0
+    live: int = 0
+    store_enabled: bool = Field(default=True, description="`false`: the answer store was off, so all were live")
+
+
+class DoiCitationEntry(BaseModel):
+    """A work cited by DOI alone (`pmid=NONE`), and what Crossref said of it (0.40). Asked again on every online run."""
+
+    doi: str
+    exists: bool | None = Field(default=None, description="`null`: not asked or not answered; `asked` tells which")
+    asked: bool = False
+    title: str | None = Field(default=None, description="The title Crossref records. Reported, never compared")
+    agency: str | None = Field(default=None, description="Who registered the DOI, when not Crossref")
 
 
 class VrsCoverage(BaseModel):
@@ -1139,6 +1194,28 @@ class LiteratureCheck(BaseModel):
     quotes_found: int = 0
     quotes_unchecked: int = Field(
         default=0, description="A quote that could not be checked is not a quote that passed"
+    )
+    quotes_checked: int = Field(
+        default=0,
+        description="Quotes a retrieved text settled (0.40), the denominator of `quotes_found`: the rest are misses",
+    )
+    quotes_unexamined: int = Field(
+        default=0,
+        description=(
+            "Quotes authored after `literature.csv` pinned their citation, so no run has read them (0.40). A part of "
+            "`quotes_unchecked`"
+        ),
+    )
+    quotes_without_pmid: int = Field(
+        default=0, description="Quotes on rows cited with `pmid=NONE`, which no PubMed lookup reaches (0.40)"
+    )
+    citations_without_pmid: int = Field(default=0, description="Rows cited with `pmid=NONE`, on any table (0.40)")
+    doi_citations: list[DoiCitationEntry] = Field(
+        default_factory=list, description="The works cited by DOI alone, one per DOI (0.40)"
+    )
+    fulltext_misses: list[str] = Field(
+        default_factory=list,
+        description="PMIDs whose full text was read and lacks an authored quote (0.40): the claim to look at first",
     )
     titles_as_quotes: list[str] = Field(
         default_factory=list,
@@ -1578,6 +1655,17 @@ class EnrichmentReport(BaseModel):
             "offline, where no currency check runs (`verify_rsids`), as well as when nothing was found"
         ),
     )
+    hla_assignment: HlaAssignmentSummary | None = Field(
+        default=None,
+        description="The HLA allele-name check (0.40). `null` when the module authors no HLA allele name",
+    )
+    answer_usage: list[AnswerUsageEntry] = Field(
+        default_factory=list,
+        description=(
+            "Per source and release, subjects served from this deployment's stored answers and subjects asked live "
+            "(0.40). Empty when no live source was needed. A stored answer is as old as its release"
+        ),
+    )
     par_twins_dropped: list[str] = Field(
         default_factory=list, description="Y pseudoautosomal spellings folded onto their X twin"
     )
@@ -1919,6 +2007,19 @@ class VariantHintReport(BaseModel):
             "instead (an outage), `null` no live batch was asked (an offline lookup). The same state "
             "from two opposite histories, so this is its sibling."
         ),
+    )
+    rsid_warning: str | None = Field(
+        default=None, description="Why the state needs a second look, in upstream's words (0.40). It does not refuse"
+    )
+    rsid_warning_code: str | None = Field(
+        default=None, description="That warning's code, a member of upstream's `VALID_WARNING_CODES` (0.40)"
+    )
+    rsid_source_release: str | None = Field(
+        default=None, description="The dbSNP history release that gave the state, when a snapshot did (0.40)"
+    )
+    rsid_history_targets: list[str] = Field(
+        default_factory=list,
+        description="Every rsID this one was finally merged into, by the dbSNP history (0.40). More than one is a split",
     )
     source: str | None = Field(
         default=None,

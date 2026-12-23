@@ -16,6 +16,17 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   notes, `registry-client check` and the console say it.
 - **An allele gnomAD answered with an error is named** (V4), in `frequencies.unanswered`; it was in no list. The
   `frequencies` pass of `POST .../derived` counts them in its line.
+- **`/check` carries what the enricher already reported** (V8, V9, V10, V12). `hla_assignment`: whether the HLA allele
+  names are ones IPD-IMGT/HLA assigns, `findings: null` where nothing was compared. `answer_usage`: per source, how many
+  subjects this registry answered from its stored answers and how many it asked live. `live_asked` on `stale_rsids` and
+  `rsid_warnings`: `false` when dbSNP was out and its history answered. `literature` gains its denominators
+  (`quotes_checked`, `quotes_unexamined`, `fulltext_misses`) and what is cited by DOI alone (`doi_citations`,
+  `citations_without_pmid`, `quotes_without_pmid`). `registry-client check` and the console print them.
+- **A ClinVar draft hands back its `panel_provenance`** (V11), the `module_spec.yaml` block recording which panel was
+  asked for; the drafter leaves writing it to the caller, and a remote one never saw it. `unjudged_links` (V24) counts
+  the citations kept although ClinVar does not say what they support.
+- **`/hint/variant` carries the rest of dbSNP's answer** (V13): `rsid_warning` and its code, `rsid_source_release` and
+  `rsid_history_targets`.
 - **`GET /caches` reads a derived lane over parents that moved as `state: stale`, with `stale_reason`** (V5; 0.39.1
   carried the `warm-caches` half): the lane's own words, naming each parent's pinned and current release.
   `registry-client caches` and the console render it, and a lane whose staleness cannot be read is `unreadable`. An

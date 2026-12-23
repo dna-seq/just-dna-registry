@@ -638,6 +638,67 @@ def test_a_check_that_ran_and_asked_nothing_never_reads_clean(tmp_path: Path) ->
     assert not any("cross-check was partial" in note for note in enrichment["notes"])
 
 
+_HLA_LANE = _CLINVAR.parent / "ipd_imgt_hla"
+_DIPLOTYPES = "gene,haplotype_a,haplotype_b,conclusion\nHLA-A,*01:01,*01:01,one\nHLA-A,*01:34N,*99:99,two\n"
+
+
+def _check_hla(client: TestClient) -> dict:
+    resp = client.post(
+        "/api/v1/modules/just-dna-seq/coronary/check", params={"offline": True}, headers=_AUTH,
+        files=[*_parts(), ("files", ("diplotypes.csv", _DIPLOTYPES.encode(), "text/csv"))],
+    )
+    assert resp.status_code == 200, resp.text
+    enrichment = resp.json()["enrichment"]
+    assert enrichment is not None, resp.text
+    return enrichment["hla_assignment"]
+
+
+def test_hla_names_nobody_compared_say_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """V9 (0.40). Upstream asks this in every enrichment and `/check` dropped the answer. No allele lists here, so
+    `findings` is null, never zero, and the text names no path of this box."""
+    lane = tmp_path / "no-hla"
+    monkeypatch.setenv("JUST_DNA_IPD_IMGT_HLA_CACHE", str(lane))
+    asked = _check_hla(_app(tmp_path))
+    assert asked["subjects"] == 3 and asked["findings"] is None and asked["skipped"] == "offline", asked
+    assert "A*01:01" in asked["detail"] and str(tmp_path) not in asked["detail"]
+
+    # The lane is there and holds nothing readable: upstream's sentence quotes the path, ours must not.
+    (lane / "data").mkdir(parents=True)
+    (lane / "data" / "Allelelist.txt").write_text("not a list")
+    (lane / "release.json").write_text("{}")
+    broken = _check_hla(_app(tmp_path))
+    assert broken["findings"] is None and broken["skipped"], broken
+    assert str(tmp_path) not in broken["detail"] and "diplotypes.csv" in broken["detail"]
+
+    # A module that names no HLA allele was not skipped: there was nothing to ask.
+    assert _check(_app(tmp_path), offline=True)[1]["enrichment"]["hla_assignment"] is None
+
+
+@pytest.mark.skipif(not (_HLA_LANE / "data").is_dir(), reason="needs this machine's IPD-IMGT/HLA lists")
+def test_hla_names_are_compared_and_the_findings_name_the_alleles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("JUST_DNA_IPD_IMGT_HLA_CACHE", str(_HLA_LANE))
+    asked = _check_hla(_app(tmp_path))
+    assert (asked["subjects"], asked["findings"], asked["skipped"]) == (3, 2, None), asked
+    assert asked["release"] and asked["notice"]
+    assert "A*01:34N" in asked["detail"] and "A*99:99" in asked["detail"]
+
+
+def test_a_check_says_how_much_came_from_stored_answers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """V10 (0.40): upstream's own records, on the real result of a real run."""
+    import dataclasses
+
+    from just_dna_enricher import enrich as upstream
+    from just_dna_enricher.answer_store import AnswerUsage
+
+    real = upstream.enrich
+    used = [AnswerUsage("ensembl", "116", stored=3, live=1), AnswerUsage("dbsnp", None, live=2, store_enabled=False)]
+    monkeypatch.setattr(upstream, "enrich", lambda *a, **k: dataclasses.replace(real(*a, **k), answer_usage=used))
+    got = _check(_app(tmp_path), offline=True)[1]["enrichment"]["answer_usage"]
+    assert got == [dataclasses.asdict(record) for record in used]
+
+
 def test_an_operator_disabled_check_is_reported_to_the_publisher(tmp_path: Path) -> None:
     """`not_requested` is reported here even though the enricher's own CLI suppresses it.
 

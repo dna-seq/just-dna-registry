@@ -1015,6 +1015,7 @@
     return list.length ? h("span", { title: list.join("\n") }, `${list.length}: ${list.slice(0, 6).join(", ")}${list.length > 6 ? "…" : ""}`) : "0";
   }
   var notChecked = (reason) => reason ? [badge("warn", reason), true] : ["— (checked)", false];
+  var byHistory = (s) => s.live_asked === false ? " (from the history: live dbSNP did not answer)" : "";
   function enrichmentView(e) {
     const out = h("div", { class: "stack" });
     out.append(h(
@@ -1035,9 +1036,9 @@
       ["anchor base not read (re-run)", listOrNone(e.unanchored_rsids), n(e.unanchored_rsids) > 0],
       ["no variation at that rsID", listOrNone(e.non_nucleotide_rsids), n(e.non_nucleotide_rsids) > 0],
       ["rejected by the reference", listOrNone(e.reference_rejected_loci), n(e.reference_rejected_loci) > 0],
-      ["stale rsIDs", listOrNone(e.stale_rsids.map((s) => `${s.rsid} ${s.state}${s.current ? "→" + s.current : ""}`)), n(e.stale_rsids) > 0],
+      ["stale rsIDs", listOrNone(e.stale_rsids.map((s) => `${s.rsid} ${s.state}${s.current ? "→" + s.current : ""}${byHistory(s)}`)), n(e.stale_rsids) > 0],
       // 0.39 (format 0.12): a warning that does not refuse; `?? []` for a server before 0.39.
-      ["rsID warnings", listOrNone((e.rsid_warnings ?? []).map((w) => `${w.rsid} (${w.state}): ${w.warning}`)), n(e.rsid_warnings ?? []) > 0],
+      ["rsID warnings", listOrNone((e.rsid_warnings ?? []).map((w) => `${w.rsid} (${w.state}): ${w.warning}${byHistory(w)}`)), n(e.rsid_warnings ?? []) > 0],
       ["PAR twins dropped", listOrNone(e.par_twins_dropped)],
       ["ref mismatches", listOrNone(e.ref_mismatches.map((r) => `${r.variant_key} claimed ${r.claimed} actual ${r.actual}`)), n(e.ref_mismatches) > 0]
     ]));
@@ -1082,6 +1083,23 @@
         cs.not_asked > 0
       ]] : []
     ]));
+    const hla = e.hla_assignment;
+    if (hla) out.append(passBox(
+      "HLA allele names",
+      [
+        ["names", fmtInt(hla.subjects)],
+        ["not assigned", hla.findings === null ? "not compared" : fmtInt(hla.findings), hla.findings !== 0],
+        ["release", hla.release ?? "—"],
+        ["detail", hla.detail || "—"],
+        ...hla.notice ? [["source notice", hla.notice]] : []
+      ],
+      { skipped: hla.skipped ? `not checked: ${hla.skipped}` : null }
+    ));
+    const used = e.answer_usage ?? [];
+    if (used.length) out.append(passBox("Stored and live answers", used.map((u) => [
+      `${u.source} ${u.release ?? "(release not stated)"}`,
+      u.store_enabled ? `${fmtInt(u.stored)} stored, ${fmtInt(u.live)} live` : `${fmtInt(u.live)} live (store off)`
+    ])));
     const f = e.frequencies;
     if (f) out.append(passBox(
       "Frequencies (gnomAD)",
@@ -1101,8 +1119,12 @@
         ["missing PMIDs", listOrNone(l.missing_pmids), n(l.missing_pmids) > 0],
         ["missing DOIs", listOrNone(l.missing_dois), n(l.missing_dois) > 0],
         ["DOI conflicts", listOrNone(l.doi_conflicts), n(l.doi_conflicts) > 0],
-        ["quotes found", `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_authored)}`],
-        ["quotes unchecked", fmtInt(l.quotes_unchecked), l.quotes_unchecked > 0],
+        // 0.40: found out of *checked*; a server before it sends no `quotes_checked`, so the old pair stands.
+        ["quotes found", l.quotes_checked === void 0 ? `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_authored)} authored` : `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_checked)} checked (${fmtInt(l.quotes_authored)} authored)`],
+        ["quotes unchecked", `${fmtInt(l.quotes_unchecked)}${l.quotes_unexamined ? ` (${fmtInt(l.quotes_unexamined)} never read by any run)` : ""}`, l.quotes_unchecked > 0],
+        ["full text lacks the quote", listOrNone(l.fulltext_misses ?? []), n(l.fulltext_misses ?? []) > 0],
+        ["cited by DOI alone", `${fmtInt(l.citations_without_pmid ?? 0)} (${fmtInt(l.quotes_without_pmid ?? 0)} with a quote)`],
+        ["DOIs no agency knows", listOrNone((l.doi_citations ?? []).filter((c) => c.exists === false).map((c) => c.doi)), (l.doi_citations ?? []).some((c) => c.exists === false)],
         // A title appears in its own fulltext, so the quote check cannot fail on one: found == authored and nothing was grounded.
         ["titles used as quotes", listOrNone(l.titles_as_quotes), n(l.titles_as_quotes) > 0]
       ],

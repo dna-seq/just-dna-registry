@@ -293,6 +293,7 @@ export interface StaleRsidEntry {
   state: string;
   current: string | null;
   fatal: boolean;
+  live_asked: boolean | null;
 }
 
 export interface RsidWarningEntry {
@@ -300,6 +301,32 @@ export interface RsidWarningEntry {
   state: string;
   code: string | null;
   warning: string;
+  live_asked: boolean | null;
+}
+
+export interface HlaAssignmentSummary {
+  subjects: number;
+  findings: number | null;
+  skipped: string | null;
+  detail: string;
+  release: string | null;
+  notice: string | null;
+}
+
+export interface AnswerUsageEntry {
+  source: string;
+  release: string | null;
+  stored: number;
+  live: number;
+  store_enabled: boolean;
+}
+
+export interface DoiCitationEntry {
+  doi: string;
+  exists: boolean | null;
+  asked: boolean;
+  title: string | null;
+  agency: string | null;
 }
 
 export interface VrsCoverage {
@@ -328,6 +355,12 @@ export interface LiteratureCheck {
   quotes_authored: number;
   quotes_found: number;
   quotes_unchecked: number;
+  quotes_checked: number;
+  quotes_unexamined: number;
+  quotes_without_pmid: number;
+  citations_without_pmid: number;
+  doi_citations: DoiCitationEntry[];
+  fulltext_misses: string[];
   titles_as_quotes: string[];
   skipped_offline: boolean;
   unreachable: string[];
@@ -441,6 +474,8 @@ export interface EnrichmentReport {
   clin_sig_comparison: ClinSigComparisonSummary | null;
   stale_rsids: StaleRsidEntry[];
   rsid_warnings: RsidWarningEntry[];
+  hla_assignment: HlaAssignmentSummary | null;
+  answer_usage: AnswerUsageEntry[];
   par_twins_dropped: string[];
   vrs: VrsCoverage;
   sources: string[];

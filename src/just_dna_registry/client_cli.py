@@ -1329,6 +1329,10 @@ def hint_variant(
         # 0.39: the live batch failed and the history lane answered; the state may be older than dbSNP's.
         typer.secho("  rsID state from the dbSNP history lane: the live dbSNP batch did not answer",
                     fg=typer.colors.YELLOW)
+    if report.rsid_warning:
+        typer.secho(f"  ! {report.rsid_warning}", fg=typer.colors.YELLOW)
+    if len(report.rsid_history_targets) > 1:
+        typer.secho(f"  merged into several rsIDs: {', '.join(report.rsid_history_targets)}", fg=typer.colors.YELLOW)
     for locus in report.loci:
         typer.echo(f"  {locus.get('chrom')}:{locus.get('start')} {locus.get('ref')}>{locus.get('alts')}")
     if report.ambiguous:
@@ -1539,6 +1543,10 @@ def _echo_draft(report: dict, *, dry_run: bool) -> None:
                 typer.secho(f"  {label}: {reason} could not be measured", fg=typer.colors.YELLOW)
             elif count:
                 typer.secho(f"  {label}: {count} {reason}", fg=typer.colors.YELLOW)
+    if report.get("unjudged_links"):
+        typer.secho(
+            f"  kept: {report['unjudged_links']} citation link(s) ClinVar does not say the role of", fg=typer.colors.YELLOW
+        )
     for warning in report.get("warnings", []):
         typer.secho(f"  ! {warning}", fg=typer.colors.YELLOW)
 
@@ -1620,6 +1628,10 @@ def derived(
         f"{len(written)} file(s) into {spec_dir}. Read {DERIVED_NOTE_FILE} before the next "
         f"upload — a derived licensing.csv beside an authored sources.csv is refused, not merged."
     )
+
+
+#: dbSNP was out and the history lane gave the state (0.40, V12).
+_HISTORY_SPOKE = " (from the dbSNP history: live dbSNP did not answer)"
 
 
 @app.command()
@@ -1799,10 +1811,32 @@ def check(
             )
         for stale in e.stale_rsids:
             colour = typer.colors.RED if stale.fatal else typer.colors.YELLOW
-            typer.secho(f"  {'✗' if stale.fatal else '!'} rsID {stale.rsid} is {stale.state}", fg=colour)
+            by = _HISTORY_SPOKE if getattr(stale, "live_asked", None) is False else ""
+            typer.secho(f"  {'✗' if stale.fatal else '!'} rsID {stale.rsid} is {stale.state}{by}", fg=colour)
         # 0.39 (format 0.12): served or still placed, with a warning that does not refuse. Absent from an older server.
         for warned in getattr(e, "rsid_warnings", None) or []:
-            typer.secho(f"  ! rsID {warned.rsid} ({warned.state}): {warned.warning}", fg=typer.colors.YELLOW)
+            by = _HISTORY_SPOKE if getattr(warned, "live_asked", None) is False else ""
+            typer.secho(f"  ! rsID {warned.rsid} ({warned.state}): {warned.warning}{by}", fg=typer.colors.YELLOW)
+        # 0.40 (V9): asked of every module that names an HLA allele. Not compared is not clean.
+        if (hla := getattr(e, "hla_assignment", None)) is not None:
+            if hla.findings is None:
+                typer.secho(
+                    f"  · HLA allele names were not checked ({hla.skipped}): {hla.detail}", fg=typer.colors.YELLOW
+                )
+            elif hla.findings:
+                typer.secho(
+                    f"  ! {hla.findings} of {hla.subjects} HLA allele name(s) are not assigned: {hla.detail}",
+                    fg=typer.colors.YELLOW,
+                )
+            else:
+                typer.echo(f"  HLA: all {hla.subjects} allele name(s) are assigned in {hla.release}")
+        # 0.40 (V10): how old the live sources' answers may be.
+        for used in getattr(e, "answer_usage", None) or []:
+            if used.stored:
+                typer.echo(
+                    f"  · {used.source} ({used.release or 'release not stated'}): {used.stored} answered from this "
+                    f"registry's stored answers, {used.live} asked live"
+                )
         # 0.40 (V4): neither served nor absent, and in no other line.
         if e.frequencies is not None and (unanswered := getattr(e.frequencies, "unanswered", None)):
             typer.secho(
@@ -1834,6 +1868,27 @@ def check(
         # printed here or it reaches nobody (the 0.17 lesson: a new report field is only half a fix).
         # Yellow: a quote that is its own article's title grounds nothing, but it is a defect in the
         # *evidence*, not a reason to refuse the module, and `would_publish` does not move for it.
+        # 0.40 (V8): a quote nobody read is not a quote that was not found.
+        if e.literature is not None and e.literature.quotes_authored:
+            lit = e.literature
+            unread = f", {lit.quotes_unexamined} of them never read by any run" if lit.quotes_unexamined else ""
+            typer.echo(
+                f"  literature: {lit.quotes_found} of {lit.quotes_checked} checked quotes found; "
+                f"{lit.quotes_unchecked} of {lit.quotes_authored} authored could not be checked{unread}"
+            )
+        if e.literature is not None and e.literature.fulltext_misses:
+            typer.secho(
+                f"  ! the full text was read and lacks the quote: PMID {', '.join(e.literature.fulltext_misses[:5])}"
+                f"{'…' if len(e.literature.fulltext_misses) > 5 else ''}", fg=typer.colors.YELLOW,
+            )
+        if e.literature is not None and e.literature.citations_without_pmid:
+            absent = [c.doi for c in e.literature.doi_citations if c.exists is False]
+            typer.secho(
+                f"  · {e.literature.citations_without_pmid} citation(s) by DOI alone, "
+                f"{e.literature.quotes_without_pmid} with a quote PubMed cannot reach"
+                + (f"; no agency knows {', '.join(absent[:5])}" if absent else ""),
+                fg=typer.colors.YELLOW if absent else None,
+            )
         if e.literature is not None and e.literature.titles_as_quotes:
             pmids = e.literature.titles_as_quotes
             typer.secho(

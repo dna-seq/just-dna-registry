@@ -178,6 +178,7 @@ def test_the_check_renderer_reads_every_unchecked_sibling() -> None:
     script = _source("reports.ts")
     for field in (
         "unreachable", "unreachable_rsids", "clin_sig_not_checked", "clin_sig_comparison", "unanswered", "gene_loci_not_checked",
+        "quotes_checked", "quotes_unexamined", "fulltext_misses", "doi_citations", "hla_assignment", "answer_usage", "live_asked",
         "quotes_unchecked", "titles_as_quotes", "skipped_offline", "skipped_reason",
         "format_version", "format_advisory", "unanchored_rsids", "not_checked", "single_witness", "retired", "allele_mismatches", "recorded_use", "pgs_not_checked", "unreadable_tables",
     ):

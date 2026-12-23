@@ -43,14 +43,17 @@ from just_dna_registry.config import Settings, get_settings
 from just_dna_registry.models.api import (
     AcmgCheck,
     AlleleMismatchEntry,
+    AnswerUsageEntry,
     CacheLaneStatus,
     CacheStatusReport,
     CheckReport,
     ClinSigComparisonSummary,
     ClinSigConflictEntry,
+    DoiCitationEntry,
     EnrichmentReport,
     FrequencyCheck,
     FunctionConflictEntry,
+    HlaAssignmentSummary,
     IdentifierCheck,
     LiteratureCheck,
     PgxCheck,
@@ -1260,6 +1263,19 @@ def _clin_sig_comparison(comparison: Any) -> ClinSigComparisonSummary | None:
     )
 
 
+def _hla_assignment(check: Any, settings: Settings) -> HlaAssignmentSummary | None:
+    """Upstream's `HlaAssignmentCheck` as the report carries it (0.40, V9). A skipped one can quote the operating
+    system on a file it could not open, so its text goes through the scrubber the run logs use."""
+    if check is None:
+        return None
+    from just_dna_registry.services.runs import PathScrubber
+
+    return HlaAssignmentSummary(
+        subjects=check.subjects, findings=check.findings, skipped=check.skipped, release=check.release,
+        notice=check.notice, detail=PathScrubber(settings)(check.detail),
+    )
+
+
 def clin_sig_skip_note(reason: str | None) -> str | None:
     """Turn `EnrichmentResult.clin_sig_not_checked` into a line for a publisher, or `None`.
 
@@ -1386,7 +1402,10 @@ def rsid_warning_entries(statuses: Iterable[Any]) -> list[RsidWarningEntry]:
     """Upstream's `EnrichmentResult.rsid_warnings` (format 0.12, RM546/RM547) as the report carries them: the
     warning's sentence and its code, which a `CodedWarning` holds and a plain string does not."""
     return [
-        RsidWarningEntry(rsid=s.rsid, state=s.state, code=getattr(s.warning, "code", None), warning=str(s.warning))
+        RsidWarningEntry(
+            rsid=s.rsid, state=s.state, code=getattr(s.warning, "code", None), warning=str(s.warning),
+            live_asked=s.live_asked,
+        )
         for s in statuses
         if s.warning is not None
     ]
@@ -1647,6 +1666,8 @@ def enrich_spec(
             # a publish refused needs to know whether the answer was "no locus" or "no reply", and the
             # second is a fact about this deployment's egress rather than about the module.
             unreachable_rsids=len(outcome.unreachable_rsids),
+            # Stored answers served and live ones asked, per source and release (0.40, V10), in upstream's words.
+            enrich_answers=[str(usage) for usage in result.answer_usage],
             vrs=(
                 f"{result.vrs.identified}/{result.vrs.alleles}" if result.vrs else "not minted"
             ),
@@ -2292,11 +2313,18 @@ def _run_enrichment_passes(
         clin_sig_comparison=_clin_sig_comparison(result.clin_sig_comparison),
         stale_rsids=[
             StaleRsidEntry(
-                rsid=s.rsid, state=s.state, current=s.current, fatal=s.is_fatal
+                rsid=s.rsid, state=s.state, current=s.current, fatal=s.is_fatal, live_asked=s.live_asked
             )
             for s in result.stale_rsids
         ],
         rsid_warnings=rsid_warning_entries(result.rsid_warnings),
+        hla_assignment=_hla_assignment(result.hla_assignment, settings),
+        answer_usage=[
+            AnswerUsageEntry(
+                source=u.source, release=u.release, stored=u.stored, live=u.live, store_enabled=u.store_enabled
+            )
+            for u in result.answer_usage
+        ],
         par_twins_dropped=[f"{rsid} {chrom}:{start}" for rsid, chrom, start in result.par_twins_dropped],
         notes=notes,
         vrs=vrs_coverage(result.vrs),
@@ -2459,6 +2487,16 @@ def _literature_check(spec_dir: Path, offline: bool, clients: Any) -> Literature
         quotes_authored=result.quotes_authored,
         quotes_found=result.quotes_found,
         quotes_unchecked=result.quotes_unchecked,
+        # 0.40 (V8): the denominators. `found X of authored Y` cannot tell a miss from a quote nobody read.
+        quotes_checked=result.quotes_checked,
+        quotes_unexamined=result.quotes_unexamined,
+        quotes_without_pmid=result.quotes_without_pmid,
+        citations_without_pmid=result.citations_without_pmid,
+        doi_citations=[
+            DoiCitationEntry(doi=c.doi, exists=c.exists, asked=c.crossref_asked, title=c.title, agency=c.agency)
+            for c in result.doi_citations
+        ],
+        fulltext_misses=[row.pmid for row in result.fulltext_misses],
         # Enricher 0.6.6 / RM118. `quotes_found` counts a title as a found quote, correctly — it *is*
         # in the fulltext — so on a module whose quotes are all titles the three counters above agree
         # with each other and establish nothing. This is the sibling field that says which of the two

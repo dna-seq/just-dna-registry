@@ -13,6 +13,7 @@ Three things worth pinning that no HTTP test reaches:
   whether a deployment can be pinned at all.
 """
 
+import dataclasses
 import inspect
 import json
 import os
@@ -1102,6 +1103,43 @@ def test_a_quote_that_is_its_own_articles_title_survives_the_adapter(
     assert check.unreachable == [] and check.warnings == []
 
 
+#: `LiteratureResult` fields `/check` does not carry, each with why. Anything else upstream adds fails the test below.
+_LITERATURE_NOT_CARRIED = {
+    "rows", "mode",  # the sidecar itself, and a mode `/check` never varies
+    "missing", "doi_missing",  # carried as `missing_pmids` and `missing_dois`
+    "cited", "sources", "fulltext_requested", "fulltext_checked", "abstract_checked",  # what was asked, not what was found
+    "existence_checked", "unresolved_citations", "doi_verdicts_stale", "doi_never_checked",  # verification.json's own
+    "pmcid_conflicts", "noncommercial_quoted", "crossref_unanswered",  # upstream says each in a warning
+    "identifiers_authored", "identifiers_compared", "identifiers_conflicting", "identifiers_unmatched",
+    "identifiers_foreign",
+}
+
+
+def test_the_literature_counts_keep_their_denominators(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """V8 (0.40): `found 1 of 4 authored` could not tell a miss from a quote nobody read."""
+    import just_dna_enricher.literature as literature
+    from just_dna_format.literature import LiteratureRow
+
+    from just_dna_registry.models.api import LiteratureCheck
+    from just_dna_registry.services.enrich import _literature_check
+
+    upstream = {f.name for f in dataclasses.fields(literature.LiteratureResult)}
+    assert upstream - set(LiteratureCheck.model_fields) == _LITERATURE_NOT_CARRIED
+
+    result = literature.LiteratureResult(
+        rows=[], quotes_authored=4, quotes_found=1, quotes_checked=2, quotes_unchecked=2, quotes_unexamined=1,
+        quotes_without_pmid=1, citations_without_pmid=2,
+        doi_citations=[literature.DoiCitation("10.1/x", exists=False, crossref_asked=True)],
+        fulltext_misses=[LiteratureRow(pmid="31427789")],
+    )
+    monkeypatch.setattr(literature, "enrich_literature", lambda *_a, **_k: result)
+    check = _literature_check(tmp_path, offline=False, clients=None)
+    assert (check.quotes_found, check.quotes_checked, check.quotes_unexamined) == (1, 2, 1)
+    assert (check.quotes_without_pmid, check.citations_without_pmid) == (1, 2)
+    assert check.fulltext_misses == ["31427789"]
+    assert [(c.doi, c.exists, c.asked) for c in check.doi_citations] == [("10.1/x", False, True)]
+
+
 def test_every_pass_that_can_degrade_can_say_it_reached_nothing() -> None:
     """Enumerated from `EnrichmentReport`, not from a list in this file.
 
@@ -1580,6 +1618,10 @@ def test_an_rsid_warning_reaches_the_report_with_its_code() -> None:
 
     warned = RsidStatus("rs1", "withdrawn", warning=CodedWarning("rsid_retracted_but_placed", "rs1 is placed"))
     entries = rsid_warning_entries([warned, RsidStatus("rs2", "live")])
+    assert entries[0].live_asked is None
+    # V12 (0.40): the history lane answering while dbSNP is out reads apart from a live answer.
+    outage = dataclasses.replace(warned, live_asked=False)
+    assert rsid_warning_entries([outage])[0].live_asked is False
     assert [(e.rsid, e.state, e.code, e.warning) for e in entries] == [
         ("rs1", "withdrawn", "rsid_retracted_but_placed", "rs1 is placed")
     ]
