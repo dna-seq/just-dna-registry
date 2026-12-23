@@ -38,7 +38,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 06:50 CET)
+## Now (2026-12-23, 07:05 CET)
 
 - **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
 - **0.40.1 done but its deploy**: on PyPI, tagged, merged (2b8975d), 0.12.3 floors, V53's half, `duckdb<2` for the shared
@@ -52,23 +52,27 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   differently (RM631), and that reason acts alone, so the next plain `upgrade --apply` re-publishes nearly every module.
   Leave it for the 0.13 adoption's sweep, which would do it anyway.
 - **D9, the HuggingFace store: branch `0.41`**, worktree `.worktrees/0.41` (locked), venv `/just-dna-cache/venvs/0.41`. The
-  design is in that branch's ROADMAP, under the item. Built: the index contract and builder (605fff4), the keeper with its
-  two hooks, the named and public repo, the draft `docs/INTEGRATION_0_41.md` (a666f2c). **Next, in order**: the offline
-  reader in the base `registry-client` (item 3; `get_module` and `get_tarball` too, the same `VersionMismatchError`,
-  just-dna-lite's ask), then name its commit to correspondence; the commit recorded per version (item 1, a `versions`
-  column); the move command (item 8, a row in `test_maintenance_commands.py`); then the live rehearsal (item 7). **No token is
-  missing**: read through each box's own settings 2026-12-23, both name an `HF_TOKEN` with the `write` role, whose account
-  administers the `just-dna-seq` org, and `just-dna-seq/registry` does not exist yet. It is a broad token (that account
-  administers three more orgs) and creating a public repo is a publication: put both on the desk as one question
-  when the reader is in, before the first repo is made. Main (with 0.40.1) is merged into 0.41.
+  design is in that branch's ROADMAP, under the item. Built: the index and its keeper, and **the offline reader** (item 3,
+  a34a015 and 2dad22b: `store.py`, a transport under `RegistryClient`; `hf://datasets/ORG/REPO` as the URL, or `store=`).
+  Found on the way and fixed there: a client before 0.41 does not follow the `302` an `hf` server answers a file with.
+  - **In flight**: the full suite of 2dad22b on whale (`/home/seats/lead-run-0.41.0.log`; wait with `detached-run.py wait
+    --log ... --host whale-seats`). **Green: name 2dad22b to correspondence** (`docs/INTEGRATION_0_41.md` is the preview
+    note for just-dna-lite and just-module-creator). Red: fix forward first.
+  - **Next, in order**: the commit recorded per version (item 1: `HfStorage.store_module` returns the commit's `oid`, a
+    nullable `versions` column, carried in `IndexedVersion`); the move command (item 8, a row in
+    `test_maintenance_commands.py`), which writes each `manifest.json` from the catalog's copy; the live rehearsal (item 7).
+  - **The key is decided** (branch ROADMAP, step 7): the boxes' own for the rehearsal, a fine-grained one of the person's
+    for production, asked as a `**Your move:**` once the rehearsal passed. Nothing is on the hub yet.
 - The pm was told of the one departure (the index in a commit of its own): 654191405, no answer yet.
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any
   Ensembl pull** (`warm-caches --lane ensembl_rsid_index --apply` from 0.40): it pins the core, and a stale one is a silent
   return to the 17 s scan.
 - After D9 the roadmap's other `unattended` items: the Atlas half of the variant-impact check, S44's `start`-only lane
   tables, duckdb 2 as its own step. The weekly dependency bump is due about 2026-12-24.
-- The next adoption is format 0.13: the pm scopes it from upstream's draft note (`docs/seats/LEAD.md`, "The integration
-  pattern").
+- **Format 0.13.0 is on PyPI (2026-12-23 05:56Z, correspondence's 654202490)**: a lockstep minor (RM560 breaks old readers:
+  format first, then server, client and console together) and `content_signature` moves (RM545). It waits on two things
+  under way: correspondence's adoption map (their suite on its wheels runs) and the pm's scope. 0.41 goes on meanwhile and
+  stays on 0.12; when the scope is in, the adoption gets its own branch, and whichever is ready first is cut first.
 - Waiting on others: the pm on V14's exemption (654055812).
 - Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
 
