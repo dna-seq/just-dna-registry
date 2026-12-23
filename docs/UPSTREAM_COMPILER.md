@@ -502,6 +502,15 @@ waits on it), RM624. `9ebfd412..d537508f` adds two private aliases to the format
 we import, and we move the three tiers together, so the probe stands for `d537508f`. Answered "nothing found of
 yours".
 
+On the branch since (their review round 1, read 2026-12-23), for the adoption map to check: `b1c15e46` (C4)
+`draft_panel_from_civic` writes `stat_significance=unknown` beside `direction` and `state`, so a filled CIViC draft is
+not `needs_upgrade`; we call it from `services/drafting.py` and `POST /drafts` is stateless, so fresh drafts change
+and nothing stored does; no test here asserts that column. C5 turns twelve shipped `assert`s into raises, same
+conditions. `b93cc758` (RM646, K1+C2+C3): a malformed JSON leaf from Ensembl, GRCh37, gnomAD, eutils, the ontology or
+literature clients now raises the client's own error or withholds the result, and the ClinVar-GKM lane refuses
+malformed metadata. At adoption, check those raises land in the `*Unavailable`/pass-error arms our adapters already
+catch (the AST guard in `test_enrich_service.py`), not as a new type that would reach a handler as a `500`.
+
 ## Format 0.12.1: the first patch, and why 0.39 should floor at it (2026-12-21)
 
 Eleven items (RM577 to RM579, RM585, RM590 to RM592, RM595 to RM597, RM606, RM612's patch half). No old-reader break,
