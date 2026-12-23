@@ -1,7 +1,7 @@
 """
 `specfiles.py` mirrors constants that are private to `just-dna-compiler`, so it can drift silently.
 
-These tests are the tie-back. They reach into the compiler's `_TABLE_KINDS` / `_FACT_TABLES` /
+These tests are the tie-back. They reach into the compiler's `TABLE_KINDS` / `_FACT_TABLES` /
 `_INPUT_FILES` on purpose — the alternative is a hand-maintained list that goes stale the release a
 table kind is added, and the failure mode of staleness is a module the registry rejects at publish
 for no reason the author can see.

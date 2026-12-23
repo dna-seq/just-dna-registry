@@ -364,6 +364,22 @@ def test_every_served_pass_answers_offline_with_no_egress_and_says_what_it_did(t
     assert all(o["status"] in {"ran", "skipped", "unavailable", "retired", "failed"} for o in outcomes.values())
 
 
+def test_gwas_rsids_nobody_answered_for_are_not_called_covered_or_absent(tmp_path, monkeypatch) -> None:
+    """Format 0.13 (RM606): rsIDs whose pages timed out after retries are in `unanswered`, never in `missing`."""
+    import just_dna_enricher.gwas as gwas
+
+    from just_dna_registry.config import Settings
+    from just_dna_registry.services import passes
+
+    def detail(**fields) -> str:
+        result = gwas.GwasResult(rows=[], covered=[], missing=["rs1"], **fields)
+        monkeypatch.setattr(gwas, "enrich_gwas", lambda *_a, **_kw: result)
+        return passes._gwas(tmp_path, Settings(), True).detail
+
+    assert "did not answer for 2" in detail(unanswered=["rs2", "rs3"])
+    assert "did not answer" not in detail()
+
+
 def test_concurrent_gwas_and_ld_runs_wait_on_one_gate_each(tmp_path, monkeypatch) -> None:
     """V33: upstream's two clients pace themselves per instance, so two runs handed no client egress at twice the
     pace. Each run gets its own client on the process's one gate, closed after it; an offline run gets none."""

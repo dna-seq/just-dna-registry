@@ -10,8 +10,8 @@ to carry forward into the re-published version). Until 0.11 each of them hardcod
 one concern, and never an empty `variants.csv` to keep another table company) and it silently drops
 every 0.5 sidecar on upgrade.
 
-The names mirror `just_dna_compiler.compiler`'s own private `_TABLE_KINDS` / `_FACT_TABLES` /
-`_INPUT_FILES`. They are private upstream, so this module cannot import them without reaching into
+The names mirror `just_dna_compiler.compiler`'s `TABLE_KINDS` / `_FACT_TABLES` /
+`_INPUT_FILES`. The last two are private upstream, so this module cannot import them without reaching into
 another package's internals — instead `tests/test_specfiles.py` imports them and asserts parity, so
 a table kind added in a future format release fails CI here rather than being silently rejected at
 publish time.

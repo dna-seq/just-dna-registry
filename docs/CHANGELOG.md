@@ -6,6 +6,22 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.42.0] — unreleased
+
+**Client surface:** no call breaks. A client older than 0.42 cannot read what a 0.42 server compiles: format 0.13 is a
+lockstep, so upgrade `registry-client` and the server together.
+
+- **Format, compiler and enricher floor at 0.13.0.** A 0.12 reader refuses every verification record a 0.13 enricher
+  writes (`drafted_copies`, upstream RM560) and any manifest with one of the four new warning codes. `content_signature`
+  moves for a module whose DOI or ontology term is not written in its key form (RM545), so the catalog is swept the same
+  night the server moves.
+- **A draft's report counts a key it drafted twice on its own** (`repeated_in_batch`, RM562), apart from a row your spec
+  already held (`already_present`); `registry-client draft` prints both. A row status added upstream later is counted
+  under `other`, by its name.
+- **The `gwas` pass of `POST .../derived` says how many rsIDs the GWAS Catalog never answered for** (RM606).
+- **An uploaded `draft_rows.csv` is read for the run's checks and not stored, and the answer says so** (RM560). It is a
+  drafter's local record; `POST /drafts` hands it back with the drafted tables.
+
 ## [0.41.0] — unreleased
 
 **Client surface:** no call breaks. `RegistryClient` takes a new optional `store`, and `hf://datasets/ORG/REPO` as its URL.

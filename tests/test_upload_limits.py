@@ -395,6 +395,25 @@ def test_a_publish_stores_only_what_a_rebuild_or_the_manifest_can_name(tmp_path:
     assert "notes/scratch.txt" not in names
 
 
+@pytest.mark.parametrize("where", ["draft_rows.csv", "derived/draft_rows.csv"])
+def test_a_drafters_row_record_is_read_not_stored_and_said_so(tmp_path: Path, where: str) -> None:
+    """Format 0.13's `draft_rows.csv` (RM560) does not travel on a publish, and the publisher is told it was not kept."""
+    record = b"source,dataset,row_digest\ncpic,2026-12-01,sha256:" + b"0" * 64 + b"\n"
+    client = _app(tmp_path, compile_strict=False)
+    dry = client.post(
+        "/api/v1/modules/just-dna-seq/coronary/validate", files=_parts((where, record)), headers=_AUTH
+    )
+    assert dry.status_code == 200, dry.text
+    assert any(where in note and "not stored" in note for note in dry.json()["info"]), dry.json()["info"]
+    resp = client.post(
+        "/api/v1/modules/just-dna-seq/coronary/versions", data={"version": "1.0.0"},
+        files=_parts((where, record)), headers=_AUTH,
+    )
+    assert resp.status_code == 201, resp.text
+    names = {p.name for p in (tmp_path / "a").rglob("*") if p.is_file()}
+    assert "variants.csv" in names and "draft_rows.csv" not in names
+
+
 def test_the_client_does_not_upload_a_publish_receipt(tmp_path: Path) -> None:
     """just-module-creator writes `published.json` beside the spec after each publish; it is not a spec file."""
     spec = _spec_on_disk(tmp_path, ("published.json", b"{}"))

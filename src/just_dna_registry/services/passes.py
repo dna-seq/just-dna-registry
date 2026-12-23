@@ -359,7 +359,10 @@ def _gwas(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcome:
     return _skipped_or(
         result, "gwas",
         f"{len(result.rows)} association(s); {len(result.covered)} variant(s) covered, "
-        f"{len(result.missing)} with none",
+        f"{len(result.missing)} with none"
+        # `missing` is the Catalog's empty answer; these timed out after their retries (format 0.13, RM606).
+        + (f"; the GWAS Catalog did not answer for {len(result.unanswered)}, so nothing is known of them: re-run"
+           if result.unanswered else ""),
     )
 
 

@@ -44,6 +44,7 @@ from just_dna_compiler.compiler import (
 )
 from just_dna_format.identity import canonical_id
 from just_dna_format.integrity import sha256_bytes
+from just_dna_format.layout import DRAFT_ROWS_CSV
 from just_dna_format.manifest import (
     LOGO_EXTENSIONS,
     MARKETPLACE_COMPILED_BY,
@@ -377,7 +378,7 @@ def normalize_spec(spec_dir: Path) -> SpecNormalization:
     """
     layout = normalize_spec_layout(spec_dir)
     return SpecNormalization(
-        info=layout.notes + _drop_staged_answers(spec_dir) + normalize_module_block(spec_dir),
+        info=layout.notes + _drop_staged_answers(spec_dir) + _draft_rows_note(spec_dir) + normalize_module_block(spec_dir),
         warnings=layout.warnings,
         layout=layout,
     )
@@ -460,6 +461,21 @@ def _drop_staged_answers(spec_dir: Path) -> list[str]:
             f"answering with rows it did not fetch"
         )
     return notes
+
+
+def _draft_rows_note(spec_dir: Path) -> list[str]:
+    """Say what happens to an uploaded `draft_rows.csv` (format 0.13, RM560). Returns notes.
+
+    It is the drafter's record of which rows it wrote from which release, local by upstream's design ("does not travel
+    on publish"). It stays in the tree for this run, where the enricher reads it to leave a drafted row out of the
+    comparison with the source it was copied from, and storage never takes it (`kept_spec_names`). Said, because a
+    `drafted_copies` count in the published records then has no file beside it.
+    """
+    return [
+        f"`{path.relative_to(spec_dir).as_posix()}` read for this run's checks and not stored: it is your drafter's "
+        f"local record of which rows it wrote, so keep your own copy"
+        for path in sorted(spec_dir.rglob(DRAFT_ROWS_CSV)) if path.is_file()
+    ]
 
 
 def normalize_spec_layout(spec_dir: Path) -> LayoutPlan:

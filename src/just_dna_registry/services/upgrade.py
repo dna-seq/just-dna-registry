@@ -30,7 +30,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import yaml
-from just_dna_compiler.compiler import _FACT_TABLES, _TABLE_KINDS, AUTHORED_NON_KIND_TABLES
+from just_dna_compiler.compiler import _FACT_TABLES, AUTHORED_NON_KIND_TABLES, TABLE_KINDS
 from just_dna_format.alleles import split_genotype
 from just_dna_format.identity import parse_version
 from just_dna_format.layout import sidecar_spellings
@@ -185,7 +185,7 @@ def plan_variants_upgrade(variants_csv_text: str) -> UpgradePlan:
 # list this replaced had drifted by four tables on 0.7 (`overrides.csv`, `expression_effects.csv`,
 # `clin_sig_concordance.csv`, `clin_sig_authority_calls.csv`), each read by an `extra="forbid"` model,
 # so an unknown column in one was neither trimmed nor reported and failed the recompile instead: the
-# 0.10 failure above, back through a list nobody updated. `_TABLE_KINDS` (the authored annotation
+# 0.10 failure above, back through a list nobody updated. `TABLE_KINDS` (the authored annotation
 # tables) and `_FACT_TABLES` (the derived sidecars, `sources.csv` among them) each carry their
 # `(csv, parquet, model)` binding. Two categories are in neither and are named here, because upstream
 # binds no model to them in those two: the SNP core (`variants.csv`, `studies.csv`, whose parquets are
@@ -200,7 +200,7 @@ def plan_variants_upgrade(variants_csv_text: str) -> UpgradePlan:
 _ROW_MODELS: dict[str, type[BaseModel]] = {
     "variants.csv": VariantRow,
     "studies.csv": StudyRow,
-    **{csv_name: model for csv_name, _, model in (*_TABLE_KINDS, *_FACT_TABLES)},
+    **{csv_name: model for csv_name, _, model in (*TABLE_KINDS, *_FACT_TABLES)},
     **{table.csv: table.model for table in AUTHORED_NON_KIND_TABLES},
     **dict.fromkeys(sidecar_spellings("sources.csv"), SourceRow),
 }

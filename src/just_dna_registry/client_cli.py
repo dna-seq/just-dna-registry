@@ -1563,10 +1563,12 @@ def _echo_draft(report: dict, *, dry_run: bool) -> None:
 
     for table in report.get("tables", []):
         bits = [f"{table.get('added', 0)} added"]
-        for key, label in (("already_present", "already present"), ("differs", "differ"),
+        for key, label in (("already_present", "already present"),
+                           ("repeated_in_batch", "repeated within this draft"), ("differs", "differ"),
                            ("appended_unkeyed", "appended unkeyed"), ("invalid", "invalid")):
             if table.get(key):
                 bits.append(f"{table[key]} {label}")
+        bits += [f"{count} {status}" for status, count in sorted((table.get("other") or {}).items())]
         colour = typer.colors.GREEN if table.get("added") else typer.colors.YELLOW
         typer.secho(f"  {table.get('csv')}: {', '.join(bits)}", fg=colour)
         for entry in table.get("differences", []):

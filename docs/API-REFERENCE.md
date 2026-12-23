@@ -617,7 +617,8 @@ drafter would make the box a free panel generator whose licence acceptance belon
 - **Stateless, which is the safety argument.** A re-draft over an existing spec appends corrected
   rows *beside* the ones they supersede. Nothing is held between calls: you upload a tree, the
   drafter appends into that tree, the tree comes back. Draft into a fresh spec directory; if you
-  draft into one that already carries drafted rows, the `already_present` and `differs` counts are
+  draft into one that already carries drafted rows, the `already_present` and `differs` counts (`repeated_in_batch`,
+  since 0.42, is a key this very draft repeated) are
   how you see it. `?dry_run=true` reports and writes nothing — and says so in `next_step`, because a
   dry run's empty `needs_curation` means "nothing was written", not "nothing is owed".
 - **The report counts what the drafter held back** (0.39). `withheld` is upstream's own account, reason to count, its
