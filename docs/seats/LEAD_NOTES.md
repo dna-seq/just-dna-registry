@@ -43,7 +43,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **First thing in any new session before 2026-12-24 03:00 CET: `CronList`.** One timer, 12-24 03:00, runs all three minors (D10: never
   one per night). Missing (october reboots 21:15 to 23:15 CET tonight): arm it again, its prompt naming the steps below. Past 03:00
   and the boxes still on 0.39.3: the next 03:00.
-- **Tonight's run** (#949, #956, #959; read each for an answer first):
+- **Tonight's run** (#949, #963, #964; read each for an answer first):
   1. `export UV_CACHE_DIR=/just-dna-cache/uv` (`/data`, with `/data/uv`, is being reformatted). For V in 0.40.1, 0.41.0, 0.42.0, from
      `.worktrees/<minor>`: `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/<minor> uv run --no-sync python scripts/release-tail.py deploy V --minor`.
      It moves the polygon, then production, and stops on a bad `/health`. After 0.40.1: `GET /caches` lists no lane `stale`, and one
@@ -54,7 +54,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   3. Post `**Withdrawn:** default applied:` on the three; UPGRADE.md's "0.42" marked run, with the minutes; correspondence told; the
      daily line; remove `/data/seats/lead-dry042` and `/data/seats/lead-org` on whale. Then 0.43 can be cut.
 - Short names serve since 2026-12-23: `registry.just-dna.life` and `polygon.just-dna.life`; the long ones stay (sysadmin, 654399403).
-- **0.42.0 is published** and tagged (merge 6c8514d); its subscribers are told. **Deploy and sweep: desk #959**, tonight,
+- **0.42.0 is published** and tagged (merge 6c8514d); its subscribers are told. **Deploy and sweep: desk #964**, tonight,
   by UPGRADE.md's "0.42". Rehearsed over copies on whale (`/data/seats/lead-dry042`, this seat's; remove it after the sweep):
   - polygon 64 of 64 would publish, none held, about 15 minutes; signatures 226 move, 131 unchanged;
   - production 33 of 33, none held, 59 minutes (`pathogenic` last); signatures 102 move, 80 unchanged. No merge on either.
@@ -73,7 +73,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   design is in that branch's ROADMAP, under the item. **Everything is built**: index, keeper, offline reader, and since
   6a835a5 the commit per version (item 1) and the move, `registry fill-store` (item 8). Its dry run over a copy of
   production's catalog: 182 versions whole, no stored manifest unlike the catalog's, 1.45 GB, 33 commits.
-  - **0.41.0 is published** and tagged (merge 9a51091); correspondence told (654343954). **Deploy: desk #956**, tonight, no sweep
+  - **0.41.0 is published** and tagged (merge 9a51091); correspondence told (654343954). **Deploy: desk #963**, tonight, no sweep
     of its own.
   - **The live rehearsal (item 7) waits on the person: desk #951**, a Your move, `bash ~/moves/run-951.sh`. Auto mode
     refused it to this seat, so never run it here by another way. Its output lands in `~/moves/951.txt`; a failure there is
@@ -104,7 +104,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 
 ## Open with the person
 
-- Desk #949, #956, #959: 0.40.1, 0.41.0 and 0.42.0 with its sweep. Default for all three: 2026-12-24 03:00 CET (D10).
+- Desk #949, #963, #964: 0.40.1, 0.41.0 and 0.42.0 with its sweep. Default for all three: 2026-12-24 03:00 CET (D10).
 - Desk #951: run the store trial (above). Default: nothing runs.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;
