@@ -1,7 +1,6 @@
 # Integrating registry 0.43 — what changes against 0.42
 
-For **just-dna-lite**, **just-module-creator** and anyone else who calls the REST API or `RegistryClient`. 0.43 is not released
-yet; this is the preview, complete for what is planned in it. Section 4 is filled at the cut.
+For **just-dna-lite**, **just-module-creator** and anyone else who calls the REST API or `RegistryClient`.
 
 ## 1. What you must change
 
@@ -19,6 +18,9 @@ Nothing. The format contract stays 0.13, no call changes and no module is recomp
   - `dataset: null`: the source is named and its release was not recorded. `[]`: the ledger names no source for the module's
     own tables. `null`: cannot say. Render the three differently.
   - A detail read from a store (`hf://...`) answers `null`.
+- `GET /caches`: `proxy_live_legs[].closed_because`, a sentence or `null`. `open` is now `false` also where the operator
+  switched a leg on and the server lacks the client it needs; through 0.42 that read `open: true`, and the pass then failed
+  (S46). Such a pass is `skipped` with the same sentence. Keep reading `open` to decide, and show `closed_because`.
 
 ## 3. For authors
 
@@ -29,4 +31,9 @@ Nothing. The format contract stays 0.13, no call changes and no module is recomp
 
 ## 4. What changed since the preview
 
-Filled at the cut.
+The preview was sent at `b2142cf` (2026-12-23). Since then:
+
+- `closed_because`, above (S46).
+- The docs name the servers `registry.just-dna.life` and `polygon.just-dna.life`. The longer names serve the same two boxes and stay.
+- The upstream packages are pinned `~=0.13.0`. It is the range they already had, so nothing resolves differently.
+- Operators: a server on the HuggingFace store no longer reads an old folder listing. Move one there from 0.43, not before.
