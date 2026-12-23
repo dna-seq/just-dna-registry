@@ -38,42 +38,48 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 06:50 CET)
+## Now (2026-12-23, 07:50 CET)
 
 - **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
-- **0.40.1 done but its deploy**: on PyPI, tagged, merged (2b8975d), 0.12.3 floors, V53's half, `duckdb<2` for the shared
-  cache. #949 carries an `**Update:**` naming it.
-- **Deploy tonight, desk #949**: default 2026-12-24 03:00 CET, or the first 03:00 october is on, and it takes the newest
-  0.40.x on PyPI. Read #949 for an answer first; then from `.worktrees/0.40`: `UV_PROJECT_ENVIRONMENT=
-  /just-dna-cache/venvs/0.40 uv run --no-sync python scripts/release-tail.py deploy 0.40.1 --minor` (polygon, then
-  production); `/health` on both, `GET /caches` lists no lane `stale`, one `/check?repeat_bands=true` on the polygon; post
-  `**Withdrawn:** default applied:` on #949; the daily line.
+- **Deploy tonight, desk #949** (no answer on it as of 07:20): default 2026-12-24 03:00 CET, or the first 03:00 october is
+  on, and it takes the newest 0.40.x on PyPI. Read #949 for an answer first; then from `.worktrees/0.40`:
+  `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.40 uv run --no-sync python scripts/release-tail.py deploy 0.40.1 --minor`
+  (polygon, then production; both read 0.39.3 at 07:17); `/health` on both, `GET /caches` lists no lane `stale`, one
+  `/check?repeat_bands=true` on the polygon; post `**Withdrawn:** default applied:` on #949; the daily line.
 - **No sweep for 0.40.1, and none may be run casually after it**: enricher 0.12.3 declares `resolution.csv` derived
   differently (RM631), and that reason acts alone, so the next plain `upgrade --apply` re-publishes nearly every module.
   Leave it for the 0.13 adoption's sweep, which would do it anyway.
 - **D9, the HuggingFace store: branch `0.41`**, worktree `.worktrees/0.41` (locked), venv `/just-dna-cache/venvs/0.41`. The
-  design is in that branch's ROADMAP, under the item. Built: the index contract and builder (605fff4), the keeper with its
-  two hooks, the named and public repo, the draft `docs/INTEGRATION_0_41.md` (a666f2c). **Next, in order**: the offline
-  reader in the base `registry-client` (item 3; `get_module` and `get_tarball` too, the same `VersionMismatchError`,
-  just-dna-lite's ask), then name its commit to correspondence; the commit recorded per version (item 1, a `versions`
-  column); the move command (item 8, a row in `test_maintenance_commands.py`); then the live rehearsal (item 7). **No token is
-  missing**: read through each box's own settings 2026-12-23, both name an `HF_TOKEN` with the `write` role, whose account
-  administers the `just-dna-seq` org, and `just-dna-seq/registry` does not exist yet. It is a broad token (that account
-  administers three more orgs) and creating a public repo is a publication: put both on the desk as one question
-  when the reader is in, before the first repo is made. Main (with 0.40.1) is merged into 0.41.
+  design is in that branch's ROADMAP, under the item. **Everything is built**: index, keeper, offline reader, and since
+  6a835a5 the commit per version (item 1) and the move, `registry fill-store` (item 8). Its dry run over a copy of
+  production's catalog: 182 versions whole, no stored manifest unlike the catalog's, 1.45 GB, 33 commits.
+  - **Suite**: 2dad22b green (1273 passed), and that commit is named to correspondence as the preview (654210211).
+    **6181d64 is running on whale** (`/home/seats/lead-run-0.41.0.log`; it outlives october). Red: fix forward.
+  - **The live rehearsal (item 7) waits on the person: desk #951**, a Your move, `bash ~/moves/run-951.sh`. Auto mode
+    refused it to this seat, so never run it here by another way. Its output lands in `~/moves/951.txt`; a failure there is
+    this seat's to fix. Not yet tried against the hub: whether `HfFileSystem`'s listing cache hides a fresh commit from
+    `list_files`, and how long `resolve/main` serves an old index.
+  - **After it passes**: the person's fine-grained key for production, as its own `**Your move:**`, then the cut of 0.41
+    and production's move by `docs/UPGRADE.md`. The cut itself does not need the rehearsal if the 0.13 adoption is waiting.
 - The pm was told of the one departure (the index in a commit of its own): 654191405, no answer yet.
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any
   Ensembl pull** (`warm-caches --lane ensembl_rsid_index --apply` from 0.40): it pins the core, and a stale one is a silent
   return to the 17 s scan.
-- After D9 the roadmap's other `unattended` items: the Atlas half of the variant-impact check, S44's `start`-only lane
-  tables, duckdb 2 as its own step. The weekly dependency bump is due about 2026-12-24.
-- The next adoption is format 0.13: the pm scopes it from upstream's draft note (`docs/seats/LEAD.md`, "The integration
-  pattern").
+- **S44 is merged into 0.41** (a01ce72; the pm sized it so, 654214960), in the 0.41 note's "since the preview". The suite on
+  6181d64 does not cover it: 0.41 needs its suite again before the cut. Merge main into 0.41 first (`docs/ROUTES.md`).
+- **`docs/ROUTES.md` is on main** (3b059a4): generated, a test holds it. A route added on any branch regenerates it.
+- **Main's `.venv` is empty** (since 2026-12-23 00:16, cause not found): run main's tests with the 0.40 venv and `PYTHONPATH=src`.
+- Next `unattended`, in order: S24's currency signal (the roadmap's "A fourth witness" item, a minor, shown only), the Atlas
+  half of the variant-impact check, duckdb 2 as its own step. The weekly dependency bump is due about 2026-12-24.
+- **Format 0.13.0 is on PyPI (2026-12-23 05:56Z, correspondence's 654202490)**: a lockstep minor (RM560 breaks old readers:
+  format first, then server, client and console together) and `content_signature` moves (RM545). It waits on two things
+  under way: correspondence's adoption map (their suite on its wheels runs) and the pm's scope. 0.41 stays on 0.12, and just-module-creator says it cannot pin 0.13 beside our client until we adopt (654206787); when the scope is in, the adoption gets its own branch, and whichever is ready first is cut first.
 - Waiting on others: the pm on V14's exemption (654055812).
 - Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
 
 ## Open with the person
 
+- Desk #951: run the store trial (above). Default: nothing runs.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
 - Desk #919 (retro of 2026-12-20), its habit #920 and process items #921-#923, which go ahead 2026-12-24 unless
   refused: own venv per worktree with a guard in release-tail; promised dates checked against the deploy rule before

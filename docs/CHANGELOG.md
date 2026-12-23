@@ -37,6 +37,9 @@ For a consumer: [INTEGRATION_0_41.md](INTEGRATION_0_41.md), a draft.
   `mitomap-rtmutation` hold chrMT rows only and carry no `chrom`, so a position could not be asked there at all:
   `start: [3243]` now returns their m.3243 rows, and `GET /lanes/mitomap` lists `start` for both. A table that has a
   `chrom` still refuses `start` alone (`422 position_needs_both`), read off the table's own columns.
+- **Every route and its client method, in one list** ([ROUTES.md](ROUTES.md), S2's second half). Generated from the
+  table the parity test reads, for both deployment modes, and a test fails when it falls behind the app. The table
+  existed since 0.8 and could only be read in the tests.
 
 ## [0.40.1] — 2026-12-23
 

@@ -754,6 +754,60 @@ def test_every_route_is_wrapped_by_a_client_method(app, tmp_path) -> None:
     assert _server_routes(app) < _server_routes(polygon)
 
 
+_ROUTES_DOC = Path(__file__).parent.parent / "docs" / "ROUTES.md"
+_REGENERATE = "REGENERATE_ROUTES=1 uv run pytest tests/test_client_sdk.py -k routes_document"
+
+
+def _render_routes(both: set[tuple[str, str]], polygon_only: set[tuple[str, str]]) -> str:
+    """`docs/ROUTES.md`, whole: every route with its client method, from `_WRAPPED_ROUTES` (S2)."""
+    methods = {name for names in _WRAPPED_ROUTES.values() for name in names if not name.startswith("_")}
+    lines = [
+        "# Routes and their client methods",
+        "",
+        "Every route the registry's API serves, with the `RegistryClient` method that calls it. **Generated, never",
+        "edited**: a test compares this file with the running app in both deployment modes, so it is current for the",
+        f"commit it is read at. Regenerate it with `{_REGENERATE}`.",
+        "",
+        "What each route takes and answers is in [API-REFERENCE.md](API-REFERENCE.md), and what each method takes in",
+        "[CLIENT.md](CLIENT.md). Which release added a route is in the first paragraph of the API reference. This list",
+        "has no version of its own: it is the package's, read with the release it ships in.",
+        "",
+        f"{len(both | polygon_only)} routes, {len(polygon_only)} of them served only by a test instance",
+        f"(`REGISTRY_MODE=test`), reached through {len(methods)} public methods.",
+        "",
+        "| Route | Client method | Served by |",
+        "|---|---|---|",
+    ]
+    for method, path in sorted(both | polygon_only, key=lambda route: (route[1], route[0])):
+        names = " · ".join(
+            f"inside `download` (`{name}`, internal)" if name.startswith("_") else f"`{name}`"
+            for name in _WRAPPED_ROUTES[method, path]
+        )
+        where = "test instance only" if (method, path) in polygon_only else "every instance"
+        lines.append(f"| `{method} {path}` | {names} | {where} |")
+    return "\n".join(lines) + "\n"
+
+
+def test_the_routes_document_is_the_parity_table(app, tmp_path) -> None:
+    """The enumeration a consumer reads (S2) says what the app serves, in both modes, today."""
+    from just_dna_registry.api.app import create_app
+    from just_dna_registry.config import Settings
+
+    polygon = _server_routes(create_app(Settings(
+        mode="test",
+        db_path=tmp_path / "polygon.db",
+        local_storage_dir=tmp_path / "polygon-artifacts",
+    )))
+    production = _server_routes(app)
+    # Floors: an app that served nothing would render an empty table that agrees with itself.
+    assert len(production) >= 60
+    assert polygon - production
+    rendered = _render_routes(production, polygon - production)
+    if os.environ.get("REGENERATE_ROUTES"):
+        _ROUTES_DOC.write_text(rendered, encoding="utf-8")
+    assert _ROUTES_DOC.read_text(encoding="utf-8") == rendered, f"docs/ROUTES.md is stale; run `{_REGENERATE}`"
+
+
 # The one query param the SDK deliberately spells as two methods rather than an argument: `format`
 # selects between a file listing to walk and a single tarball, and the two return different types
 # (`ModuleManifest` after verification vs a `Path`), so one method with a mode switch would have a
