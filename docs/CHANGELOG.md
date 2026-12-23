@@ -18,6 +18,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **`/check?variant_impact=` no longer sends an author to the Atlas for a variant too close to `impact_threshold`.** The run it
   named (`just-dna-enricher alphagenome check`) asks, and reports neither the score nor the side. The warning says what
   the snapshot holds, a rounded interval, and that a slightly different threshold decides the variant.
+- **Weekly dependency bump**: fastapi 0.168.4, starlette 1.11.2, python-multipart 0.0.37, huggingface-hub 2.8.0, typer 0.29.5 and five
+  small ones. Nothing the registry calls changed. An upload whose multipart part header holds a bare line feed is now refused.
 
 ## [0.42.0] — 2026-12-23
 
