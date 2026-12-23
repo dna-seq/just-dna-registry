@@ -906,6 +906,22 @@ def repull_left_undone(name: str, where: Path | None) -> str | None:
     return None
 
 
+def verify_lane_files(settings: Settings, names: Iterable[str]) -> dict[str, tuple[Any, ...]]:
+    """Each named lane's files against the digests its build or its hub release recorded (upstream RM612), by lane.
+
+    Upstream's `CacheFileVerification` rows: `answer` is `equal`, `differs`, `missing` or `cannot_say`. The locations are
+    exported first, because upstream resolves each lane from its own variable. No names is no lanes here: upstream reads
+    an empty selection as every lane, which would hash tens of gigabytes nobody asked about.
+    """
+    from just_dna_enricher.caches import verify_lanes
+
+    wanted = sorted(set(names))
+    if not wanted:
+        return {}
+    export_lane_locations(settings)
+    return {checked.lane.name: checked.files for checked in verify_lanes(wanted)}
+
+
 def derived_lane_ages(settings: Settings) -> list[LaneAge]:
     """Every **present** lane with parents, and which enricher built it.
 

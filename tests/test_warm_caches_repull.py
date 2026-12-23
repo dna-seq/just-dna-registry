@@ -154,3 +154,39 @@ def test_a_repull_that_did_not_take_is_a_failure(tmp_path: Path, monkeypatch: py
 
     code, out = _run(tmp_path, monkeypatch, lambda **_: cache, "--apply")
     assert code == 1 and "not re-pulled" in out and OLD in out, out
+
+
+def test_verify_names_a_damaged_file_and_provisions_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Upstream's own verdicts (RM612), over a lane whose pull record states each file's digest."""
+    from just_dna_enricher import caches
+    from just_dna_enricher.download import CacheFileVerification
+
+    calls: list[str] = []
+    cache = _cache(tmp_path / "cache", {"repo": NEW, "files": ["data/chr1.parquet"]})
+    asked: list[list[str]] = []
+
+    def answering(answer: str):
+        def verify(names, *, repair: bool = False):
+            assert repair is False, "a check moves nothing"
+            asked.append(list(names))
+            row = CacheFileVerification(Path("data/chr1.parquet"), answer, "its sha256 was compared", None)
+            return [caches.LaneVerification(caches.LANES_BY_NAME[n], cache, (row,)) for n in names]
+        return verify
+
+    monkeypatch.setattr(caches, "verify_lanes", answering("differs"))
+    code, out = _run(tmp_path, monkeypatch, _pulls_the_new_repo(cache, calls), "--verify", "--apply")
+    assert code == 1 and "✗ ensembl: 1 differs" in out and "data/chr1.parquet: differs" in out, out
+    assert calls == [] and asked == [["ensembl"]], "only the selected lane that is here, and no provisioning after"
+
+    monkeypatch.setattr(caches, "verify_lanes", answering("equal"))
+    code, out = _run(tmp_path, monkeypatch, _pulls_the_new_repo(cache, calls), "--verify")
+    assert code == 0 and "✓ ensembl: 1 equal" in out, out
+
+
+def test_no_lane_named_is_no_lane_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    from just_dna_enricher import caches
+
+    from just_dna_registry.config import Settings
+
+    monkeypatch.setattr(caches, "verify_lanes", lambda *a, **k: pytest.fail("an empty selection means every lane upstream"))
+    assert enrich.verify_lane_files(Settings(), []) == {}

@@ -37,3 +37,5 @@ grows. The scope is the *0.42* section of [ROADMAP.md](ROADMAP.md).
   signatures from the stored tables with no compile, so the duplicate check works again within minutes, on every version. Its
   dry run names any two published modules that now share a signature, and `--apply` refuses those without `--allow-merges`.
 - Then the catalog sweep, the same night. It reaches every module compiled before 0.13. The full procedure is not written yet.
+- `registry warm-caches --verify` checks each selected lane's files against their recorded digests (reads them whole; exits 1
+  on a damaged one). Worth one run before the sweep.

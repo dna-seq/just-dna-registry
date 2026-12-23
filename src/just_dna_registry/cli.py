@@ -2015,6 +2015,11 @@ def warm_caches(
         help="The local GRCh38 reference FASTA a re-derivation reads sequence from (about 1 GB to "
              "download, 3.3 GB unpacked)",
     ),
+    verify: bool = typer.Option(
+        False, "--verify",
+        help="Also read every file of each selected lane that was here when the command started and compare it with its "
+             "recorded digest. Slow: it reads them whole. A damaged or missing file exits 1",
+    ),
     apply: bool = typer.Option(False, "--apply/--dry-run"),
 ) -> None:
     """Provision the reference snapshots enrichment needs.
@@ -2104,6 +2109,7 @@ def warm_caches(
         pullable_lanes,
         rebuild_derived_lane,
         repull_left_undone,
+        verify_lane_files,
     )
     from just_dna_registry.services.lane_readers import lane_readers, proxy_lanes
     from just_dna_registry.services.reference import ReferenceFastaError, provision_reference, reference_state
@@ -2283,6 +2289,35 @@ def warm_caches(
                 f"  ✗ {name} {tag}: no route in this tier ({lane_obj.unbuilt or 'unbuildable'})",
                 fg=typer.colors.YELLOW,
             )
+
+    damaged: list[str] = []
+    if verify:
+        typer.secho("files:", bold=True)
+        checked = verify_lane_files(settings, [name for name in known if name in selected and name in present])
+        for name, rows in checked.items():
+            counts: dict[str, int] = {}
+            for row in rows:
+                counts[row.answer] = counts.get(row.answer, 0) + 1
+            bad = [row for row in rows if row.answer in ("differs", "missing")]
+            unsure = [row for row in rows if row.answer not in ("equal", "differs", "missing")]
+            said = ", ".join(f"{count} {answer}" for answer, count in sorted(counts.items())) or "no file was compared"
+            colour = typer.colors.RED if bad else typer.colors.YELLOW if unsure or not rows else None
+            typer.secho(f"  {'✗' if bad else '?' if unsure or not rows else '✓'} {name}: {said}", fg=colour)
+            for row in [*bad, *unsure][:20]:
+                typer.secho(f"      {row.path}: {row.answer} — {row.reason}", fg=colour)
+            if len(bad) + len(unsure) > 20:
+                typer.secho(f"      and {len(bad) + len(unsure) - 20} more", fg=colour)
+            if bad:
+                damaged.append(name)
+        if not checked:
+            typer.echo("  no selected lane is here to read")
+        if damaged:
+            typer.secho(
+                f"{len(damaged)} lane(s) hold a damaged or missing file: {', '.join(damaged)}. Nothing was changed. Drop "
+                f"each with `registry drop-caches`, then provision it again with `registry warm-caches --apply`.",
+                fg=typer.colors.RED,
+            )
+            raise typer.Exit(code=1)
 
     ref_state = reference_state(settings)
     ref_todo = reference and ref_state.state in ("absent", "partial", "unindexed", "unchecked")
