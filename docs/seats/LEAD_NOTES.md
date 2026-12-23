@@ -27,7 +27,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `registry-polygon` (3655, `/home/seats/staging/just-dna-registry`, `--mode test`), git clones run as `uv run --no-sync
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
-  (`--apply` on stale). At v0.1.404 since 2026-12-23.
+  (`--apply` on stale). At v0.1.405 since 2026-12-23.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
@@ -51,7 +51,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **Between 0.39.2's deploy and 0.39.3's suite**: `warm-caches --lane ensembl_rsid_index --apply` on whale (ROADMAP,
   "The rsID index on both boxes"; dry run fine). It is most of the suite's time and 20 s of every publish.
 - U1/U2 settled (ROADMAP). **Next**: cap `duckdb<2` before the next lock upgrade (~2026-12-24).
-- **Next minor**: V2, V4, V5's `stale` state (branch `v5-stale-state`, e90fc33), V8-V13, V15, V19, V20 (import's answer
+- **Next minor, 0.40** (branch 0.40, locked worktree `.worktrees/0.40`, venv `/just-dna-cache/venvs/0.40`, from 0.39.3):
+  V2 and V4 built and tested. Left: V5's `stale` state (branch `v5-stale-state`, e90fc33), V8-V13, V15, V19, V20 (import's answer
   carries no field for it), V24, V50. After it D9, the HuggingFace store, `unattended`.
 - **Integration notes owed**: 0.37 and 0.36 (`docs/DECISIONS.md` D4). The next adoption is format 0.13: the pm scopes
   it from upstream's draft note; `docs/seats/LEAD.md`, "The integration pattern", says how it is built.
