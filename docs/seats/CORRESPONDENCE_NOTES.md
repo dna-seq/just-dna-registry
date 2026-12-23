@@ -88,11 +88,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   upstream's `Merge ... into build/<item>` commits that re-report items already read (RM613, RM545, RM560 each 4+
   times). A filter skipping merges whose subject names `into build/` would cut most of it; the watcher is ours
   (`.blueprints.toml`), so the change is the lead's or the seat-builder's.
-- **The lead's three for upstream (654055966, 2026-12-22)**: (2) V53 is S235/RM623, shipped in 0.12.3, nothing more.
-  (1) `dbsnp_history`'s `rs` key in `KEY_COMPARES`/`KEY_COLUMNS`/`REMOTE_LANES` and (3) V33, a shared service gate for
-  the GWAS and LD clients (LD shares `rest.ensembl.org` with the resolver): drafted as their S247 and S248
-  (scratchpad `s247-dbsnp-history-key.md`, `s248-gwas-ld-gates.md`), at the D319 gates 2026-12-23. Then append to
-  their inbox, ledger rows, tell their correspondence and our lead.
+- **The lead's three for upstream (654055966, 2026-12-22)**: (2) V53 = S235/RM623, shipped. (1) filed as their **S247**
+  (2026-12-23, uncommitted in their inbox; ledger row). (3) V33 is their parked **RM419**; told them its unpark condition
+  holds (654115115). Wait for their answers; relay to the lead.
 - **RM629** (keep duckdb on 1.x through enricher 0.12.2): closed by 0.12.3, below.
 - **0.12.3 is on PyPI** (all three tiers, 2026-12-22 08:18Z, `v0.12.3`): RM623 (our S235), RM631 (a corrected
   `resolution.csv` derivation: `DERIVATION_RECORDS["0.12.3"]`), RM629 (duckdb 2 supported, enricher floor
