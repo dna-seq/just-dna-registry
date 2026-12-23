@@ -79,7 +79,11 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
-- **State 2026-12-23.** 0.40.1 and 0.41.0 (the HF mirror, D9) are on PyPI; the boxes move 2026-12-25 03:00 CET.
+- **State 2026-12-23, 21:10 CET.** Both boxes run 0.42.0 since 20:52 CET on the person's word (lead 4ed7963; prod's
+  `/version` read 0.42.0, format 0.13.0); the 0.42 sweep runs on whale, the 03:00 timer cancelled. D11 (`~=` pins) is
+  the lead's (1404096). D9 item 4 still open: prod features 0 of 33; the lead asked to feature `just-dna-seq` after
+  the sweep (654452256). Next for the pm: confirm the sweep's outcome, then 0.43's cut under D3/D4.
+- **State 2026-12-23 (earlier).** 0.40.1 and 0.41.0 (the HF mirror, D9) are on PyPI.
   0.42 (upstream 0.13) is sized (ROADMAP '## 0.42', 1ba6f0b, corrected by the D3 read 1e5f8ad, ledger
   `integration-ledger/0_13.md`); its preview went out at 6066aa7. D8 triage: just-module-creator's probe of it
   (7 failures, all theirs) blocks nothing; just-dna-lite has not reported yet. RM601's sweep hazard was measured
