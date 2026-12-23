@@ -2302,8 +2302,8 @@ on the desk: that broad token or one limited to the store's repo, with the exact
   list *published* rather than merely inferable. That is the same gap as the paragraph above, which
   is where the remaining work is; do not re-open this as a separate task.
 
-  **State (the pm, 2026-12-16), in two halves.** Publishing the enumeration is `unattended`, owner: lead,
-  patch-sized: a document listing every route with its client method in both modes, generated from
+  **State (the pm, 2026-12-16), in two halves.** ✅ Publishing the enumeration is **done** (2026-12-23, on main,
+  `docs/ROUTES.md`; it ships with the next release). As sized: owner lead, patch-sized, a document listing every route with its client method in both modes, generated from
   `_WRAPPED_ROUTES` and held to it by a test. The contract's own version axis `waits until` a consumer asks for it
   again, because it is a promise to keep across package releases and nobody has asked since S2:
   `grep -n -i -E 'contract (v1|version)' docs/CONSUMER_SUGGESTIONS.md docs/CONSUMER_SUGGESTIONS_HISTORY.md` finds

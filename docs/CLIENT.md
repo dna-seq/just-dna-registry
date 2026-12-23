@@ -3,7 +3,7 @@
 The reference client is the **default install** of `just-dna-registry` — import it instead of
 re-implementing REST calls + integrity verification. It ships as a Python library
 (`RegistryClient`) and an equivalent CLI (`registry-client`). Wire protocol:
-[API-REFERENCE.md](API-REFERENCE.md).
+[API-REFERENCE.md](API-REFERENCE.md). Every route and the method that calls it: [ROUTES.md](ROUTES.md).
 
 **Normative for:** client **0.14.x–0.38.x** against a server speaking API `v1` (0.37 adds `seqrepo_ping`, `seqrepo_metadata` and `seqrepo_sequence`; 0.34.1 adds `rotate_key`; 0.34 adds `deploy_status` and `deploy`; 0.33 adds no method: `lane_tables` and `lane_rows` answers carry `release`, `release_unreadable` and `revision`; 0.32 adds `upgrade_status`; 0.31 adds `variant_claims`, `gene_claims` and `list_modules(pgs_id=)`; 0.30 adds `lane_tables`, `lane_rows`, and `derived(passes=, offline=, gene=, chrom=, start=, end=)`; 0.29 adds `rename_namespace`; 0.25 added nine methods
 and moved none; 0.26 adds none and gives `RegistryError` its `headers`, `retry_after` and `bucket`;

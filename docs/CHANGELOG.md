@@ -6,6 +6,14 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+**Client surface:** unchanged.
+
+- **Every route and its client method, in one list** ([ROUTES.md](ROUTES.md), S2's second half). Generated from the
+  table the parity test reads, for both deployment modes, and a test fails when it falls behind the app. The table
+  existed since 0.8 and could only be read in the tests.
+
 ## [0.40.1] — 2026-12-23
 
 **Client surface:** unchanged.
