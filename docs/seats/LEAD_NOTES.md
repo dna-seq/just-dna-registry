@@ -65,9 +65,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any
   Ensembl pull** (`warm-caches --lane ensembl_rsid_index --apply` from 0.40): it pins the core, and a stale one is a silent
   return to the 17 s scan.
-- **S44 is built, unmerged**: branch `s44-start-key` (eab7159, off 0.41, pushed), worktree `.worktrees/s44` (locked), run with
-  `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.41 PYTHONPATH=src`. The pm was asked to size it (654213487); default: merge it
-  into 0.41 the evening of 2026-12-23, which then needs its suite again before the cut.
+- **S44 is merged into 0.41** (a01ce72; the pm sized it so, 654214960), in the 0.41 note's "since the preview". The suite on
+  6181d64 does not cover it: 0.41 needs its suite again before the cut. Merge main into 0.41 first (`docs/ROUTES.md`).
 - **`docs/ROUTES.md` is on main** (3b059a4): generated, a test holds it. A route added on any branch regenerates it.
 - **Main's `.venv` is empty** (since 2026-12-23 00:16, cause not found): run main's tests with the 0.40 venv and `PYTHONPATH=src`.
 - Next `unattended`, in order: S24's currency signal (the roadmap's "A fourth witness" item, a minor, shown only), the Atlas
