@@ -44,15 +44,17 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `/hint/variant` went from 17 s to 0.9 s. Built with `just-dna-enricher cache rebuild --only ensembl_rsid_index --out
   /data/seats/dna-cache` (6 minutes; `warm-caches --lane` declines it until 0.40). **Rebuild it after any Ensembl pull**:
   it pins the core, and a stale one is a silent return to the scan.
-- **0.39.3** cut at 9d540d8 (branch 0.39.3, worktree `.worktrees/0.39.1`); suite started 04:07 CET, log
-  `/home/seats/lead-run-0.39.3.log` (0.39.2's took about 97 minutes, without the index). Green: merge, publish, deploy
-  as above, then `warm-caches --apply` once on whale (installs `httpfs`, V28).
+- **0.39.3** (branch 0.39.3, 618af60, worktree `.worktrees/0.39.1`): first suite red on one test that read the box's own
+  lanes and met the new index; fixed. Second suite started 04:35 CET, log `/home/seats/lead-run-0.39.3.log`. **A suite now
+  takes about 25 minutes, not 97** (the index). Green: merge, publish, deploy, then `warm-caches --apply` once on whale
+  (installs `httpfs`, V28).
 - **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
 - U1/U2 settled (ROADMAP). **Next**: cap `duckdb<2` before the next lock upgrade (~2026-12-24).
-- **Next minor, 0.40** (branch 0.40, locked worktree `.worktrees/0.40`, venv `/just-dna-cache/venvs/0.40`, from 0.39.3):
-  V2, V4, V5 and `warm-caches --lane` for a named-only lane built (91b3c23; `test_client_sdk` not run whole there yet).
-  Left: V8-V13, V15, V19, V20 (import's answer
-  carries no field for it), V24, V50. After it D9, the HuggingFace store, `unattended`.
+- **0.40.0, code complete** (branch 0.40, locked worktree `.worktrees/0.40`, venv `/just-dna-cache/venvs/0.40`): the whole
+  ledger minor, `warm-caches --lane` for the rsID index, `docs/INTEGRATION_0_40.md`. No format move, no sweep. Then: its
+  suite (**only once 0.39.3's is done**: `suite` checks out the clone under a running one), the desk item, publish, and
+  the deploy at 03:00 CET (`publish --minor`?: read `release-tail.py publish --help`). Whale's suite skips the
+  AlphaGenome test (the lane is not copied); october ran it on the real lane 2026-12-23. After it D9, `unattended`.
 - **Integration notes owed**: 0.37 and 0.36 (`docs/DECISIONS.md` D4). The next adoption is format 0.13: the pm scopes
   it from upstream's draft note; `docs/seats/LEAD.md`, "The integration pattern", says how it is built.
 - **Suite speed**: compare 0.39.3's `seconds.txt` with 0.39.2's (`~/lead-run-*/seconds.txt` on whale) before cutting any snapshot.
