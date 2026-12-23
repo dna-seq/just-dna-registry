@@ -58,7 +58,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   by UPGRADE.md's "0.42". Rehearsed over copies on whale (`/data/seats/lead-dry042`, this seat's; remove it after the sweep):
   - polygon 64 of 64 would publish, none held, about 15 minutes; signatures 226 move, 131 unchanged;
   - production 33 of 33, none held, 59 minutes (`pathogenic` last); signatures 102 move, 80 unchanged. No merge on either.
-- **0.43 is feature-complete and pushed** (95b58e2 on branch `0.43`; worktree `.worktrees/0.43`, locked, venv
+- **0.43 is feature-complete and pushed** (a3c1818 on branch `0.43`; worktree `.worktrees/0.43`, locked, venv
   `/just-dna-cache/venvs/0.43`; `console/node_modules` is installed there). Not cut: it waits behind tonight's run.
   - In it: `drafted_from` with `registry project-drafted` (S24), and the variant-impact warning corrected. Its Atlas half is upstream's
     RM658 now (S253).
@@ -75,10 +75,11 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   production's catalog: 182 versions whole, no stored manifest unlike the catalog's, 1.45 GB, 33 commits.
   - **0.41.0 is published** and tagged (merge 9a51091); correspondence told (654343954). **Deploy: desk #963**, tonight, no sweep
     of its own.
-  - **The live rehearsal (item 7) waits on the person: desk #951**, a Your move, `bash ~/moves/run-951.sh`. Auto mode
-    refused it to this seat, so never run it here by another way. Its output lands in `~/moves/951.txt`; a failure there is
-    this seat's to fix. Not yet tried against the hub: whether `HfFileSystem`'s listing cache hides a fresh commit from
-    `list_files`, and how long `resolve/main` serves an old index.
+  - **The live rehearsal (item 7), desk #951: run once on 2026-12-23, 8 of 9 steps passed.** `revert-run` restored all 16 files, then
+    read them as missing from `HfFileSystem`'s remembered listing. Fixed on `0.43` (reads name the head commit). **A second run
+    waits on the person**, `bash ~/moves/run-951.sh`, now from `origin/0.43`; auto mode refuses it to this seat, so never run it
+    here another way. Output in `~/moves/951.txt`, the first run's in `951.first.txt`. Changes showed in 1 to 5 s. Three of the undo's
+    16 one-file commits stalled 30 s each, cause unknown. No box moves to the store before 0.43.
   - **After it passes**: the person's fine-grained key for production, as its own `**Your move:**`, then
     production's move by `docs/UPGRADE.md`, and the repo's name goes into `INTEGRATION_0_41.md`.
 - The pm accepted the one departure, the index in a commit of its own (654383965).
