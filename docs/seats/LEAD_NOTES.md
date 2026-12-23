@@ -72,7 +72,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - Next `unattended`, in order: S24's currency signal (the roadmap's "A fourth witness" item, a minor, shown only), the Atlas
   half of the variant-impact check, duckdb 2 as its own step. The weekly dependency bump is due about 2026-12-24.
 - **0.42, the format 0.13 adoption, is nearly built**: branch `0.42` off 0.41, worktree `.worktrees/0.42` (locked), venv
-  `/just-dna-cache/venvs/0.42`, head f8a304a, pushed. The scope is ROADMAP "## 0.42" (rows 1 to 11) with its *Corrections from the D3 read*.
+  `/just-dna-cache/venvs/0.42`, head 6066aa7, pushed. The scope is ROADMAP "## 0.42" (rows 1 to 11) with its *Corrections from the D3 read*.
   - **Built**: rows 1, 2 (procedure in UPGRADE.md, unrun), 4, 5 as reversed (`draft_rows.csv` is stored), 6 with `plan_only` and
     the CIViC folded counts, 7 as `warm-caches --verify` (a flag: it reads the lanes whole), 9 (nothing to change), 10, 11
     (RM633 is a line in API-REFERENCE), `drafted_copies` served, `code` on `/hint/*` findings (RM634).
@@ -85,8 +85,9 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   - **Coordinate-only haplotype sites (row 3)**: on the polygon, 6 `test-sheep` modules (cyp2b6 1, cyp2c9 10, cyp2d6 10, nudt15 2,
     tpmt 7, statin_response 19 sites); production's are in the same log. Whether a sweep re-derives them waits on upstream's
     answer, which correspondence is asking for.
-  - **Next**: `docs/INTEGRATION_0_42.md` names every built item; read it once against the changelog, mark the preview complete, and
-    name the commit to correspondence. Then the cut, after 0.41's.
+  - **Preview sent** to correspondence at 6066aa7 (654228502), for just-module-creator and just-dna-lite; a red suite on 889f306 is to
+    be said there. What lands after it goes in the note under *What changed since the preview*.
+  - **Next**: the cut of 0.41, then 0.42's: merge 0.41 in, stamp, suite, publish, a desk item for the deploy night.
 - Waiting on others: the pm on V14's exemption (654055812).
 - Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
 
