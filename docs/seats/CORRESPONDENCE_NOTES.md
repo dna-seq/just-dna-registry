@@ -88,8 +88,8 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   upstream's `Merge ... into build/<item>` commits that re-report items already read (RM613, RM545, RM560 each 4+
   times). A filter skipping merges whose subject names `into build/` would cut most of it; the watcher is ours
   (`.blueprints.toml`), so the change is the lead's or the seat-builder's.
-- **The lead's three for upstream (654055966, 2026-12-22)**: (2) V53 = S235/RM623, shipped. (1) filed as their **S247**
-  (2026-12-23, uncommitted in their inbox; ledger row). (3) V33 is their parked **RM419**; told them its unpark condition
+- **The lead's three for upstream (654055966, 2026-12-22)**: (2) V53 = S235/RM623, shipped. (1) their **S247 → RM647** (`550a8c43`):
+  their own reader misreads a bare number (part 1 a patch); the compare itself a minor; keep ours meanwhile. Lead told. (3) V33 is their parked **RM419**; told them its unpark condition
   holds (654115115). Wait for their answers; relay to the lead.
 - **RM629** (keep duckdb on 1.x through enricher 0.12.2): closed by 0.12.3, below.
 - **0.12.3 is on PyPI** (all three tiers, 2026-12-22 08:18Z, `v0.12.3`): RM623 (our S235), RM631 (a corrected
