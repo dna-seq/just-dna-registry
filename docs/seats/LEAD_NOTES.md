@@ -38,7 +38,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 18:00 CET)
+## Now (2026-12-23, 19:50 CET)
 
 - **First thing in any new session before 2026-12-24 03:00 CET: `CronList`.** One timer, 12-24 03:00, runs all three minors (D10: never
   one per night). Missing (october reboots 21:15 to 23:15 CET tonight): arm it again, its prompt naming the steps below. Past 03:00
@@ -46,6 +46,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **Tonight's run** (#949, #963, #964; read each for an answer first):
   1. `export UV_CACHE_DIR=/just-dna-cache/uv` (`/data` was reformatted on 2026-12-23, so `/data/uv` is empty; it is back). For V in 0.40.1, 0.41.0, 0.42.0, from
      `.worktrees/<minor>`: `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/<minor> uv run --no-sync python scripts/release-tail.py deploy V --minor`.
+     Both exports must be set, the environment as an absolute path: the script runs the client from the main checkout, whose own venv
+     is empty. Checked 19:40: the commands start, both boxes take the admin key, supervised on 0.39.3, nothing pending.
      It moves the polygon, then production, and stops on a bad `/health`. After 0.40.1: `GET /caches` lists no lane `stale`, and one
      `/check?repeat_bands=true` on the polygon.
   2. On 0.42.0, on whale, UPGRADE.md's "0.42" by box, polygon first, long steps through `detached-run.py`: `rederive-signatures`
@@ -53,12 +55,12 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
      of 64, production 33 of 33, none held; about 30 minutes and 2 hours.
   3. Post `**Withdrawn:** default applied:` on the three; UPGRADE.md's "0.42" marked run, with the minutes; correspondence told; the
      daily line; remove `/data/seats/lead-dry042` and `/data/seats/lead-org` on whale. Then 0.43 can be cut.
-- Short names serve since 2026-12-23: `registry.just-dna.life` and `polygon.just-dna.life`; the long ones stay (sysadmin, 654399403).
+- Short names serve since 2026-12-23: `registry.just-dna.life` and `polygon.just-dna.life`; the long ones stay (sysadmin, 654399403). The docs on `0.43` use them.
 - **0.42.0 is published** and tagged (merge 6c8514d); its subscribers are told. **Deploy and sweep: desk #964**, tonight,
   by UPGRADE.md's "0.42". Rehearsed over copies on whale (`/data/seats/lead-dry042`, this seat's; remove it after the sweep):
   - polygon 64 of 64 would publish, none held, about 15 minutes; signatures 226 move, 131 unchanged;
   - production 33 of 33, none held, 59 minutes (`pathogenic` last); signatures 102 move, 80 unchanged. No merge on either.
-- **0.43 is feature-complete and pushed** (a3c1818 on branch `0.43`; worktree `.worktrees/0.43`, locked, venv
+- **0.43 is feature-complete and pushed** (branch `0.43`, a3c1818 plus the short host names in the docs; worktree `.worktrees/0.43`, locked, venv
   `/just-dna-cache/venvs/0.43`; `console/node_modules` is installed there). Not cut: it waits behind tonight's run.
   - In it: `drafted_from` with `registry project-drafted` (S24), and the variant-impact warning corrected. Its Atlas half is upstream's
     RM658 now (S253).
