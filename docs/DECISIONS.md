@@ -157,3 +157,28 @@ server (it would drift from the catalog it copies); tying `hf` to `prod`.
 Correction, 2026-12-23 (a fact, not a new call): just-dna-lite had already retired its legacy HuggingFace
 collection (their RM21, 2026-12-20); its 19 defaults install from production at launch. So the mirror retires nothing
 there: it is that install's fallback when the registry does not answer. Their correspondence, relayed 2026-12-22.
+
+## D10 — a minor deploys at the first 03:00 CET after its desk item lands, never staggered; amends D1 (2026-12-23)
+
+The person, in the pm's session, 2026-12-23 18:3x CET, of desk #956 (0.41.0), whose default the lead had set to
+2026-12-25 03:00: "Sheduling is off. #956 should have been scheduled on 3:00 of 24th as automatic. 25th should have been
+the date if desk item landed after 0:00".
+
+D1's "the following night" means the first 03:00 CET after the desk item is filed. An item filed before midnight
+deploys at 03:00 that coming night; one filed after midnight deploys at 03:00 the night after. Minors waiting at the
+same time are not spread one per night: every desk item whose default falls on one night deploys that night, in version
+order, each with its own operator steps from `UPGRADE.md`. The lead's queue of 12-24 (#949, 0.40.1), 12-25 (#956,
+0.41.0) and 12-26 (#959, 0.42.0) was wrong for the second and third: all three were filed on 2026-12-23 before midnight
+CET, so all three default to 2026-12-24 03:00. Rejected: one minor per night, which made the newest release wait two
+extra nights for no stated reason.
+
+## D11 — the upstream packages are pinned to one minor, spelled `~=` (2026-12-23)
+
+The person, on the messenger, 2026-12-23, forwarded by october/bosun (654439850): "Also, pin exact compiler/enricher minor
+version (~=) that matches that registry client contract".
+
+`just-dna-format`, `just-dna-compiler` and `just-dna-enricher` are each declared as `~=X.Y.Z` in every extra: the minor the
+registry and `registry-client` speak, from the patch we need on. The next minor comes only with a registry release that
+adopts it. Published releases already carried the same range as a floor and a cap (`>=0.13.0,<0.14` in 0.42.0); from 0.43
+the spelling says it in one term, and a new floor cannot be written with its cap left behind. Rejected: `==X.Y.Z`, which
+would hold every install back from upstream's fixes until we release again.

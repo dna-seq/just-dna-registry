@@ -103,9 +103,10 @@ deadline, default - deploy + upgrade at 3:00 AM; This shape to keep upgrade main
 Non-blocking." So:
 - **a patch** this seat deploys to both boxes once PyPI serves it, polygon first, `/health` read on each, with no
   ask and no desk item;
-- **a minor** gets a non-blocking desk item, deadline 02:59 CET the night after it is filed, default: at 03:00 CET
-  this seat deploys both boxes and runs the release's catalog sweep (`docs/UPGRADE.md`), so upgrade maintenance
-  runs at night;
+- **a minor** gets a non-blocking desk item, due 02:59 CET the first night after it is filed, default: at that first
+  03:00 CET this seat deploys both boxes and runs the release's catalog sweep (`docs/UPGRADE.md`), so upgrade maintenance
+  runs at night. Filed before midnight, that is the coming night; filed after midnight, the night after. Minors waiting
+  together all go that night, in version order, never one per night (`docs/DECISIONS.md` D10, the person, 2026-12-23);
 - **a major** stays the person's.
 This seat still writes what an operator needs in the release (`docs/UPGRADE.md`'s procedure, the commands). Agreed.
 
