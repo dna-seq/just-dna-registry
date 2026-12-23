@@ -46,6 +46,7 @@ from just_dna_registry.services.enrich import (
     enricher_available,
     lane_presence,
     shared_lookup_clients,
+    shared_sequences,
 )
 
 #: Which `LookupClients` field paces each metered upstream, so `PaceLedger` can be grounded in the
@@ -282,6 +283,21 @@ def rsid_key(rsid: str | None) -> str | None:
     return f"rs{match[1]}" if match else rsid
 
 
+def _offline_clients(settings: Settings) -> Any:
+    """What a snapshot-only lookup is handed: this box's bound reference, or `None` where none is bound.
+
+    Offline, `lookup_variant` reads one thing off a bundle, the resolver's sequence source, to anchor an indel dbSNP
+    withdrew (enricher 0.12.3, our S235). So the bundle holds a resolver over the local FASTA and nothing that could
+    ask anyone: a resolver opens no connection until a live lookup, which `offline` never makes. Through 0.40.0 this
+    was `None`, and such an indel read "needs a reference anchor" on a box holding the whole genome (V53).
+    """
+    from just_dna_enricher.ensembl import EnsemblResolver
+    from just_dna_enricher.lookup import LookupClients
+
+    sequences = shared_sequences(settings)
+    return None if sequences is None else LookupClients(ensembl=EnsemblResolver(sequences=sequences))
+
+
 def run_variant(
     *,
     settings: Settings,
@@ -303,7 +319,7 @@ def run_variant(
     from just_dna_enricher.lookup import lookup_variant
 
     rsid = rsid_key(rsid)
-    clients = None if offline else shared_lookup_clients()
+    clients = _offline_clients(settings) if offline else shared_lookup_clients()
     hint = lookup_variant(
         rsid=rsid, chrom=chrom, start=start, ref=ref, alts=alts,
         ambiguity=True, frequencies=frequencies and not offline,

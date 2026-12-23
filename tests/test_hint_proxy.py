@@ -475,14 +475,16 @@ def test_an_rsid_is_handed_upstream_under_one_spelling(asked, handed) -> None:
     assert hint_service.rsid_key(asked) == handed
 
 
-def _dbsnp_history(where: Path) -> Path:
-    """A dbSNP-history lane of one merge, rs332's, under the release label the installed reader requires."""
+def _dbsnp_history(where: Path, unsupported: tuple[dict, ...] = ()) -> Path:
+    """A dbSNP-history lane of one merge, rs332's, under the release label the installed reader requires, and the
+    withdrawn records `unsupported` names."""
     from just_dna_enricher import dbsnp_history as upstream
 
     lane = where / "dbsnp_history"
     (lane / "data").mkdir(parents=True)
     pl.DataFrame({"rs": [332], "target": [121909001]}).write_parquet(lane / "data" / upstream.HISTORY_MERGED)
     pl.DataFrame(
+        list(unsupported),
         schema={"rs": pl.Int64, "chrom": pl.String, "start": pl.Int64, "ref": pl.String, "alts": pl.String}
     ).write_parquet(lane / "data" / upstream.HISTORY_UNSUPPORTED)
     build = str(upstream.DBSNP_HISTORY_BUILD)
@@ -511,3 +513,41 @@ def test_a_bare_number_is_never_answered_with_another_rsids_merge(tmp_path) -> N
     bare = ask("12332")
     assert bare["rsid_current"] is None and bare == ask("rs12332"), bare
     assert ask("332") == ask("rs332")
+
+
+#: rs16636 as the published lane records it: an insertion, so placing it takes the GRCh38 base before it.
+_RS16636 = {"rs": 16636, "chrom": "6", "start": 26270457, "ref": "", "alts": "CTATC"}
+_ANCHOR = ("SQ.0iKlIQk2oZLoeOG9P1riRU6hvL5Ux8TV", 26270455, 26270456)
+
+
+@pytest.mark.parametrize("bound", [True, False], ids=["bound", "no-reference"])
+def test_a_snapshot_only_hint_anchors_an_indel_on_this_boxs_reference(tmp_path, monkeypatch, bound) -> None:
+    """V53 (integration ledger): the offline hint passed no sequence source, so an archived indel answered "needs a
+    reference anchor" on a box holding the whole FASTA. Red through 0.40.0. Without a bound reference it still says
+    so, and in neither case is anything asked (the module's socket tripwire) or the process-wide online bundle built."""
+    from just_dna_enricher.sequences import SequenceProxy
+
+    class _Fasta(SequenceProxy):
+        """A local FASTA that answers the one anchor base."""
+
+        @property
+        def local_fasta(self) -> bool:
+            return True
+
+        def subsequence(self, accession: str, start: int, end: int) -> str | None:
+            return "A" if (accession, start, end) == _ANCHOR else None
+
+    monkeypatch.setattr(hint_service, "shared_sequences", lambda _s=None: _Fasta(offline=True) if bound else None)
+    monkeypatch.setattr(hint_service, "shared_lookup_clients", lambda *_a: pytest.fail("offline built the bundle"))
+    settings = Settings(dbsnp_history_cache=_dbsnp_history(tmp_path, (_RS16636,)), ensembl_cache=tmp_path / "none",
+                        clinvar_cache=tmp_path / "none", pubmind_cache=tmp_path / "none")
+    answer = hint_service.run_variant(
+        settings=settings, scrub=hint_service.HintScrubber.build(settings), rsid="rs16636", chrom=None, start=None,
+        ref=None, alts=None, frequencies=False, offline=True,
+    )
+    assert answer.payload["rsid"] == "rs16636" and answer.charges == {}
+    unanchored = "needs a reference anchor" in json.dumps(answer.payload, default=str)
+    assert unanchored is not bound
+    assert [(x["start"], x["ref"], x["alts"]) for x in answer.payload["loci"]] == (
+        [(26270456, "A", "ACTATC")] if bound else []
+    )
