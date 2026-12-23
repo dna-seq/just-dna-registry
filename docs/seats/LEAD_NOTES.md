@@ -37,24 +37,23 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 04:20 CET)
+## Now (2026-12-23, 05:10 CET)
 
-- **0.39.2 done**: suite green, on PyPI, tagged v0.39.2, both boxes serve it.
+- **0.39.2 and 0.39.3 done**: on PyPI, tagged, both boxes serve 0.39.3 (`12332` no longer answers with rs332's merge);
+  `httpfs` installed on whale (V28). `.worktrees/0.39.1` is finished and unlocked.
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`, 5.7 GB), both boxes read it: a snapshot-only
   `/hint/variant` went from 17 s to 0.9 s. Built with `just-dna-enricher cache rebuild --only ensembl_rsid_index --out
   /data/seats/dna-cache` (6 minutes; `warm-caches --lane` declines it until 0.40). **Rebuild it after any Ensembl pull**:
   it pins the core, and a stale one is a silent return to the scan.
-- **0.39.3** (branch 0.39.3, 618af60, worktree `.worktrees/0.39.1`): first suite red on one test that read the box's own
-  lanes and met the new index; fixed. Second suite started 04:35 CET, log `/home/seats/lead-run-0.39.3.log`. **A suite now
-  takes about 25 minutes, not 97** (the index). Green: merge, publish, deploy, then `warm-caches --apply` once on whale
-  (installs `httpfs`, V28).
+- **A suite takes about 25 minutes now, not 97** (the index). `test_publish_auth`'s two-publisher lock test failed once in
+  0.39.3's queue and passed alone; from 0.40 it prints what each publish ended on. Read that if it fails again.
 - **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
 - U1/U2 settled (ROADMAP). **Next**: cap `duckdb<2` before the next lock upgrade (~2026-12-24).
-- **0.40.0, code complete** (branch 0.40, locked worktree `.worktrees/0.40`, venv `/just-dna-cache/venvs/0.40`): the whole
-  ledger minor, `warm-caches --lane` for the rsID index, `docs/INTEGRATION_0_40.md`. No format move, no sweep. Then: its
-  suite (**only once 0.39.3's is done**: `suite` checks out the clone under a running one), the desk item, publish, and
-  the deploy at 03:00 CET (`publish --minor`?: read `release-tail.py publish --help`). Whale's suite skips the
-  AlphaGenome test (the lane is not copied); october ran it on the real lane 2026-12-23. After it D9, `unattended`.
+- **0.40.0, code complete and stamped** (branch 0.40, 274bc4a, locked worktree `.worktrees/0.40`, venv
+  `/just-dna-cache/venvs/0.40`): suite started 05:04 CET, log `/home/seats/lead-run-0.40.0.log`. Green: merge `--no-ff`
+  into main, push, `publish 0.40.0 --commit <merge> --push` **without `--deploy`**, file the desk item, then at 03:00 CET
+  on 2026-12-24 (or the first 03:00 october is on) `release-tail.py deploy 0.40.0 --minor`. No sweep. Whale's suite skips
+  the AlphaGenome tests (that lane is not copied); october ran them on the real lane 2026-12-23. Then D9, `unattended`.
 - **Integration notes owed**: 0.37 and 0.36 (`docs/DECISIONS.md` D4). The next adoption is format 0.13: the pm scopes
   it from upstream's draft note; `docs/seats/LEAD.md`, "The integration pattern", says how it is built.
 - **Suite speed**: compare 0.39.3's `seconds.txt` with 0.39.2's (`~/lead-run-*/seconds.txt` on whale) before cutting any snapshot.
