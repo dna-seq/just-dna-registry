@@ -38,7 +38,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 07:40 CET)
+## Now (2026-12-23, 07:50 CET)
 
 - **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
 - **Deploy tonight, desk #949** (no answer on it as of 07:20): default 2026-12-24 03:00 CET, or the first 03:00 october is
@@ -65,8 +65,13 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any
   Ensembl pull** (`warm-caches --lane ensembl_rsid_index --apply` from 0.40): it pins the core, and a stale one is a silent
   return to the 17 s scan.
-- After D9 the roadmap's other `unattended` items: the Atlas half of the variant-impact check, S44's `start`-only lane
-  tables, duckdb 2 as its own step. The weekly dependency bump is due about 2026-12-24.
+- **S44 is built, unmerged**: branch `s44-start-key` (eab7159, off 0.41, pushed), worktree `.worktrees/s44` (locked), run with
+  `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.41 PYTHONPATH=src`. The pm was asked to size it (654213487); default: merge it
+  into 0.41 the evening of 2026-12-23, which then needs its suite again before the cut.
+- **`docs/ROUTES.md` is on main** (3b059a4): generated, a test holds it. A route added on any branch regenerates it.
+- **Main's `.venv` is empty** (since 2026-12-23 00:16, cause not found): run main's tests with the 0.40 venv and `PYTHONPATH=src`.
+- Next `unattended`, in order: S24's currency signal (the roadmap's "A fourth witness" item, a minor, shown only), the Atlas
+  half of the variant-impact check, duckdb 2 as its own step. The weekly dependency bump is due about 2026-12-24.
 - **Format 0.13.0 is on PyPI (2026-12-23 05:56Z, correspondence's 654202490)**: a lockstep minor (RM560 breaks old readers:
   format first, then server, client and console together) and `content_signature` moves (RM545). It waits on two things
   under way: correspondence's adoption map (their suite on its wheels runs) and the pm's scope. 0.41 stays on 0.12, and just-module-creator says it cannot pin 0.13 beside our client until we adopt (654206787); when the scope is in, the adoption gets its own branch, and whichever is ready first is cut first.
