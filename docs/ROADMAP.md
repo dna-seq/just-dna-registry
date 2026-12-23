@@ -1453,7 +1453,8 @@ on the desk: that broad token or one limited to the store's repo, with the exact
   `acmg`'s carry upstream's reason, and `terms` is unchanged. `Client surface:` unchanged (a new response field).
 
 - **A lane table with no `chrom` column answers `start` alone** (proposed by S44, just-module-creator, 2026-12-19;
-  **severity low, unattended**, owner: lead; filed by correspondence; a minor, not sized by the pm yet). 0.38.6 stopped
+  **severity low, unattended**, owner: lead; filed by correspondence; **sized by the pm 2026-12-23: into 0.41 before its cut**, additive (one
+  more accepted key, no call breaks), named in `INTEGRATION_0_41.md`'s "what changed since the preview" (D8)). 0.38.6 stopped
   listing `start` on such a table, since `lookup` refused it alone (`position_needs_both`) and refused `chrom` beside
   it (`unknown_key`). MITOMAP's `mmutation` and `rtmutation` are the two today: upstream keys them on `start` with no
   contig because every row is chrMT by construction (`mitomap.py` ~326, the comment on the join). The more complete
