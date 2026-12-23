@@ -2289,7 +2289,7 @@ the rehearsal has passed and before production moves.
     this box has not, and `not_projected`. `behind: null` is always unknown, on the page too. From a store: `null`.
   - *Not in it*: no filter, no sort, no card field, no rebuild trigger, no schedule (the operator's timer).
 
-  **Measured 2026-12-23, after its critic: the verdict has almost nothing to say, so the scope went back to the pm.**
+  **Measured 2026-12-23, after its critic: the verdict has almost nothing to say.**
 
   - **Counted over a copy of production, each module's latest version** (33): every one carries a label for a probeable source,
     but on a *derived* layer (`resolution`), which nobody drafted: this server looked those rows up in its own snapshot. On the
@@ -2303,7 +2303,8 @@ the rehearsal has passed and before production moves.
     "current"; both guards above; the probe answers outside the catalog DB, or each scheduled refresh becomes a changing run
     that blocks `revert-run` of the last sweep; the backfill as a command of its own with a projector stamp; and no enricher
     installed is a stated reason, never an error on a module page.
-  - **Proposed instead, smaller**: serve what was drafted from what, with no verdict: `drafted_from` on the detail, the
+  - **Sized by the pm, 2026-12-23 (654351807): the smaller one, in 0.43; the verdict is declined for now.** Reopen it when a
+    drafted source that releases slower than ClinVar is carried by several catalog modules. The smaller one: serve what was drafted from what, with no verdict: `drafted_from` on the detail, the
     `annotation` legs' `source` and `dataset` as recorded, projected at publish. "ClinVar, 2026-06-27" tells a reader what S24
     wanted them to know, for every source and in every spelling (12 of the 33 modules), with no probe, schedule or guard.
 
