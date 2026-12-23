@@ -1512,7 +1512,8 @@ the lane's tables, each with its key columns and file count, and `served_from` (
 given (values ORed within a column, columns ANDed; since 0.32.1 `chrom` and `start` lists of equal length match
 as pairs, `chrom[i]` with `start[i]`, and lists of unequal length keep the any-of-each meaning). Key columns are identifiers only (`rsid`, `id`,
 `gene`, `genes`, `symbol`, `variant_id`, `variation_id`, `pmid`, `allele`, `study_locus_id`, and
-`chrom` + `start` together; `start` reads a table's `pos` where it has no `start`).
+`chrom` + `start` together; `start` reads a table's `pos` where it has no `start`; since 0.41 `start` alone on a table
+with no `chrom` column, MITOMAP's `mmutation` and `rtmutation`, whose rows are all chrMT).
 
 **Nothing enumerates a lane**: a request needs keys, at most `lane_max_keys` values (100), and returns at
 most `lane_max_rows` rows (1,000) with `truncated: true` past that. A remote table larger than

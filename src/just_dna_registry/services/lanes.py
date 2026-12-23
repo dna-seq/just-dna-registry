@@ -52,7 +52,8 @@ from just_dna_registry.services.enrich import cache_lanes, lane_presence, lane_r
 
 logger = logging.getLogger("registry.lanes")
 
-#: Columns a lookup may key on: identifiers, never a category. `chrom` only together with `start`.
+#: Columns a lookup may key on: identifiers, never a category. `chrom` only together with `start`; `start` alone only
+#: on a table with no `chrom` column (S44).
 KEY_COLUMNS: tuple[str, ...] = (
     "rsid", "id", "gene", "genes", "symbol", "variant_id", "variation_id", "pmid", "allele",
     "study_locus_id", "chrom", "start",
@@ -261,22 +262,20 @@ def lane_tables(lane: str, settings: Settings) -> tuple[LaneSource, list[dict[st
         keys = [c for c in KEY_COLUMNS if c in columns]
         if RS_COLUMN in columns and "rsid" not in columns:
             keys.insert(0, "rsid")
+        # The listing offers what `lookup` answers. A `chrom` with no position beside it (V52, CPIC's `genes`) is
+        # refused, so it is not listed; a position is listed with or without a `chrom` column (S44).
         if not any(c in columns for c in POSITION_COLUMNS):
-            # The same rule from the other side (V52): CPIC's `genes` carries a `chrom` and no position, and
-            # listing `chrom` offered a key every use of which was refused.
             keys = [c for c in keys if c != "chrom"]
-        if "chrom" not in columns:
-            # A position is chrom and start together (`position_needs_both`), so a table with no chrom
-            # column cannot be asked by position: listing `start` there offered a key every use of which
-            # was refused (S44, MITOMAP's mutation tables).
-            keys = [c for c in keys if c != "start"]
-        if "start" not in keys and "chrom" in keys and any(c in columns for c in POSITION_COLUMNS):
+        elif "start" not in keys:
             keys.append("start")
         out.append({
             "table": table.name, "kind": table.kind, "files": len(table.files),
             "keys": keys if columns else ["gene"],
         })
     return source, sorted(out, key=lambda t: t["table"])
+
+
+POSITION_NEEDS_BOTH = "a position key is chrom and start together"
 
 
 def _chrom_forms(value: str) -> list[str]:
@@ -293,8 +292,8 @@ def lookup(
     unknown = sorted(set(keys) - set(KEY_COLUMNS))
     if unknown:
         raise LaneLookupError("unknown_key", f"not a key column: {', '.join(unknown)}")
-    if ("chrom" in keys) != ("start" in keys):
-        raise LaneLookupError("position_needs_both", "a position key is chrom and start together")
+    if "chrom" in keys and "start" not in keys:
+        raise LaneLookupError("position_needs_both", POSITION_NEEDS_BOTH)
     count = sum(len(v) for v in keys.values())
     if count > settings.lane_max_keys:
         raise LaneLookupError(
@@ -309,6 +308,9 @@ def lookup(
             status=404,
         )
     if table.kind != "parquet":
+        if "start" in keys and "chrom" not in keys:
+            # These answer by gene and read no other key, so a `start` let through would be ignored in silence.
+            raise LaneLookupError("position_needs_both", POSITION_NEEDS_BOTH)
         rows = _small_table_rows(table, keys)
         compares = {column: SMALL_TABLE_COMPARE for column in keys if column in ("gene", "symbol")}
     else:
@@ -415,6 +417,10 @@ def _parquet_rows(
             )
     frame = pl.scan_parquet(files)
     columns = set(frame.collect_schema().names())
+    if "start" in keys and "chrom" not in keys and "chrom" in columns:
+        # Alone, `start` is a key only where the table has no `chrom` to pair it with: MITOMAP's mutation tables, whose
+        # every row is chrMT by construction (S44). Read off the columns, never off a list of single-contig lanes.
+        raise LaneLookupError("position_needs_both", POSITION_NEEDS_BOTH)
     if "start" in keys and "start" not in columns:
         position = next((c for c in POSITION_COLUMNS if c in columns), None)
         if position is not None:
@@ -426,7 +432,7 @@ def _parquet_rows(
     condition = None
     compares: dict[str, str] = {}
     position = next((c for c in POSITION_COLUMNS if c in keys), None)
-    if position is not None and len(keys["chrom"]) == len(keys[position]) > 1:
+    if position is not None and "chrom" in keys and len(keys["chrom"]) == len(keys[position]) > 1:
         # Paired (0.32.1): `chrom[i]` with `start[i]`, never chrom IN (...) AND start IN (...), whose cross product
         # answered 22 rows for 13 positions (the compiler pm's probe, 2026-11-16). Only equal lengths pair, and a
         # pair is one of the cross product's cells, so a request can only lose rows it never asked for. Unequal

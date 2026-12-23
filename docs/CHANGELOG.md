@@ -33,6 +33,10 @@ For a consumer: [INTEGRATION_0_41.md](INTEGRATION_0_41.md), a draft.
 - **The `hf` backend's repo has no default name, and must be public.** `REGISTRY_HF_REPO_ID` defaulted to production's
   store, so a test server switched to `hf` would have written into it. With no name, or a private repo, whose modules
   nobody could download, the server refuses to boot. Neither of our servers runs on `hf` yet.
+- **A lane table with no `chrom` column answers `start` alone** (S44). MITOMAP's `mitomap-mmutation` and
+  `mitomap-rtmutation` hold chrMT rows only and carry no `chrom`, so a position could not be asked there at all:
+  `start: [3243]` now returns their m.3243 rows, and `GET /lanes/mitomap` lists `start` for both. A table that has a
+  `chrom` still refuses `start` alone (`422 position_needs_both`), read off the table's own columns.
 
 ## [0.40.1] — 2026-12-23
 
