@@ -75,8 +75,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `/just-dna-cache/venvs/0.42`, head beba06b. The scope is ROADMAP "## 0.42" (rows 1 to 11).
   - **Built**: row 1 (floors, lock), 4 (`written_here`), 5, 10, and of 6 the draft counts and the gwas line.
   - **Suite on 117eaee**, before row 4, runs on whale (`/home/seats/lead-run-0.42.0.log`; it outlives october). Read it first.
-  - **Two upgrade tests of row 4 had not finished at 08:15** (`tests/test_upgrade.py -k 'recompile_republishes or
-    publishes_next_patch'`): run them if no later line here says they passed.
+  - **Row 4's two upgrade tests passed** (08:15). The pm's D3 read (1e5f8ad, `docs/integration-ledger/0_13.md`) folded ten
+    fixes into the scope as *Corrections from the D3 read*: read those before going on. One reverses
+    what is built: `draft_rows.csv` is to be **stored** (our own `enrich()` reads it), so row 5's note, test, changelog and
+    integration text change with it; and `/hint/citation` findings need a `code` (RM634).
   - **Left** (1's tally check is done: `sweep_report` falls to `other` and nothing else keeps a list): 2's sweep procedure in UPGRADE.md, 3, 6's
     `plan_only` on the AlphaGenome pass (`unplaced` passes through as text already), 7 (`verify_lanes` in `warm-caches`), 8 (`LaneAge` on
     `LaneStatus.builder_version`), 9 (the `pathogenic` label), 11, the rest of `docs/INTEGRATION_0_42.md`.
