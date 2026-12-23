@@ -1,10 +1,13 @@
-# Integrating registry 0.41 — what changes against 0.40 (draft)
+# Integrating registry 0.41 — what changes against 0.40
 
-**A draft, on branch `0.41`, opened 2026-12-23.** For **just-dna-lite**, **just-module-creator** and anyone else who calls
-the REST API or `RegistryClient`. It is complete when the last planned feature is on the branch, and gains a section on
-what changed since then at the cut. What is marked *planned* is not in the branch yet; do not build on its names.
+For **just-dna-lite**, **just-module-creator** and anyone else who calls the REST API or `RegistryClient`. Section 5 is what
+changed since the preview.
 
-**What 0.41 is.** Production's artifact store moves to a public HuggingFace dataset repo, and that repo can be read as
+**No public store exists yet.** Production still keeps its files on its own disk. Everything here is tested against a
+stand-in for the hub, not yet against HuggingFace itself; the first live trial comes before production's move. Build on
+the names, and do not rely on the fallback until this note names the repo.
+
+**What 0.41 is.** Production's artifact store can move to a public HuggingFace dataset repo, and that repo be read as
 a catalog when no registry answers: list the modules, find each one's latest version, download it and verify it. It is
 read-only; nothing is published through it. The format contract stays 0.12 and no module is recompiled.
 
@@ -47,7 +50,7 @@ RegistryClient("https://module-registry.just-dna.life", store="ORG/REPO")   # th
 ```
 
 The CLI takes the first as `--url` (or `$REGISTRY_URL`) and the second's store as `$REGISTRY_STORE`. It is in the base
-install, over plain HTTPS, with no HuggingFace account. No repo name is built in; production's is named here at the cut.
+install, over plain HTTPS, with no HuggingFace account. No repo name is built in; production's is named here once it has moved.
 
 - **These answer**, with the names, return types and checks they have: `list_modules`, `get_module`, `resolve_version`,
   `versions`, `manifest`, `logs`, `download`, `get_tarball`, `server_version`, `assert_compatible`.
