@@ -44,7 +44,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   one per night). Missing (october reboots 21:15 to 23:15 CET tonight): arm it again, its prompt naming the steps below. Past 03:00
   and the boxes still on 0.39.3: the next 03:00.
 - **Tonight's run** (#949, #963, #964; read each for an answer first):
-  1. `export UV_CACHE_DIR=/just-dna-cache/uv` (`/data` was reformatted on 2026-12-23, so `/data/uv` is empty; it is back). For V in 0.40.1, 0.41.0, 0.42.0, from
+  1. `export UV_CACHE_DIR=/just-dna-cache/uv` (`/data` was reformatted on 2026-12-23, and at 19:40 CET two seats saw reads of
+     `/data/uv` hang, 654420166 and 654420742: the session's default is that path, so without this export every `uv` call stalls). For V in 0.40.1, 0.41.0, 0.42.0, from
      `.worktrees/<minor>`: `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/<minor> uv run --no-sync python scripts/release-tail.py deploy V --minor`.
      Both exports must be set, the environment as an absolute path: the script runs the client from the main checkout, whose own venv
      is empty. Checked 19:40: the commands start, both boxes take the admin key, supervised on 0.39.3, nothing pending.
