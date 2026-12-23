@@ -27,38 +27,49 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `registry-polygon` (3655, `/home/seats/staging/just-dna-registry`, `--mode test`), git clones run as `uv run --no-sync
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
-  (`--apply` on stale). At v0.1.405 since 2026-12-23.
+  (`--apply` on stale). At v0.1.406 since 2026-12-23.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
 - **Lessons that keep costing:** read a verification check's `checked_at`/`producer`, never its presence; rehearse the
   whole chain (compile included) before promising an outcome; say per module what a prod command publishes and holds;
-  read the installed symbol before writing a roadmap fact; grep the tests for the old answer before changing one
+  read the installed symbol before writing a roadmap fact; read `reasons_act` before saying a
+  floor needs no sweep; grep the tests for the old answer before changing one
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 06:10 CET)
+## Now (2026-12-23, 06:50 CET)
 
-- **0.39.2 and 0.39.3 done**: on PyPI, tagged, both boxes serve 0.39.3 (`12332` no longer answers with rs332's merge);
-  `httpfs` installed on whale (V28). `.worktrees/0.39.1` is finished and unlocked.
-- **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`, 5.7 GB), both boxes read it: a snapshot-only
-  `/hint/variant` went from 17 s to 0.9 s. Built with `just-dna-enricher cache rebuild --only ensembl_rsid_index --out
-  /data/seats/dna-cache` (6 minutes; `warm-caches --lane` declines it until 0.40). **Rebuild it after any Ensembl pull**:
-  it pins the core, and a stale one is a silent return to the scan.
-- **A suite takes about 25 minutes now, not 97** (the index).
 - **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
-- U1/U2 settled (ROADMAP). **Next**: cap `duckdb<2` before the next lock upgrade (~2026-12-24).
-- **0.40.0 is on PyPI, tagged, merged (8cae10d), not deployed.** Desk #949, default: **2026-12-24 03:00 CET, or the
-  first 03:00 october is on**. Then, from `.worktrees/0.40`: read #949 for an answer; `UV_PROJECT_ENVIRONMENT=
-  /just-dna-cache/venvs/0.40 uv run --no-sync python scripts/release-tail.py deploy 0.40.0 --minor` (polygon, then
-  production); check `/health` on both, `GET /caches` lists no lane `stale`, one `/check?repeat_bands=true` on the polygon; no
-  sweep; post `**Withdrawn:** default applied:` on #949; post the daily line.
-- **0.40.1** (branch 0.40.1, worktree `.worktrees/0.40`, same venv): the flaky lock test fixed (it failed on a 200 ms wait
-  before the lock; the servers wait 5 s). Tests only: ship it with the first real patch, not alone.
-- **Next to build**: D9, the HuggingFace store, `unattended`; the roadmap's other `unattended` items after it.
-- Integration notes for 0.36 and 0.37 are written (D4). The next adoption is format 0.13: the pm scopes
-  it from upstream's draft note; `docs/seats/LEAD.md`, "The integration pattern", says how it is built.
-- Waiting on others: the pm on V14's exemption (654055812); V20 is built in 0.40.
+- **0.40.1** (branch `0.40.1`, cut at b22bc28, worktree `.worktrees/0.40`, venv `/just-dna-cache/venvs/0.40`): V53's half of
+  ours, the three tiers floored at 0.12.3, `duckdb<2` kept for the shared cache, the lock test. The suite runs on whale (`~/lead-run-0.40.1.log`); green: merge into main, `release-tail.py publish 0.40.1 --commit M --push`, **no `--deploy`** (it would carry the minor in ahead of #949).
+- **Deploy tonight, desk #949**: default 2026-12-24 03:00 CET, or the first 03:00 october is on, and it takes the newest
+  0.40.x on PyPI. Read #949 for an answer first; then from `.worktrees/0.40`: `UV_PROJECT_ENVIRONMENT=
+  /just-dna-cache/venvs/0.40 uv run --no-sync python scripts/release-tail.py deploy 0.40.1 --minor` (polygon, then
+  production); `/health` on both, `GET /caches` lists no lane `stale`, one `/check?repeat_bands=true` on the polygon; post
+  `**Withdrawn:** default applied:` on #949; the daily line.
+- **No sweep for 0.40.1, and none may be run casually after it**: enricher 0.12.3 declares `resolution.csv` derived
+  differently (RM631), and that reason acts alone, so the next plain `upgrade --apply` re-publishes nearly every module.
+  Leave it for the 0.13 adoption's sweep, which would do it anyway.
+- **D9, the HuggingFace store: branch `0.41`**, worktree `.worktrees/0.41` (locked), venv `/just-dna-cache/venvs/0.41`. The
+  design is in that branch's ROADMAP, under the item. Built: the index contract and builder (605fff4), the keeper with its
+  two hooks, the named and public repo, the draft `docs/INTEGRATION_0_41.md` (a666f2c). **Next, in order**: the offline
+  reader in the base `registry-client` (item 3; `get_module` and `get_tarball` too, the same `VersionMismatchError`,
+  just-dna-lite's ask), then name its commit to correspondence; the commit recorded per version (item 1, a `versions`
+  column); the move command (item 8, a row in `test_maintenance_commands.py`); then the live rehearsal (item 7). **No token is
+  missing**: read through each box's own settings 2026-12-23, both name an `HF_TOKEN` with the `write` role, whose account
+  administers the `just-dna-seq` org, and `just-dna-seq/registry` does not exist yet. It is a broad token (that account
+  administers three more orgs) and creating a public repo is a publication: put both on the desk as one question
+  when the reader is in, before the first repo is made. Branch 0.41 sits on 0.40.1's head: merge main into it after 0.40.1 lands.
+- The pm was told of the one departure (the index in a commit of its own): 654191405, no answer yet.
+- **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any
+  Ensembl pull** (`warm-caches --lane ensembl_rsid_index --apply` from 0.40): it pins the core, and a stale one is a silent
+  return to the 17 s scan.
+- After D9 the roadmap's other `unattended` items: the Atlas half of the variant-impact check, S44's `start`-only lane
+  tables, duckdb 2 as its own step. The weekly dependency bump is due about 2026-12-24.
+- The next adoption is format 0.13: the pm scopes it from upstream's draft note (`docs/seats/LEAD.md`, "The integration
+  pattern").
+- Waiting on others: the pm on V14's exemption (654055812).
 - Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
 
 ## Open with the person

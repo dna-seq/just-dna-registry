@@ -1366,8 +1366,9 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
     schema, and correspondence sends the preview to `just-dna-lite` (which builds its fallback from it, D5) and
     `just-module-creator`.
 
-The person's moves, when the lead reaches step 7: a hub token that writes the org's dataset repo, and the repo's name if
-not `just-dna-seq/registry`. The lead asks for them on the desk with the exact steps.
+Step 7 needs no new token (read 2026-12-23 through each box's settings: both name one with the `write` role on the
+`just-dna-seq` org; `just-dna-seq/registry` does not exist yet). Before the first repo is made the lead puts one question
+on the desk: that broad token or one limited to the store's repo, with the exact steps for the second.
 
 ## Next registry version (post-0.11)
 
