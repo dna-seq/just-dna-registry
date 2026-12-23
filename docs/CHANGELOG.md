@@ -18,6 +18,10 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **`/check?variant_impact=` no longer sends an author to the Atlas for a variant too close to `impact_threshold`.** The run it
   named (`just-dna-enricher alphagenome check`) asks, and reports neither the score nor the side. The warning says what
   the snapshot holds, a rounded interval, and that a slightly different threshold decides the variant.
+- **A server on the HuggingFace store no longer works from an old folder listing.** The library remembers each folder it has
+  looked at, and never learns of our own writes. So a file stored after a look at its folder read as missing: the first live
+  trial's `revert-run` put every file back and then reported them not restored. Every read now names the head commit, asked
+  again after each write. A box storing on its own disk was never affected. Move a box to the store from 0.43, not before.
 - **Weekly dependency bump**: fastapi 0.168.4, starlette 1.11.2, python-multipart 0.0.37, huggingface-hub 2.8.0, typer 0.29.5 and five
   small ones. Nothing the registry calls changed. An upload whose multipart part header holds a bare line feed is now refused.
 - **The release suite reads upstream's examples** (V51): a clone at the locked format release, so the four tests that skipped on

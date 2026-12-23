@@ -11,16 +11,13 @@ from huggingface_hub.errors import HfHubHTTPError, RemoteEntryNotFoundError
 
 from just_dna_registry.config import Settings
 from just_dna_registry.maintenance import journaled, maintenance_run, revert_run
-from just_dna_registry.storage.hf import HfStorage
+from just_dna_registry.storage.hf import HEAD_SECONDS, HfStorage
 
 
 def test_hf_paths_and_resolve_url() -> None:
     s = HfStorage("just-dna-seq/registry", token=None)
     key = "just-dna-seq/coronary/1.0.0"
     assert s._repo_path(key, "weights.parquet") == "data/just-dna-seq/coronary/1.0.0/weights.parquet"
-    assert s._fs_path(key, "weights.parquet") == (
-        "datasets/just-dna-seq/registry/data/just-dna-seq/coronary/1.0.0/weights.parquet"
-    )
     assert s.file_url(key, "logs/reviewer.log") == (
         "https://huggingface.co/datasets/just-dna-seq/registry/resolve/main/"
         "data/just-dna-seq/coronary/1.0.0/logs/reviewer.log"
@@ -57,6 +54,8 @@ class _FakeHub:
         self.copied = 0
         self.trees: dict[str, dict[str, bytes]] = {}  # the whole repo at each commit
         self.refuse: Exception | None = None
+        self.heads_asked = 0
+        self.seen: dict[str, dict[str, bytes]] = {}  # what the filesystem first saw, by revision
 
     @property
     def head(self) -> str:
@@ -66,29 +65,31 @@ class _FakeHub:
         assert repo_id == self.repo_id
         if self.refuse is not None:
             raise self.refuse
+        self.heads_asked += 1
         return type("DatasetInfo", (), {"sha": self.head})()
 
-    def _in_repo(self, fs_path: str) -> str:
-        prefix = f"datasets/{self.repo_id}/"
-        assert fs_path.startswith(prefix), fs_path
-        return fs_path[len(prefix):]
+    # HfFileSystem, with its memory: what it saw of a revision it says for good, `main` included, whatever the API writes
+    def _at(self, fs_path: str) -> tuple[dict[str, bytes], str]:
+        assert fs_path.startswith(f"datasets/{self.repo_id}"), fs_path
+        rest = fs_path[len(f"datasets/{self.repo_id}"):]
+        revision, _, path = rest[1:].partition("/") if rest.startswith("@") else ("main", "", rest[1:])
+        if revision not in self.seen:
+            self.seen[revision] = dict(self.files) if revision in ("main", self.head) else self.trees.get(revision, {})
+        return self.seen[revision], path
 
-    # HfFileSystem
     def exists(self, path: str) -> bool:
-        return self._in_repo(path) in self.files
+        files, name = self._at(path)
+        return name in files
 
     def cat_file(self, path: str) -> bytes:
-        if path.startswith(f"datasets/{self.repo_id}@"):  # a file at one commit; only the index is read so
-            commit, _, name = path.split("@", 1)[1].partition("/")
-            assert name == "index.json"
-            if name not in self.trees.get(commit, {}):
-                raise FileNotFoundError(path)
-            return self.trees[commit][name]
-        return self.files[self._in_repo(path)]
+        files, name = self._at(path)
+        if name not in files:
+            raise FileNotFoundError(path)
+        return files[name]
 
     def find(self, path: str, detail: bool = False) -> list[str]:
-        base = self._in_repo(path).rstrip("/") + "/"
-        found = [f"datasets/{self.repo_id}/{p}" for p in sorted(self.files) if p.startswith(base)]
+        files, name = self._at(path)
+        found = [path.rstrip("/") + p[len(name.rstrip("/")):] for p in sorted(files) if p.startswith(name.rstrip("/") + "/")]
         if not found:
             raise FileNotFoundError(path)
         return found
@@ -109,9 +110,12 @@ class _FakeHub:
                 self.files[op.path_in_repo] = sent if isinstance(sent, bytes) else Path(sent).read_bytes()
                 if op.path_in_repo.endswith(".parquet"):
                     self.lfs.add(op.path_in_repo)
+        self._committed()
+        return type("CommitInfo", (), {"oid": self.head})()
+
+    def _committed(self) -> None:
         self.commits += 1
         self.trees[self.head] = dict(self.files)
-        return type("CommitInfo", (), {"oid": self.head})()
 
     def list_repo_tree(self, repo_id: str, path_in_repo: str, *, revision: str, **_: object) -> list:
         """As the hub lists them: folders too, git's name for each file, and the sha256 of one it keeps in LFS."""
@@ -142,10 +146,12 @@ class _FakeHub:
             raise FileNotFoundError(path_in_repo)
         for p in doomed:
             del self.files[p]
+        self._committed()
 
     def delete_file(self, *, path_in_repo: str, repo_id: str, **_: object) -> None:
         assert repo_id == self.repo_id
         del self.files[path_in_repo]  # KeyError if absent: HfStorage must check first
+        self._committed()
 
 
 def _hf(hub: _FakeHub) -> HfStorage:
@@ -163,6 +169,51 @@ def test_list_files_is_relative_to_the_key_and_empty_when_absent() -> None:
     assert storage.list_files("ns/m/1.0.0") == ["logs/x.log", "manifest.json"]
     assert storage.list_files("ns/m") == ["1.0.0/logs/x.log", "1.0.0/manifest.json", "1.0.10/manifest.json"]
     assert storage.list_files("ns/absent/1.0.0") == []
+
+
+def test_a_read_after_our_own_write_sees_it_though_the_filesystem_remembers_the_folder() -> None:
+    """The first live trial (desk #951): a folder looked at before a write kept its old answer afterwards."""
+    storage, key = _hf(_FakeHub("org/repo")), "ns/m/1.0.0"
+    assert not storage.exists(key, "a.csv") and storage.list_files(key) == []
+    storage.store_module(key, {"a.csv": b"1", "b.csv": b"2"})
+    assert storage.exists(key, "a.csv") and storage.list_files(key) == ["a.csv", "b.csv"]
+    storage.store_module(key, {"a.csv": b"longer"})
+    assert storage.read_file(key, "a.csv") == b"longer"
+    storage.copy_module(key, "ns/n/1.0.0", {})
+    assert storage.list_files("ns/n/1.0.0") == ["a.csv", "b.csv"]
+    storage.remove_file(key, "a.csv")
+    assert not storage.exists(key, "a.csv") and storage.list_files(key) == ["b.csv"]
+    storage.remove(key)
+    assert storage.list_files(key) == []
+
+
+def test_another_process_write_is_seen_once_the_head_is_asked_again_and_reads_between_share_one_ask(monkeypatch) -> None:
+    now = [100.0]
+    monkeypatch.setattr("just_dna_registry.storage.hf.time.monotonic", lambda: now[0])
+    hub = _FakeHub("org/repo")
+    server, cli = _hf(hub), _hf(hub)
+    assert not any(server.exists("ns/m/1.0.0", f"{i}.csv") for i in range(40))
+    assert hub.heads_asked == 1
+    cli.store_module("ns/m/1.0.0", {"1.csv": b"1"})
+    now[0] += HEAD_SECONDS
+    assert server.exists("ns/m/1.0.0", "1.csv")
+
+
+def test_a_head_asked_before_a_write_is_not_kept_after_it() -> None:
+    """One thread asks for the head, another's write lands before the answer: the answer is the older commit."""
+    hub = _FakeHub("org/repo")
+    storage = _hf(hub)
+    ask = hub.repo_info
+
+    def answered_late(repo_id: str, **kw: object):
+        hub.repo_info = ask  # type: ignore[method-assign]
+        answer = ask(repo_id, **kw)
+        storage.store_module("ns/m/1.0.0", {"a.csv": b"1"})
+        return answer
+
+    hub.repo_info = answered_late  # type: ignore[method-assign]
+    storage.exists("ns/m/1.0.0", "a.csv")
+    assert storage.exists("ns/m/1.0.0", "a.csv")
 
 
 def test_remove_file_deletes_one_and_an_absent_one_is_done() -> None:

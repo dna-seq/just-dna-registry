@@ -11,7 +11,9 @@ Requires a write-capable token (validated at startup by `startup.validate_hf_acc
 """
 
 import contextlib
-from collections.abc import Callable, Mapping
+import threading
+import time
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -28,6 +30,10 @@ from just_dna_registry.catalog_index import DATA_PREFIX, INDEX_FILE, CatalogInde
 
 #: How many times an index write starts over because another commit landed under it.
 INDEX_ATTEMPTS = 5
+
+#: How long a head read from the hub answers for, in seconds: a sweep asks about dozens of files a module, and the hub
+#: counts requests. This process's own writes never wait for it; another process's (a CLI run beside the server) can.
+HEAD_SECONDS = 5.0
 
 #: What the hub answers a commit whose `parent_commit` is no longer the head (412), or that raced another (409).
 _HEAD_MOVED = frozenset({409, 412})
@@ -52,12 +58,43 @@ class HfStorage:
         self.revision = revision
         self._api = HfApi(token=token)
         self._fs = HfFileSystem(token=token)
+        self._head: tuple[str, float] | None = None
+        self._writes = 0
+        self._head_lock = threading.Lock()
 
     def _repo_path(self, key: str, name: str) -> str:
         return f"{self.prefix}/{key}/{name}"
 
+    def _head_commit(self) -> str:
+        """The commit reads go to: the head, asked again after any write of ours or `HEAD_SECONDS`.
+
+        `HfFileSystem` keeps every folder listing it has seen under the path it was asked by, for as long as it lives,
+        and our writes go through `HfApi`, which it never hears of. Asked at `main`, a folder looked at before a write
+        kept its old answer: the first live trial's revert restored every file and then read them as missing (desk
+        #951). A commit's listing never changes, so a path naming one cannot go stale."""
+        with self._head_lock:
+            if self._head is not None and time.monotonic() - self._head[1] < HEAD_SECONDS:
+                return self._head[0]
+            writes = self._writes
+        asked = time.monotonic()
+        head = self._api.repo_info(self.repo_id, repo_type="dataset", revision=self.revision).sha
+        with self._head_lock:
+            if writes == self._writes:  # a write that landed meanwhile may be newer than this answer
+                self._head = (head, asked)
+        return head
+
+    @contextlib.contextmanager
+    def _writing(self) -> Iterator[None]:
+        """Around each write: whatever head was known before it is not trusted after it, failed or not."""
+        try:
+            yield
+        finally:
+            with self._head_lock:
+                self._writes += 1
+                self._head = None
+
     def _fs_path(self, key: str, name: str) -> str:
-        return f"datasets/{self.repo_id}/{self._repo_path(key, name)}"
+        return f"datasets/{self.repo_id}@{self._head_commit()}/{self._repo_path(key, name)}"
 
     def store_module(self, key: str, files: Mapping[str, bytes]) -> str | None:
         return self.store_versions({key: files}, message=f"publish {key}")
@@ -68,13 +105,14 @@ class HfStorage:
             CommitOperationAdd(path_in_repo=self._repo_path(key, name), path_or_fileobj=data)
             for key, files in versions.items() for name, data in files.items()
         ]
-        return self._api.create_commit(
-            repo_id=self.repo_id,
-            repo_type="dataset",
-            operations=operations,
-            commit_message=message,
-            revision=self.revision,
-        ).oid
+        with self._writing():
+            return self._api.create_commit(
+                repo_id=self.repo_id,
+                repo_type="dataset",
+                operations=operations,
+                commit_message=message,
+                revision=self.revision,
+            ).oid
 
     def stored(self, prefix: str = "", *, revision: str | None = None) -> tuple[str | None, dict[str, StoredFile]]:
         """What the repo lists under `prefix` (a key, or part of one) at one commit, the head unless named: that commit,
@@ -107,11 +145,12 @@ class HfStorage:
             if self._index_key_at(head) == index.content_key():
                 return None
             try:
-                return self._api.create_commit(
-                    repo_id=self.repo_id, repo_type="dataset", revision=self.revision, parent_commit=head,
-                    operations=[CommitOperationAdd(path_in_repo=INDEX_FILE, path_or_fileobj=index.to_bytes())],
-                    commit_message=f"index: {len(index.modules)} modules",
-                ).oid
+                with self._writing():
+                    return self._api.create_commit(
+                        repo_id=self.repo_id, repo_type="dataset", revision=self.revision, parent_commit=head,
+                        operations=[CommitOperationAdd(path_in_repo=INDEX_FILE, path_or_fileobj=index.to_bytes())],
+                        commit_message=f"index: {len(index.modules)} modules",
+                    ).oid
             except HfHubHTTPError as exc:
                 if exc.response is None or exc.response.status_code not in _HEAD_MOVED:
                     raise
@@ -163,15 +202,16 @@ class HfStorage:
                 operations.append(CommitOperationAdd(
                     path_in_repo=target, path_or_fileobj=self.read_file(src, name)
                 ))
-        return self._api.create_commit(
-            repo_id=self.repo_id, repo_type="dataset", operations=operations,
-            commit_message=f"copy {src} to {dst}", revision=self.revision,
-        ).oid
+        with self._writing():
+            return self._api.create_commit(
+                repo_id=self.repo_id, repo_type="dataset", operations=operations,
+                commit_message=f"copy {src} to {dst}", revision=self.revision,
+            ).oid
 
     def remove(self, key: str) -> None:
         # Broad on purpose and unchanged in substance: removal is idempotent, so an already-absent
         # folder (or any other failure to delete one) is not worth propagating to the caller.
-        with contextlib.suppress(Exception):
+        with contextlib.suppress(Exception), self._writing():
             self._api.delete_folder(
                 path_in_repo=f"{self.prefix}/{key}",
                 repo_id=self.repo_id,
@@ -180,7 +220,7 @@ class HfStorage:
             )
 
     def list_files(self, key: str) -> list[str]:
-        base = f"datasets/{self.repo_id}/{self.prefix}/{key}"
+        base = f"datasets/{self.repo_id}@{self._head_commit()}/{self.prefix}/{key}"
         try:
             found = self._fs.find(base, detail=False)
         except FileNotFoundError:
@@ -192,10 +232,11 @@ class HfStorage:
         # would read as a file restored. An absent file is the one failure that means "done".
         if not self.exists(key, name):
             return
-        self._api.delete_file(
-            path_in_repo=self._repo_path(key, name),
-            repo_id=self.repo_id,
-            repo_type="dataset",
-            revision=self.revision,
-            commit_message=f"revert {key}/{name}",
-        )
+        with self._writing():
+            self._api.delete_file(
+                path_in_repo=self._repo_path(key, name),
+                repo_id=self.repo_id,
+                repo_type="dataset",
+                revision=self.revision,
+                commit_message=f"revert {key}/{name}",
+            )

@@ -42,7 +42,8 @@ registry upgrade --apply
 ## 0.41 — moving a box's files to HuggingFace (operator note — optional, unrun on a live box)
 
 Nothing here is needed to run 0.41: a box on `REGISTRY_STORAGE_BACKEND=local` stays as it is, and no module is
-recompiled. To move one, from its deployment folder, with `HF_TOKEN` (a key that writes the one dataset) in its `.env`:
+recompiled. **Move one from 0.43 on**: earlier releases can read an old folder
+listing back from the store. To move one, from its deployment folder, with `HF_TOKEN` (a key that writes the one dataset) in its `.env`:
 
 1. `registry fill-store --store ORG/REPO` reports what would be sent, and names every file that is not what its manifest
    says. A version marked ✗ has a damaged artifact on the disk: put it right first.
