@@ -51,3 +51,9 @@ applicable 20, upstream's 6, cannot say 1. The missing and partial items come to
 0.42 scope as "Corrections from the D3 read" in `docs/ROADMAP.md`. 0.42 is done under D3 once each one is built or
 decided.
 
+**0.42 under D3: done** (2026-12-23, v0.42.0, merge 6c8514d). The ten fixes are on `main`. Spot-checked one
+anchor each: `drafted_copies` is served (`models/api.py`, `console/src/types.ts`); `/hint/citation` carries `code`;
+`draft_rows.csv` is a recognised spec file; `TABLE_KINDS` is public; `repeated_in_batch` and `folded_*` are in the
+draft report; `verify_lanes` is used in `services/enrich.py`; `live_asked` is read as a member. Both boxes still
+need deploying and sweeping, which is the person's desk item, not D3.
+
