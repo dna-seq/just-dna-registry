@@ -101,6 +101,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - Desk #959: 0.42.0's deploy and sweep night. Default: both boxes 2026-12-26 03:00 CET.
 - Desk #956: 0.41.0's deploy night. Default: both boxes 2026-12-25 03:00 CET.
 - Desk #951: run the store trial (above). Default: nothing runs.
+- **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
+  now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;
+  the script is `/data/seats/lead-org/make_org.py` on whale. Its older shared keys still work. No command turns a user account
+  into an org: `issue-key --type org` does, and mints a key with it. The polygon's `just-dna-seq` is a plain user still.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
 - Desk #919 (retro of 2026-12-20), its habit #920 and process items #921-#923, which go ahead 2026-12-24 unless
   refused: own venv per worktree with a guard in release-tail; promised dates checked against the deploy rule before
