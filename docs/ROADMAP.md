@@ -1313,6 +1313,63 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
 accounted for in `docs/INTEGRATION_LEDGER.md`, with what is missing filed; and `docs/INTEGRATION_0_39.md` tells our
 consumers what 0.39 asks of them and offers.
 
+## 0.42: adopting upstream 0.13 (sized by the pm, 2026-12-23, from the preview at d537508f, D5 and D6)
+
+The lead owns it. It is **`unattended`**: the release after 0.41, built from the preview on an adoption branch before upstream cuts, and moved to the released floors at their cut. Correspondence's probe (2dfe4ea) ran our suite on 9ebfd412: 1 failure, the deploy test's git-pin artefact. So 0.13 adds no lane, producer or `enrich()` parameter that we must name. Under D4 and D8 the release writes `INTEGRATION_0_42.md`: the client contract moves with the format floor, and just-module-creator is waiting on this preview.
+
+**The cut**
+1. **A lockstep: format first.** The format, compiler and enricher all floor at `>=0.13.0`. The server, `registry-client` and the console move together, and `UPGRADE.md` gets an operator section.
+   - Why: RM560's `drafted_copies` (`VerificationRecord`, `extra="forbid"`, serialised even when null) makes a 0.12 reader refuse every record a 0.13 enricher writes.
+   - Four new warning codes do the same to manifests: `haplotype_site_without_ref`, `citation_not_open_access`, `symbolic_deletion_spellable` and `study_effect_units_disagree`.
+   - Every place that tallies or renders a warning reads the code as a member and puts any code it does not know under `other`. Check that the sweep's type table and the console do so.
+2. **`content_signature` moves for the first time since 0.6 (RM545 part 1).**
+   - It moves on modules whose DOI or CURIE cells are not written in their canonical key form. That is 7 of upstream's 24 reference modules.
+   - For us the signature is the global `409 duplicate_content` claim. A sweep re-publishes such a module as a PATCH of its own name, which the rule allows, so the module now holds two signatures, the old one on its older versions.
+   - Between the deploy and the sweep, the same data published under another name passes the `409`: its new signature does not match the module's stored old one. The minor therefore ships the sweep in the same night as the deploy (the existing minor default).
+   - The lead checks whether upstream exposes the signature under the previous spelling rules.
+     - If it does, the `409` check compares both, and the gap disappears.
+     - If it does not, file it upstream rather than recomputing the signature here. CLAUDE.md's "the signature does not move" goes in the same change.
+3. **Which modules the sweep reaches is read from upstream's records, never listed by name here.**
+   - Ask `needs_recompile` and `needs_rederive` for 0.13. RM545 and RM605 (the `effect_unit` fill) are declared corrections.
+   - RM604 (`studies.parquet.variant_loci`) moves `artifact.digest` on every module that has studies. If the record declares it an addition, it starts no sweep, and that is correct.
+   - RM601 (re-deriving haplotype sites that have coordinates only) needs the reference sequence. Both boxes have it bound, so it runs offline.
+   - The dry run and `--dry-run --compile` first, as usual. The person's desk item lists, per module, what each box would publish and hold.
+
+**Built surfaces we wrap (axis 3: the routes cover the new features)**
+
+4. **RM613 unblocks "Say which check records this server's run wrote"** (an item further down). Fold it into 0.42 and read `own_verification_records`: a record equal to one in that list is ours, and any other came with the upload.
+5. **RM560 `draft_rows.csv` (`DraftRow`)**
+   - It stays a local file upstream: outside the artifact, and it does not travel on publish or reverse.
+   - What `POST /drafts` does with it: the default is to hand it back beside the drafted tables, so the caller's own later enrichment has row provenance.
+   - An upload carrying it is not stored, and the response says so in a note. This follows upstream's "does not travel".
+   - The lead may reverse either default by measuring what the compiler and the enricher do with it in a spec.
+6. **Pass results gain fields, and each result we serve carries them.** The rule is that a field produced by two histories needs a sibling saying which happened.
+   - `GwasResult.unanswered` (RM606) wherever `/derived` runs the GWAS pass.
+   - `ExpressionResult.planned`, `estimated_snvs` and `estimated_seconds`, with `plan_only=True` accepted on the AlphaGenome pass (RM610). A plan costs no Atlas budget, so it is free, unlike a query.
+   - `SupplementDraftResult.report` and `group_kinds` (RM611, RM615) where we run the supplement drafter.
+   - `DraftReport` and `RowOutcome` (RM562): the new `repeated_in_batch` status, counted separately from `already_present` in the client, the CLI and the console.
+   - `VariantImpactResult.unanswered`'s new reason `unplaced` (RM630). Read it as a member; a reason we do not know is shown as *cannot say*.
+7. **RM612 `verify_lanes`.**
+   - `warm-caches` (its dry run as well) reports each selected lane's file verdicts.
+   - Nothing public: `LaneVerification.looked_in` is a path. Any route that ever serves it goes through `PathScrubber`.
+8. **RM561 `LaneStatus.built_at` and `builder_version`.** `services/enrich.LaneAge` reads `release.json` itself. Read upstream's field instead, so the stamp has one reader. The derived-lane bandaid stays until `prepare_lane` answers staleness itself.
+9. **The drafters' corrected output reaches `/drafts` unchanged.**
+   - RM624 and RM640/641: `direction` and `stat_significance` on definite calls, and `pathogenic`/`benign` mirroring `clin_sig` from whichever source made the call.
+   - Check that nothing we render labels the `pathogenic` flag as ClinVar's. The console's claims panel and `registry-client` are the places to look.
+10. **Small changes.**
+    - Import the public `TABLE_KINDS` rather than `_TABLE_KINDS` (`services/upgrade.py`, `specfiles.py`).
+    - Check that nothing catches `TypeError` or `AttributeError` from a client (RM646; none today).
+    - Construct upstream's `HintReport` by keyword, if we construct it at all.
+11. **Upstream's known issues, noted and not built around.**
+    - RM642: a live CPIC recommendation carries the whole per-gene activity-score map. Check that `_cpic` reads the snapshot route's text.
+    - RM647: `dbsnp_history` declares no rsID compare. Check our lane-key handling for that lane after S44.
+
+**Done means:**
+- every row of upstream's note is accounted for in `docs/integration-ledger/0_13.md` (D3; the pm's read, which follows this sizing);
+- the floors are moved at upstream's cut;
+- both boxes are swept;
+- `INTEGRATION_0_42.md` is sent as a preview to just-module-creator and just-dna-lite before our cut.
+
 ## The HuggingFace store and its read-only mirror (requirements by the pm, 2026-12-22, D9)
 
 (just-dna-lite's legacy HuggingFace collection was already retired, their RM21, 2026-12-20: the mirror is the
