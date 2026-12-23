@@ -1513,6 +1513,19 @@ the rehearsal has passed and before production moves.
 
 ## Next registry version (post-0.11)
 
+- **0.39's D3 residuals** (the pm, 2026-12-23, from the re-check behind `INTEGRATION_LEDGER.md`'s "0.39 under D3";
+  owner: lead; **`unattended`**, one patch, severity low). Four small things, none of them a consumer break:
+  1. **V43:** `docs/API-REFERENCE.md`'s "Normative for" header (lines 7 to 9) still names none of `source`,
+     `rsid_live_asked`, `consider`, `starting_here` or `service_error`. 0c9f32b changed only the table.
+  2. **V17/V23:** add a test for `clin_sig_skip_note`'s `unusable_snapshot` branch. It shipped as fixed wording, not the
+     proposed field, and the two causes it covers still read alike. Say in the item whether that is the decision.
+  3. **V51:** `tests/test_specfiles.py:709` skips where the format sibling's examples are not checked out, which
+     includes the release box. Either make it run there or say why not.
+  4. **`INTEGRATION_0_39.md`:** it is the baseline (D7), and its gap sentences still read as open. Add one line at the
+     top pointing at `INTEGRATION_0_40.md` to `0_42.md` for what has shipped since.
+  Also seen in passing: `services/upgrade.py:596` imports `LINKS_WITHOUT_A_RELEASE` inside a function. If that is not
+  the enricher lazy-import exception, move it to the top level.
+
 - **duckdb 2, as its own step** (owner: lead; severity low; capped at `duckdb<2` in 0.40.1, 2026-12-23). The first
   reason for the cap is gone: enricher 0.12.3 runs on 2.x (upstream RM629), and it is our floor. What is left is that
   duckdb 1.x cannot open a database file 2.x wrote, and both servers read one cache folder. **State: `waits until`

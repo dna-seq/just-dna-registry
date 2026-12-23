@@ -43,6 +43,12 @@ through correspondence.
 **0.39 under D3**: 0.12's note is accounted for (146 of 146). 0.39 is done once its two missing items (V2, V22) and
 its partial ones are built or decided, and `docs/INTEGRATION_0_39.md` (D4, D7) is written.
 
+**0.39 under D3: done** (2026-12-23). A re-check of 0.12's 18 missing and partial rows against `main` (0.42.0) found
+all 18 built, as 13 fixes. V2 landed in 0.40.0 and V22 in 0.39.2. `INTEGRATION_0_39.md` meets D7: its client, CLI and
+proxy-route rosters equal the code at v0.39.0. Residuals are filed as the roadmap item "0.39's D3 residuals": V43's
+header, a test for V17/V23's `unusable_snapshot` branch, V51's test skipping on the release box, and a pointer from
+the 0.39 baseline to the later notes.
+
 ## Read of 2026-12-23: upstream 0.13, from the preview (d537508f), checked against the cut v0.13.0
 
 The pm's read under D3 and D5, for registry 0.42. It is a read-only audit against `main` and nothing was run:
