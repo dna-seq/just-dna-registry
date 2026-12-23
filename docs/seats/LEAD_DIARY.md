@@ -31,3 +31,4 @@
 - 2026-12-20: 0.38.7 published and deployed; 0.38.8 cut; work on 0.39 (format 0.12) began and most of its items were built overnight.
 - 2026-12-21: 0.39.0 (format 0.12) published, deployed and swept on both servers; the pm's integration ledger opened the 0.39.1 patches.
 - 2026-12-22: 0.39.1 published and deployed, `mitomap_miss` rebuilt over the new ClinVar; 0.39.2 built and cut.
+- 2026-12-23: 0.39.2 published and deployed; the rsID index built on whale, lookups by rsID 17 s to 0.9 s; 0.39.3 cut, 0.40 under way.

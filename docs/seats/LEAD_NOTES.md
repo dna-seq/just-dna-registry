@@ -37,26 +37,25 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 03:20 CET)
+## Now (2026-12-23, 04:20 CET)
 
-- **0.39.1 done**: on PyPI, tagged, both boxes; `mitomap_miss` rebuilt over `clinvar_2026-12-08`.
-- **0.39.2** (branch 0.39.2, 54e92bd): its first suite (0ac06b0) was red on one stale assertion in `test_drop_caches`
-  (`mane` is read by a pass now); fixed so a partial lane never needs `--force`. Second suite started 01:2x UTC, log
-  `/home/seats/lead-run-0.39.2.log`, about 95 minutes. Green: merge, publish, deploy as above.
-- **0.39.3** (branch 0.39.3, 8605537, worktree `.worktrees/0.39.1`): the whole small-patch list, V51 included, and a
-  hint's bare rsID number (upstream's RM647: production answers `12332` with rs332's merge until this deploys). Its
-  touched test files pass whole on october. **Cut it only when no suite runs**: `cut` checks out another commit in the
-  suite's clone. Then suite, merge, publish, deploy, and `warm-caches --apply` once on whale (installs `httpfs`, V28).
+- **0.39.2 done**: suite green, on PyPI, tagged v0.39.2, both boxes serve it.
+- **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`, 5.7 GB), both boxes read it: a snapshot-only
+  `/hint/variant` went from 17 s to 0.9 s. Built with `just-dna-enricher cache rebuild --only ensembl_rsid_index --out
+  /data/seats/dna-cache` (6 minutes; `warm-caches --lane` declines it until 0.40). **Rebuild it after any Ensembl pull**:
+  it pins the core, and a stale one is a silent return to the scan.
+- **0.39.3** cut at 9d540d8 (branch 0.39.3, worktree `.worktrees/0.39.1`); suite started 04:07 CET, log
+  `/home/seats/lead-run-0.39.3.log` (0.39.2's took about 97 minutes, without the index). Green: merge, publish, deploy
+  as above, then `warm-caches --apply` once on whale (installs `httpfs`, V28).
 - **october shuts down 2026-12-23 08:50 CET**: start no publish or deploy that cannot finish before.
-- **Between 0.39.2's deploy and 0.39.3's suite**: `warm-caches --lane ensembl_rsid_index --apply` on whale (ROADMAP,
-  "The rsID index on both boxes"; dry run fine). It is most of the suite's time and 20 s of every publish.
 - U1/U2 settled (ROADMAP). **Next**: cap `duckdb<2` before the next lock upgrade (~2026-12-24).
 - **Next minor, 0.40** (branch 0.40, locked worktree `.worktrees/0.40`, venv `/just-dna-cache/venvs/0.40`, from 0.39.3):
-  V2 and V4 built and tested. Left: V5's `stale` state (branch `v5-stale-state`, e90fc33), V8-V13, V15, V19, V20 (import's answer
+  V2, V4, V5 and `warm-caches --lane` for a named-only lane built (91b3c23; `test_client_sdk` not run whole there yet).
+  Left: V8-V13, V15, V19, V20 (import's answer
   carries no field for it), V24, V50. After it D9, the HuggingFace store, `unattended`.
 - **Integration notes owed**: 0.37 and 0.36 (`docs/DECISIONS.md` D4). The next adoption is format 0.13: the pm scopes
   it from upstream's draft note; `docs/seats/LEAD.md`, "The integration pattern", says how it is built.
-- **Suite speed**: the rsID index above; measure before cutting any snapshot down.
+- **Suite speed**: compare 0.39.3's `seconds.txt` with 0.39.2's (`~/lead-run-*/seconds.txt` on whale) before cutting any snapshot.
 - Waiting on others: the pm on V14's exemption and V20's size (654055812).
 - Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
 
