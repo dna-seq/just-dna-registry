@@ -10,7 +10,10 @@ read-only; nothing is published through it. The format contract stays 0.12 and n
 
 ## 1. What you must change
 
-Nothing. A client that never names the store works as it did.
+Nothing. A client that never names the store works as it did, and an installed older one keeps working once production's
+files are on HuggingFace: the server answers a file with a `302` to the hub, `RegistryClient` before 0.41 does not follow
+one, so the server hands those clients the bytes itself (it reads `X-Registry-Client-Version`). **If you fetch
+`.../files/{file}` with an HTTP client of your own, make it follow redirects**; `httpx` does not by default.
 
 ## 2. The store's index, `index.json`
 
@@ -22,7 +25,7 @@ is `just_dna_registry.catalog_index.CatalogIndex`, in the base install.
 - **`server.format`** is the `just-dna-format` version behind the artifacts. Hold it to the rule a live server is held
   to, `version.contract_compatible`.
 - **`modules[]`** is the module card an anonymous reader sees, without its counters (downloads, stars, views, reviews),
-  and with every version: `version`, `yanked`, `artifact_digest`, `content_signature`, `published_at`,
+  and with every version as `GET .../versions` lists it, without its download count, plus `published_at` and
   `compiler_version`. `latest_version` is the newest one not yanked, or `null`.
 - **`listed: false`** is a module the registry answers by name and shows in no listing. Leave it out of yours.
 - **`namespace_aliases`** maps each retired namespace name to the one it stands for. Follow it before looking a module up.
@@ -32,11 +35,37 @@ is `just_dna_registry.catalog_index.CatalogIndex`, in the base install.
 A version's files are at `data/{namespace}/{name}/{version}/`, its `manifest.json` among them, and every version keeps
 its folder, so an old one is a path and not a git checkout.
 
-## 3. Reading it with `RegistryClient` (*planned*)
+## 3. Reading it with `RegistryClient`
 
-`list_modules`, `get_module`, `download` and `get_tarball` answer from the store, with their names, return types and
-integrity checks unchanged; a format mismatch raises the same `VersionMismatchError`; a method that writes refuses by
-name. A client given both falls back to the store when the registry does not answer, and says that it did.
+```python
+RegistryClient("hf://datasets/ORG/REPO")                    # the store alone, no registry
+RegistryClient("https://module-registry.just-dna.life", store="ORG/REPO")   # the store when the registry is away
+```
+
+The CLI takes the first as `--url` (or `$REGISTRY_URL`) and the second's store as `$REGISTRY_STORE`. It is in the base
+install, over plain HTTPS, with no HuggingFace account. No repo name is built in; production's is named here at the cut.
+
+- **These answer**, with the names, return types and checks they have: `list_modules`, `get_module`, `resolve_version`,
+  `versions`, `manifest`, `logs`, `download`, `get_tarball`, `server_version`, `assert_compatible`.
+- **Everything else raises `StoreCannotAnswer`**, a `RegistryError` naming what was asked: every write, and the reads the
+  store has no answer to (hints, claims, lookups, stats, groups).
+- **So does a filter the index cannot apply**: `gene`, `pgs_id`, `include_blacklisted`, `sort` other than `name` and
+  `recent`, `group="popular"` and `"test"`. It is never ignored, which would return a wider list.
+- **A counter is `None`** (`downloads`, `stars`, `views`, `review_count`, `avg_rating`), on a card, a detail and a version:
+  unknown, not zero. Code that adds or prints them has to allow for it. `logo_url` and `manifest_url` are full URLs.
+- **A format mismatch is the same `VersionMismatchError`**, from `assert_compatible`, `get_module`, `manifest`, `logs`,
+  `download` and `get_tarball`. `list_modules` and `versions` answer all the same, as a server's do.
+- **Integrity**: each file is checked against the hash in its manifest, and the manifest's digest against the index, by
+  `get_tarball` too. A mismatch is `IntegrityError`. Production does not sign, so the trust is in who can write the repo.
+- **One reader sees one commit** for up to five minutes: files and index never disagree within it.
+- Two small differences from the API: `owner=` does not follow a renamed account's old handle, and after a yank `readme` is
+  the latest version's own.
+
+**With `store=`**, a read goes to the registry first. The store answers it when the connection fails or times out, or a
+proxy says 502, 503 or 504; the client then logs one warning, counts it in `answered_by_store`, and leaves the registry
+alone for a minute. An answer the registry did give stands, a 404 included. While reads come from the store nothing is
+written: a publish raises instead of resting on a version check the store answered. The wait for a connection is 10
+seconds. When the store cannot answer either, the registry's own failure is raised.
 
 ## 4. Operators
 

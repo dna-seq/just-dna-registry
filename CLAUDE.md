@@ -805,6 +805,22 @@ what it is for.
   a guarded `try/except ImportError` inside a function is the documented exception and is how
   `content_signature` reaches the compiler tier without requiring it.
 
+## Reading a store with no registry (0.41, D9)
+
+A registry on the `hf` backend keeps `index.json` in its repo, and `store.py` reads the two as a catalog. Four rules.
+**It is a transport under `RegistryClient`, never a second client**: `StoreTransport` answers the API's read routes, so a
+method's name, return type and checks exist once. A read route added to the API is added to `StoreTransport.answers`, or it
+refuses by name (`StoreCannotAnswer`), and `tests/test_store_reader.py` holds each answer to the API's own, field for field.
+**What the index cannot say is refused or `None`**: a filter it cannot apply raises (ignored, it would widen the list), a
+counter is `None`, never `0`. A field the card or the version list gains is carried in `catalog_index` or named in its
+`EXCLUDED_*` tables. **Nothing is written on what the store said**: while `FallbackTransport` is on the store a write is
+refused, and a version check the store answered is not cached as the registry's. **What both tiers read off a manifest
+lives in the base install** (`manifest_views.py`, `bundle.py`), because the reader has no server to ask.
+
+**A redirect is only for a caller that follows it.** `RegistryClient` before 0.41 followed none and kept the `302`'s empty
+body as the file, so `GET .../files/{path}` serves those clients the bytes (`version.follows_redirects`). Any new route that
+answers a redirect asks the same.
+
 ---
 
 ## Former names — retired, not forgotten

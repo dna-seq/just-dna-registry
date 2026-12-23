@@ -5,9 +5,9 @@ from fastapi.testclient import TestClient
 
 from just_dna_registry import catalog_index
 from just_dna_registry.api.app import create_app
-from just_dna_registry.catalog_index import CatalogIndex, IndexedModule
+from just_dna_registry.catalog_index import CatalogIndex, IndexedModule, IndexedVersion
 from just_dna_registry.config import Settings
-from just_dna_registry.models.api import ModuleCard
+from just_dna_registry.models.api import ModuleCard, VersionSummary
 from just_dna_registry.services.index_build import build_index
 
 
@@ -30,6 +30,12 @@ def test_every_card_field_is_carried_or_named_as_left_out() -> None:
     left_out = set(catalog_index.EXCLUDED_CARD_FIELDS)
     assert len(left_out) >= 5 and not carried & left_out
     assert carried | left_out == set(ModuleCard.model_fields)
+
+
+def test_every_field_of_a_version_is_carried_or_named_as_left_out() -> None:
+    carried, left_out = set(IndexedVersion.model_fields), set(catalog_index.EXCLUDED_VERSION_FIELDS)
+    assert left_out and not carried & left_out
+    assert (carried - {"published_at", "compiler_version"}) | left_out == set(VersionSummary.model_fields)
 
 
 def test_the_index_says_what_the_api_says(app, client, settings) -> None:

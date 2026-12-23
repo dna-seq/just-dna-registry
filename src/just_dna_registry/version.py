@@ -69,6 +69,22 @@ class VersionInfo(BaseModel):
         )
 
 
+#: The first `RegistryClient` that follows a redirect when it fetches a file. An older one keeps the redirect's empty
+#: body as the file, and fails its own verification.
+_FOLLOWS_REDIRECTS_SINCE = "0.41.0"
+
+
+def follows_redirects(client_registry: str | None) -> bool:
+    """Whether the caller may be answered a redirect for a file, from its `X-Registry-Client-Version`. No header is a
+    browser or another library, which gets the documented `302`; a version nobody can read is served the bytes."""
+    if client_registry is None:
+        return True
+    try:
+        return parse_version(client_registry) >= parse_version(_FOLLOWS_REDIRECTS_SINCE)
+    except ValueError:
+        return False
+
+
 def installed_compiler() -> str | None:
     """The `just-dna-compiler` version this process would recompile with, or None if not installed.
 

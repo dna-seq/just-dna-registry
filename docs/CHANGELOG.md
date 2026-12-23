@@ -8,10 +8,20 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 ## [0.41.0] — unreleased
 
-**Client surface:** unchanged so far. For a consumer: [INTEGRATION_0_41.md](INTEGRATION_0_41.md), a draft.
+**Client surface:** no call breaks. `RegistryClient` takes a new optional `store`, and `hf://datasets/ORG/REPO` as its URL.
+For a consumer: [INTEGRATION_0_41.md](INTEGRATION_0_41.md), a draft.
+
+- **`RegistryClient` reads a registry's store with no registry running** (D9), alone or as the fallback of one that does
+  not answer. Listings, module details, versions, manifests and downloads keep their return types and their checks; a
+  write, a hint or a filter the store's index cannot apply refuses by name, and a counter comes back `None`. In
+  `registry-client`: `--url hf://datasets/ORG/REPO`, or `REGISTRY_STORE` beside a registry's URL.
+- **A download from a server that stores on HuggingFace works, from old clients too.** Such a server answers a file with a
+  redirect to the hub, and `RegistryClient` never followed one: `download()` would have kept the redirect's empty body
+  as the file and failed its own check. It follows now, sending the hub no key, and the server gives the bytes themselves
+  to a `RegistryClient` older than 0.41. Neither of our servers ran on this backend, so nobody met it.
 
 - **A registry that stores on HuggingFace keeps an index of its catalog in the repo** (D9). `index.json`, at the root:
-  every module with its card, its versions, its latest one, and the retired namespace names, so the repo can be read as
+  every module with its card, its versions (each as the API lists it), its latest one, and the retired namespace names, so the repo can be read as
   a catalog with no registry running. The server brings it up after every write request and at boot, a `registry`
   command at its end, and neither writes it when it already says the same. A hub that refuses fails no publish: the
   index stays behind until the next change, and `/health` says so (`index`, on this backend only).

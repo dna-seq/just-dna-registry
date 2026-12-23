@@ -1380,8 +1380,10 @@ index can lag by one commit and never names a file that is not there, which is t
 - **A failed index write never fails a publish**: it is logged, shown on `/health`, and made good by the next one.
 - **Built**: the contract (`catalog_index.py`, base install) and the builder (`services/index_build.py`), with a test
   that places every card field. So are the write in `HfStorage`, the two hooks (`services/index_keeper.py`), and the repo
-  named explicitly and public (items 5, 6). **Next**: the commit recorded per version; the offline reader (item 3), which answers `get_module` and
-  `get_tarball` and raises the same `VersionMismatchError`, as `just-dna-lite` asked; the move command (item 8).
+  named explicitly and public (items 5, 6). So is the offline reader (item 3): `store.py`, a **transport** under `RegistryClient`
+  and not a second client, so no method has a second version to drift; and the redirect that clients before 0.41 cannot
+  follow, found on the way. **Next**: the commit recorded per version (item 1); the move command (item 8), which also
+  checks that every stored version has its `manifest.json`, the one file the reader cannot do without.
 
 Step 7 needs no new token (read 2026-12-23 through each box's settings: both name one with the `write` role on the
 `just-dna-seq` org; `just-dna-seq/registry` does not exist yet). Before the first repo is made the lead puts one question

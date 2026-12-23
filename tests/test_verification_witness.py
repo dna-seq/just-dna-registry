@@ -10,8 +10,8 @@ from just_dna_format.manifest import (
     VerificationRecord,
 )
 
+from just_dna_registry.manifest_views import verification
 from just_dna_registry.models.api import agreement_is_evidence
-from just_dna_registry.services.catalog import _verification
 
 
 def _with(records: list[VerificationRecord]) -> ModuleManifest:
@@ -30,7 +30,7 @@ def test_every_member_upstream_names_has_an_answer_and_an_unknown_one_cannot_say
 
 
 def test_the_detail_view_carries_the_witness_and_reads_independence_by_member() -> None:
-    info = _verification(_with([
+    info = verification(_with([
         VerificationRecord(check="clinical_significance", subjects=4, findings=0,
                            checked_source="clinvar", witness_source="clinvar",
                            independence="self_consistent"),

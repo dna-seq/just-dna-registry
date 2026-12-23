@@ -37,6 +37,10 @@ and token to the constructor.
 |---|---|---|---|
 | Base URL | `REGISTRY_URL` | `--url` | `http://127.0.0.1:8000` |
 | API key | `REGISTRY_TOKEN` | `--token` | — (required for publish/import/update) |
+| Store to read while the registry does not answer (0.41) | `REGISTRY_STORE` | — | — |
+
+The base URL may also be a registry's store, `hf://datasets/ORG/REPO`: read-only, with no registry running
+(*Reading a store*, below).
 
 ```bash
 export REGISTRY_URL=https://module-registry.just-dna.life
@@ -164,6 +168,20 @@ other status and any registry before 0.26. `str(err)` names both when present.
   (empty if none).
 - **`lookup_by_digests(digests) -> dict[str, list[dict]]`** — batch: `{digest: matches}` in one
   request (classify many local modules; digests come from their `manifest.json`).
+
+### Reading a store (0.41)
+
+A registry that keeps its artifacts in a HuggingFace dataset repo can be read there with no registry running.
+
+- **`RegistryClient("hf://datasets/ORG/REPO")`** answers `list_modules`, `get_module`, `resolve_version`, `versions`,
+  `manifest`, `logs`, `download`, `get_tarball`, `server_version` and `assert_compatible` as a registry does. Anything
+  else, every write included, raises **`StoreCannotAnswer`** (a `RegistryError`, in `just_dna_registry.errors`), and so
+  does a listing filter the store's index cannot apply (`gene`, `pgs_id`, `sort="downloads"`, ...). Counters are `None`.
+- **`RegistryClient(url, store="ORG/REPO")`** asks the registry, and reads the store when the registry does not answer (no
+  connection, a timeout, a proxy's 502, 503 or 504). It logs a warning and counts the reads in **`answered_by_store`**.
+  Nothing is written while it does.
+
+The whole contract, the index's shape included: [INTEGRATION_0_41.md](INTEGRATION_0_41.md).
 
 ### Onboarding (community self-service)
 

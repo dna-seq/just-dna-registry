@@ -6,8 +6,8 @@ nothing else running, a client lists the modules, finds each one's latest versio
 This module is the **contract**, so it lives in the base install and imports nothing from `services/`: the server writes
 these models (`services/index_build.py`) and `registry-client` reads them. Public facts only, the ones an anonymous
 reader of the API already gets. Counters (downloads, stars, views, reviews) are left out: they move on every read, and a
-copy of one is a number that was true once. `EXCLUDED_CARD_FIELDS` names every card field left out, and a test holds
-the two to the card, so a field the card gains has to be placed.
+copy of one is a number that was true once. `EXCLUDED_CARD_FIELDS` and `EXCLUDED_VERSION_FIELDS` name every field left
+out of the API's card and version entry, and a test holds the models to those, so a field either gains has to be placed.
 
 **The index may be behind the catalog, and never ahead of the files.** It is written after them, in a commit of its own:
 a publish stores its files, then its catalog row, and only then can an index be regenerated from the catalog. So every
@@ -25,6 +25,9 @@ from just_dna_registry.version import VersionInfo
 #: Where the index sits in the repo, beside `data/` and outside every version's folder.
 INDEX_FILE = "index.json"
 
+#: The folder the versions are under: `data/{namespace}/{name}/{version}/`.
+DATA_PREFIX = "data"
+
 #: The shape of this document. It moves when a reader of the old shape would misread the new one, never for an added field.
 INDEX_SCHEMA = 1
 
@@ -40,6 +43,13 @@ EXCLUDED_CARD_FIELDS: dict[str, str] = {
 }
 
 
+#: `VersionSummary` fields a version's entry does not carry, and why.
+EXCLUDED_VERSION_FIELDS: dict[str, str] = {
+    "downloads": "a counter",
+    "manifest_url": "a path on the API; the manifest is `manifest.json` in the version's folder",
+}
+
+
 class IndexedVersion(BaseModel):
     """One published version. Its files are under `data/{namespace}/{name}/{version}/`, `manifest.json` among them."""
 
@@ -49,6 +59,14 @@ class IndexedVersion(BaseModel):
     content_signature: str | None = None
     published_at: str | None = None
     compiler_version: str | None = None
+    created_at: str = Field(description="When the registry first catalogued it, as on the API's version list")
+    changelog: str
+    compile_success: bool
+    signed: bool = Field(description="Its manifest carries a signature over `artifact.digest`")
+    needs_upgrade: bool
+    resolution: ResolutionInfo
+    toolchain: dict[str, str] | None = None
+    digest_moved_by_toolchain: bool | None = None
 
 
 class IndexedModule(BaseModel):

@@ -2,13 +2,11 @@
 Read/catalog + download endpoints (SPEC §8.1–§8.5). All anonymous.
 """
 
-import io
-import tarfile
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
-from just_dna_format.manifest import VALID_CLIN_SIG, ModuleManifest
+from just_dna_format.manifest import VALID_CLIN_SIG
 
 from just_dna_registry.api.deps import (
     Account,
@@ -21,6 +19,7 @@ from just_dna_registry.api.deps import (
     require_account,
     settings_dep,
 )
+from just_dna_registry.bundle import attested_files, pack_version
 from just_dna_registry.config import Settings
 from just_dna_registry.db.repository import Repository
 from just_dna_registry.groups import GroupInfo, groups_for
@@ -37,6 +36,7 @@ from just_dna_registry.models.api import (
 )
 from just_dna_registry.services import catalog
 from just_dna_registry.storage.base import StorageBackend, version_key
+from just_dna_registry.version import follows_redirects
 
 router = APIRouter(prefix="/modules", tags=["catalog"])
 
@@ -273,6 +273,7 @@ def get_file(
     name: str,
     version: str,
     file_path: str,
+    x_registry_client_version: Annotated[str | None, Header(include_in_schema=False)] = None,
 ) -> Response:
     """Serve (or redirect to) any file recorded in the manifest — artifact parquet, provenance
     log (e.g. `logs/reviewer.log`), or input — validated against the manifest listing.
@@ -287,19 +288,7 @@ def get_file(
     manifest = catalog.get_manifest(repo, namespace, name, version)
     if manifest is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="version_not_found")
-    allowed = (
-        {f.name for f in manifest.artifact.files}
-        | {e.name for e in manifest.logs}
-        | {e.name for e in manifest.inputs}
-        | {e.name for e in manifest.derived or []}
-    )
-    if manifest.logo is not None:
-        allowed.add(manifest.logo.name)
-    if manifest.readme is not None:
-        allowed.add(manifest.readme.name)
-    if manifest.provenance is not None and manifest.provenance.file:
-        allowed.add(manifest.provenance.file)
-    if file_path not in allowed:
+    if file_path not in attested_files(manifest):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="file_not_found")
 
     # Count the real byte transfer of an artifact file (the parquet), whether served inline or via
@@ -310,47 +299,10 @@ def get_file(
 
     key = version_key(namespace, name, version)
     external = storage.file_url(key, file_path)
-    if external is not None:
+    if external is not None and follows_redirects(x_registry_client_version):
         return RedirectResponse(external, status_code=status.HTTP_302_FOUND)
     data = storage.read_file(key, file_path)
     return Response(content=data, media_type="application/octet-stream")
-
-
-def _build_tarball(storage: StorageBackend, key: str, manifest: ModuleManifest) -> bytes:
-    """Build a streamable tar.gz of the whole module version (manifest + artifact + logs + inputs).
-
-    `manifest.json` comes from the DB manifest (authoritative); every other file is read from
-    storage, skipping any optional ones (logs/inputs) not present. Deterministic (no mtimes).
-
-    **"Whole" got closer to true at 0.17**, and only because the manifest can now say more. The
-    entry list is deliberately the manifest's own — anything it does not attest is not shipped, so
-    this tarball gained the readme and the machine-written sidecars the release format 0.6 gave them
-    entries. Before that a tarball of a module was missing the very files needed to recompile it,
-    which is the registry half of S26.
-    """
-    buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-
-        def _add(name: str, data: bytes) -> None:
-            info = tarfile.TarInfo(name)
-            info.size = len(data)
-            tar.addfile(info, io.BytesIO(data))
-
-        _add("manifest.json", manifest.model_dump_json(indent=2).encode("utf-8") + b"\n")
-        entries = [
-            *manifest.artifact.files,
-            *manifest.logs,
-            *manifest.inputs,
-            *(manifest.derived or []),
-        ]
-        if manifest.logo is not None:
-            entries.append(manifest.logo)
-        if manifest.readme is not None:
-            entries.append(manifest.readme)
-        for entry in entries:
-            if storage.exists(key, entry.name):
-                _add(entry.name, storage.read_file(key, entry.name))
-    return buf.getvalue()
 
 
 @router.get(
@@ -377,7 +329,9 @@ def download(
     key = version_key(namespace, name, version)
 
     if format == "tarball":
-        data = _build_tarball(storage, key, manifest)
+        data = pack_version(
+            manifest, lambda rel: storage.read_file(key, rel) if storage.exists(key, rel) else None
+        )
         return Response(
             content=data,
             media_type="application/gzip",

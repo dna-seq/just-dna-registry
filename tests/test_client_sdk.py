@@ -568,7 +568,9 @@ async def test_import_module_threads_genome_build(sdk, tmp_path) -> None:
 # rather than trusted to review. The table is the contract: adding a route without wrapping it fails
 # here with the route named, and so does renaming a client method out from under one.
 
-_CLIENT_MODULES: tuple[str, ...] = ("client.py", "client_cli.py")
+_CLIENT_MODULES: tuple[str, ...] = (
+    "client.py", "client_cli.py", "store.py", "errors.py", "bundle.py", "manifest_views.py", "catalog_index.py",
+)
 
 #: What a base `pip install just-dna-registry` does **not** get. The compiler is the `compiler`
 #: extra, the enricher and FastAPI are the `server` extra, and `just_dna_registry.services.*` imports

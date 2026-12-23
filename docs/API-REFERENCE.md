@@ -1010,7 +1010,8 @@ Empty `items` if the version has no logs. `404 version_not_found`.
 Fetch a single file recorded in the manifest — an artifact parquet, a provenance log (nested paths
 allowed, e.g. `logs/reviewer.log`), or a spec input (`variants.csv`). `{path}` is a catch-all.
 - `200` `application/octet-stream` (local storage streams the bytes), **or** `302` redirect to a
-  CDN/presigned URL (external storage backends).
+  CDN/presigned URL (external storage backends). A `RegistryClient` older than 0.41, known by its
+  `X-Registry-Client-Version`, gets the bytes instead: it does not follow a redirect.
 - `404 version_not_found` / `404 file_not_found` (path not in the manifest listing).
 - Fetching an **artifact file** (a `manifest.artifact.files` entry, e.g. `weights.parquet`)
   increments the module + version `downloads` counters — so presigned/CDN redirects of the real

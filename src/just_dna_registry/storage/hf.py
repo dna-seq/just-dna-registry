@@ -22,7 +22,7 @@ from huggingface_hub import CommitOperationAdd, CommitOperationCopy, HfApi, HfFi
 from huggingface_hub.errors import HfHubHTTPError
 from pydantic import ValidationError
 
-from just_dna_registry.catalog_index import INDEX_FILE, CatalogIndex
+from just_dna_registry.catalog_index import DATA_PREFIX, INDEX_FILE, CatalogIndex
 
 #: How many times an index write starts over because another commit landed under it.
 INDEX_ATTEMPTS = 5
@@ -35,7 +35,7 @@ class HfStorage:
     """Version-scoped store over an HF dataset repo."""
 
     def __init__(
-        self, repo_id: str, token: str | None = None, *, prefix: str = "data", revision: str = "main"
+        self, repo_id: str, token: str | None = None, *, prefix: str = DATA_PREFIX, revision: str = "main"
     ) -> None:
         self.repo_id = repo_id
         self.prefix = prefix
