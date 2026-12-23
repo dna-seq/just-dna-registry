@@ -3,7 +3,7 @@
 ## 0.42 — format 0.13 (operator note — signatures first, then one sweep per box; **unrun**)
 
 A coordinated cut: all three tiers at 0.13.0. A 0.12 reader refuses 0.13 output, so move both boxes before telling anyone a
-fresh `registry-client` works against them. Polygon first, at 03:00 CET under the deploy rule (`docs/DECISIONS.md` D1). On
+fresh `registry-client` works against them. Polygon first, at 03:00 CET under the deploy rule (`docs/DECISIONS.md` D1, D10). On
 the box, from its deployment folder, right after the move (a git clone uses `uv run --no-sync registry --mode test|prod`):
 
 ```

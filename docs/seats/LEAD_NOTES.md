@@ -40,26 +40,32 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 
 ## Now (2026-12-23, 18:00 CET)
 
-- **First thing in any new session: the night timers**, `CronList`. They survived the clear of 16:07, so look before arming
-  (a second pair would deploy twice): 12-24 03:00 CET (#949, 0.40.1), 12-25 03:00 CET (#956, 0.41.0)
-  and 12-26 03:00 CET (#959, 0.42.0, then signatures and the sweep).
-- **0.42.0 is published** and tagged (merge 6c8514d); its subscribers are told. **Deploy and sweep: desk #959**, default 2026-12-26
-  03:00 CET, by UPGRADE.md's "0.42". Rehearsed over copies on whale (`/data/seats/lead-dry042`, this seat's; remove it after the sweep):
+- **First thing in any new session before 2026-12-24 03:00 CET: `CronList`.** One timer, 12-24 03:00, runs all three minors (D10: never
+  one per night). Missing (october reboots 21:15 to 23:15 CET tonight): arm it again, its prompt naming the steps below. Past 03:00
+  and the boxes still on 0.39.3: the next 03:00.
+- **Tonight's run** (#949, #956, #959; read each for an answer first):
+  1. `export UV_CACHE_DIR=/just-dna-cache/uv` (`/data`, with `/data/uv`, is being reformatted). For V in 0.40.1, 0.41.0, 0.42.0, from
+     `.worktrees/<minor>`: `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/<minor> uv run --no-sync python scripts/release-tail.py deploy V --minor`.
+     It moves the polygon, then production, and stops on a bad `/health`. After 0.40.1: `GET /caches` lists no lane `stale`, and one
+     `/check?repeat_bands=true` on the polygon.
+  2. On 0.42.0, on whale, UPGRADE.md's "0.42" by box, polygon first, long steps through `detached-run.py`: `rederive-signatures`
+     (stop on a merge), `--apply`, `warm-caches --verify` once, `upgrade --dry-run --compile`, `upgrade --apply`. Expected: polygon 64
+     of 64, production 33 of 33, none held; about 30 minutes and 2 hours.
+  3. Post `**Withdrawn:** default applied:` on the three; UPGRADE.md's "0.42" marked run, with the minutes; correspondence told; the
+     daily line; remove `/data/seats/lead-dry042` and `/data/seats/lead-org` on whale. Then 0.43 can be cut.
+- Short names serve since 2026-12-23: `registry.just-dna.life` and `polygon.just-dna.life`; the long ones stay (sysadmin, 654399403).
+- **0.42.0 is published** and tagged (merge 6c8514d); its subscribers are told. **Deploy and sweep: desk #959**, tonight,
+  by UPGRADE.md's "0.42". Rehearsed over copies on whale (`/data/seats/lead-dry042`, this seat's; remove it after the sweep):
   - polygon 64 of 64 would publish, none held, about 15 minutes; signatures 226 move, 131 unchanged;
   - production 33 of 33, none held, 59 minutes (`pathogenic` last); signatures 102 move, 80 unchanged. No merge on either.
 - **0.43 is feature-complete and pushed** (95b58e2 on branch `0.43`; worktree `.worktrees/0.43`, locked, venv
-  `/just-dna-cache/venvs/0.43`; `console/node_modules` is installed there). Not cut: it waits behind the three deploy nights.
+  `/just-dna-cache/venvs/0.43`; `console/node_modules` is installed there). Not cut: it waits behind tonight's run.
   - In it: `drafted_from` with `registry project-drafted` (S24), and the variant-impact warning corrected. Its Atlas half is upstream's
     RM658 now (S253).
   - Near tests green on whale (187 passed), and the command run over copies of both catalogs (357 and 182 versions, none failed). The
     full suite is green on 95b58e2 (1310 passed, 14 skipped, 24 minutes); the cut needs one more, on the stamped trees. Preview note `docs/INTEGRATION_0_43.md` handed to correspondence (654363840).
   - Its deploy owes one step, `registry project-drafted`, after 0.42's sweep.
 - october is back since 14:41 CET.
-- **Deploy tonight, desk #949** (a session timer fires 02:59; gone if this session ends, re-arm it): default 2026-12-24 03:00 CET, or the first 03:00 october is
-  on, and it takes the newest 0.40.x on PyPI. Read #949 for an answer first; then from `.worktrees/0.40`:
-  `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.40 uv run --no-sync python scripts/release-tail.py deploy 0.40.1 --minor`
-  (polygon, then production; both read 0.39.3 at 07:17); `/health` on both, `GET /caches` lists no lane `stale`, one
-  `/check?repeat_bands=true` on the polygon; post `**Withdrawn:** default applied:` on #949; the daily line.
 - **No sweep for 0.40.1, and none may be run casually after it**: enricher 0.12.3 declares `resolution.csv` derived
   differently (RM631), and that reason acts alone, so the next plain `upgrade --apply` re-publishes nearly every module.
   Leave it for the 0.13 adoption's sweep, which would do it anyway.
@@ -67,8 +73,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   design is in that branch's ROADMAP, under the item. **Everything is built**: index, keeper, offline reader, and since
   6a835a5 the commit per version (item 1) and the move, `registry fill-store` (item 8). Its dry run over a copy of
   production's catalog: 182 versions whole, no stored manifest unlike the catalog's, 1.45 GB, 33 commits.
-  - **0.41.0 is published** and tagged (merge 9a51091); correspondence told (654343954). **Deploy: desk #956**, default 2026-12-25
-    03:00 CET, no sweep; the same steps as #949's from `.worktrees/0.41` with its venv and `deploy 0.41.0 --minor`.
+  - **0.41.0 is published** and tagged (merge 9a51091); correspondence told (654343954). **Deploy: desk #956**, tonight, no sweep
+    of its own.
   - **The live rehearsal (item 7) waits on the person: desk #951**, a Your move, `bash ~/moves/run-951.sh`. Auto mode
     refused it to this seat, so never run it here by another way. Its output lands in `~/moves/951.txt`; a failure there is
     this seat's to fix. Not yet tried against the hub: whether `HfFileSystem`'s listing cache hides a fresh commit from
@@ -98,8 +104,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 
 ## Open with the person
 
-- Desk #959: 0.42.0's deploy and sweep night. Default: both boxes 2026-12-26 03:00 CET.
-- Desk #956: 0.41.0's deploy night. Default: both boxes 2026-12-25 03:00 CET.
+- Desk #949, #956, #959: 0.40.1, 0.41.0 and 0.42.0 with its sweep. Default for all three: 2026-12-24 03:00 CET (D10).
 - Desk #951: run the store trial (above). Default: nothing runs.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;
