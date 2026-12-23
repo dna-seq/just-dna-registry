@@ -1401,15 +1401,9 @@ not `just-dna-seq/registry`. The lead asks for them on the desk with the exact s
 - **U1 and U2 settled 2026-12-23**, read off every latest version on both boxes (33 and 64 modules). U1: one stored
   `overrides.csv`, no subject ending `:None`. U2: HLA names stand only in gene and prose columns; no haplotype or
   diplotype table names an HLA allele, so no box needs `ipd_imgt_hla`.
-- **Integration ledger 2026-12-21, the minor** (the pm, D3; owner: lead; **`unattended`**, the first registry minor
-  after 0.39, with our own integration note under D4). The gaps that add a response field, a status value or a
-  route: **V2** (high: carry `clin_sig_comparison`, so a cross-check that asked nothing never reads clean), **V4**
-  (high: gnomAD's `unanswered`), V5 (a `stale` lane state, counted as a contract change here: a reader may treat the
-  state as closed; plus `warm-caches` pulling parents before rebuilding derived lanes), V8, V9, V10, V11, V12, V13,
-  V15 (a `retired` pass status, the more complete form), V19 and V50 (routes for upstream's three lane checks and
-  LitVar: the proxy serves every leg upstream offers, the person's parity), V24. V20 (a prebuilt import says which
-  verification records it dropped), moved here from the patches. V48 `waits until` the first
-  published module binds a score (the *Fill a bound score's terms* item's query).
+- **Integration ledger 2026-12-21, the minor: built on branch 0.40** (2026-12-23; owner: lead): V2, V4, V5, V8 to V13,
+  V15, V19, V20, V24 and V50, with `docs/INTEGRATION_0_40.md`. What is left is its suite, its publish and its deploy. V48
+  `waits until` the first published module binds a score (the *Fill a bound score's terms* item's query).
 - **Integration ledger 2026-12-21, box checks** (owner: lead; **`unattended`**, read-only on both boxes): U1, a
   catalog query for stored `overrides.csv` `suppress` keys ending `:None`; U2, the HLA allele names in the haplotype
   and diplotype tables of the HLA-gene modules (if any, `ipd_imgt_hla` is built on whale); V5's cause, read from the
