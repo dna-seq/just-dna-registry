@@ -1,13 +1,14 @@
-# Integrating registry 0.42 — what changes against 0.41 (draft)
+# Integrating registry 0.42 — what changes against 0.41 (preview)
 
-**A draft on branch `0.42`, open since 2026-12-23.** It is complete when the last planned feature merges; until then it
-grows. The scope is the *0.42* section of [ROADMAP.md](ROADMAP.md).
+**A preview, complete on branch `0.42` since 2026-12-23**: every planned feature is in, so you can build on the branch. 0.42
+is not on PyPI. What changes between this and the cut will be listed under *What changed since the preview*. The scope is the *0.42* section of [ROADMAP.md](ROADMAP.md).
 
 ## 1. What you must change
 
 - **Move to format 0.13 first, then to this release, in one step for a server and its clients.** Everything here floors at
   `just-dna-format>=0.13.0`. A 0.12 reader refuses every verification record a 0.13 enricher writes (`drafted_copies`, their
-  RM560) and any manifest that carries one of the four new warning codes. Upstream's own list: their
+  RM560) and any manifest that carries one of the four new warning codes (`haplotype_site_without_ref`,
+  `citation_not_open_access`, `symbolic_deletion_spellable`, `study_effect_units_disagree`). Upstream's own list: their
   `docs/INTEGRATION_0_13.md`.
 - **`content_signature` moves for some modules with no authored edit** (their RM545): one whose DOI or ontology term is not
   written in its key form. If you store our signatures, ask again after the catalog's sweep.
@@ -19,10 +20,10 @@ grows. The scope is the *0.42* section of [ROADMAP.md](ROADMAP.md).
   a store). Treat `null` as *cannot say*, never as `false`.
 - The same entries carry `drafted_copies`: rows left out of the comparison as copies of the release compared with.
 - `/hint/*`: each finding has a `code` (upstream's warning code, or `null`). Match it, never the message.
-- `draft-report.json`: CIViC's `folded_variants` and `folded_studies` (`null` for other sources), and each table gains `repeated_in_batch`, the keys this very draft repeated, which `already_present`
-  counted until now; and `other`, a map of any row status this release does not know.
+- `draft-report.json`: each table gains `repeated_in_batch`, the keys this very draft repeated, which `already_present`
+  counted until now; and `other`, a map of any row status this release does not know. The report gains CIViC's
+  `folded_variants` and `folded_studies`, evidence items that share another's row (`null` for a source that folds none).
 - `POST .../derived`: the `gwas` pass's `detail` says how many rsIDs the GWAS Catalog never answered for.
-
 - `POST .../derived` takes `plan_only=true` with the `alphagenome expression` pass, whose `passes[].status` is then the
   new member `planned`. Read a status you do not know as *did not run*.
 
