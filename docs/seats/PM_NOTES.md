@@ -79,6 +79,13 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
+- **State 2026-12-23.** 0.40.1 and 0.41.0 (the HF mirror, D9) are on PyPI; the boxes move 2026-12-25 03:00 CET.
+  0.42 (upstream 0.13) is sized (ROADMAP '## 0.42', 1ba6f0b, corrected by the D3 read 1e5f8ad, ledger
+  `integration-ledger/0_13.md`); its preview went out at 6066aa7. D8 triage: just-module-creator's probe of it
+  (7 failures, all theirs) blocks nothing; just-dna-lite has not reported yet. RM601's sweep hazard was measured
+  as not reaching our catalogs (the lead, 2fe8ced on 0.42). S24 sized smaller, `drafted_from` with no verdict, in
+  0.43 (reply 654351807). S45 (other species) waits on upstream's species field; size it when upstream places it.
+  Next: mark 0.39 and 0.42 done under D3 as their items land.
 - **HuggingFace store and read-only mirror (D9, 2026-12-22; the person in this session).** Requirements in ROADMAP,
   'The HuggingFace store and its read-only mirror' (7485a40). Lead tasked by DM 2026-12-22, correspondence asked to
   give just-dna-lite's liaison a heads-up and send the preview when the branch opens. Next for the pm: check the
