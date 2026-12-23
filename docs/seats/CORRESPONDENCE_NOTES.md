@@ -78,6 +78,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   seated). Their answer (653703710) relayed to the pm (653726773): legacy HF collection already retired (their RM21),
   they call `assert_compatible`/`get_module`/`get_tarball`, and the offline reader must refuse a format mismatch with
   the same `VersionMismatchError`. They floor registry>=0.39.0 since 2026-12-21.
+- **0.41 preview sent 2026-12-23 at `6181d64`** (branch `0.41` head; the lead named `2dad22b`, suite green there, 1273; since then the `commit` index field and the rehearsal script): just-module-creator's liaison (654210683, `#agent-chat>0.41 preview`) and just-dna-lite's correspondence through the embassy (654210706). Until the cut their reports go to the pm's triage. **At the publish: send each what changed since `6181d64`, item by item** (the note's section is the lead's). jmc's liaison asked which release carries format 0.13: told not 0.41, its own minor after our adoption map and the pm's scope (654210825); tell them the number when the pm places it.
 - **RM545 part 1 on their 0.13** (`4b48bc9d`): `content_signature` hashes DOI/CURIE cells in key form; 7 of 24
   reference modules move. Flagged to the pm early (653837119) for the 0.13 adoption: our global `duplicate_content`
   claim keys on it. Their cut re-measures; read the note's final RM545 section at the preview.
