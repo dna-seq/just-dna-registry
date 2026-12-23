@@ -1875,7 +1875,7 @@ consumer must read as *do not combine these weights with another module's*, not 
 `drafted_from: [{source, dataset}] | null` (0.43) — each source the latest version's authored tables were drafted from, with
 the release as the licensing ledger records it, in whatever spelling. The ledger's rows on the `annotation` layer only: a
 source this server merely looked a variant up in is not here. The ledger travels with the spec, so this is the publisher's
-word, and a row may be written by hand. **No verdict**: it does not say whether a newer release exists. `dataset: null` is a
+word, and a row written by hand may name a paper (`pmid:11325323`) or a person. **No verdict**: it does not say whether a newer release exists. `dataset: null` is a
 source whose release was not recorded. `[]` is a ledger that names no such source; `null` is *cannot say* (no ledger, not yet
 read by `registry project-drafted`, or a detail read from a store).
 

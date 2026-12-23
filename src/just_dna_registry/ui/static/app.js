@@ -1910,7 +1910,7 @@
           !m.drafted_from ? h("p", { class: "faint small" }, "Not known for this version.") : m.drafted_from.length ? h(
             "div",
             {},
-            h("p", { class: "small muted" }, "The sources the module's own tables were drafted from, as its licensing ledger records them. The publisher's word."),
+            h("p", { class: "small muted" }, "The sources the module's licensing ledger names for its own tables: a database release, or a paper or person where a row was written by hand. The publisher's word."),
             kv(m.drafted_from.map((d) => [d.source, d.dataset ?? h("span", { class: "faint" }, "release not recorded")]))
           ) : h("p", { class: "faint small" }, "The licensing ledger names no source for the module's own tables.")
         ),
