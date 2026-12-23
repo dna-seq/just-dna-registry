@@ -11,7 +11,7 @@ Requires a write-capable token (validated at startup by `startup.validate_hf_acc
 """
 
 import contextlib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 # `CommitOperationAdd` from the package root, never `huggingface_hub.hf_api`: 1.32.0 stopped
 # re-exporting it there (it lives in `_commit_api`), and the root export has been stable since
@@ -19,6 +19,16 @@ from collections.abc import Mapping
 # happened to import, and a relock that swept 1.31 → 1.32 turned every server import into an
 # `ImportError` at collection time.
 from huggingface_hub import CommitOperationAdd, CommitOperationCopy, HfApi, HfFileSystem
+from huggingface_hub.errors import HfHubHTTPError
+from pydantic import ValidationError
+
+from just_dna_registry.catalog_index import INDEX_FILE, CatalogIndex
+
+#: How many times an index write starts over because another commit landed under it.
+INDEX_ATTEMPTS = 5
+
+#: What the hub answers a commit whose `parent_commit` is no longer the head (412), or that raced another (409).
+_HEAD_MOVED = frozenset({409, 412})
 
 
 class HfStorage:
@@ -51,6 +61,39 @@ class HfStorage:
             commit_message=f"publish {key}",
             revision=self.revision,
         )
+
+    def write_index(self, build: Callable[[], CatalogIndex]) -> str | None:
+        """Write the repo's `index.json` as `build` makes it, and return the commit, or `None` when the one there
+        already says the same.
+
+        The commit names the head read **before** `build` ran, so the hub refuses it if anything landed in between,
+        another process's index included; then the head is read and the index built again. So the index at the head
+        is never older than the catalog was when that head was written, whoever writes it.
+        """
+        for _ in range(INDEX_ATTEMPTS):
+            head = self._api.repo_info(self.repo_id, repo_type="dataset", revision=self.revision).sha
+            index = build()
+            if self._index_key_at(head) == index.content_key():
+                return None
+            try:
+                return self._api.create_commit(
+                    repo_id=self.repo_id, repo_type="dataset", revision=self.revision, parent_commit=head,
+                    operations=[CommitOperationAdd(path_in_repo=INDEX_FILE, path_or_fileobj=index.to_bytes())],
+                    commit_message=f"index: {len(index.modules)} modules",
+                ).oid
+            except HfHubHTTPError as exc:
+                if exc.response is None or exc.response.status_code not in _HEAD_MOVED:
+                    raise
+        raise RuntimeError(f"{self.repo_id}: other commits kept landing under the index")
+
+    def _index_key_at(self, commit: str) -> str | None:
+        """What the index at `commit` says, or `None` for none there or one this version cannot read. Read at the commit
+        and not at `main`: the filesystem caches what it has seen under a path, and a commit's file never changes."""
+        try:
+            raw = self._fs.cat_file(f"datasets/{self.repo_id}@{commit}/{INDEX_FILE}")
+            return CatalogIndex.model_validate_json(raw).content_key()
+        except (FileNotFoundError, ValidationError):
+            return None
 
     def exists(self, key: str, name: str) -> bool:
         return self._fs.exists(self._fs_path(key, name))

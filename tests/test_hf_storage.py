@@ -3,6 +3,9 @@ with a real token + public dataset repo (needs network/creds)."""
 
 import sqlite3
 
+import httpx
+from huggingface_hub.errors import HfHubHTTPError
+
 from just_dna_registry.config import Settings
 from just_dna_registry.maintenance import journaled, maintenance_run, revert_run
 from just_dna_registry.storage.hf import HfStorage
@@ -49,6 +52,18 @@ class _FakeHub:
         self.commits = 0
         self.lfs: set[str] = set()
         self.copied = 0
+        self.indexes: dict[str, bytes] = {}  # what `index.json` held at each commit that wrote or kept it
+        self.refuse: Exception | None = None
+
+    @property
+    def head(self) -> str:
+        return f"sha{self.commits}"
+
+    def repo_info(self, repo_id: str, **_: object):
+        assert repo_id == self.repo_id
+        if self.refuse is not None:
+            raise self.refuse
+        return type("DatasetInfo", (), {"sha": self.head})()
 
     def _in_repo(self, fs_path: str) -> str:
         prefix = f"datasets/{self.repo_id}/"
@@ -60,6 +75,12 @@ class _FakeHub:
         return self._in_repo(path) in self.files
 
     def cat_file(self, path: str) -> bytes:
+        if path.startswith(f"datasets/{self.repo_id}@"):  # a file at one commit; only the index is read so
+            commit, _, name = path.split("@", 1)[1].partition("/")
+            assert name == "index.json"
+            if commit not in self.indexes:
+                raise FileNotFoundError(path)
+            return self.indexes[commit]
         return self.files[self._in_repo(path)]
 
     def find(self, path: str, detail: bool = False) -> list[str]:
@@ -70,8 +91,10 @@ class _FakeHub:
         return found
 
     # HfApi
-    def create_commit(self, *, repo_id: str, operations, **_: object) -> None:
+    def create_commit(self, *, repo_id: str, operations, parent_commit: str | None = None, **_: object):
         assert repo_id == self.repo_id
+        if parent_commit is not None and parent_commit != self.head:
+            raise HfHubHTTPError("the head moved", response=httpx.Response(412, request=httpx.Request("POST", "http://hub")))
         for op in operations:
             if hasattr(op, "src_path_in_repo"):  # CommitOperationCopy: the hub copies LFS files only
                 assert op.src_path_in_repo in self.lfs, f"copied a non-LFS file: {op.src_path_in_repo}"
@@ -81,6 +104,9 @@ class _FakeHub:
             else:
                 self.files[op.path_in_repo] = op.path_or_fileobj
         self.commits += 1
+        if "index.json" in self.files:
+            self.indexes[self.head] = self.files["index.json"]
+        return type("CommitInfo", (), {"oid": self.head})()
 
     def get_paths_info(self, repo_id: str, paths: list[str], **_: object) -> list:
         assert repo_id == self.repo_id

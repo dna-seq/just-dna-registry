@@ -6,6 +6,19 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.41.0] — unreleased
+
+**Client surface:** unchanged so far. For a consumer: [INTEGRATION_0_41.md](INTEGRATION_0_41.md), a draft.
+
+- **A registry that stores on HuggingFace keeps an index of its catalog in the repo** (D9). `index.json`, at the root:
+  every module with its card, its versions, its latest one, and the retired namespace names, so the repo can be read as
+  a catalog with no registry running. The server brings it up after every write request and at boot, a `registry`
+  command at its end, and neither writes it when it already says the same. A hub that refuses fails no publish: the
+  index stays behind until the next change, and `/health` says so (`index`, on this backend only).
+- **The `hf` backend's repo has no default name, and must be public.** `REGISTRY_HF_REPO_ID` defaulted to production's
+  store, so a test server switched to `hf` would have written into it. With no name, or a private repo, whose modules
+  nobody could download, the server refuses to boot. Neither of our servers runs on `hf` yet.
+
 ## [0.40.1] — 2026-12-23
 
 **Client surface:** unchanged.

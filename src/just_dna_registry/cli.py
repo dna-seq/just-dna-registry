@@ -54,6 +54,7 @@ from just_dna_registry.services import held as held_store
 from just_dna_registry.services.accounts import RenameRefused, merge_accounts, rename_account
 from just_dna_registry.services.deploy import Point, deploy_root, read_state
 from just_dna_registry.services.enrich import enricher_available, snapshot_not_current
+from just_dna_registry.services.index_keeper import refreshed_after
 from just_dna_registry.services.namespaces import NamespaceRenameRefused, rename_namespace
 from just_dna_registry.services.pmid_check import verify_pmids
 from just_dna_registry.services.publish import PublishError, Rehearsed
@@ -157,6 +158,9 @@ def main(
         ctx.with_resource(
             maintenance_run(settings, command, f"registry --mode {settings.mode} {argv}".rstrip())
         )
+        # Closed before the run is, so its lines are in the run's log (0.41). Unjournaled: a revert regenerates it.
+        if settings.storage_backend != "local":
+            ctx.with_resource(refreshed_after(settings, _raw_storage(settings)))
 
 
 def _echo_mode(settings: Settings) -> None:
@@ -192,12 +196,19 @@ def _open_existing_db(settings: Settings) -> Repository:
 
 
 def _storage(settings: Settings) -> StorageBackend:
+    return journaled(_raw_storage(settings))
+
+
+def _raw_storage(settings: Settings) -> StorageBackend:
+    """The backend with no journal. For the store's index alone: any other write goes through `_storage`."""
     if settings.storage_backend == "local":
-        return journaled(LocalStorage(settings.local_storage_dir))
+        return LocalStorage(settings.local_storage_dir)
     if settings.storage_backend == "hf":
         from just_dna_registry.storage.hf import HfStorage  # imports huggingface_hub lazily
 
-        return journaled(HfStorage(settings.hf_repo_id, token=settings.hf_token))
+        if not settings.hf_repo_id:
+            raise typer.BadParameter("storage_backend=hf needs REGISTRY_HF_REPO_ID (org/name)")
+        return HfStorage(settings.hf_repo_id, token=settings.hf_token)
     raise typer.BadParameter(f"unsupported storage_backend {settings.storage_backend!r}")
 
 

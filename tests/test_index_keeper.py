@@ -1,0 +1,146 @@
+"""The store's `index.json` follows the catalog (D9): through the hub's commits, the server's requests, a CLI run."""
+
+from collections.abc import Iterator
+
+import pytest
+from conftest import seed_into
+from fastapi.testclient import TestClient
+from test_hf_storage import _FakeHub, _hf
+from typer.testing import CliRunner
+
+from just_dna_registry import cli
+from just_dna_registry.api import app as app_module
+from just_dna_registry.catalog_index import INDEX_FILE, CatalogIndex
+from just_dna_registry.config import Settings, get_settings
+from just_dna_registry.maintenance import list_runs
+from just_dna_registry.services.index_build import build_index
+from just_dna_registry.services.index_keeper import IndexKeeper
+
+_KEY = {"Authorization": "Bearer mk_live_index"}
+
+
+@pytest.fixture
+def hub(monkeypatch: pytest.MonkeyPatch) -> _FakeHub:
+    """An in-memory hub behind both doors, the server's storage and the CLI's."""
+    fake = _FakeHub("org/repo")
+    monkeypatch.setattr(app_module, "_build_storage", lambda _s: _hf(fake))
+    monkeypatch.setattr(app_module, "validate_hf_access", lambda _s: None)
+    monkeypatch.setattr(cli, "_raw_storage", lambda _s: _hf(fake))
+    return fake
+
+
+@pytest.fixture
+def box(tmp_path, monkeypatch, hub) -> Iterator[Settings]:
+    monkeypatch.chdir(tmp_path)  # away from this checkout's `.env`
+    for name, value in (("DB_PATH", tmp_path / "r.db"), ("STORAGE_BACKEND", "hf"), ("HF_REPO_ID", "org/repo")):
+        monkeypatch.setenv(f"REGISTRY_{name}", str(value))
+    get_settings.cache_clear()
+    yield get_settings()
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+def app(box):
+    app = app_module.create_app(box)
+    repo = app.state.repo
+    account = repo.create_account("owner")
+    repo.add_namespace("just-dna-seq", account)
+    repo.add_api_key("mk_live_index", account)
+    for version in ("1.0.0", "1.1.0"):
+        seed_into(app, "just-dna-seq", "apoe", version, genes=["APOE"], categories=["longevity"])
+    return app
+
+
+def _index(hub: _FakeHub) -> CatalogIndex:
+    return CatalogIndex.model_validate_json(hub.files[INDEX_FILE])
+
+
+def _latest(hub: _FakeHub) -> str | None:
+    return _index(hub).modules[0].latest_version
+
+
+def test_an_index_is_written_once_per_change_and_rebuilt_when_the_head_moves(app, box, hub) -> None:
+    storage, repo = _hf(hub), app.state.repo
+    assert storage.write_index(lambda: build_index(repo, box)) == hub.head
+    commits = hub.commits
+    assert storage.write_index(lambda: build_index(repo, box)) is None and hub.commits == commits
+
+    built = []
+
+    def raced() -> CatalogIndex:
+        """The first build is overtaken: a yank and another commit land before it is written."""
+        index = build_index(repo, box)
+        if not built:
+            repo.set_yanked("just-dna-seq", "apoe", "1.1.0", True)
+            storage.store_module("just-dna-seq/apoe/1.0.0", {"note.txt": b"x"})
+        built.append(index.modules[0].latest_version)
+        return index
+
+    repo.set_namespace_flags("just-dna-seq", featured=True)
+    assert storage.write_index(raced)
+    assert built == ["1.1.0", "1.0.0"] and _latest(hub) == "1.0.0"
+
+
+def test_a_write_request_brings_the_index_up_and_a_read_does_not(app, hub) -> None:
+    with TestClient(app) as client:
+        assert client.post("/api/v1/modules/just-dna-seq/apoe/versions/1.1.0/yank", headers=_KEY).status_code == 200
+        assert client.get("/api/v1/modules").status_code == 200
+    # Left: the lifespan's end waits for what was asked.
+    assert _latest(hub) == "1.0.0"
+    assert [v.version for v in _index(hub).modules[0].versions if v.yanked] == ["1.1.0"]
+
+
+def test_a_hub_that_refuses_fails_no_request_and_shows_on_health(app, hub) -> None:
+    keeper: IndexKeeper = app.state.index_keeper
+    client = TestClient(app)
+    assert client.get("/health").json()["index"] == {"state": "pending", "error": None}
+    hub.refuse = OSError("no route to /home/somebody/hub")
+    assert client.post("/api/v1/modules/just-dna-seq/apoe/versions/1.1.0/yank", headers=_KEY).status_code == 200
+    keeper.close()
+    assert client.get("/health").json()["index"] == {"state": "behind", "error": "OSError"}
+    assert INDEX_FILE not in hub.files
+    hub.refuse = None
+    assert keeper.refresh() and _latest(hub) == "1.0.0"
+    assert client.get("/health").json()["index"] == {"state": "current", "error": None}
+
+
+def test_a_change_undone_by_another_process_is_seen(app, box, hub) -> None:
+    """This process wrote the index, another changed the catalog and its index, and this one changed the catalog back:
+    the content is what it last wrote, and the store's is not."""
+    repo, mine = app.state.repo, app.state.index_keeper
+    assert mine.refresh()
+    repo.set_yanked("just-dna-seq", "apoe", "1.1.0", True)
+    assert IndexKeeper(box, _hf(hub)).refresh() and _latest(hub) == "1.0.0"
+    repo.set_yanked("just-dna-seq", "apoe", "1.1.0", False)
+    assert mine.refresh() and _latest(hub) == "1.1.0"
+
+
+def test_a_registry_command_and_its_revert_each_bring_the_index_up(app, box, hub) -> None:
+    app.state.index_keeper.refresh()
+    app.state.conn.close()
+    run = CliRunner()
+    done = run.invoke(cli.app, ["feature", "just-dna-seq"])
+    assert done.exit_code == 0, done.output
+    assert _index(hub).modules[0].featured
+    done = run.invoke(cli.app, ["revert-run", list_runs(box)[-1].name, "--yes"])
+    assert done.exit_code == 0, done.output
+    assert not _index(hub).modules[0].featured
+    commits = hub.commits
+    assert run.invoke(cli.app, ["show-keys", "owner"]).exit_code == 0 and hub.commits == commits
+
+
+@pytest.mark.parametrize("mode", ["prod", "test"])
+@pytest.mark.parametrize("backend", ["local", "hf"])
+def test_either_mode_runs_on_either_backend_and_only_the_backend_keeps_an_index(
+    tmp_path, monkeypatch, hub, mode, backend
+) -> None:
+    """The two levers are not welded (D9: "not to be welded together")."""
+    if backend == "local":
+        monkeypatch.undo()  # the real storage builder
+        monkeypatch.chdir(tmp_path)
+    settings = Settings(mode=mode, storage_backend=backend, hf_repo_id="org/repo", db_path=tmp_path / "r.db",
+                        local_storage_dir=tmp_path / "art")
+    with TestClient(app_module.create_app(settings)) as client:
+        health = client.get("/health").json()
+    assert (health["mode"], health["storage"], "index" in health) == (mode, backend, backend == "hf")
+    assert (INDEX_FILE in hub.files) is (backend == "hf")
