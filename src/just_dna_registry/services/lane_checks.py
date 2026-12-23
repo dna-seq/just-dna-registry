@@ -124,8 +124,8 @@ def _variant_impact(
     spec_dir: Path, scrub: Callable[[str], str], threshold: float | None
 ) -> LaneAgreementCheck:
     """The snapshot half only. Upstream can ask the Atlas about a variant too close to `threshold`; a run here holds the
-    process's one enrichment permit, which up to 200 such calls would keep for minutes, so they stay undecided and are
-    named (docs/ROADMAP.md, "The Atlas half of the variant-impact check"). Measured 2026-12-23 over the whole lane:
+    process's one enrichment permit, and upstream drops the score such a call brings back, so they stay undecided and are
+    named (docs/ROADMAP.md, "The Atlas half of the variant-impact check: canceled"). Measured 2026-12-23 over the whole lane:
     460 variants 6 s, 46,000 variants 59 s and 0.3 GB."""
     from just_dna_enricher.alphagenome_check import VariantImpactError, check_variant_impact
 
@@ -136,9 +136,9 @@ def _variant_impact(
     warnings = [scrub(warning) for warning in result.warnings]
     if result.straddling:
         warnings.append(
-            f"{len(result.straddling)} variant(s) sit too close to PHRED {threshold} for the snapshot to decide, and "
-            f"this server does not ask the Atlas: `just-dna-enricher alphagenome check --threshold {threshold}`, on "
-            f"your own key, does"
+            f"{len(result.straddling)} variant(s) sit too close to PHRED {threshold} for the snapshot to decide: it "
+            f"holds their score rounded, as an interval that spans the threshold. A threshold slightly off that value "
+            f"decides them"
         )
     return LaneAgreementCheck(
         release=result.dataset,

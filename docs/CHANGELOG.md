@@ -6,6 +6,14 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.43.0] — unreleased
+
+**Client surface:** unchanged.
+
+- **`/check?variant_impact=` no longer sends an author to the Atlas for a variant too close to `impact_threshold`.** The run it
+  named (`just-dna-enricher alphagenome check`) asks, and reports neither the score nor the side. The warning says what
+  the snapshot holds, a rounded interval, and that a slightly different threshold decides the variant.
+
 ## [0.42.0] — 2026-12-23
 
 **Client surface:** no call breaks. A client older than 0.42 cannot read what a 0.42 server compiles: format 0.13 is a
