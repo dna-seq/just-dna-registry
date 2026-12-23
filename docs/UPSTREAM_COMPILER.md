@@ -481,6 +481,27 @@ State, 2026-11-04: the lead filed C4, C1 and C2 on `docs/ROADMAP.md` (fcd2589, c
 unattended patches in that order), with the 0.8 map's M2 folded into C4's derivation. C3 was folded into the
 roadmap's older column-release entry, now unattended too (f96eca4).
 
+## Format 0.13: consumer preview (2026-12-23)
+
+Their `INTEGRATION_0_13.md` was complete for the preview at `9ebfd412` (the watcher, 2026-12-22), and their
+correspondence sent the preview at `d537508f` (654164462). Probe on october, `.worktrees/probe-upstream-0.13-9ebfd412`
+(branch `probe/upstream-0.13-9ebfd412` from our main `060231b`): the three packages git-pinned to `9ebfd412` in an
+uncommitted `[tool.uv.sources]` block; all three still say 0.12.3, and `EnrichmentResult.own_verification_records`
+(RM613) is present, so it is 0.13 code. Full suite, serial, nice 18: **1 failed, 1124 passed, 10 skipped** (2 h 28
+min). The one failure is the probe artefact the 0.12 preview met too:
+`test_deploy.py::test_a_folder_that_is_not_a_clone_runs_from_pypi_on_the_releases_own_lock`, `KeyError:
+'just-dna-enricher'`, git pins having no index entry in the lock.
+
+So nothing of ours fails on 0.13 as it stands: the roster guards (`ENRICH_LANES`, every cache `enrich()` takes, the
+producer and lane coverage, the warning-code tables) all pass, meaning 0.13 adds no `enrich()` parameter, lane or
+producer that we would have to adopt by name. What 0.13 does ask is what was already flagged to the lead and the pm:
+RM545 (`content_signature` moves, 7 of 24 reference modules), RM560 (`drafted_copies`, an old-reader break, so
+**format first** and a lockstep cut), RM613 (built; our minor *Say which check records this server's run wrote*
+waits on it), RM624. `9ebfd412..d537508f` adds two private aliases to the format (`binning._bin_groups`,
+`snapshot._release_from_object`) so a 0.12.x enricher still imports under a 0.13 format, plus tests and docs; nothing
+we import, and we move the three tiers together, so the probe stands for `d537508f`. Answered "nothing found of
+yours".
+
 ## Format 0.12.1: the first patch, and why 0.39 should floor at it (2026-12-21)
 
 Eleven items (RM577 to RM579, RM585, RM590 to RM592, RM595 to RM597, RM606, RM612's patch half). No old-reader break,
