@@ -2271,6 +2271,24 @@ the rehearsal has passed and before production moves.
     fixed by the author re-drafting from a fresh spec directory (a re-draft appends beside the
     superseded rows, so an in-place one makes things worse), never by `registry upgrade`.
 
+  **Design for 0.43 (the lead, 2026-12-23), before its critic.**
+
+  - *What a version recorded* is projected into the catalog, not read from storage: `versions.source_datasets`, a JSON list
+    of `{source, layer, dataset}` from the stored licensing table, blank `dataset` rows left out. Storage may be HuggingFace
+    since 0.41, so a read per request would be egress on an anonymous route. Written at publish and never a reason to fail
+    one; NULL is *not projected*, `[]` is *records no release*. The refresh command fills NULLs for each module's latest version.
+  - *What a source publishes now* is a table, `source_releases(source, label, checked_at, failure, failed_at)`, written only by
+    `registry refresh-sources`: every member of upstream's `default_probes()`, asked once. An answer replaces `label` and
+    `checked_at` (a NULL label is *answered and named none*) and clears the failure. A failure writes `failure` (upstream's
+    reason word) and `failed_at` and **leaves the last good answer standing**, since "behind" proven last week is still true.
+  - *The verdict* is made at read time by upstream's `check_dataset_currency`, always with injected probes over that table,
+    never `None`, which would build upstream's live ones on a request path. A test holds the detail route to no socket.
+  - *Served* as `source_currency` on the module detail, outside `verification`: `legs[]` of `source`, `layer`, `recorded`,
+    `current`, `behind`, `unchecked`, `checked_at`, `last_failure`, and `not_checked` for the block. Upstream's words pass
+    through by name; two are ours, because upstream's would be false: `never_refreshed`, a source upstream can probe and
+    this box has not, and `not_projected`. `behind: null` is always unknown, on the page too. From a store: `null`.
+  - *Not in it*: no filter, no sort, no card field, no rebuild trigger, no schedule (the operator's timer).
+
   **State (the pm, 2026-12-16): `unattended`, owner: lead, a minor on the first registry minor branch after 0.39.**
   Nothing blocks it: the shape is the operator-side refresh above, and the rules are written. The first build
   shows the verdict on the detail view and in the JSON only. Whether it may filter or sort is decided after it
