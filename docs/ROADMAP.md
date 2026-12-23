@@ -2271,7 +2271,7 @@ the rehearsal has passed and before production moves.
     fixed by the author re-drafting from a fresh spec directory (a re-draft appends beside the
     superseded rows, so an in-place one makes things worse), never by `registry upgrade`.
 
-  **Design for 0.43 (the lead, 2026-12-23), before its critic.**
+  **Design for 0.43 (the lead, 2026-12-23), not built: read *Measured* below it first.**
 
   - *What a version recorded* is projected into the catalog, not read from storage: `versions.source_datasets`, a JSON list
     of `{source, layer, dataset}` from the stored licensing table, blank `dataset` rows left out. Storage may be HuggingFace
@@ -2288,6 +2288,24 @@ the rehearsal has passed and before production moves.
     through by name; two are ours, because upstream's would be false: `never_refreshed`, a source upstream can probe and
     this box has not, and `not_projected`. `behind: null` is always unknown, on the page too. From a store: `null`.
   - *Not in it*: no filter, no sort, no card field, no rebuild trigger, no schedule (the operator's timer).
+
+  **Measured 2026-12-23, after its critic: the verdict has almost nothing to say, so the scope went back to the pm.**
+
+  - **Counted over a copy of production, each module's latest version** (33): every one carries a label for a probeable source,
+    but on a *derived* layer (`resolution`), which nobody drafted: this server looked those rows up in its own snapshot. On the
+    layer S24 means (`annotation`, upstream's `DRAFTED_LAYERS`) five have one: four ClinVar (`cardio`, `cancer` 2026-11-15,
+    `pathogenic`, `smell` 2026-06-27) and one `PGS Catalog 2026-08`, a spelling no probe returns. The polygon has one, the same
+    PGS label. ClinVar publishes weekly, so the four read *behind* always, and the other 29 *unknown*.
+  - **Upstream's comparison is inequality over a live probe, and a stored answer breaks it** (both run): a label *newer* than
+    the last refresh reads `behind: true`, and so does any other spelling (`clinvar_eutils_...`, `PGS Catalog 2026-08`).
+  - **If the verdict is ever built**: drafted layers only (a derived leg's remedy is the operator's pull and re-derivation, not
+    a re-draft); `behind: false` turns `null` once a later probe failed, and the page says "no newer release as of", never
+    "current"; both guards above; the probe answers outside the catalog DB, or each scheduled refresh becomes a changing run
+    that blocks `revert-run` of the last sweep; the backfill as a command of its own with a projector stamp; and no enricher
+    installed is a stated reason, never an error on a module page.
+  - **Proposed instead, smaller**: serve what was drafted from what, with no verdict: `drafted_from` on the detail, the
+    `annotation` legs' `source` and `dataset` as recorded, projected at publish. "ClinVar, 2026-06-27" tells a reader what S24
+    wanted them to know, for every source and in every spelling (12 of the 33 modules), with no probe, schedule or guard.
 
   **State (the pm, 2026-12-16): `unattended`, owner: lead, a minor on the first registry minor branch after 0.39.**
   Nothing blocks it: the shape is the operator-side refresh above, and the rules are written. The first build
