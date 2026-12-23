@@ -1366,6 +1366,23 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
     schema, and correspondence sends the preview to `just-dna-lite` (which builds its fallback from it, D5) and
     `just-module-creator`.
 
+**Design (the lead, 2026-12-23), on branch `0.41`.** One departure from item 1, and why. **The index goes in a commit of
+its own, after the files, not in the publish's.** A publish stores its files and then inserts its catalog row
+(`services/publish._finalize`), so an index regenerated from the catalog inside the files' commit would have to be
+built from a row not written yet, or the database's write lock held across an upload to the hub. Written after, the
+index can lag by one commit and never names a file that is not there, which is the half of the promise a reader needs.
+- **Two doors, not fifteen.** Every change to the catalog passes the end of a write request or the end of a `registry`
+  run, so those two refresh the index, and boot does once. The guard test then holds two hooks, not a list of commands.
+- **Written only when it says something new**: `CatalogIndex.content_key` leaves out the time and the counters, so a
+  star or a `/check` writes nothing. A sweep writes once, at its end.
+- **Two writers cannot undo each other**: the commit names the head it was built after (`parent_commit`); refused, it
+  is built again from the catalog. The run's journal does not hold the index, since a revert regenerates it.
+- **A failed index write never fails a publish**: it is logged, shown on `/health`, and made good by the next one.
+- **Built**: the contract (`catalog_index.py`, base install) and the builder (`services/index_build.py`), with a test
+  that places every card field. **Next**: the write in `HfStorage` and the two hooks; the commit recorded per version;
+  the repo named explicitly and public (items 5, 6); the offline reader (item 3), which answers `get_module` and
+  `get_tarball` and raises the same `VersionMismatchError`, as `just-dna-lite` asked; the move command (item 8).
+
 The person's moves, when the lead reaches step 7: a hub token that writes the org's dataset repo, and the repo's name if
 not `just-dna-seq/registry`. The lead asks for them on the desk with the exact steps.
 

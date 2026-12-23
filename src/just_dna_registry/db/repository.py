@@ -314,6 +314,24 @@ class Repository:
         renamed away from, whose copies a rename keeps (0.29). A hard delete removes under all."""
         return [namespace, *self.namespace_aliases_of(namespace)]
 
+    def live_namespace_aliases(self) -> dict[str, str]:
+        """Every retired name that still stands for a namespace an anonymous reader sees, and which. A freed name
+        resolves to nothing, and an alias of a blacklisted namespace would name what the listing hides."""
+        return {
+            r["name"]: r["target"] for r in self.conn.execute(
+                "SELECT a.name, a.target FROM namespace_aliases a LEFT JOIN namespaces n ON n.name = a.target "
+                "WHERE a.target != ? AND COALESCE(n.blacklisted, 0) = 0 ORDER BY a.name", (_FREED,)
+            ).fetchall()
+        }
+
+    def public_modules(self) -> list[sqlite3.Row]:
+        """Every module outside a blacklisted namespace, live or not, for the store's index (D9)."""
+        return self.conn.execute(
+            "SELECT m.*, COALESCE(n.featured, 0) AS featured FROM modules m "
+            "LEFT JOIN namespaces n ON n.name = m.namespace "
+            "WHERE COALESCE(n.blacklisted, 0) = 0 ORDER BY m.namespace, m.name"
+        ).fetchall()
+
     def namespace_name_taken(self, name: str) -> str | None:
         """What holds `name` in the namespace name space: `"namespace"`, `"alias"` (with the
         namespace it points to readable through `resolve_namespace`), or `None`."""
