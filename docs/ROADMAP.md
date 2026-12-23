@@ -1390,6 +1390,16 @@ not `just-dna-seq/registry`. The lead asks for them on the desk with the exact s
   read. V53's half of ours (hand the sequence source to offline `/hint/variant`) `waits until` upstream's S235 ships (accepted
   as their RM623, for enricher 0.12.3; 3fa9936). Done when each id is built or answered in the
   ledger's table.
+- **The rsID index on both boxes** (V26's other half; owner: lead; **`unattended`**, after 0.39.2 is deployed, since
+  0.39.1 would rebuild it at every enricher patch). Measured 2026-12-23 on two sweep tests: 66 of 86 seconds are
+  DuckDB scanning the whole Ensembl core for the module's rsIDs, about 22 seconds a publish on october, and neither box
+  holds `ensembl_rsid_index`, the lane upstream reads instead (the same answers, by its RM431). One `registry
+  warm-caches --lane ensembl_rsid_index --apply` on whale (about 42 minutes, 11 GB staging) serves both boxes and, as
+  the suite copies the boxes' lanes, the suite. Done when a publish on the polygon and the suite are timed before and
+  after.
+- **U1 and U2 settled 2026-12-23**, read off every latest version on both boxes (33 and 64 modules). U1: one stored
+  `overrides.csv`, no subject ending `:None`. U2: HLA names stand only in gene and prose columns; no haplotype or
+  diplotype table names an HLA allele, so no box needs `ipd_imgt_hla`.
 - **Integration ledger 2026-12-21, the minor** (the pm, D3; owner: lead; **`unattended`**, the first registry minor
   after 0.39, with our own integration note under D4). The gaps that add a response field, a status value or a
   route: **V2** (high: carry `clin_sig_comparison`, so a cross-check that asked nothing never reads clean), **V4**
