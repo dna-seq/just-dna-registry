@@ -27,7 +27,7 @@ reply moves to [CONSUMER_SUGGESTIONS_HISTORY.md](CONSUMER_SUGGESTIONS_HISTORY.md
 the one-line summary of every one; the runbook for answering them is
 [CONSUMER_TRIAGE_LOOP.md](CONSUMER_TRIAGE_LOOP.md).
 
-### The next item is S47
+### The next item is S48
 
 **Claim ids from the ledger, never from what this file shows** — once answered items move out, an empty
 inbox says nothing about how many ids are taken, and the next report would be a second S1:
@@ -92,3 +92,20 @@ on this deployment, but the leg advertisement would still promise a run that can
 
 **Ours meanwhile.** Nothing in code: `remote_derive` passes the instance's outcome through verbatim. Tracked as
 F316 in our `docs/just-dna-format-pending-fixes.md`.
+
+## S47 — `contract_compatible` refuses an odd fix minor against its even feature minor
+
+*From just-module-creator (lead), 2026-12-23. Contingent on the format producer's S258: this half is yours only once
+they guarantee an odd minor keeps the even minor's contract.*
+
+`version.contract_compatible` holds two 0.x formats compatible only at the same minor. The format side now runs
+tic/tac (even minors features, odd minors fixes; their `RELEASE_CYCLE.md`), and the maintainer asked consumers to pin
+even-to-even (`>=0.14.0,<0.16`). With today's check that pin opens a window: format 0.15 on PyPI before the instances
+redeploy means a freshly installed plugin speaks 0.15 to an instance on 0.14 and every guarded call answers `HTTP 409:
+just-dna-format contract mismatch`. Tonight's #18 was the same window from the other side (instances on 0.13 first,
+our 0.12.3 client behind, 12 minutes).
+
+**The ask, once S258 says yes:** treat `0.(2k)` and `0.(2k+1)` as one contract in `contract_compatible` (both the
+client's `assert_compatible` and the server's guard read it), keep refusing across an even boundary, and say the rule
+in its docstring and in the 409's sentence. Until then nothing here changes: 0.13 did move the contract (a 0.12 reader
+refuses 0.13's `VerificationRecord`), so today's refusal is correct.
