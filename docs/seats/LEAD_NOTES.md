@@ -38,21 +38,21 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-23, 16:55 CET)
+## Now (2026-12-23, 18:00 CET)
 
 - **First thing in any new session: the night timers**, `CronList`. They survived the clear of 16:07, so look before arming
-  (a second pair would deploy twice): 12-24 03:00 CET (#949, 0.40.1) and 12-25 03:00 CET (#956, 0.41.0).
-- **0.42.0 is published** and tagged (merge 6c8514d); its subscribers are told. **Its desk item is still to file**, once production's
-  dry run over a copy has ended (`/data/seats/lead-dry042/run.log` on whale; 19 of 33 modules at 16:50, started 16:20).
-  - Polygon, ended: 64 of 64 would publish, none held, about 15 minutes; signatures 226 move, 131 unchanged.
-  - Default for the item: 2026-12-26 03:00 CET, deploy, `rederive-signatures`, sweep, by UPGRADE.md's "0.42". The folder is this
-    seat's; remove it after the sweep.
-- **0.43 is feature-complete and pushed** (b2142cf on branch `0.43`; worktree `.worktrees/0.43`, locked, no venv of its own: 0.42's with
-  `PYTHONPATH=src`; `console/node_modules` is installed there). Not cut: it waits behind the three deploy nights.
+  (a second pair would deploy twice): 12-24 03:00 CET (#949, 0.40.1), 12-25 03:00 CET (#956, 0.41.0)
+  and 12-26 03:00 CET (#959, 0.42.0, then signatures and the sweep).
+- **0.42.0 is published** and tagged (merge 6c8514d); its subscribers are told. **Deploy and sweep: desk #959**, default 2026-12-26
+  03:00 CET, by UPGRADE.md's "0.42". Rehearsed over copies on whale (`/data/seats/lead-dry042`, this seat's; remove it after the sweep):
+  - polygon 64 of 64 would publish, none held, about 15 minutes; signatures 226 move, 131 unchanged;
+  - production 33 of 33, none held, 59 minutes (`pathogenic` last); signatures 102 move, 80 unchanged. No merge on either.
+- **0.43 is feature-complete and pushed** (95b58e2 on branch `0.43`; worktree `.worktrees/0.43`, locked, venv
+  `/just-dna-cache/venvs/0.43`; `console/node_modules` is installed there). Not cut: it waits behind the three deploy nights.
   - In it: `drafted_from` with `registry project-drafted` (S24), and the variant-impact warning corrected. Its Atlas half is upstream's
     RM658 now (S253).
   - Near tests green on whale (187 passed), and the command run over copies of both catalogs (357 and 182 versions, none failed). The
-    full suite has not run on it. Preview note `docs/INTEGRATION_0_43.md` handed to correspondence (654363840).
+    full suite runs on 95b58e2 since 18:00 (`/home/seats/lead-run-0.43.0.log` on whale); the cut needs one more, on the stamped trees. Preview note `docs/INTEGRATION_0_43.md` handed to correspondence (654363840).
   - Its deploy owes one step, `registry project-drafted`, after 0.42's sweep.
 - october is back since 14:41 CET.
 - **Deploy tonight, desk #949** (a session timer fires 02:59; gone if this session ends, re-arm it): default 2026-12-24 03:00 CET, or the first 03:00 october is
@@ -81,7 +81,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   return to the 17 s scan.
 - **`docs/ROUTES.md` is on main** (3b059a4): generated, a test holds it. A route added on any branch regenerates it.
 - **Main's `.venv` is empty** (since 2026-12-23 00:16, cause not found): run main's tests with the 0.40 venv and `PYTHONPATH=src`.
-- Next, `unattended`: the weekly dependency bump (due about 2026-12-24). duckdb 2 waits until both servers run one
+- The weekly dependency bump (39102a2) and the pm's four 0.39 residuals (95b58e2) are on `0.43`; next bump about 2026-12-31. duckdb 2 waits until both servers run one
   release that locks 2.x (ROADMAP).
 - **What 0.42's sweep night rests on:**
   - **Signature merges (RM545): none on either box**, run over copies (polygon 356 versions, 225 move; production 182, 102 move).
@@ -98,6 +98,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 
 ## Open with the person
 
+- Desk #959: 0.42.0's deploy and sweep night. Default: both boxes 2026-12-26 03:00 CET.
 - Desk #956: 0.41.0's deploy night. Default: both boxes 2026-12-25 03:00 CET.
 - Desk #951: run the store trial (above). Default: nothing runs.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
