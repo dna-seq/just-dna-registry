@@ -1382,7 +1382,7 @@ not `just-dna-seq/registry`. The lead asks for them on the desk with the exact s
   **Shipped:** V1, V3 and V5's `warm-caches` half in 0.39.1; V6, V7, V14, V16 to V18, V21 to V23, V25, V27, V29, V32,
   V36 to V39, V44, V52, V55 and V57 in 0.39.2. **V20 moved to the minor** (the lead, 2026-12-22): a successful import answers
   the manifest alone, whose warnings are the compiler's, so telling the uploader needs a new response field. V28, V30,
-  V31, V33 to V35, V40 to V43, V45 to V47, V49 and V56 in 0.39.3. Left: V51. The list as filed:
+  V31, V33 to V35, V40 to V43, V45 to V47, V49, V51 and V56 in 0.39.3. Nothing left. The list as filed:
   **V3** (high, live: `_cpic` gets `sequences=`), **V1** (high: an offline `unreachable_rsids` is an unreadable lane to
   repair, never a re-run; the model doc, the hint, the `/check` note, the CLI, two reference docs and the test that
   pins the old premise); then V6, V7, V14, V16, V17, V18, V20, V21; then the low ones, V22, V23, V25, V27 to V47 (V26
