@@ -2534,6 +2534,15 @@ since, False = still current, None = unknown). An unsettled leg carries `uncheck
 `offline` / `unreachable` / `no_reference` / `unsupported` (`enricher/src/just_dna_enricher/currency.py`).
 Everything with `behind is None` should render as unknown.
 
+**Addendum, 2026-12-23 — the verdict is declined for now; 0.43 shows what was drafted from instead.** The pm resized
+S24 on a count over a copy of production's 33 modules (the lead's, branch `0.43`, `docs/ROADMAP.md`, *Measured
+2026-12-23*). Only 5 record a drafted label for a source that can be probed, 4 of them comparable, and all 4 are
+ClinVar, which publishes weekly. A "published since" verdict would read *behind* on those 4 always and *unknown* on the
+other 29: noise, and the probe would need a schedule, a store and two guards. So 0.43 shows `drafted_from` on the
+module page instead: each drafted source and its release as recorded, with no verdict (pm `c29d16e`). **Reopens when**
+a drafted source that releases slower than ClinVar is carried by several catalog modules; the roadmap keeps *If the
+verdict is ever built* for that day.
+
 # Field notes from just-dna-lite
 
 _2026-09-27 — publishing the ten `just-dna-seq` modules (0.7 rebuild) to prod._
