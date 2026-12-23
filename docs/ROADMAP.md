@@ -1328,7 +1328,9 @@ The lead owns it. It is **`unattended`**: the release after 0.41, built from the
    - Between the deploy and the sweep, the same data published under another name passes the `409`: its new signature does not match the module's stored old one. The minor therefore ships the sweep in the same night as the deploy (the existing minor default).
    - The lead checks whether upstream exposes the signature under the previous spelling rules.
      - If it does, the `409` check compares both, and the gap disappears.
-     - If it does not, file it upstream rather than recomputing the signature here. CLAUDE.md's "the signature does not move" goes in the same change.
+     - It does not (read at v0.13.0). **Settled 2026-12-23 with correspondence (654217734), nothing filed**: `registry
+       rederive-signatures`, dry run then `--apply`, right after the deploy and before the sweep. It recomputes every
+       version's catalog signature from the stored tables, the older versions a sweep never re-publishes included. CLAUDE.md's "the signature does not move" goes in the same change.
 3. **Which modules the sweep reaches is read from upstream's records, never listed by name here.**
    - Ask `needs_recompile` and `needs_rederive` for 0.13. RM545 and RM605 (the `effect_unit` fill) are declared corrections.
    - RM604 (`studies.parquet.variant_loci`) moves `artifact.digest` on every module that has studies. If the record declares it an addition, it starts no sweep, and that is correct.

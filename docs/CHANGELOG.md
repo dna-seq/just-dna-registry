@@ -13,8 +13,9 @@ lockstep, so upgrade `registry-client` and the server together.
 
 - **Format, compiler and enricher floor at 0.13.0.** A 0.12 reader refuses every verification record a 0.13 enricher
   writes (`drafted_copies`, upstream RM560) and any manifest with one of the four new warning codes. `content_signature`
-  moves for a module whose DOI or ontology term is not written in its key form (RM545), so the catalog is swept the same
-  night the server moves.
+  moves for a module whose DOI or ontology term is not written in its key form (RM545), so run `registry
+  rederive-signatures` right after the move, dry run first: until then the duplicate check misses such data uploaded
+  under another name, older versions included, which no sweep re-publishes.
 - **A module's page says who wrote each of its check records** (upstream RM613). `verification.checks[].written_here`:
   `true` when this registry's own run wrote the record, `false` when it came with the uploaded spec, so it is the
   publisher's word, `null` when that was not recorded (published before 0.42, or upgraded from such a version). Kept in

@@ -27,5 +27,7 @@ grows. The scope is the *0.42* section of [ROADMAP.md](ROADMAP.md).
 
 ## 4. Operators
 
-- The catalog sweep runs the same night as the move, and reaches every module compiled before 0.13. The procedure is not
-  written yet.
+- Right after the move, `registry rederive-signatures` (dry run first, then `--apply`): it recomputes the catalog's
+  signatures from the stored tables with no compile, so the duplicate check works again within minutes, on every version. Its
+  dry run names any two published modules that now share a signature, and `--apply` refuses those without `--allow-merges`.
+- Then the catalog sweep, the same night. It reaches every module compiled before 0.13. The full procedure is not written yet.
