@@ -368,6 +368,37 @@ export interface LiteratureCheck {
   warnings: string[];
 }
 
+export interface LaneAgreementCheck {
+  release: string | null;
+  compared: number;
+  not_checked: string | null;
+  findings: string[];
+  withheld: string[];
+  unreachable: string[];
+  retired: string[];
+  warnings: string[];
+}
+
+export interface LitvarLocus {
+  rsid: string;
+  asked_tier: string;
+  tier: string;
+  reason: string;
+  detail: string;
+  position_pmids: number | null;
+  allele_pmids: number | null;
+  position_only_pmids: number | null;
+}
+
+export interface LitvarCheck {
+  loci: LitvarLocus[];
+  without_rsid: string[];
+  skipped_offline: boolean;
+  unreachable: string[];
+  retired: string[];
+  warnings: string[];
+}
+
 export interface AcmgCheck {
   list_version: string | null;
   checked: number;
@@ -485,6 +516,10 @@ export interface EnrichmentReport {
   identifiers: IdentifierCheck | null;
   acmg: AcmgCheck | null;
   pgx: PgxCheck | null;
+  repeat_bands: LaneAgreementCheck | null;
+  drug_labels: LaneAgreementCheck | null;
+  variant_impact: LaneAgreementCheck | null;
+  litvar: LitvarCheck | null;
 }
 
 export interface CheckReport {

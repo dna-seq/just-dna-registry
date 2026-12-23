@@ -114,6 +114,10 @@ PGX_REFERENCES: tuple[str, ...] = ("cpic", "pharmvar", "clinpgx")
 #: is a reason, not a failure, and `warm-caches` reports it as the lane's own recorded sentence.
 CHECK_REFERENCES: tuple[str, ...] = ("acmg",)
 
+#: The lanes `/check`'s agreement legs open (0.40, `services/lane_checks.py`), for `lane_readers`. Not in
+#: `CHECK_REFERENCES`: that set is what a boot warns about, and a box without these loses one opt-in leg.
+AGREEMENT_LANES: tuple[str, ...] = ("strchive", "drug_labels", "alphagenome_avi")
+
 #: The snapshots a pass **in this service** reads. Keys are what `configured_caches` /
 #: `available_references` are keyed by, and what the boot check and the `/check` notes name.
 #:
@@ -1956,6 +1960,7 @@ def dry_run(
     pgx: bool = False,
     declared_use: str = "unstated",
     client_format: str | None = None,
+    legs: Any = None,
 ) -> CheckReport:
     """The `/check` worker: validate, then (unless the spec is broken) enrich and report.
 
@@ -1982,7 +1987,7 @@ def dry_run(
             namespace=namespace, name=name, publisher=publisher, strict=strict,
             offline=offline, frequencies=frequencies, literature=literature,
             identifiers=identifiers, acmg=acmg, pgx=pgx, declared_use=declared_use,
-            client_format=client_format, started=started,
+            client_format=client_format, started=started, legs=legs,
         )
 
 
@@ -2004,6 +2009,7 @@ def _dry_run_inner(
     declared_use: str,
     client_format: str | None,
     started: float,
+    legs: Any = None,
 ) -> CheckReport:
     from just_dna_registry.services.publish import PublishError, normalize_spec
 
@@ -2088,7 +2094,7 @@ def _dry_run_inner(
         settings=settings, spec_dir=spec_dir, offline=offline,
         caches=configured_caches(settings),
         frequencies=frequencies, literature=literature, identifiers=identifiers, acmg=acmg,
-        pgx=pgx, declared_use=declared_use,
+        pgx=pgx, declared_use=declared_use, legs=legs,
     )
     # Re-graded over the **enriched** tree, which is the state `compile_module` will meet. The
     # findings that only exist at this point are exactly the ones worth predicting: a resolution table
@@ -2186,8 +2192,10 @@ def _run_enrichment_passes(
     acmg: bool,
     pgx: bool = False,
     declared_use: str = "unstated",
+    legs: Any = None,
 ) -> EnrichmentReport:
-    """Run `enrich` plus whichever optional passes were asked for, and project the findings."""
+    """Run `enrich` plus whichever optional passes were asked for, and project the findings. `legs` is a
+    `lane_checks.LaneLegs` (0.40)."""
     from just_dna_enricher.enrich import EnrichmentError, enrich
 
     from just_dna_registry.services.publish import PublishError
@@ -2345,6 +2353,10 @@ def _run_enrichment_passes(
         report.acmg = _acmg_check(spec_dir, settings, offline)
     if pgx:
         report.pgx = _pgx_check(spec_dir, settings, offline, declared_use)
+    if legs is not None:
+        from just_dna_registry.services.lane_checks import run_lane_legs
+
+        run_lane_legs(legs, report, spec_dir, settings, offline=offline, declared_use=declared_use)
     return report
 
 

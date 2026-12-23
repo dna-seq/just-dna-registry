@@ -24,6 +24,7 @@ from just_dna_registry.models.api import (
     CitationHintReport,
     GeneHintReport,
     ImportedManifest,
+    LitvarGeneHintReport,
     OldAssemblyHintReport,
     TraitHintReport,
     UpgradeStatusReport,
@@ -834,6 +835,12 @@ class RegistryClient:
             self._json(self._http.get("/hint/gene", params={"symbol": symbol}))
         )
 
+    def hint_litvar(self, *, gene: str, limit: int = 100) -> LitvarGeneHintReport:
+        """Which nodes LitVar holds under a gene, by tier (0.40). Online only, needs a token."""
+        return LitvarGeneHintReport.model_validate(
+            self._json(self._http.get("/hint/litvar", params={"gene": gene, "limit": limit}))
+        )
+
     def hint_trait(self, *, curie: str) -> TraitHintReport:
         """Is this trait CURIE current, obsolete or unknown? OLS4, online only, needs a token."""
         return TraitHintReport.model_validate(
@@ -990,6 +997,11 @@ class RegistryClient:
         pgx: bool = False,
         declared_use: str | None = None,
         pack: bool = False,
+        repeat_bands: bool = False,
+        drug_labels: bool = False,
+        variant_impact: bool = False,
+        impact_threshold: float | None = None,
+        litvar: bool = False,
     ) -> CheckReport:
         """The full publish dry run: validation plus what the server's network tier finds.
 
@@ -1010,6 +1022,10 @@ class RegistryClient:
         sale, so on the server's default each is skipped with a reason rather than queried. Pass
         `non_commercial` to run them.
 
+        Four more legs since 0.40, each reported beside the module's claims and none moving `would_publish`:
+        `repeat_bands` (STRchive), `drug_labels` (five regulators; `declared_use` as for `pgx`), `variant_impact`
+        (AlphaGenome's AVI scores, with an optional PHRED `impact_threshold`) and `litvar` (papers per locus, online).
+
         The server's variant ceiling applies to **online** runs only, since it bounds paced outbound
         requests and an `offline=True` run makes none — so a panel too large to check online is
         still checkable against the server's snapshots. Over the ceiling you get
@@ -1029,6 +1045,9 @@ class RegistryClient:
             params={
                 "strict": strict, "offline": offline, "frequencies": frequencies,
                 "literature": literature, "identifiers": identifiers, "acmg": acmg, "pgx": pgx,
+                "repeat_bands": repeat_bands, "drug_labels": drug_labels, "variant_impact": variant_impact,
+                "litvar": litvar,
+                **({"impact_threshold": impact_threshold} if impact_threshold is not None else {}),
                 **({"declared_use": declared_use} if declared_use else {}),
             },
             files=spec_upload(spec_dir, pack=pack),

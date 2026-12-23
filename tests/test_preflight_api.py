@@ -685,6 +685,18 @@ def test_hla_names_are_compared_and_the_findings_name_the_alleles(
     assert "A*01:34N" in asked["detail"] and "A*99:99" in asked["detail"]
 
 
+def test_the_lane_legs_reach_the_report_and_never_move_the_verdict(tmp_path: Path) -> None:
+    """V19 and V50 (0.40), through the route: each flag switches its own leg on and no other."""
+    flags = ("repeat_bands", "drug_labels", "variant_impact", "litvar")
+    client = _app(tmp_path)
+    plain = _check(client, offline=True)[1]
+    assert [plain["enrichment"][flag] for flag in flags] == [None] * 4
+    for flag in flags:
+        body = _check(client, offline=True, **{flag: True})[1]
+        assert [name for name in flags if body["enrichment"][name] is not None] == [flag]
+        assert body["would_publish"] is plain["would_publish"] is True
+
+
 def test_a_check_says_how_much_came_from_stored_answers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """V10 (0.40): upstream's own records, on the real result of a real run."""
     import dataclasses

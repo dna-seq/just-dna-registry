@@ -32,6 +32,15 @@ with `import_notes`.
   `unavailable`, an outage worth a re-run. `registry-client derived` prints every pass that did not run, and why.
 - **An import says what it dropped** (V20): `import_notes` beside the published manifest, when a parquet-only archive's
   manifest carried verification records, which the server cannot rebuild. Through 0.39 only the server's log said so.
+- **Four more legs on `/check`** (V19, V50), each what a published module says beside one authority, none moving
+  `would_publish`. `repeat_bands`: `repeat_alleles.csv` against STRchive. `drug_labels`: gene and drug claims against
+  five regulators' labels (ClinPGx's terms, so `declared_use`). `variant_impact`: variants against AlphaGenome's AVI
+  scores, with an optional `impact_threshold`; the Atlas is asked only under `REGISTRY_PROXY_ALPHAGENOME`. `litvar`
+  (online): how many papers NCBI's LitVar holds per locus, for this allele or only for its position. The CLI flags are
+  `--repeat-bands`, `--drug-labels`, `--variant-impact`, `--litvar`; the console offers all four.
+- **`GET /hint/litvar?gene=`** lists LitVar's nodes under a gene by tier (`RegistryClient.hint_litvar`,
+  `registry-client hint litvar`).
+- `drop-caches` asks for `--force` on the AlphaGenome and drug-label lanes, since a check now reads them.
 - **`GET /caches` reads a derived lane over parents that moved as `state: stale`, with `stale_reason`** (V5; 0.39.1
   carried the `warm-caches` half): the lane's own words, naming each parent's pinned and current release.
   `registry-client caches` and the console render it, and a lane whose staleness cannot be read is `unreadable`. An

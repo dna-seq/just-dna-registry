@@ -10,7 +10,7 @@ import type { CheckReport, ValidationReport } from "./types";
 import { specPicker } from "./upload";
 
 const DECLARED_USES = ["unstated", "non_commercial", "commercial"];
-const PASSES = ["frequencies", "literature", "identifiers", "acmg", "pgx"] as const;
+const PASSES = ["frequencies", "literature", "identifiers", "acmg", "pgx", "repeat_bands", "drug_labels", "variant_impact", "litvar"] as const;
 
 export function viewRehearse(root: HTMLElement): void {
   put(root, h("h1", {}, "Rehearse a publish"),
@@ -34,7 +34,7 @@ export function viewRehearse(root: HTMLElement): void {
     picker.fill(fd);
     // `qs` drops false values; `strict=false` is the one that has to reach the wire.
     const base = kind === "check"
-      ? { strict: String(strict.checked), offline: offline.checked, ...Object.fromEntries(PASSES.map((k) => [k, passes[k].checked])), declared_use: passes.pgx.checked ? declared.value : "" }
+      ? { strict: String(strict.checked), offline: offline.checked, ...Object.fromEntries(PASSES.map((k) => [k, passes[k].checked])), declared_use: passes.pgx.checked || passes.drug_labels.checked ? declared.value : "" }
       : { strict: String(strict.checked) };
     put(result, spinner(kind === "check" ? "running the network tier — this can take a while on a paced source…" : "validating…"));
     try {

@@ -12,6 +12,7 @@ import os
 import sys
 import tarfile
 import time
+from collections import Counter
 from pathlib import Path
 
 import httpx
@@ -45,11 +46,17 @@ _SKIP_VERSION_ENV = "REGISTRY_SKIP_VERSION_CHECK"
 #: the loop so a test can pin it against `EnrichmentReport`'s own fields: the model side already
 #: fails when a sixth pass ships without an `unreachable` list, and this is the other half of that
 #: guard, because a field nothing prints is a field that does not reach the person running the check.
-#: Three of the five (`frequencies`, `literature`, `acmg`) print no summary line of their own, so for
+#: Some (`frequencies`, `literature`, `acmg`) print no summary line of their own, so for
 #: them this loop is the only place an outage becomes visible at all.
 _UNREACHABLE_PASSES: tuple[str, ...] = (
     "frequencies", "literature", "identifiers", "acmg", "pgx",
+    "repeat_bands", "drug_labels", "variant_impact", "litvar",
 )
+#: The three legs that share `LaneAgreementCheck`, and how the terminal names each (0.40).
+_AGREEMENT_LEGS: dict[str, str] = {
+    "repeat_bands": "repeat bands (STRchive)", "drug_labels": "drug labels",
+    "variant_impact": "variant impact (AlphaGenome AVI)",
+}
 
 
 class _CliClient(RegistryClient):
@@ -1394,6 +1401,24 @@ def hint_gene(
     _echo_cost(report.cost)
 
 
+@hint_app.command("litvar")
+def hint_litvar(
+    gene: str,
+    limit: int = typer.Option(20, "--limit", min=1, max=1000),
+    url: str | None = UrlOpt, token: str | None = TokenOpt,
+) -> None:
+    """Which nodes NCBI's LitVar holds under a gene, by tier. (Online, so it needs a token.)"""
+    with _client(url, token, need_token=True) as c:
+        report = c.hint_litvar(gene=gene, limit=limit)
+    typer.secho(f"{report.gene}: {report.total} node(s)", bold=True)
+    typer.echo("  " + ", ".join(f"{count} {tier}" for tier, count in report.tiers.items()))
+    for node in report.nodes:
+        named = node.rsid or node.clingen_id or node.name or node.node_id
+        typer.echo(f"  {node.tier:8} {named}  {'?' if node.pmid_count is None else node.pmid_count} paper(s)")
+    typer.echo("  a `mention` is mined text: it names no allele, so never join on one")
+    _echo_cost(report.cost)
+
+
 @hint_app.command("trait")
 def hint_trait(
     curie: str, url: str | None = UrlOpt, token: str | None = TokenOpt
@@ -1662,6 +1687,13 @@ def check(
     pgx: bool = typer.Option(
         False, "--pgx", help="function_status vs PharmVar/CPIC/ClinPGx/ClinGen (needs --use)"
     ),
+    repeat_bands: bool = typer.Option(False, "--repeat-bands", help="repeat_alleles.csv bands vs STRchive"),
+    drug_labels: bool = typer.Option(
+        False, "--drug-labels", help="PGx claims vs five regulators' drug labels (needs --use)"
+    ),
+    variant_impact: bool = typer.Option(False, "--variant-impact", help="variants vs AlphaGenome's AVI scores"),
+    impact_threshold: float | None = typer.Option(None, "--impact-threshold", help="PHRED cut for --variant-impact"),
+    litvar: bool = typer.Option(False, "--litvar", help="papers per locus in NCBI's LitVar, by tier (online)"),
     use: str | None = typer.Option(
         None,
         "--use",
@@ -1683,7 +1715,8 @@ def check(
             report = c.check(
                 namespace, name, spec_dir, strict=strict, offline=offline,
                 frequencies=frequencies, literature=literature, identifiers=identifiers,
-                acmg=acmg, pgx=pgx, pack=pack,
+                acmg=acmg, pgx=pgx, pack=pack, repeat_bands=repeat_bands, drug_labels=drug_labels,
+                variant_impact=variant_impact, impact_threshold=impact_threshold, litvar=litvar,
                 # The CLI spells it with a hyphen (matching `just-dna-enricher --use`); the column
                 # vocabulary uses an underscore. Normalize here so a hand-typed flag cannot 422.
                 declared_use=use.replace("-", "_") if use else None,
@@ -1908,6 +1941,29 @@ def check(
                 f"sentence that states the claim.",
                 fg=typer.colors.YELLOW,
             )
+        for leg, label in _AGREEMENT_LEGS.items():
+            if (said := getattr(e, leg, None)) is None:
+                continue
+            why = f" ({said.not_checked})" if said.not_checked else ""
+            typer.echo(
+                f"  {label}: {said.compared} compared{f' with {said.release}' if said.release else ''}{why}, "
+                f"{len(said.findings)} difference(s), {len(said.withheld)} not comparable"
+            )
+            for line in said.findings:
+                typer.secho(f"  ! {line}", fg=typer.colors.YELLOW)
+            for line in said.warnings:
+                typer.echo(f"  · {line}")
+        if (covered := getattr(e, "litvar", None)) is not None:
+            tiers = Counter(locus.tier for locus in covered.loci)
+            typer.echo(
+                "  litvar: " + (", ".join(f"{count} {tier}" for tier, count in tiers.items()) or "no locus with an rsID")
+                + (f"; {len(covered.without_rsid)} without an rsID, not asked" if covered.without_rsid else "")
+            )
+            for locus in covered.loci:
+                if locus.asked_tier == "allele" and locus.tier != "allele":
+                    typer.echo(f"  · {locus.detail}")
+            for line in covered.warnings:
+                typer.echo(f"  · {line}")
         if e.identifiers is not None:
             for line in e.identifiers.stale_traits + e.identifiers.stale_genes + e.identifiers.stale_pgs:
                 typer.secho(f"  ! {line}", fg=typer.colors.YELLOW)

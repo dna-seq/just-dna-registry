@@ -3,7 +3,7 @@
 Exhaustive reference for the registry HTTP API (v1). For the design rationale see
 [SPEC.md](SPEC.md); for the reference client see [CLIENT.md](CLIENT.md).
 
-- **Normative for:** registry **0.14.x–0.40.x**, API `v1` (0.40 adds `stale` and `stale_reason` on `GET /caches`; **0.39 adds one route**, `POST /lanes/{lane}/{table}/range`, `unreadable` on `GET /caches`, `rsid_warnings` on the check; **0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
+- **Normative for:** registry **0.14.x–0.40.x**, API `v1` (**0.40 adds one route**, `GET /hint/litvar`, and `repeat_bands`, `drug_labels`, `variant_impact` and `litvar` on the check; `import_notes` on an import; `stale` and `stale_reason` on `GET /caches`; **0.39 adds one route**, `POST /lanes/{lane}/{table}/range`, `unreadable` on `GET /caches`, `rsid_warnings` on the check; **0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
   /versions` takes a spec as one compressed `archive` part as well as loose `files`, carrying every
   member, logo included, and a second publish of a version that was indexed while it compiled now
   gets `409 version_exists` instead of a `500`. **0.26 adds no route either**: a `429
@@ -147,6 +147,7 @@ Publish/import `422.error` codes: `missing_spec_files`, `invalid_spec` (carries
 | 29d | POST | `/api/v1/hint/variants` | — / bearer | Many variants: snapshot first, live for misses |
 | 29e | GET | `/api/v1/hint/citation` | bearer | Does this citation exist, and is it the right paper |
 | 29f | GET | `/api/v1/hint/gene` · `/trait` | bearer | HGNC symbol / OLS4 CURIE currency |
+| 29h | GET | `/api/v1/hint/litvar` | bearer | LitVar's nodes under a gene, by tier (0.40) |
 | 29g | GET | `/api/v1/hint/old-assembly` | bearer | An hg19 coordinate to an rs-number |
 | 2 | GET | `/api/v1/modules` | — | List / search (card grid) |
 | 3 | GET | `/api/v1/modules/lookup?digest=` | — | Find versions by artifact digest |
@@ -344,6 +345,16 @@ saying which — and, like every other finding on this pass, it never moves `wou
 defect in the module's evidence for an author to fix, not grounds for this server to refuse a publish.
 The discriminator upstream uses is the article's **metadata**, not the shape of the string, because
 length cannot separate a 17-word title from a 17-word sentence.
+
+**`?repeat_bands=`, `?drug_labels=`, `?variant_impact=` (0.40)** compare the module's own claims with one
+authority's snapshot: STRchive's repeat bands, the drug labels of five regulators, AlphaGenome's AVI scores. All three
+answer `{release, compared, not_checked, findings, withheld, unreachable, retired, warnings}`. Read `compared` first:
+`0` beside empty `findings` found nothing out, and `not_checked` or `warnings` says why. `withheld` is what could not
+be compared, never an absence. `drug_labels` needs `declared_use`, and `commercial` is `422 license_refused`.
+`impact_threshold` (PHRED) makes `variant_impact` name the variants too close to it to decide; the Atlas is asked about
+those only online and under `REGISTRY_PROXY_ALPHAGENOME`. **`?litvar=` (0.40, online)** counts papers per locus: `tier`
+is `allele`, `position`, `absent` or `unchecked`, and a position's papers are never the allele's. It is coverage, not
+evidence. None of the four moves `would_publish`.
 
 `?identifiers=true` checks authored `trait_efo_id` CURIEs against OLS4 and `gene` symbols against
 HGNC — the generalization of "is the source stale?" from datasets to identifiers, since an EFO
@@ -640,6 +651,7 @@ enricher's own word for this surface.
 | `POST /hint/variants` | the same for many keys — snapshot first, live for misses with `offline=false` |
 | `GET /hint/citation` | does this citation exist, and *which paper is it* |
 | `GET /hint/gene` · `GET /hint/trait` | HGNC symbol / OLS4 CURIE currency |
+| `GET /hint/litvar?gene=` | LitVar's nodes under a gene by tier (0.40): `tiers` and `total` count all, `nodes` lists the first `limit`. `503 upstream_unavailable` when LitVar does not answer |
 | `GET /hint/old-assembly` | an hg19 coordinate to an rs-number |
 
 **Nothing is written and nothing is decided.** Every suggestion comes back as an entry in

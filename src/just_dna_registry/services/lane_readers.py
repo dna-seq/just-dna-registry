@@ -22,7 +22,13 @@ same box may run `just-dna-enricher` by hand, which is why `warm-caches --all` s
 from just_dna_registry.lane_tags import LOOKUP, PROXY_PREFIX, PUBLISH
 from just_dna_registry.proxy_coverage import EXEMPT_LANES
 from just_dna_registry.services.drafting import DRAFT_SOURCES
-from just_dna_registry.services.enrich import AMBIENT_ENRICH_LANES, ENRICH_LANES, LANE_GROUPS, cache_lanes
+from just_dna_registry.services.enrich import (
+    AGREEMENT_LANES,
+    AMBIENT_ENRICH_LANES,
+    ENRICH_LANES,
+    LANE_GROUPS,
+    cache_lanes,
+)
 from just_dna_registry.services.hints import HINT_LANES
 from just_dna_registry.services.passes import PASS_LANES
 
@@ -40,6 +46,8 @@ def lane_readers() -> dict[str, tuple[str, ...]]:
         add(lane, PUBLISH)
     for lane, group in LANE_GROUPS.items():
         add(lane, f"check: {group}")
+    for lane in AGREEMENT_LANES:  # `/check`'s legs over one authority's snapshot (0.40)
+        add(lane, "check: checks")
     for lane in ENRICH_LANES:
         add(lane, f"{PROXY_PREFIX}derived")
     for lane in HINT_LANES:

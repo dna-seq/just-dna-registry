@@ -1309,6 +1309,61 @@ class FunctionConflictEntry(BaseModel):
     source: str
 
 
+class LaneAgreementCheck(BaseModel):
+    """What one authority's snapshot says beside the module's own claims (0.40). A difference between two authorities,
+    never a defect: it does not move `would_publish`. Shared by `repeat_bands`, `drug_labels` and `variant_impact`."""
+
+    release: str | None = Field(default=None, description="The snapshot's release; `null` when none was read")
+    compared: int = Field(
+        default=0,
+        description="How many of the module's claims the source spoke to. `0` with no findings found nothing out",
+    )
+    not_checked: str | None = Field(
+        default=None, description="Why nothing was compared, as a code, where the source's check gives one"
+    )
+    findings: list[str] = Field(default_factory=list)
+    withheld: list[str] = Field(
+        default_factory=list, description="Claims nothing could be compared with, and why. Never an absence"
+    )
+    unreachable: list[str] = Field(
+        default_factory=list,
+        description="Sources asked that never answered. Non-empty means part of this is unchecked, never clean",
+    )
+    retired: list[str] = Field(
+        default_factory=list, description="Sources whose endpoint is closed: upgrade the enricher, never re-run"
+    )
+    warnings: list[str] = Field(default_factory=list, description="Why the leg could not run, or ran in part")
+
+
+class LitvarLocus(BaseModel):
+    """What LitVar holds for one rsID, and at which tier. An allele's papers and a position's are different counts."""
+
+    rsid: str
+    asked_tier: str = Field(description="`allele` when the module names an allele there, else `position`")
+    tier: str = Field(description="allele | position | absent | unchecked: the tier that answered")
+    reason: str = Field(description="Upstream's code for how it landed there; `detail` says it in words")
+    detail: str
+    position_pmids: int | None = Field(default=None, description="Papers on the position; `null`: not established")
+    allele_pmids: int | None = Field(default=None, description="Papers on this very allele; `null`: no such answer")
+    position_only_pmids: int | None = Field(default=None, description="Position papers no allele claims")
+
+
+class LitvarCheck(BaseModel):
+    """Which papers NCBI's LitVar holds per locus (0.40). Online only. Coverage, never evidence for a claim."""
+
+    loci: list[LitvarLocus] = Field(default_factory=list)
+    without_rsid: list[str] = Field(default_factory=list, description="Loci with no rsID, which LitVar cannot be asked")
+    skipped_offline: bool = False
+    unreachable: list[str] = Field(
+        default_factory=list,
+        description="Sources asked that never answered. Non-empty means part of this is unchecked, never clean",
+    )
+    retired: list[str] = Field(
+        default_factory=list, description="Sources whose endpoint is closed: upgrade the enricher, never re-run"
+    )
+    warnings: list[str] = Field(default_factory=list, description="Why the leg could not run, or ran in part")
+
+
 class PgxCheck(BaseModel):
     """Authored PGx assertions against PharmVar, CPIC, ClinPGx and ClinGen dosage.
 
@@ -1694,6 +1749,14 @@ class EnrichmentReport(BaseModel):
     identifiers: IdentifierCheck | None = None
     acmg: AcmgCheck | None = None
     pgx: PgxCheck | None = None
+    repeat_bands: LaneAgreementCheck | None = Field(default=None, description="Repeat bands vs STRchive (0.40)")
+    drug_labels: LaneAgreementCheck | None = Field(
+        default=None, description="PGx claims vs five regulators' drug labels (0.40); ClinPGx's terms, so `declared_use`"
+    )
+    variant_impact: LaneAgreementCheck | None = Field(
+        default=None, description="Variants vs AlphaGenome's AVI scores (0.40); `compared` counts those with a score"
+    )
+    litvar: LitvarCheck | None = Field(default=None, description="Papers per locus, by tier (0.40)")
 
 
 class CheckReport(BaseModel):
@@ -2114,6 +2177,25 @@ class GeneHintReport(BaseModel):
     current: str | None = None
     hgnc_id: str | None = None
     location: str | None = None
+    cost: HintCost = Field(default_factory=HintCost)
+
+
+class LitvarNodeEntry(BaseModel):
+    node_id: str
+    tier: str = Field(description="clingen | rsid | gene | mention. A `mention` is mined text and names no allele")
+    rsid: str | None = None
+    clingen_id: str | None = None
+    name: str | None = None
+    pmid_count: int | None = Field(default=None, description="`null` when the listing does not say, never a zero")
+
+
+class LitvarGeneHintReport(BaseModel):
+    """`GET /hint/litvar`: every node LitVar holds under a gene symbol, by tier (0.40)."""
+
+    gene: str | None = None
+    tiers: dict[str, int] = Field(default_factory=dict, description="Tier to how many nodes, over all of them")
+    total: int = 0
+    nodes: list[LitvarNodeEntry] = Field(default_factory=list, description="The first `limit`, allele nodes first")
     cost: HintCost = Field(default_factory=HintCost)
 
 

@@ -193,6 +193,20 @@ export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
       { warnings: id.warnings, unreachable: id.unreachable, retired: id.retired, skipped: id.skipped_offline ? "skipped: offline" : null }));
   }
 
+  // 0.40: one authority's snapshot beside the module's claims. `compared: 0` with no difference found nothing out.
+  for (const [title, leg] of [["Repeat bands (STRchive)", e.repeat_bands], ["Drug labels", e.drug_labels], ["Variant impact (AlphaGenome AVI)", e.variant_impact]] as const) {
+    if (leg) out.append(passBox(title, [["compared", fmtInt(leg.compared), leg.compared === 0], ["differences", listOrNone(leg.findings), n(leg.findings) > 0],
+      ["not comparable", listOrNone(leg.withheld), n(leg.withheld) > 0], ["release", leg.release ?? "—"]],
+      { warnings: leg.warnings, unreachable: leg.unreachable, retired: leg.retired, skipped: leg.not_checked ? `not checked: ${leg.not_checked}` : null }));
+  }
+  const lv = e.litvar;
+  if (lv) out.append(passBox("Papers per locus (LitVar)", [
+    ...["allele", "position", "absent", "unchecked"].map((tier): Field => {
+      const at = lv.loci.filter((x) => x.tier === tier);
+      return [tier, listOrNone(at.map((x) => `${x.rsid}: ${x.detail}`)), tier === "unchecked" && at.length > 0];
+    }), ["no rsID, not asked", listOrNone(lv.without_rsid), n(lv.without_rsid) > 0]],
+    { warnings: lv.warnings, unreachable: lv.unreachable, retired: lv.retired, skipped: lv.skipped_offline ? "skipped: offline" : null }));
+
   const a = e.acmg;
   if (a) out.append(passBox("ACMG secondary findings", [
     ["list version", a.list_version ?? h("span", { class: "faint" }, "no list read")], ["checked", fmtInt(a.checked), a.checked === 0],

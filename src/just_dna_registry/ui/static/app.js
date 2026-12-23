@@ -1152,6 +1152,30 @@
         { warnings: id.warnings, unreachable: id.unreachable, retired: id.retired, skipped: id.skipped_offline ? "skipped: offline" : null }
       ));
     }
+    for (const [title, leg] of [["Repeat bands (STRchive)", e.repeat_bands], ["Drug labels", e.drug_labels], ["Variant impact (AlphaGenome AVI)", e.variant_impact]]) {
+      if (leg) out.append(passBox(
+        title,
+        [
+          ["compared", fmtInt(leg.compared), leg.compared === 0],
+          ["differences", listOrNone(leg.findings), n(leg.findings) > 0],
+          ["not comparable", listOrNone(leg.withheld), n(leg.withheld) > 0],
+          ["release", leg.release ?? "—"]
+        ],
+        { warnings: leg.warnings, unreachable: leg.unreachable, retired: leg.retired, skipped: leg.not_checked ? `not checked: ${leg.not_checked}` : null }
+      ));
+    }
+    const lv = e.litvar;
+    if (lv) out.append(passBox(
+      "Papers per locus (LitVar)",
+      [
+        ...["allele", "position", "absent", "unchecked"].map((tier) => {
+          const at = lv.loci.filter((x) => x.tier === tier);
+          return [tier, listOrNone(at.map((x) => `${x.rsid}: ${x.detail}`)), tier === "unchecked" && at.length > 0];
+        }),
+        ["no rsID, not asked", listOrNone(lv.without_rsid), n(lv.without_rsid) > 0]
+      ],
+      { warnings: lv.warnings, unreachable: lv.unreachable, retired: lv.retired, skipped: lv.skipped_offline ? "skipped: offline" : null }
+    ));
     const a = e.acmg;
     if (a) out.append(passBox(
       "ACMG secondary findings",
@@ -2270,7 +2294,7 @@
 
   // src/rehearse.ts
   var DECLARED_USES = ["unstated", "non_commercial", "commercial"];
-  var PASSES = ["frequencies", "literature", "identifiers", "acmg", "pgx"];
+  var PASSES = ["frequencies", "literature", "identifiers", "acmg", "pgx", "repeat_bands", "drug_labels", "variant_impact", "litvar"];
   function viewRehearse(root) {
     put(
       root,
@@ -2307,7 +2331,7 @@
       }
       const fd = new FormData();
       picker.fill(fd);
-      const base = kind === "check" ? { strict: String(strict.checked), offline: offline.checked, ...Object.fromEntries(PASSES.map((k) => [k, passes[k].checked])), declared_use: passes.pgx.checked ? declared.value : "" } : { strict: String(strict.checked) };
+      const base = kind === "check" ? { strict: String(strict.checked), offline: offline.checked, ...Object.fromEntries(PASSES.map((k) => [k, passes[k].checked])), declared_use: passes.pgx.checked || passes.drug_labels.checked ? declared.value : "" } : { strict: String(strict.checked) };
       put(result, spinner(kind === "check" ? "running the network tier — this can take a while on a paced source…" : "validating…"));
       try {
         const url = route(kind === "check" ? ROUTES.check : ROUTES.validate, { namespace: ns, name }) + qs(base);

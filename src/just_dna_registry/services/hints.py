@@ -401,6 +401,33 @@ def run_gene(*, symbol: str) -> HintAnswer:
     )
 
 
+#: LitVar's tiers, the ones that name an allele first; a `mention` is mined text.
+_LITVAR_TIERS = ("clingen", "rsid", "gene", "mention")
+
+
+def run_litvar_gene(*, gene: str, limit: int) -> HintAnswer:
+    """Every node LitVar holds under a gene symbol (0.40, V50). One request, whatever it lists."""
+    from just_dna_registry.services.lane_checks import litvar_client
+
+    nodes = sorted(
+        litvar_client().gene_nodes(gene), key=lambda n: (_LITVAR_TIERS.index(n.tier), -(n.pmid_count or 0), n.node_id)
+    )
+    return HintAnswer(
+        payload={
+            "gene": gene,
+            "tiers": {tier: sum(node.tier == tier for node in nodes) for tier in _LITVAR_TIERS},
+            "total": len(nodes),
+            "nodes": [
+                {"node_id": n.node_id, "tier": n.tier, "rsid": n.rsid, "clingen_id": n.clingen_id, "name": n.name,
+                 "pmid_count": n.pmid_count}
+                for n in nodes[:limit]
+            ],
+        },
+        charges={"ncbi": 1},
+        served_from=[],
+    )
+
+
 def run_trait(*, curie: str) -> HintAnswer:
     """Is this trait CURIE current, obsolete or unknown? `unchecked` when OLS4 could not be asked."""
     from just_dna_enricher.lookup import lookup_trait

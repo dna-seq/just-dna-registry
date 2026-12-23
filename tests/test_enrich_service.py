@@ -927,7 +927,7 @@ def test_every_lane_the_enricher_knows_is_reported_by_warm_caches(
         assert name in result.output, f"{name} is a lane and warm-caches never mentions it"
     assert set(provisionable_lanes()) == set(cache_lanes())
     # Since 0.30 the keyed lookup answers every lane, so AlphaGenome's tag is that, never "nothing here".
-    assert "alphagenome_avi [proxy: lookup]" in result.output
+    assert "alphagenome_avi [check: checks; proxy: lookup]" in result.output
     assert "pubmind [publish; proxy: derived, hints, drafts, lookup]" in result.output, result.output
 
 
@@ -1150,7 +1150,10 @@ def test_every_pass_that_can_degrade_can_say_it_reached_nothing() -> None:
     """
     checks = _degradable_checks()
 
-    assert set(checks) == {"frequencies", "literature", "identifiers", "acmg", "pgx"}
+    assert set(checks) == {
+        "frequencies", "literature", "identifiers", "acmg", "pgx",
+        "repeat_bands", "drug_labels", "variant_impact", "litvar",
+    }
     for name, model in checks.items():
         assert "unreachable" in model.model_fields, f"{name} cannot say it reached nothing"
         assert "warnings" in model.model_fields, f"{name} cannot say why"
