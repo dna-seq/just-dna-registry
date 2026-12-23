@@ -1,7 +1,7 @@
 """`registry-client ui`: the console served from a laptop, against any registry.
 
 The page can only talk to its own origin — the server sets no CORS policy, on purpose — so pointing
-a locally served page at `module-registry.just-dna.life` needs something in between. This is that
+a locally served page at `registry.just-dna.life` needs something in between. This is that
 something: a stdlib `ThreadingHTTPServer` that serves the console's three files and forwards
 `/api/…`, `/health`, `/docs` and `/openapi.json` to the upstream registry over `httpx` (a base
 dependency, so this runs on the client-only install with nothing added).

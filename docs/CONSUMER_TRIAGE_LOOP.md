@@ -256,7 +256,7 @@ is wrong. This is the only step separating a real defect from a non-issue.
 Reproduce it the way the test suite does: a FastAPI `TestClient` case beside the closest existing file in
 `tests/` (`test_preflight_api.py` for `/validate` and `/check`, `test_publish_auth.py` for the publish gate,
 `test_modes.py` for anything mode-shaped). Do not reproduce against
-`module-registry.just-dna.life` — it holds real published versions, every publish burns a version number
+`registry.just-dna.life` — it holds real published versions, every publish burns a version number
 and claims a `content_hash` globally, and only the polygon can undo that.
 
 **Probe the behaviour, not only the sentence: the probe is where the adjacent defect turns up.** One item

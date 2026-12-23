@@ -853,8 +853,9 @@ marketplace".
 ## Deployment modes (0.12)
 
 `REGISTRY_MODE` is `prod` (default) or `test`. Two deployments of one image: production is
-`module-registry.just-dna.life`; the **polygon** is `module-polygon.just-dna.life`, default port
-+100 (8100). An unknown mode **refuses to boot** — a typo that resolved either way is invisible from a
+`registry.just-dna.life`; the **polygon** is `polygon.just-dna.life`, default port
++100 (8100). Since 2026-12-23 these short names are what docs and examples use; `module-registry.` and
+`module-polygon.just-dna.life` serve the same boxes and stay. An unknown mode **refuses to boot** — a typo that resolved either way is invisible from a
 running server, and one direction arms a delete endpoint on production data.
 
 - **The mode is a server concept only. Never gate the client on it.** `RegistryClient` always exposes

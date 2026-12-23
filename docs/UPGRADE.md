@@ -577,8 +577,8 @@ Confirm the tier actually moved before going on — the version the box *serves*
 matters, not the one in the lock. `/health` does **not** carry it; `/api/v1/version` does, and the
 field is `format`. Both of these were run verbatim on 2026-09-12 before being written here:
 
-    curl -s https://module-registry.just-dna.life/api/v1/version
-    curl -s https://module-polygon.just-dna.life/api/v1/version
+    curl -s https://registry.just-dna.life/api/v1/version
+    curl -s https://polygon.just-dna.life/api/v1/version
 
 On that date both answered `{"api":"v1","registry":"0.18.2","format":"0.6.1","compiler":"0.6.1",…}`
 — so **the live boxes are seven releases behind**, and the jump crosses what were two coordinated
@@ -983,7 +983,7 @@ block a publish and there is nothing for an operator to configure.
 strict side: production refuses `test-`prefixed data and serves no delete verb. An unrecognised value
 refuses to boot rather than guessing.
 
-**Standing up the polygon** (`module-polygon.just-dna.life`): same image, `REGISTRY_MODE=test`, its **own**
+**Standing up the polygon** (`polygon.just-dna.life`): same image, `REGISTRY_MODE=test`, its **own**
 `REGISTRY_DB_PATH` and artifact storage — never production's. It listens on **8100** by default (prod
 8000), a hundred apart so a misdirected client is refused rather than answered by the wrong catalog.
 `registry serve` prints the mode and, on a polygon, the three behaviours that differ.

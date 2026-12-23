@@ -24,6 +24,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   again after each write. A box storing on its own disk was never affected. Move a box to the store from 0.43, not before.
 - **Weekly dependency bump**: fastapi 0.168.4, starlette 1.11.2, python-multipart 0.0.37, huggingface-hub 2.8.0, typer 0.29.5 and five
   small ones. Nothing the registry calls changed. An upload whose multipart part header holds a bare line feed is now refused.
+- **The docs name the servers by their short hosts**, `registry.just-dna.life` and `polygon.just-dna.life`. The longer
+  `module-registry.` and `module-polygon.` names serve the same two boxes and stay, so nothing configured has to change.
 - **The release suite reads upstream's examples** (V51): a clone at the locked format release, so the four tests that skipped on
   the release box run there. The reference's header names 0.39's hint fields (V43).
 

@@ -43,7 +43,7 @@ The base URL may also be a registry's store, `hf://datasets/ORG/REPO`: read-only
 (*Reading a store*, below).
 
 ```bash
-export REGISTRY_URL=https://module-registry.just-dna.life
+export REGISTRY_URL=https://registry.just-dna.life
 export REGISTRY_TOKEN=mk_live_…
 ```
 
@@ -97,7 +97,7 @@ export REGISTRY_TOKEN=mk_live_…
 ```python
 from just_dna_registry import RegistryClient, RegistryError
 
-with RegistryClient("https://module-registry.just-dna.life", token="mk_live_…") as mkt:
+with RegistryClient("https://registry.just-dna.life", token="mk_live_…") as mkt:
     ...
 ```
 
@@ -125,7 +125,7 @@ other status and any registry before 0.26. `str(err)` names both when present.
 - **`seqrepo_ping() -> dict`, `seqrepo_metadata(identifier) -> dict`, `seqrepo_sequence(identifier,
   start=None, end=None) -> str`** (0.37) — reference bases from the deployment's bound GRCh38 FASTA, on
   seqrepo's REST paths. These methods are for a look; the clients that mint VRS ids take the URI instead:
-  `seqrepo+https://module-registry.just-dna.life/api/v1/seqrepo` for vrs-python's `create_dataproxy` and
+  `seqrepo+https://registry.just-dna.life/api/v1/seqrepo` for vrs-python's `create_dataproxy` and
   the enricher's `SequenceProxy(uri=...)`. `identifier` is `ga4gh:SQ.…`, `refseq:NC_…`, `GRCh38:1` or
   `GRCh38:chr1`; at most 20,000 bases per read (`422 window_too_large`); a box with no bound reference
   answers `503 reference_unavailable`. For a whole spec, `derived` mints its indels' ids on the server.
@@ -460,8 +460,8 @@ if the module doesn't exist yet (use `publish`) or `VERSION` isn't greater than 
 ### `ui`  *(0.23)*
 
 ```bash
-registry-client ui --url https://module-polygon.just-dna.life                 # opens a browser
-registry-client ui --url https://module-registry.just-dna.life --token mk_live_… --no-open
+registry-client ui --url https://polygon.just-dna.life                 # opens a browser
+registry-client ui --url https://registry.just-dna.life --token mk_live_… --no-open
 registry-client ui --port 0 --host 127.0.0.1                                  # any free port
 ```
 
@@ -658,8 +658,8 @@ client.deploy("previous")                   # rewind to what ran before the last
 ```
 
 ```bash
-registry-client deploy --url https://module-registry.just-dna.life           # what the box runs
-registry-client deploy 0.34.1 --wait --url https://module-registry.just-dna.life
+registry-client deploy --url https://registry.just-dna.life           # what the box runs
+registry-client deploy 0.34.1 --wait --url https://registry.just-dna.life
 ```
 
 See [UPGRADE.md](UPGRADE.md) for the order these must run in and why.

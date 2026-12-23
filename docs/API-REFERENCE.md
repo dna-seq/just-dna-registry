@@ -58,8 +58,9 @@ page and held current by a test: [ROUTES.md](ROUTES.md).
   deployment reports its own with `GET /api/v1/version` (and its `mode` with `GET /health`). Every
   schema below is exact for a server in that range rather than indicative, so a consumer does not
   have to write defensive code against shapes we already specified (S2).
-- **Base URL:** `https://module-registry.just-dna.life` (production; the polygon is
-  `module-polygon.just-dna.life`). Ask the host which it is — `GET /health` reports `mode`.
+- **Base URL:** `https://registry.just-dna.life` (production; the polygon is
+  `polygon.just-dna.life`). Ask the host which it is — `GET /health` reports `mode`.
+  The longer `module-registry.just-dna.life` and `module-polygon.just-dna.life` serve the same two boxes and stay.
   `module-marketplace.just-dna.life` is a **former** name from before the 0.9 rename, kept as a
   legacy domain and used in no current documentation. If you meet it somewhere, it is old, not a
   third deployment.
@@ -1607,7 +1608,7 @@ route does. SDK: `lane_range(lane, table, chrom, start, end, *, limit=None)`.
 
 Reference bases from this box's bound GRCh38 FASTA, on seqrepo-rest-service's paths, so seqrepo's own
 clients use the registry with nothing changed but the URI:
-`seqrepo+https://module-registry.just-dna.life/api/v1/seqrepo` for vrs-python's `create_dataproxy` /
+`seqrepo+https://registry.just-dna.life/api/v1/seqrepo` for vrs-python's `create_dataproxy` /
 `SeqRepoRESTDataProxy`, and for the enricher's `SequenceProxy(uri=...)` (`--sequence-uri`). That is how a
 client with no FASTA mints an indel's VRS id or left-aligns it. Upstream's minter reads one window per indel,
 so a run of N indels costs about N requests plus a ping and one metadata read per contig; vrs-python's raw
@@ -1991,7 +1992,7 @@ lowercase hex, `sha256:`-prefixed. A downloader verifies with `just_dna_format.v
 ## Deployment modes, and the two routes only a test instance serves (0.12)
 
 `REGISTRY_MODE` selects `prod` (default) or `test`. Production is
-`module-registry.just-dna.life`; the **polygon** is `module-polygon.just-dna.life` (default port
+`registry.just-dna.life`; the **polygon** is `polygon.just-dna.life` (default port
 8100 against production's 8000). An unrecognised mode refuses to boot.
 
 Three behaviours differ, and nothing else does:
