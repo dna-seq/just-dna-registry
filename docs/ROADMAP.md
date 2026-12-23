@@ -1515,7 +1515,7 @@ the rehearsal has passed and before production moves.
 
 - **0.39's D3 residuals** (the pm, 2026-12-23, from the re-check behind `INTEGRATION_LEDGER.md`'s "0.39 under D3";
   owner: lead; **done in 95b58e2 on branch `0.43`, residuals: none**: V23 stays fixed wording, `upgrade.py`'s inline
-  import is the enricher exception; its suite was still running on 2026-12-23). Four small things, none of them a consumer break:
+  import is the enricher exception; its suite is green). Four small things, none of them a consumer break:
   1. **V43:** `docs/API-REFERENCE.md`'s "Normative for" header (lines 7 to 9) still names none of `source`,
      `rsid_live_asked`, `consider`, `starting_here` or `service_error`. 0c9f32b changed only the table.
   2. **V17/V23:** add a test for `clin_sig_skip_note`'s `unusable_snapshot` branch. It shipped as fixed wording, not the

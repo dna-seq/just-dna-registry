@@ -27,7 +27,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `registry-polygon` (3655, `/home/seats/staging/just-dna-registry`, `--mode test`), git clones run as `uv run --no-sync
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
-  (`--apply` on stale). At v0.1.407 since 2026-12-23; v0.1.408 held for the batch of 12-24 15:02 CET (the watchdog says when).
+  (`--apply` on stale). At v0.1.409 since 2026-12-23.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
@@ -52,7 +52,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   - In it: `drafted_from` with `registry project-drafted` (S24), and the variant-impact warning corrected. Its Atlas half is upstream's
     RM658 now (S253).
   - Near tests green on whale (187 passed), and the command run over copies of both catalogs (357 and 182 versions, none failed). The
-    full suite runs on 95b58e2 since 18:00 (`/home/seats/lead-run-0.43.0.log` on whale); the cut needs one more, on the stamped trees. Preview note `docs/INTEGRATION_0_43.md` handed to correspondence (654363840).
+    full suite is green on 95b58e2 (1310 passed, 14 skipped, 24 minutes); the cut needs one more, on the stamped trees. Preview note `docs/INTEGRATION_0_43.md` handed to correspondence (654363840).
   - Its deploy owes one step, `registry project-drafted`, after 0.42's sweep.
 - october is back since 14:41 CET.
 - **Deploy tonight, desk #949** (a session timer fires 02:59; gone if this session ends, re-arm it): default 2026-12-24 03:00 CET, or the first 03:00 october is
@@ -75,7 +75,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     `list_files`, and how long `resolve/main` serves an old index.
   - **After it passes**: the person's fine-grained key for production, as its own `**Your move:**`, then
     production's move by `docs/UPGRADE.md`, and the repo's name goes into `INTEGRATION_0_41.md`.
-- The pm was told of the one departure (the index in a commit of its own): 654191405, no answer yet.
+- The pm accepted the one departure, the index in a commit of its own (654383965).
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any
   Ensembl pull** (`warm-caches --lane ensembl_rsid_index --apply` from 0.40): it pins the core, and a stale one is a silent
   return to the 17 s scan.
