@@ -989,6 +989,7 @@ LANE_GROUPS: dict[str, str] = (
     | dict.fromkeys(METRICS_REFERENCES, "metrics")
     | dict.fromkeys(PGX_REFERENCES, "pgx")
     | dict.fromkeys(CHECK_REFERENCES, "checks")
+    | dict.fromkeys(AGREEMENT_LANES, "agreement")
 )
 
 

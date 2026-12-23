@@ -345,6 +345,31 @@ def test_warm_caches_builds_a_named_only_lane_when_it_is_named(tmp_path: Path, m
     assert target.stat().st_mode & 0o7777 == target.parent.stat().st_mode & 0o7777  # not mkdtemp's 0700
 
 
+@pytest.mark.parametrize("named", [True, False])
+def test_a_pull_that_moves_the_indexs_core_never_leaves_it_stale_in_silence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, named: bool
+) -> None:
+    """The index was current when the run listed it and its Ensembl core moved in the same run: rebuilt when the run
+    named it, else said, since a stale one sends every rsID lookup back to the scan (17 s against 0.9 s on whale)."""
+    calls: list[str] = []
+    real = enrich.lane_inspection
+    held = tmp_path / "held"
+    held.mkdir()
+    monkeypatch.setattr(enrich, "lane_inspection", lambda settings: enrich.LaneInspection(
+        {**real(settings).present, "ensembl_rsid_index": held}, {}))
+    monkeypatch.setattr(enrich, "lane_staleness", lambda lanes, inspected: enrich.LaneStaleness(
+        {"ensembl_rsid_index": "the core has moved"} if "pulled" in calls else {}, {}))
+    monkeypatch.setattr(enrich, "derived_lane_ages", lambda settings: [])
+    monkeypatch.setattr(caches, "prepare_caches", lambda lanes, **_: calls.append("pulled") or [])
+    monkeypatch.setattr(enrich, "build_named_lane", lambda settings, name: calls.append(name) or (True, "built"))
+    args = ["--lane", "ensembl_rsid_index"] if named else []
+    result = _warm(tmp_path, monkeypatch, *args, "--lane", "strchive", "--apply")
+    if named:
+        assert calls == ["pulled", "ensembl_rsid_index"] and "✓ ensembl_rsid_index" in result.output, result.output
+    else:
+        assert calls == ["pulled"] and "--lane ensembl_rsid_index --apply" in result.output, result.output
+
+
 def test_a_named_only_lane_nobody_named_is_never_built(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     seen: list[Path] = []
     monkeypatch.setattr(caches, "rebuild_lane", _index_builder(True, seen))

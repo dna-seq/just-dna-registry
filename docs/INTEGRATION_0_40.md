@@ -43,7 +43,7 @@ None of them moves `would_publish`.
 
 - **Four more `/check` legs**, off by default: `repeat_bands` (STRchive), `drug_labels` (five regulators; needs
   `declared_use`), `variant_impact` (AlphaGenome's AVI scores, with an optional `impact_threshold`) and `litvar` (papers
-  per locus, online). The first three answer one shape; read `compared` before `findings`. They report a difference
+  per locus, online, at most 60 rsIDs a request). The first three answer one shape; read `compared` before `findings`. They report a difference
   between two authorities, never a defect.
 - **`GET /hint/litvar?gene=`**, online, on the NCBI allowance. A `mention` node is mined text and names no allele, so
   never join on one.

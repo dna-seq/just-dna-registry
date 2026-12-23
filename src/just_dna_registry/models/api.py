@@ -1323,8 +1323,10 @@ class LaneAgreementCheck(BaseModel):
     )
     findings: list[str] = Field(default_factory=list)
     withheld: list[str] = Field(
-        default_factory=list, description="Claims nothing could be compared with, and why. Never an absence"
+        default_factory=list,
+        description="Claims nothing could be compared with, and why (the first 500). Never an absence",
     )
+    withheld_count: int = Field(default=0, description="How many claims nothing could be compared with")
     unreachable: list[str] = Field(
         default_factory=list,
         description="Sources asked that never answered. Non-empty means part of this is unchecked, never clean",

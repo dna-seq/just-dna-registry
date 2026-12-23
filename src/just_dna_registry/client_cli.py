@@ -1947,7 +1947,7 @@ def check(
             why = f" ({said.not_checked})" if said.not_checked else ""
             typer.echo(
                 f"  {label}: {said.compared} compared{f' with {said.release}' if said.release else ''}{why}, "
-                f"{len(said.findings)} difference(s), {len(said.withheld)} not comparable"
+                f"{len(said.findings)} difference(s), {said.withheld_count} not comparable"
             )
             for line in said.findings:
                 typer.secho(f"  ! {line}", fg=typer.colors.YELLOW)

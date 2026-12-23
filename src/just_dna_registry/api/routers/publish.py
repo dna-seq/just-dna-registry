@@ -557,7 +557,7 @@ async def check_spec(
     ),
     variant_impact: bool = Query(False, description="variants vs AlphaGenome's AVI scores (snapshot)"),
     impact_threshold: float | None = Query(
-        None, ge=0, description="PHRED cut for variant_impact. The Atlas is asked only where a score straddles it"
+        None, ge=0, description="PHRED cut for variant_impact: names the variants whose score sits too close to it to decide"
     ),
     litvar: bool = Query(False, description="Papers per locus in NCBI's LitVar, by tier (online)"),
     declared_use: str | None = Query(

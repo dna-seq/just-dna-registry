@@ -58,7 +58,7 @@ def test_the_lanes_0_28_3_called_unread() -> None:
     # it reads is one the box can drop and still serve remotely (see test_drop_caches).
     assert readers["ensembl_rsid_index"] == ("proxy: lookup",)
     # 0.40: `/check?variant_impact=` opens it, so dropping it from a box now costs something.
-    assert readers["alphagenome_avi"] == ("check: checks", "proxy: lookup")
+    assert readers["alphagenome_avi"] == ("check: agreement", "proxy: lookup")
     assert {name for name, found in readers.items() if "proxy: lookup" not in found} == set(EXEMPT_LANES)
     assert set(readers["opentargets"]) >= {"proxy: passes", "proxy: lookup"}
 
@@ -96,7 +96,7 @@ def test_exclude_overrides_all_proxy_and_the_default_pair(tmp_path: Path, monkey
                 "--exclude", "ensembl")
     queued = _queued(out)
     assert queued and "alphagenome_avi" not in queued and "ensembl" not in queued, out
-    assert "alphagenome_avi [check: checks; proxy: lookup]: excluded" in out
+    assert "alphagenome_avi [check: agreement; proxy: lookup]: excluded" in out
     assert "clinvar" in queued
 
 

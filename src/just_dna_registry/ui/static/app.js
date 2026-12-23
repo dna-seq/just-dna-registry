@@ -1158,7 +1158,7 @@
         [
           ["compared", fmtInt(leg.compared), leg.compared === 0],
           ["differences", listOrNone(leg.findings), n(leg.findings) > 0],
-          ["not comparable", listOrNone(leg.withheld), n(leg.withheld) > 0],
+          ["not comparable", leg.withheld_count > leg.withheld.length ? h("span", {}, `${fmtInt(leg.withheld_count)}, the first `, listOrNone(leg.withheld)) : listOrNone(leg.withheld), leg.withheld_count > 0],
           ["release", leg.release ?? "—"]
         ],
         { warnings: leg.warnings, unreachable: leg.unreachable, retired: leg.retired, skipped: leg.not_checked ? `not checked: ${leg.not_checked}` : null }

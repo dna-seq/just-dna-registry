@@ -45,7 +45,7 @@ def test_a_leg_nobody_asked_for_is_absent_and_the_lanes_name_their_reader(tmp_pa
     report = _run(tmp_path, LaneLegs(), {})
     assert (report.repeat_bands, report.drug_labels, report.variant_impact, report.litvar) == (None,) * 4
     for lane in ("strchive", "drug_labels", "alphagenome_avi"):
-        assert "check: checks" in lane_readers()[lane]
+        assert "check: agreement" in lane_readers()[lane]
 
 
 @_needs("strchive")
@@ -85,6 +85,37 @@ def test_variant_impact_counts_what_the_snapshot_scores_and_names_what_it_lacks(
     leg = _run(tmp_path, LaneLegs(variant_impact=True), spec).variant_impact
     assert leg.compared == 1 and leg.release, leg
     assert len(leg.withheld) == 1 and leg.withheld[0].endswith("absent_from_snapshot")
+
+
+@_needs("alphagenome_avi")
+def test_a_score_too_close_to_the_threshold_is_named_never_decided(tmp_path: Path) -> None:
+    """The snapshot holds a PHRED as an interval. A threshold inside one leaves the variant undecided, and this server
+    does not ask the Atlas, so the warning says who can."""
+    import polars as pl
+
+    lane = _CACHE / "alphagenome_avi"
+    wide = pl.read_parquet(lane / "avi_knots.parquet").filter(pl.col("phred_hi") - pl.col("phred_lo") > 0.0001)
+    # A real variant whose score falls on a knot that wide; `alt0` is the first base other than the reference.
+    row = (
+        pl.scan_parquet(lane / "data" / "alphagenome_avi-chrY.parquet").head(2_000_000)
+        .join(wide.lazy(), left_on="alt0", right_on="raw_score_e5").head(1).collect().to_dicts()[0]
+    )
+    alt = next(base for base in "ACGT" if base != row["ref"])
+    inside = (row["phred_lo"] + row["phred_hi"]) / 2
+    spec = {"variants.csv": "chrom,start,ref,alts,genotype,weight,state,conclusion,gene,category\n"
+                            f"Y,{row['pos']},{row['ref']},{alt},{'/'.join(sorted((row['ref'], alt)))},0.1,risk,x,G,c\n"}
+    leg = _run(tmp_path, LaneLegs(variant_impact=True, impact_threshold=inside), spec, offline=False).variant_impact
+    assert leg.withheld == [f"Y:{row['pos']} {row['ref']}>{alt}: offline"] and leg.withheld_count == 1, leg
+    assert any("does not ask the Atlas" in warning for warning in leg.warnings)
+
+
+def test_litvar_asks_nothing_past_its_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A `/check` holds the one enrichment permit, so a module over the limit is told, never half asked."""
+    asked = _litvar(monkeypatch, httpx.Response(200, json=[]))
+    rows = "".join(f"rs{n},A/T,0.1,risk,x,HBB,c\n" for n in range(1, lane_checks.LITVAR_MAX_LOCI + 2))
+    leg = _run(tmp_path, LaneLegs(litvar=True),
+               {"variants.csv": "rsid,genotype,weight,state,conclusion,gene,category\n" + rows}, offline=False).litvar
+    assert asked == [] and leg.loci == [] and "nothing was asked" in leg.warnings[0], leg
 
 
 def test_a_lane_that_cannot_be_read_says_so_without_its_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

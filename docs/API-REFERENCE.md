@@ -348,11 +348,12 @@ length cannot separate a 17-word title from a 17-word sentence.
 
 **`?repeat_bands=`, `?drug_labels=`, `?variant_impact=` (0.40)** compare the module's own claims with one
 authority's snapshot: STRchive's repeat bands, the drug labels of five regulators, AlphaGenome's AVI scores. All three
-answer `{release, compared, not_checked, findings, withheld, unreachable, retired, warnings}`. Read `compared` first:
+answer `{release, compared, not_checked, findings, withheld, withheld_count, unreachable, retired, warnings}`. Read `compared` first:
 `0` beside empty `findings` found nothing out, and `not_checked` or `warnings` says why. `withheld` is what could not
 be compared, never an absence. `drug_labels` needs `declared_use`, and `commercial` is `422 license_refused`.
-`impact_threshold` (PHRED) makes `variant_impact` name the variants too close to it to decide; the Atlas is asked about
-those only online and under `REGISTRY_PROXY_ALPHAGENOME`. **`?litvar=` (0.40, online)** counts papers per locus: `tier`
+`withheld` lists the first 500 and `withheld_count` counts all. `impact_threshold` (PHRED) makes `variant_impact` name
+the variants whose score is too close to it to decide; the server never asks AlphaGenome's Atlas about them.
+**`?litvar=` (0.40, online)** counts papers per locus, for at most 60 rsIDs (over that it asks nothing and says so): `tier`
 is `allele`, `position`, `absent` or `unchecked`, and a position's papers are never the allele's. It is coverage, not
 evidence. None of the four moves `would_publish`.
 

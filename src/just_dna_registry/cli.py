@@ -2312,6 +2312,17 @@ def warm_caches(
             or (name in after.stale and lanes[name].named_only is None)
         ]
         failed = 0
+        # A pull in this run can move the parent of a lane built only when named: rebuilt if named, else said.
+        for name in after.stale:
+            if lanes[name].named_only is None or name in named_builds:
+                continue
+            if name in lane and name in selected:
+                named_builds.append(name)
+            else:
+                typer.secho(
+                    f"⟳ {name}: stale after this run's pulls — {after.stale[name]}; `registry warm-caches --lane "
+                    f"{name} --apply` rebuilds it", fg=typer.colors.YELLOW,
+                )
         # The named builds last: one takes most of an hour, and the others are ready without it.
         for name in [*targets, *named_builds]:
             if name in named_builds:

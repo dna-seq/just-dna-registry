@@ -374,6 +374,7 @@ export interface LaneAgreementCheck {
   not_checked: string | null;
   findings: string[];
   withheld: string[];
+  withheld_count: number;
   unreachable: string[];
   retired: string[];
   warnings: string[];

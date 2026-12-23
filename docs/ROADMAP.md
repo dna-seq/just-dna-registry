@@ -1404,6 +1404,12 @@ not `just-dna-seq/registry`. The lead asks for them on the desk with the exact s
 - **Integration ledger 2026-12-21, the minor: built on branch 0.40** (2026-12-23; owner: lead): V2, V4, V5, V8 to V13,
   V15, V19, V20, V24 and V50, with `docs/INTEGRATION_0_40.md`. What is left is its suite, its publish and its deploy. V48
   `waits until` the first published module binds a score (the *Fill a bound score's terms* item's query).
+- **The Atlas half of the variant-impact check** (from V19; severity low, owner: lead; **`unattended`**, the minor after
+  0.40). `/check?variant_impact=` reads the snapshot and names the variants too close to `impact_threshold`; upstream can
+  ask the Atlas about those, one paced call each, 200 by default. **Rarely worth it**: over the
+  whole lane (2026-12-23) 2,001 of 41,474 score values are an interval at all, the widest 0.0007 PHRED. Left out of 0.40 because a `/check` holds the one
+  enrichment permit meanwhile. To build: under `REGISTRY_PROXY_ALPHAGENOME`, a small cap of our own, charged on the
+  `alphagenome` ledger, the channel closed after. Done when a straddling variant comes back refined on the polygon.
 - **Integration ledger 2026-12-21, box checks** (owner: lead; **`unattended`**, read-only on both boxes): U1, a
   catalog query for stored `overrides.csv` `suppress` keys ending `:None`; U2, the HLA allele names in the haplotype
   and diplotype tables of the HLA-gene modules (if any, `ipd_imgt_hla` is built on whale); V5's cause, read from the

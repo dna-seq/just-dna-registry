@@ -927,7 +927,7 @@ def test_every_lane_the_enricher_knows_is_reported_by_warm_caches(
         assert name in result.output, f"{name} is a lane and warm-caches never mentions it"
     assert set(provisionable_lanes()) == set(cache_lanes())
     # Since 0.30 the keyed lookup answers every lane, so AlphaGenome's tag is that, never "nothing here".
-    assert "alphagenome_avi [check: checks; proxy: lookup]" in result.output
+    assert "alphagenome_avi [check: agreement; proxy: lookup]" in result.output
     assert "pubmind [publish; proxy: derived, hints, drafts, lookup]" in result.output, result.output
 
 

@@ -8,7 +8,7 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 ## [0.40.0] — unreleased
 
-**Client surface:** unchanged. New response fields; `import_module` returns `ImportedManifest`, a `ModuleManifest`
+**Client surface:** no call breaks. `check` takes five new optional keywords, `hint_litvar` is new, `import_module` returns `ImportedManifest`, a `ModuleManifest`
 with `import_notes`.
 
 - **A ClinVar cross-check that asked nothing no longer reads clean** (V2). `/check` gains `clin_sig_comparison`: how many
@@ -35,8 +35,8 @@ with `import_notes`.
 - **Four more legs on `/check`** (V19, V50), each what a published module says beside one authority, none moving
   `would_publish`. `repeat_bands`: `repeat_alleles.csv` against STRchive. `drug_labels`: gene and drug claims against
   five regulators' labels (ClinPGx's terms, so `declared_use`). `variant_impact`: variants against AlphaGenome's AVI
-  scores, with an optional `impact_threshold`; the Atlas is asked only under `REGISTRY_PROXY_ALPHAGENOME`. `litvar`
-  (online): how many papers NCBI's LitVar holds per locus, for this allele or only for its position. The CLI flags are
+  scores, with an optional `impact_threshold`; it reads the snapshot and never asks the Atlas. `litvar` (online, at most
+  60 rsIDs a request): how many papers NCBI's LitVar holds per locus, for this allele or only for its position. The CLI flags are
   `--repeat-bands`, `--drug-labels`, `--variant-impact`, `--litvar`; the console offers all four.
 - **`GET /hint/litvar?gene=`** lists LitVar's nodes under a gene by tier (`RegistryClient.hint_litvar`,
   `registry-client hint litvar`).

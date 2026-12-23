@@ -9,7 +9,6 @@ Every text goes through `PathScrubber`: upstream's skip sentences quote the oper
 read, and that names the path.
 """
 
-from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,6 +18,14 @@ from just_dna_registry.config import Settings
 from just_dna_registry.models.api import EnrichmentReport, LaneAgreementCheck, LitvarCheck, LitvarLocus
 from just_dna_registry.services.enrich import _could_not_ask, paced_gate
 from just_dna_registry.services.runs import PathScrubber
+
+#: How many "could not be compared" lines a leg lists; `withheld_count` has the number.
+WITHHELD_LISTED = 500
+
+#: The most loci one `/check` asks LitVar about. A locus is at least three requests (find the node, read it, its papers)
+#: and two more per allele node, 0.34 s apart, so 60 take minutes: under `enrich_timeout_seconds`, which frees the caller
+#: and not the enrichment permit a publish waits for.
+LITVAR_MAX_LOCI = 60
 
 
 @dataclass(frozen=True)
@@ -35,15 +42,22 @@ class LaneLegs:
 def run_lane_legs(
     legs: LaneLegs, report: EnrichmentReport, spec_dir: Path, settings: Settings, *, offline: bool, declared_use: str
 ) -> None:
+    if legs == LaneLegs():
+        return
     scrub = PathScrubber(settings)
     if legs.repeat_bands:
         report.repeat_bands = _repeat_bands(spec_dir, settings, scrub)
     if legs.drug_labels:
         report.drug_labels = _drug_labels(spec_dir, settings, scrub, declared_use)
     if legs.variant_impact:
-        report.variant_impact = _variant_impact(spec_dir, settings, scrub, legs.impact_threshold, offline)
+        report.variant_impact = _variant_impact(spec_dir, scrub, legs.impact_threshold)
     if legs.litvar:
         report.litvar = _litvar(spec_dir, scrub, offline)
+
+
+def _withheld(said: list[str]) -> dict[str, Any]:
+    """The first `WITHHELD_LISTED` and how many there are: a ClinVar panel has a line for tens of thousands."""
+    return {"withheld": said[:WITHHELD_LISTED], "withheld_count": len(said)}
 
 
 def _unread(source: str, exc: Exception, scrub: Callable[[str], str]) -> LaneAgreementCheck:
@@ -67,7 +81,7 @@ def _repeat_bands(spec_dir: Path, settings: Settings, scrub: Callable[[str], str
         release=result.dataset,
         compared=len(result.compared),
         findings=[scrub(str(finding)) for finding in result.findings],
-        withheld=[f"{format_group_key(key)}: {why}" for key, why in result.withheld],
+        **_withheld([f"{format_group_key(key)}: {why}" for key, why in result.withheld]),
         warnings=[scrub(warning) for warning in result.warnings],
     )
 
@@ -101,63 +115,51 @@ def _drug_labels(
         not_checked=result.not_checked,
         compared=len(result.compared),
         findings=[str(finding) for finding in result.findings],
-        withheld=[f"{subject}: {why}" for subject, why in result.withheld],
+        **_withheld([f"{subject}: {why}" for subject, why in result.withheld]),
         warnings=warnings,
     )
 
 
-def _atlas(settings: Settings) -> tuple[Any, str | None]:
-    """`(client, None)`, or `(None, why)`. Opened only under the operator's switch, as `alphagenome expression` is."""
-    if not settings.proxy_alphagenome:
-        return None, "this server does not ask AlphaGenome's Atlas (REGISTRY_PROXY_ALPHAGENOME)"
-    from just_dna_enricher.atlas_protos import ATLAS_IMPORT_FAILURES, client_absence
-    from just_dna_enricher.locations import env_value
-
-    if not (key := env_value("ALPHAGENOME_API_KEY")):
-        return None, "this server holds no ALPHAGENOME_API_KEY"
-    try:
-        from just_dna_enricher.atlas_client import AtlasError, connect
-    except ATLAS_IMPORT_FAILURES:
-        return None, client_absence()
-    try:
-        return connect(key), None
-    except AtlasError as exc:
-        return None, f"the Atlas could not be reached: {exc}"
-
-
 def _variant_impact(
-    spec_dir: Path, settings: Settings, scrub: Callable[[str], str], threshold: float | None, offline: bool
+    spec_dir: Path, scrub: Callable[[str], str], threshold: float | None
 ) -> LaneAgreementCheck:
+    """The snapshot half only. Upstream can ask the Atlas about a variant too close to `threshold`; a run here holds the
+    process's one enrichment permit, which up to 200 such calls would keep for minutes, so they stay undecided and are
+    named (docs/ROADMAP.md, "The Atlas half of the variant-impact check"). Measured 2026-12-23 over the whole lane:
+    460 variants 6 s, 46,000 variants 59 s and 0.3 GB."""
     from just_dna_enricher.alphagenome_check import VariantImpactError, check_variant_impact
 
-    # Without a threshold the snapshot answers everything, so no client is opened (upstream's own rule).
-    client, why = (None, None) if offline or threshold is None else _atlas(settings)
     try:
-        result = check_variant_impact(
-            spec_dir, client=client, threshold=threshold, offline=offline or client is None, write=False
-        )
+        result = check_variant_impact(spec_dir, threshold=threshold, offline=True, write=False)
     except VariantImpactError as exc:
         return LaneAgreementCheck(warnings=[scrub(f"the variant-impact check could not complete: {exc}")])
-    counted = Counter(reason for _, reason in result.unanswered)
     warnings = [scrub(warning) for warning in result.warnings]
-    if why is not None and result.straddling:
-        warnings.append(f"{len(result.straddling)} variant(s) sit too close to the threshold to decide here: {why}")
+    if result.straddling:
+        warnings.append(
+            f"{len(result.straddling)} variant(s) sit too close to PHRED {threshold} for the snapshot to decide, and "
+            f"this server does not ask the Atlas: `just-dna-enricher alphagenome check --threshold {threshold}`, on "
+            f"your own key, does"
+        )
     return LaneAgreementCheck(
         release=result.dataset,
         compared=len(set(result.decided)),
         findings=[scrub(str(finding)) for finding in result.findings],
-        withheld=[f"{variant}: {reason}" for variant, reason in result.unanswered],
-        unreachable=["alphagenome"] if counted["unreachable"] else [],
-        retired=["alphagenome"] if counted["retired"] else [],
+        **_withheld([f"{variant}: {reason}" for variant, reason in result.unanswered]),
         warnings=warnings,
     )
 
 
 def _litvar(spec_dir: Path, scrub: Callable[[str], str], offline: bool) -> LitvarCheck:
     from just_dna_enricher.clingen_allele import ClingenAlleleClient
-    from just_dna_enricher.litvar import LitvarError, check_literature_coverage, coverage_reason
+    from just_dna_enricher.litvar import LitvarError, check_literature_coverage, coverage_reason, module_loci
 
     try:
+        asked = len(set(module_loci(spec_dir).rsids))
+        if not offline and asked > LITVAR_MAX_LOCI:
+            return LitvarCheck(warnings=[
+                f"nothing was asked: the module names {asked} rsIDs and one request here asks LitVar about at most "
+                f"{LITVAR_MAX_LOCI}. `just-dna-enricher litvar coverage` on your own machine has no such limit"
+            ])
         report = check_literature_coverage(
             spec_dir, offline=offline, client=None if offline else litvar_client(),
             registry=None if offline else ClingenAlleleClient(),
