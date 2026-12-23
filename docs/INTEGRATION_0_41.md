@@ -82,3 +82,12 @@ has the order of the move.
 
 `REGISTRY_HF_REPO_ID` has no default any more. With `REGISTRY_STORAGE_BACKEND=hf` and no repo named, or a private repo,
 the server refuses to boot. `/health` gains `index` (`current`, `pending`, `behind`) on such a server, and only there.
+
+## 5. What changed since the preview
+
+The preview was sent at `6181d64` (2026-12-23). Since then:
+
+- **`start` alone is a key on a lane table with no `chrom` column** (S44): MITOMAP's `mitomap-mmutation` and
+  `mitomap-rtmutation`, whose rows are all chrMT. `lane_rows("mitomap", "mitomap-rtmutation", {"start": [3243]})` answers
+  where it was `422 position_needs_both`, and `lane_tables("mitomap")` lists `start` for both. No call breaks; a table
+  that has a `chrom` still needs both. A client that hides `start` on those two tables can stop.
