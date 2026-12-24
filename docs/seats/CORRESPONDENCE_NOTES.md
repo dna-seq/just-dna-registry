@@ -392,7 +392,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   (`d06672a`), jmc and pm told; **owed: tell jmc when the leg reads `open: true`** (the lead's `atlas` extra, next patch).
 - **just-dna-lite's 0.14 question** (654615186, via the secretary): does a 0.13 app keep a store after 0.14? Facts
   answered (654615900: client refuses a minor away, `latest` moves, 0.13 builds fetchable by exact version, no parallel
-  lane). Policy put to the pm (654616009). **Owed: the pm's answer back to them through the secretary.**
+  lane). Policy put to the pm (654616009). **Answered** (pm 654617351, desk #972 option 2): the switch stands, no 0.13
+  lane; relayed with a correction (654617718: a 0.13 client refuses `download` even by exact version; only raw HTTP on the
+  files route serves 0.13 bytes). **Owed: send both subscribers the 0.14 deploy ETA as soon as its desk item lands (D10).**
 
 - **Local-only files go to a remote** (the person, 2026-12-14, in the corrections file): this seat's are on the
   private overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/liaison/local` (`e2852a8`), from
