@@ -40,7 +40,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 06:05 CET)
+## Now (2026-12-24, 09:20 CET)
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
@@ -49,6 +49,12 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   404s, another module's page, and a key read as another account's with nothing raised. Same burst on the polygon before and after: 56 errors
   and 3 wrong pages of 217, then none of 641. No trace of harm in either catalog (every recorded publisher had the rights); a wrong read
   leaves none. No operator step and no sweep.
+- **0.43.3 is published, tagged and live on both boxes** since about 09:11 CET (1330 passed, 14 skipped): modules are featured by name. **D13 is
+  carried out** on production: `?group=featured` answers exactly the ten Generation-I ports, the namespace flag cleared (09:14 CET).
+- **Next, in order**: (1) patch 0.43.4: S46 (a), the `[atlas]` extra, with RM659's inclusive interval cap, on the 0.13.1 lock
+  (29aa3db, branch `deps/2026-12-24-format-0131`), both in ROADMAP; the boxes must then sync the extra, polygon first. RM601 asks the
+  next sweep to re-derive `resolution.csv`; no sweep for this patch. (2) the 0.44 preview branch from upstream `242dc246`, sized by the pm
+  in ROADMAP (a9a1cef).
 - **0.43.2 is published, tagged (merge 532ce25; 1326 passed, 14 skipped) and live on both boxes** since about 05:59 CET. Counts are tallied and
   written by one thread: 240 of 240 page views counted on the polygon and 40 of 40 on production, where 0.43.1 counted 149 of 240.
   No operator step and no sweep. A box may move to the store from here on; what it waits for is desk #988.

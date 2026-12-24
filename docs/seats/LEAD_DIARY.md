@@ -32,4 +32,4 @@
 - 2026-12-21: 0.39.0 (format 0.12) published, deployed and swept on both servers; the pm's integration ledger opened the 0.39.1 patches.
 - 2026-12-22: 0.39.1 published and deployed, `mitomap_miss` rebuilt over the new ClinVar; 0.39.2 built and cut.
 - 2026-12-23: 0.39.2 and 0.39.3 published and deployed, 0.40.0 published (deploy by desk #949); the rsID index built on whale: lookups 17 s to 0.9 s, the suite 97 to 25 minutes; 0.40.1 published (format 0.12.3); the HuggingFace store built on 0.41 (index, offline reader, the move; its live trial is desk #951).
-- 2026-12-24: 0.43.0, 0.43.1 and 0.43.2 deployed on both servers: requests no longer share a database connection, every view is counted; the HuggingFace store trial passed whole, production waits on its folder and key (desk #988).
+- 2026-12-24: 0.43.0 to 0.43.3 deployed on both servers: ten modules featured by name on production (D13), requests no longer share a database connection, every view is counted; the HuggingFace store trial passed whole, production waits on its folder and key (desk #988).
