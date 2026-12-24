@@ -389,7 +389,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **2026-12-24 relays**: 0.13.1 to lead and pm (654613359: RM601, RM664, RM659 with our cap's off-by-one at
   `publish.py:793` read not run, RM662 and the rest). 0.14 preview page confirmed (654613558) and passed to pm and lead
   (654613651). 0.43.2 to jmc (654613958) and the secretary for just-dna-lite (654614094). **S46 answered and archived**
-  (`d06672a`), jmc and pm told; **owed: tell jmc when the leg reads `open: true`** (the lead's `atlas` extra, next patch).
+  (`d06672a`), jmc and pm told; the leg reads open since 0.43.4, jmc told (654636545).
 - **just-dna-lite's 0.14 question** (654615186, via the secretary): does a 0.13 app keep a store after 0.14? Facts
   answered (654615900: client refuses a minor away, `latest` moves, 0.13 builds fetchable by exact version, no parallel
   lane). Policy put to the pm (654616009). **Answered** (pm 654617351, desk #972 option 2): the switch stands, no 0.13
@@ -398,6 +398,8 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **S45 answered and archived** (`d41fe67`, placed in 0.44 = format 0.14; just-dna-lite told 654618820). Inbox empty.
   0.44's preview breakage goes upstream through this seat. **The 0.13.1 lock handed to the lead** (pm 654617817):
   branch `deps/2026-12-24-format-0131` `29aa3db`, lock only, pushed (654619084); worktree unlocked.
+- **0.43.3 and 0.43.4** (live 10:03 CET; the trio at 0.13.1, merged by the lead) relayed to both (654636545, 654636659).
+  The weekly bump re-locked on `08a79ba` (httpx2/httpcore2 only; nothing else moves) and its suite restarted.
 
 - **Local-only files go to a remote** (the person, 2026-12-14, in the corrections file): this seat's are on the
   private overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/liaison/local` (`e2852a8`), from
