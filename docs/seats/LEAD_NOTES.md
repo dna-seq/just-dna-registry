@@ -38,19 +38,17 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (V36's route test, 2026-12-22).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 03:30 CET)
+## Now (2026-12-24, 04:10 CET)
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
-- **Urgent, under way: 0.43.1** (branch and worktree `0.43.1`, venv of `0.43`, cut at a4ed68f). Every release since the first ran
-  all requests on one SQLite connection, so requests running together read each other's rows: 500s, false 404s, another module's page,
-  **and a key read as another account's, with nothing raised** (890 of 140,000 lookups in a test). Now one connection per request.
-  Reproduced live on the polygon on 0.43.0: 16 readers for 10 s gave 50 errors, 6 false 404s, 3 wrong pages. No trace of harm: every
-  version with a recorded publisher (71 production, 131 polygon) was published by an account with the rights; a wrong *read* leaves none.
-  - Suite on whale: `/home/seats/lead-run-0.43.1.log`. Green: merge `--no-ff` into main, `release-tail.py publish 0.43.1 --commit M
-    --push --deploy` (a patch, ungated), repeat the burst of concurrent reads on the polygon, then production, count `unhandled error` in the journal.
-  - Then: tell correspondence (consumers should move), the pm and the person. `IndexKeeper._commits` (ROADMAP, the store) comes before
-    any box moves to the store.
+- **0.43.1 is published, tagged (merge 6ecf689; 1321 passed, 14 skipped) and live on both boxes** since 04:03 CET: one database
+  connection per request. Every release before it ran all requests on one, so requests running together read each other's rows: 500s, false
+  404s, another module's page, and a key read as another account's with nothing raised. Same burst on the polygon before and after: 56 errors
+  and 3 wrong pages of 217, then none of 641. No trace of harm in either catalog (every recorded publisher had the rights); a wrong read
+  leaves none. No operator step and no sweep.
+- **Next patch, unattended:** two ROADMAP items under the store, `IndexKeeper._commits` (before any box moves to the store) and the view
+  counts skipped under load.
 
 - **0.42 is done on both boxes**: 0.42.0 live since 20:52 CET, straight from 0.39.3; 64 of 64 and 33 of 33 republished, nothing held;
   `/upgrade/status` reads every module current on 0.13.0. `mitomap_miss` rebuilt after the sweeps (its old build is kept beside it).

@@ -1427,6 +1427,9 @@ the two disagree). Upstream cut `v0.13.0`, so size the floors against the cut, n
 
 ## The HuggingFace store and its read-only mirror (requirements by the pm, 2026-12-22, D9)
 
+- **View and download counts are skipped when reads run together (0.43.1).** owner: lead; `unattended`, in the next patch. A count
+  gives up after 250 ms, and its commit waits for every reader: 204 of 641 were skipped on the polygon in a burst of 16 to 40 readers, 18
+  of 85 on production at 16. Counts sent to one writer in the process, which batches them, would neither wait in the read nor be lost.
 - **Before a box moves to the store: `IndexKeeper._commits` must not open the database file.** owner: lead; `unattended`, in the
   next patch. It opens `registry.db` as a plain file after every write request and closes it. On Linux, closing any descriptor of a
   file drops every lock this process holds on it, SQLite's included, so an operator's command running beside the server could write
