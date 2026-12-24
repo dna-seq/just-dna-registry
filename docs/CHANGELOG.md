@@ -30,6 +30,12 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `null` on a CC BY lane. The console, `registry-client caches`, `lanes` and `lane-rows` print it.
 - **`registry warm-caches --verify` prints why a file could not be judged** as upstream's code (`hub_unavailable`, `no_pull_record`, ...).
 
+- **`registry upgrade` states `species: 9606` on a module older than the field**, on a human build, when it re-publishes it, so the
+  successor does not carry `missing_species` for good. `content_signature` does not move. It is never a reason to re-publish by itself.
+  **A module its author closed is left as it is**: the added line would drop the closure, so it keeps the warning and reads as human.
+- **A sweep no longer rewrites a `variants.csv` with nothing to migrate.** It wrote other line ends and empty columns into it, which moved
+  the file's hash and dropped the author's closure. A module whose rows are migrated still loses it: its rows did change.
+
 ## [0.43.4] — 2026-12-24
 
 **Client surface:** unchanged.

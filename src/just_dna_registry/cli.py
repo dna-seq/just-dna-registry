@@ -1168,6 +1168,8 @@ def _describe_upgrade(prep: VersionUpgradePlan, *, recompile: bool) -> str:
         bits.append(prep.verdict.describe())
     if not bits:  # only a forced schema recompile is left
         bits.append(f"schema recompile, no content change ({prep.gap.describe()})")
+    if prep.states_species:
+        bits.append("states species 9606")
     return ", ".join(bits)
 
 

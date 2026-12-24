@@ -1587,6 +1587,12 @@ and this list is corrected.
     immutable manifest. The pm's default: the sweep states `species: 9606` where `module_species` read
     `pre_0_14_default`, only if a test shows `content_signature` unchanged by it (upstream measured that); else the
     warning stays and is counted. The lead measures and reports which.
+    **Built, with one exception (the lead, 2026-12-24).** Measured on copies of every current module, 34 on production and 65 on
+    the polygon: stating 9606 moved no `content_signature` and cleared `missing_species` on all 65 compiled both ways, and it would
+    have dropped the closure of every closed module, 6 and 22. So the sweep states it only on a module nobody closed, on a
+    human build (`upgrade.stating_human`). Rejected: stating it everywhere, which discards 28 people's or tools' word that a
+    module is finished for a fact every reader already assumes; stating it nowhere, which leaves the warning on the other 71.
+    Found on the way and fixed: the sweep re-serialized a `variants.csv` it had nothing to change in, and that alone dropped closures.
 11. **D4: our note `INTEGRATION_0_44.md`**, the API reference's stamp, `console/src/types.ts`, and the `Client surface:`
     line (`list_modules` gains `species`).
 

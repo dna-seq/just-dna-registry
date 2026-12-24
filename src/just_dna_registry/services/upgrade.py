@@ -34,9 +34,10 @@ from just_dna_compiler.compiler import _FACT_TABLES, AUTHORED_NON_KIND_TABLES, T
 from just_dna_format.alleles import split_genotype
 from just_dna_format.identity import parse_version
 from just_dna_format.layout import sidecar_spellings
-from just_dna_format.manifest import Contribution, GenePanelSpec, ModuleManifest
+from just_dna_format.manifest import Contribution, GenePanelSpec, ModuleManifest, module_species
 from just_dna_format.sources import SourceRow
 from just_dna_format.spec import Defaults, ModuleInfo, ModuleSpecConfig, StudyRow, VariantRow
+from just_dna_format.spelling import ASSEMBLIES
 from just_dna_format.vrs import is_substitution
 from pydantic import BaseModel, Field
 
@@ -69,7 +70,7 @@ from just_dna_registry.specfiles import (
 )
 from just_dna_registry.storage.base import StorageBackend, version_key
 from just_dna_registry.sweep_report import HELD_NEEDS_ONLINE, HELD_STALE
-from just_dna_registry.version import contract_compatible, installed_compiler, installed_enricher
+from just_dna_registry.version import HUMAN, contract_compatible, installed_compiler, installed_enricher
 
 # The columns `VariantRow.upgraded()` may set, mirrored back into the CSV. `state` stays present
 # (trimmed to a derived mirror of `direction`); the booleans are only ever set True or left blank.
@@ -159,11 +160,16 @@ def plan_variants_upgrade(variants_csv_text: str) -> UpgradePlan:
                 out[col] = cell
         out_rows.append(out)
 
+    # Nothing to back-populate returns the authored bytes, not a re-serialization of them: through 0.43 this wrote
+    # `\r\n` line ends and empty 0.3 columns into every spec a sweep touched, which moves the file's hash and so
+    # drops the author's closure (0.44).
+    if not upgradable:
+        return UpgradePlan(total_rows=total, upgradable_rows=0, migrated_variants_csv=variants_csv_text)
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=out_fields, extrasaction="ignore", restval="")
     writer.writeheader()
     writer.writerows(out_rows)
-    migrated = buf.getvalue() if total else variants_csv_text
+    migrated = buf.getvalue()
     return UpgradePlan(
         total_rows=total,
         upgradable_rows=upgradable,
@@ -292,6 +298,33 @@ def trim_unknown_yaml_keys(yaml_text: str) -> tuple[str, list[str]]:
     for container, key, _ in offenders:
         del container[key]
     return yaml.safe_dump(doc, sort_keys=False), [path for _, _, path in offenders]
+
+
+def stating_human(yaml_text: str, manifest: ModuleManifest) -> str | None:
+    """`module_spec.yaml` with `species` stated for a module that predates the field, or `None` to leave it (0.44).
+
+    Compiled by format 0.14, a spec with no `species` carries `missing_species` in an immutable manifest. Every module
+    published before the field is read as human, so the re-publish writes down what readers already assume, and only
+    that: the build must be a human one too, or the default is a guess. `content_signature` does not move for 9606
+    (upstream's rule; measured on every module of both servers, 2026-12-24).
+
+    **A closed module is left alone.** Its closure is a person's word over these exact bytes, one added line drops it,
+    and every closed module on both servers would have lost it. It keeps the warning and is still read as human."""
+    if module_species(manifest).source != "pre_0_14_default":
+        return None
+    if manifest.verification is not None and manifest.verification.closure is not None:
+        return None
+    assembly = ASSEMBLIES.get(manifest.genome_build)
+    doc = yaml.safe_load(yaml_text)
+    if assembly is None or assembly.taxon != HUMAN or not isinstance(doc, dict) or "species" in doc:
+        return None
+    stated = f"{yaml_text.rstrip()}\nspecies: {HUMAN}\n"
+    # Appended as text, so the author's comments and order survive; a document it does not fit (flow style, an
+    # explicit end marker) is left as it is rather than rewritten.
+    try:
+        return stated if yaml.safe_load(stated) == {**doc, "species": HUMAN} else None
+    except yaml.YAMLError:
+        return None
 
 
 #: The scales a contract gap comes in. `contract` is the only one that acts on its own, because it is
@@ -495,6 +528,10 @@ class VersionUpgradePlan(BaseModel):
     #: record covers with every driving axis measured `False` moved nothing, so re-publishing would
     #: reproduce the stored bytes. See `DeclaredMovement.refutes_a_contract_gap`.
     declared: DeclaredMovement = Field(default_factory=DeclaredMovement)
+
+    #: Whether the re-publish writes `species: 9606` into a spec that predates the field (`stating_human`, 0.44).
+    #: Never a reason to act on its own.
+    states_species: bool = False
 
     #: Whether the re-publish re-derives its resolutions rather than carrying them (M12): the stored
     #: `resolution.csv` holds a row that names no `source_release`, which no 0.8 run writes. See
@@ -892,6 +929,9 @@ def prepare_version_upgrade(
         files[fname] = text.encode("utf-8")
     if "variants.csv" in specs:
         files["variants.csv"] = plan.migrated_variants_csv.encode("utf-8")
+    stated = stating_human(files[SPEC_YAML].decode("utf-8"), manifest)
+    if stated is not None:
+        files[SPEC_YAML] = stated.encode("utf-8")
     # **Measured only when the answer could still change the decision.** A contract gap, pending 0.3
     # drift or a `--trim` drop each act on their own, and probing under a pending migration would
     # measure the migration rather than the compiler: `files` carries the *migrated* rows, so the
@@ -936,6 +976,7 @@ def prepare_version_upgrade(
         gap=gap,
         verdict=verdict,
         declared=declared,
+        states_species=stated is not None,
         rederive=rederive,
         needs_online=rederive and not local_sequences and needs_online_rederive(files),
         rederive_subjects=rederive_subjects(resolution) if rederive else 0,
@@ -1021,6 +1062,8 @@ def _upgrade_changelog(prep: VersionUpgradePlan, version: str) -> str:
         )
     if not parts:
         parts.append("recompiled to the current just-dna-format contract (no content change)")
+    if prep.states_species:
+        parts.append(f"states `species: {HUMAN}` (human), which every reader already assumed of a module this old")
     return f"Automated upgrade of {version}: " + "; ".join(parts) + "."
 
 

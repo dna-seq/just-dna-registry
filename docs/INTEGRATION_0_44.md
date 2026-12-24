@@ -36,5 +36,7 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
 
 ## 4. Known limits
 
+- After this release's sweep a module older than 0.14 states `species: 9606`, unless its author closed it: a closed one keeps its
+  closure and carries the warning `missing_species`. Read `species` on the card or version, which answers 9606 for both.
 - `GET /variants` and `/genes/{symbol}/claims` name each claim's `genome_build` and not its species.
 - While upstream's preview is stamped 0.13, a module that does not state its species reads as human whatever its build. State it.
