@@ -194,3 +194,17 @@ A release date given to another seat or a person is worded as an ETA, after a lo
 about what a server does or holds is checked on that server just before it is posted, and says when it was checked. Rejected:
 the narrower rules the lead proposed (dates against the deploy rule only, a probe before "live or not live" only), and promised
 dates corrected afterwards, which cost three posts in 15 minutes on 2026-12-20.
+
+## D13 — the starter set is the Generation-I ports, featured per module (2026-12-24)
+
+The person, in the pm's session, 2026-12-24, after `just-dna-seq` was featured whole on production (20 modules): "feature
+what matches the v1 port of just-dna-lite in spirit first, then we'll see".
+
+The v1 port is the set just-dna-lite's `docs/V1_PARITY.md` lists as ported from Generation I: coronary, vo2max,
+lipidmetabolism, longevitymap, thrombophilia, superhuman, cardio, cancer, pathogenic and pharmgkb (Gen-I's `just_drugs`),
+all ten published in `just-dna-seq`. Those ten are the featured set; the other ten modules of that namespace are not.
+Featuring has been per namespace since 0.4, so it cannot say this: a module gets its own featured flag, set and cleared by
+the admin CLI, read by the listing, `?group=featured` and the store's `index.json` (D9 item 4). The namespace flag stays
+featured until the module flags are set, so the starter set never reads empty meanwhile. "Then we'll see" leaves the set
+open to change. Rejected: moving the other ten to another namespace, which a rename makes an alias for good and which
+spends their names for a listing choice; leaving the namespace featured, which is not what was asked.

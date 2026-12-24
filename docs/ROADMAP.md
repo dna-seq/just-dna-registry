@@ -1457,6 +1457,11 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
    namespace on production is featured (`group=featured` answers 0). The lead features `just-dna-seq` on production
    (the admin `feature` command), which marks exactly the 19 `just-dna-lite` now keeps in its own yaml, and the index
    carries the flag. Which set `just-dna-lite` installs stays its call.
+   **Narrowed by D13 (2026-12-24):** the featured set is the ten Generation-I ports (just-dna-lite's `V1_PARITY.md`),
+   not the whole namespace, so featuring becomes per module: a flag on the module, `registry feature-module` /
+   `unfeature-module` beside the namespace commands, honoured by the listing's featured-first order, `?group=featured`,
+   the card and `catalog_index` (a field the store's reader answers, or names in `EXCLUDED_*`). The namespace flag is
+   cleared only after the ten module flags are set and `?group=featured` reads back exactly those ten.
 5. **The levers stay apart.** `storage_backend` and `REGISTRY_MODE` are read independently, and a test boots each mode
    on each backend. The index is written because the backend is `hf`, never because the mode is `prod`. One weld to
    remove: `hf_repo_id` defaults to `just-dna-seq/registry`, so a test box switched to `hf` would write into
