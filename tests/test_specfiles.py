@@ -12,6 +12,7 @@ import csv
 import json
 from pathlib import Path
 
+import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 from format_checkout import FORMAT_CHECKOUT
@@ -752,6 +753,52 @@ def test_the_prediction_model_tables_survive_publish_download_and_sweep(pgx_clie
             assert (dest / table).with_suffix(".parquet").is_file(), (version, table)
         assert {"model_terms.csv", "score_references.csv"} <= {e.name for e in manifest.inputs}
         assert "catalog_score_terms.csv" in {e.name for e in manifest.derived or []}
+
+
+_RULES_EXAMPLE = FORMAT_CHECKOUT / "reference_examples" / "hart_2013"
+#: 0.14 (upstream RM28, RM587): written only by a module whose `meta.csv` states prediction rules.
+_RULES_PARQUET = "meta_rules.parquet"
+
+
+def test_a_modules_prediction_rules_are_stored_attested_and_served(pgx_client, tmp_path) -> None:
+    """The rules file is optional, so nothing here may name it: it reaches a downloader because the manifest attests it,
+    survives the sweep, and an altered copy fails the check a download makes."""
+    from just_dna_registry.services.upgrade import upgrade_version
+
+    rules = _RULES_EXAMPLE / "meta.csv"
+    if not rules.is_file() or "rule_set" not in rules.read_text(encoding="utf-8").splitlines()[0]:
+        pytest.skip("just-dna-format's hart_2013 example, with its rules, is not checked out")
+    authored = len(list(csv.DictReader(rules.read_text(encoding="utf-8").splitlines())))
+    published = pgx_client.post(
+        "/api/v1/modules/just-dna-seq/hart_2013/versions",
+        data={"version": "1.0.0"},
+        files=[
+            ("files", (p.name, p.read_bytes(), "text/plain"))
+            for p in sorted(_RULES_EXAMPLE.iterdir()) if p.suffix in (".csv", ".yaml", ".md")
+        ],
+        headers={"Authorization": "Bearer mk_live_testkey"},
+    )
+    assert published.status_code == 201, published.text
+    first = ModuleManifest.model_validate(published.json())
+    assert _RULES_PARQUET in {entry.name for entry in first.artifact.files}
+
+    state = pgx_client.app.state
+    swept = upgrade_version(
+        repo=state.repo, storage=state.storage, settings=state.settings,
+        namespace="just-dna-seq", name="hart_2013", version="1.0.0", manifest=first, recompile=True,
+    )
+    assert swept is not None
+    sdk = RegistryClient("http://testserver", transport=sdk_transport(pgx_client))
+    for version in ("1.0.0", swept[0]):
+        dest = tmp_path / version
+        sdk.download("just-dna-seq", "hart_2013", version, dest)
+        assert pl.read_parquet(dest / _RULES_PARQUET).height == authored, version
+
+    manifest = swept[1]
+    stored = state.storage.root / "just-dna-seq" / "hart_2013" / swept[0] / _RULES_PARQUET
+    stored.write_bytes(stored.read_bytes() + b"x")
+    with pytest.raises(Exception, match=_RULES_PARQUET):
+        sdk.download("just-dna-seq", "hart_2013", manifest.identity.version, tmp_path / "altered")
 
 
 #: A PGx module that genuinely joins to nothing: rsID-keyed haplotypes with no coordinate column at
