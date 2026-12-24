@@ -1556,7 +1556,10 @@ and this list is corrected.
 2. **Species, read through `module_species`, never the raw key** (RM652, RM666, RM667). The card, the version list and
    the listing carry `species`, its `source` (`stated`, `pre_0_14_default`, `genome_build`, `unknown`) and the build;
    `GET /modules` gains `?species=` (a taxon id), where `unknown` matches nothing; `catalog_index` carries the field or
-   names it in `EXCLUDED_*` (D9); the console shows species beside the build. A duplicate is still told by
+   names it in `EXCLUDED_*` (D9); the console shows species beside the build. Since RM679 (upstream `525e218c`) the card
+   reads species through upstream's `species_from_fields`, never a reading of ours, and T2T-CHM13v2.0 is a human build;
+   the preflights and the publish meet RM679's new refusals (a known name on the wrong taxon, a non-human spec with no
+   build) as `422` findings, like any other. A duplicate is still told by
    `content_signature` (stating `9606` leaves it alone; a stated dog taxon moves it), never by `artifact.digest`.
 3. **A non-human module is withheld from a client older than 0.14** (upstream: a 0.13 reader drops the species without a
    word). The guarded calls already refuse a 0.13 client; what stays to decide is the unguarded routes and a request
@@ -1564,7 +1567,9 @@ and this list is corrected.
 4. **`SpeciesMismatch` is the caller's error.** On `/check`, `/derived` and `/drafts`, a human-only pass asked of a
    non-human module answers `422 species_mismatch` naming the pass, from its own arm above any `ValueError` arm (the
    subclass-order rule). At publish, the human-only passes are asked `require_species` first and reported skipped with
-   the reason, never a refusal of the publish (a skip is not a gate).
+   the reason, never a refusal of the publish (a skip is not a gate). If upstream's RM683 part 1 lands in 0.14
+   (rsID placement through Ensembl for dog, cat, cattle, horse and mouse), the gate declines only what upstream still
+   declines: it asks `require_species`, never a species list of ours.
 5. **The new optional files are stored, attested, served and verified**: `meta_rules.parquet` (RM28, RM587) and
    `gwas_summary_stats.parquet` with its `.csv`, a derived table that travels in `derived/` (RM609). Check
    `RECOGNIZED_SPEC_FILES` and the `SIGNATURE_INPUTS` disjointness test before the `.csv` goes in `derived/`.
@@ -1580,16 +1585,20 @@ and this list is corrected.
 9. **Smaller reads.** `RsidStatus.replayed` (RM633) turns the *cannot say* in the 0.39 replay note into an answer;
    `EnrichmentResult.spellable_deletions` (RM656) reaches `/check`; `ExpressionError.result` (RM665) is read in
    `services/passes.py`; `CpicRecommendation.activity_score` is text or `None` (RM642) and no skip text is matched
-   (RM625); `draft-model-terms`' new flags (RM626, RM620) pass through `/drafts` where it offers that drafter.
+   (RM625); `draft-model-terms`' new flags (RM626, RM620) pass through `/drafts` where it offers that drafter;
+   `compilation.diplotype_ambiguities` (RM266, merged on `0.14`) reaches the card or `EXCLUDED_*` beside
+   `diplotype_pairs`.
 10. **The sweep and an unstated species.** Recompiled by 0.14, every pre-0.14 module would carry `missing_species` in an
     immutable manifest. The pm's default: the sweep states `species: 9606` where `module_species` read
     `pre_0_14_default`, only if a test shows `content_signature` unchanged by it (upstream measured that); else the
-    warning stays and is counted. The lead measures and reports which.
+    warning stays and is counted. **Measured by the lead (bc7ad40, 2026-12-24 11:10 CET, 34 production and 65 polygon
+    modules):** stating it moves no signature, but drops the closure of all 28 closed modules. So the sweep states it on
+    every module nobody closed and leaves a closed one alone with its warning; both read as human. Accepted by the pm.
 11. **D4: our note `INTEGRATION_0_44.md`**, the API reference's stamp, `console/src/types.ts`, and the `Client surface:`
     line (`list_modules` gains `species`).
 
 Not built upstream, nothing to code: GTEx expression (RM555), the offline GWAS Catalog lane (RM607, RM608), RM669,
-RM266, codes on errors (RM378).
+codes on errors (RM378).
 
 - **Readers move first.** A 0.13 reader refuses a 0.14 manifest (it lacks `species` and carries new warning codes), so
   both boxes and `registry-client` are on 0.14 before anything is compiled with it: the minor, then its sweep, the same
