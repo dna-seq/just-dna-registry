@@ -47,7 +47,7 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **`/derived?passes=gwas-summary-stats&study=GCST...&offline=false` fills that table** from the GWAS Catalog studies you name (upstream
   RM609): what each measured for the module's variants, with a study it could not read named apart from one that lacks the variant.
   Live only, charged to the `gwas_catalog` allowance, at most 5 studies and 300 lookups per request, and a study whose file has no index
-  only up to 200 MB (`REGISTRY_GWAS_SUMMARY_STATS_*`).
+  only up to 200 MB, shared by the request's studies (`REGISTRY_GWAS_SUMMARY_STATS_*`).
 - **`/drafts?source=gwas` starts a module from one gene or one trait** (upstream RM608): a `variants.csv` row per rsID the GWAS Catalog
   associates with it, for a person to finish, and the published effects in `gwas_effects.csv`.
 - **An offline `gwas` pass answers from a dated GWAS Catalog release** (upstream RM607) where the server holds the new lane `gwas_catalog`;

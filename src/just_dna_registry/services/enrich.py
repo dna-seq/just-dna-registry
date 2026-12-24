@@ -1393,7 +1393,10 @@ def declined_sentence(declined: Any, link: Any = None) -> str:
     if link is None:
         return f"{human}: nothing was resolved, and {unchecked}"
     if link.outcome == "asked":
-        return f"{human}; Ensembl's {link.species} was asked where each rsID sits on {link.served}, and {unchecked}"
+        return (
+            f"{human}; Ensembl's {link.species} was asked where each rsID sits on {link.served}, and {unchecked}. "
+            f"The compiler does not apply those positions: copy them from resolution.csv into variants.csv"
+        )
     why = {
         "other_build": f"Ensembl serves {link.species} on {link.served}, not on this module's {link.genome_build}",
         "not_asked": f"this run was offline, and only live Ensembl knows {link.species}",
@@ -1862,8 +1865,16 @@ def unresolved_hint(outcome: EnrichOutcome, settings: Settings) -> str:
             f"by rsID alone has no position."
         )
     if outcome.declined is not None:
+        if outcome.unreachable_rsids:
+            # Asked and not answered, for some or all: the author has nothing to fix until a re-run.
+            return (
+                f"Ensembl did not answer for {len(outcome.unreachable_rsids)} rsID(s) "
+                f"({', '.join(outcome.unreachable_rsids[:5])}), so nothing is known of where they sit: re-run first. "
+                f"{_place_another_organism(outcome.species_link)}"
+            )
+        placed = "Ensembl placed every rsID" if not outcome.unresolved else f"{len(outcome.unresolved)} variant(s) have no position"
         return (
-            f"{len(outcome.unresolved)} variant(s) have no position, and "
+            f"{placed}, and "
             f"{declined_sentence(outcome.declined, outcome.species_link)}. {_place_another_organism(outcome.species_link)}"
         )
     if outcome.unreachable_rsids and outcome.offline:

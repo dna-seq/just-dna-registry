@@ -19,13 +19,17 @@ The enricher is imported lazily, as in `services/enrich.py`: a client install ha
 import csv
 import io
 import logging
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from just_dna_registry.config import Settings
 from just_dna_registry.models.api import ProxyLiveLeg
 from just_dna_registry.services.enrich import paced_gate, shared_sequences
+from just_dna_registry.services.publish import PublishError, normalize_spec
 
 logger = logging.getLogger("registry.passes")
 
@@ -296,12 +300,21 @@ def _gene_metrics(spec_dir: Path, settings: Settings, offline: bool, clients: An
     )
 
 
+def _csv_rows(data: bytes) -> list[dict[str, str]]:
+    """An uploaded CSV's rows for an estimate, read as the compiler reads it: any line ending, headers stripped. Empty
+    where it does not parse, which the run then refuses."""
+    try:
+        rows = list(csv.DictReader(io.StringIO(data.decode("utf-8", errors="replace"), newline="")))
+    except csv.Error:
+        return []
+    return [{str(k).strip(): v for k, v in row.items() if isinstance(v, str)} for row in rows]
+
+
 def _csv_column(data: bytes | None, column: str) -> set[str]:
     """The distinct non-empty values of one column of an uploaded CSV, for estimating a charge."""
     if not data:
         return set()
-    rows = csv.DictReader(io.StringIO(data.decode("utf-8", errors="replace")))
-    return {value.strip() for row in rows if (value := (row.get(column) or "").strip())}
+    return {value.strip() for row in _csv_rows(data) if (value := (row.get(column) or "").strip())}
 
 
 #: The model-term tables the gnomAD pass asks about on format 0.12 (upstream's `model_frequencies`, RM542/RM574): the
@@ -320,7 +333,7 @@ def _model_term_lookups(data: bytes | None) -> int:
     if not data:
         return 0
     total = 0
-    for row in csv.DictReader(io.StringIO(data.decode("utf-8", errors="replace"))):
+    for row in _csv_rows(data):
         if not (row.get("effect_allele") or "").strip():
             continue
         placed = (row.get("chrom") or "").strip() and (row.get("start") or "").strip()
@@ -334,32 +347,36 @@ STUDY_REQUESTS = 6
 
 
 def _spec_table(uploads: dict[str, bytes], name: str) -> bytes | None:
-    return next((data for rel, data in uploads.items() if rel.rsplit("/", 1)[-1] == name), None)
+    """The upload's `name` table: the one nearest the root, and never a log's copy, as `plan_layout` reads it."""
+    found = [rel for rel in uploads if rel.rsplit("/", 1)[-1] == name and not rel.startswith("logs/")]
+    return uploads[min(found, key=lambda rel: rel.count("/"))] if found else None
 
 
-def summary_stat_lookups(uploads: dict[str, bytes], studies: list[str]) -> int:
-    """How many range requests the summary-statistics pass would make: one per study and distinct authored variant.
+def spec_subjects(uploads: dict[str, bytes]) -> list[Any]:
+    """The module's own variants, by upstream's reading of the normalized spec: every table that names one (0.44).
 
-    Read off `variants.csv`, the table whose rows carry an identity here; a pharmacogene table's sites are not counted."""
-    data = _spec_table(uploads, "variants.csv")
-    if not data:
-        return 0
-    rows = csv.DictReader(io.StringIO(data.decode("utf-8", errors="replace")))
-    named = {tuple((row.get(c) or "").strip() for c in ("rsid", "chrom", "start", "ref")) for row in rows}
-    return len({key for key in named if any(key)}) * len(studies)
+    What a live leg is sized from. A count off `variants.csv` alone let a spec whose variants sit in another table, or
+    under a decoy, ask for any number at the price of none. Empty where the spec cannot be read: the run refuses it."""
+    from just_dna_compiler.compiler import load_spec_variants
+    from just_dna_enricher.enrich import EnrichmentError, collect_subjects, spec_genome_build
 
-
-def species_lookups(uploads: dict[str, bytes]) -> int:
-    """How many rsIDs an animal module would ask Ensembl's own species about: those authored with no position."""
-    data = _spec_table(uploads, "variants.csv")
-    if not data:
-        return 0
-    rows = csv.DictReader(io.StringIO(data.decode("utf-8", errors="replace")))
-    return len({rsid for row in rows if (rsid := (row.get("rsid") or "").strip()) and not (row.get("chrom") or "").strip()})
+    with tempfile.TemporaryDirectory() as tmp:
+        spec_dir = Path(tmp) / "spec"
+        for rel, data in uploads.items():
+            dest = spec_dir / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+        try:
+            normalize_spec(spec_dir)
+            variants, _errors, _warnings = load_spec_variants(spec_dir)
+            return collect_subjects(spec_dir, variants, spec_genome_build(spec_dir), include_study_proxies=False)
+        except (EnrichmentError, PublishError, yaml.YAMLError, UnicodeDecodeError, csv.Error):
+            return []
 
 
 def estimate_charges(
-    uploads: dict[str, bytes], commands: list[str], settings: Settings, studies: list[str] | None = None
+    uploads: dict[str, bytes], commands: list[str], settings: Settings, studies: list[str] | None = None,
+    lookups: int = 0,
 ) -> dict[str, int]:
     """What the requested passes' live legs will spend, per `pacing.UPSTREAMS` budget, read off the spec
     before anything runs, so a caller past their allowance is told before the work rather than after.
@@ -382,7 +399,7 @@ def estimate_charges(
     if "gwas" in commands:
         add("gwas_catalog", len(rsids))
     if "gwas-summary-stats" in commands and studies:
-        add("gwas_catalog", STUDY_REQUESTS * len(studies) + summary_stat_lookups(uploads, studies))
+        add("gwas_catalog", STUDY_REQUESTS * len(studies) + lookups)
     if "frequencies" in commands and leg_open(settings, "gnomad"):
         # Since format 0.12 the pass also asks about every model term (0.39), so a genome-wide score is refused by
         # the allowance before any request rather than after its first thousand.
@@ -449,6 +466,24 @@ def _gwas(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcome:
     )
 
 
+def _positions_to_ask(spec_dir: Path) -> int:
+    """Distinct positions the summary-statistics pass would look up in each study, from the table it reads."""
+    from just_dna_compiler.compiler import load_csv_rows
+    from just_dna_enricher.enrich import EnrichmentError
+    from just_dna_enricher.enrich.subjects import module_resolution_rows
+    from just_dna_format.resolution import ResolutionRow
+
+    table = spec_dir / "resolution.csv"
+    if not table.is_file():
+        return 0
+    rows, _errors, _warnings = load_csv_rows(table, ResolutionRow, table.name)
+    try:
+        asked = module_resolution_rows(spec_dir, rows)
+    except EnrichmentError:
+        return 0  # the pass reads the same rows before it asks anything, and refuses in its own words
+    return len({(r.chrom, r.start) for r in asked if r.start is not None})
+
+
 def _summary_stats(spec_dir: Path, settings: Settings, offline: bool, studies: list[str]) -> PassOutcome:
     """Named studies' harmonised tests of the module's variants, nulls included (0.44, upstream RM609). Live only.
 
@@ -467,11 +502,20 @@ def _summary_stats(spec_dir: Path, settings: Settings, offline: bool, studies: l
         return PassOutcome(command, "skipped", "offline: studies' files are read live, there is no snapshot (ask with offline=false)")
     if not studies:  # the route refuses this before the run; said here so the pass never guesses
         return PassOutcome(command, "skipped", "no study was named")
+    positions = _positions_to_ask(spec_dir)
+    if positions * len(studies) > settings.gwas_summary_stats_max_lookups:
+        # The route refused on the module's subjects; `resolution.csv` can place one of them at many positions.
+        return PassOutcome(
+            command, "skipped",
+            f"nothing was asked: {positions} position(s) in resolution.csv times {len(studies)} study(ies) is over this "
+            f"server's {settings.gwas_summary_stats_max_lookups} lookups per request",
+        )
     client = SummaryStatsClient(gate=paced_gate("gwas_summary_stats", DEFAULT_REQUEST_INTERVAL))  # as in `_gwas`
     try:
         result = enrich_gwas_summary_stats(
             spec_dir, studies, mode=settings.enrich_mode, offline=False, write=True, client=client,
-            declared_use=settings.declared_use, max_stream_mb=settings.gwas_summary_stats_max_stream_mb,
+            declared_use=settings.declared_use, # Upstream's limit is per file; ours is per request, so the studies share it.
+            max_stream_mb=max(1, settings.gwas_summary_stats_max_stream_mb // len(studies)),
         )
     except SummaryStatsUnavailable as exc:
         return _unanswered(command, exc)

@@ -1623,6 +1623,10 @@ holding the cut).
       table alone: its rows are dated by live Ensembl, and our reasons compare with this box's human releases.
     - RM607 and RM555: the lanes `gwas_catalog` and `gtex_eqtl`, by keyed lookup. Neither is published, and that was a `500` here.
     - RM608: `/drafts?source=gwas`. RM609: the pass `gwas-summary-stats`, bounded per request. RM671: 75 s per supplement.
+    - Read by an auditor the same evening, 14 findings, fixed but two older ones left as items: `503 enrichment_busy` on `/derived` keeps the
+      upstream charge it took before the gate (**`unattended`**, low), and `/caches` says `proxied: remote` for a lane registered and not yet
+      published (goes when upstream publishes).
+    - **Upstream has moved again**: RM685 (08341345, a declined run skips the PGS Catalog too) is not read here yet; next follow.
     - **Waits on upstream**: the two snapshots' publication; `KEY_COMPARES` for `gwas_catalog`, so a gene key folds case; a typed cause on
       `SummaryStatsResult.unread` (a re-run helps, or never); a cache argument for `enrich_gwas`.
 

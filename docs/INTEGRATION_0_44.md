@@ -58,7 +58,7 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
 - **`would_refuse`** on each entry of `check.json`'s `passes`: on a `planned` one, the `error` this server would answer without `plan_only`
   (`expression_interval_too_large`), or `null` when it would run it. `status` is unchanged.
 - **`lane_unreachable`** (`503`) on the lane routes: the hub did not answer, re-run. A lane upstream has registered and not published is
-  `404 lane_not_available`: today `gwas_catalog` and `gtex_eqtl`, on a server that has not built them.
+  `404 lane_not_available`: today `gwas_catalog` and `gtex_eqtl`, on a server that has not built them, though `/caches` says `proxied: remote`.
 
 - **`422 species_mismatch`** where you name a human-only pass for a module that states another organism: `/check`'s options, `/derived`'s
   `passes=`, a `/drafts` source. `passes` lists the ones to drop, `species` is the taxon stated; nothing ran and no token is spent.

@@ -662,7 +662,7 @@ and prints what was appended, what was already there, and what differs and was l
 **`source=gwas` (0.44)** takes exactly one `gene` or one `trait` (an ontology id, matched exactly), and `include_flank`, `max_p` and
 `max_variants` (default 200; `422 max_variants_over_limit` past `REGISTRY_ENRICH_MAX_VARIANTS`). It reads the `gwas_catalog` lane and writes two
 tables: `variants.csv` rows holding an rsID and its gene, and `gwas_effects.csv`. The report gains
-`gwas_effects: {dataset, rows, without_association, error, drawn}`: `rows: null` is not run (a dry run, or nothing drawn), and `error` is a
+`gwas_effects: {dataset, rows, without_association, error, drawn}`: `rows` is the whole table, any the upload held included; `rows: null` is not run (a dry run, or nothing drawn), and `error` is a
 failure after `variants.csv` was written. `warnings` says which associations drafted nothing. More than one gene, both, or neither is
 `422 gene_count`; more variants than `max_variants` is `422 draft_failed` with the count, nothing written.
 
@@ -1642,7 +1642,7 @@ that pass). Its entry's `would_refuse` (0.44) is the `error` the same request ge
 writes `gwas_summary_stats.csv`: `422 summary_stats_needs_studies` without a study, with something else in its place, or with a study and no
 such pass; `422 summary_stats_too_large` past `REGISTRY_GWAS_SUMMARY_STATS_MAX_STUDIES` or `..._MAX_LOOKUPS` (studies times the module's
 variants). `gwas` offline answers from the `gwas_catalog` lane (0.44). For a module about an animal, `offline=false` also lets `enrich` ask
-Ensembl's own species for positions, charged to `ensembl` per rsID (0.44; `check.json`'s `enrichment.species_link`).
+Ensembl's own species for positions, charged to `ensembl` per rsID, `422 too_many_variants` past `REGISTRY_ENRICH_MAX_VARIANTS` (0.44; `check.json`'s `enrichment.species_link`).
 `GET /caches` gains each lane's `proxied` (`local`, `remote`,
 `unavailable`).
 

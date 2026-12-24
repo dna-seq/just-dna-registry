@@ -532,7 +532,7 @@ class Settings(BaseSettings):
     proxy_alphagenome_max_bp: int = 20_000
     # The `gwas-summary-stats` pass (0.44, upstream RM609) reads named studies' files from EBI's FTP host, live only.
     # Per request: how many studies, how many lookups (studies times the module's variants, one paced request each at
-    # two a second, so 300 is 150 s of pacing), and how many MB of a file with no index are streamed. Upstream's own
+    # two a second, so 300 is 150 s of pacing), and how many MB of files with no index are streamed, the studies sharing it. Upstream's own
     # stream limit is 1,000 MB, for an author's machine; here a run holds the one enrichment permit. A file over it
     # comes back unread with its size, never as a study without the variant (GCST006696 is 473 MB).
     gwas_summary_stats_max_studies: int = Field(default=5, ge=1)

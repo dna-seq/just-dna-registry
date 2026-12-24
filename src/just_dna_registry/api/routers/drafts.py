@@ -148,7 +148,8 @@ async def draft_spec(
                 clin_sig=clin_sig, min_review_stars=min_review_stars,
                 max_citations=max_citations, min_confidence=min_confidence,
                 min_evidence_level=min_evidence_level,
-                trait=trait, include_flank=include_flank, max_p=max_p, max_variants=max_variants,
+                trait=trait, include_flank=include_flank, max_p=max_p,
+                max_variants=max_variants or min(drafting_service.DEFAULT_GWAS_VARIANTS, settings.enrich_max_variants),
                 declared_use=use, dry_run=dry_run,
             ),
         )

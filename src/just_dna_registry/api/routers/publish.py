@@ -861,28 +861,40 @@ async def derived_tables(
         uploads = await _preflight_uploads(files, archive, settings)
         if passes and enrich_service.enricher_available():
             await refuse_other_species(request, uploads, species_gate.derived_passes(passes))
-        if study and not offline:
-            lookups = passes_service.summary_stat_lookups(uploads, study)
-            most, limit = settings.gwas_summary_stats_max_studies, settings.gwas_summary_stats_max_lookups
-            if len(study) > most or lookups > limit:
-                refund_rate_charge(request)
-                raise HTTPException(
-                    status.HTTP_422_UNPROCESSABLE_CONTENT,
-                    detail={"error": "summary_stats_too_large", "errors": [
-                        f"{len(study)} study(ies) and {lookups} lookups (studies times this module's variants); this server "
-                        f"reads at most {most} studies and {limit} lookups per request. Ask for fewer studies at a time, or run "
-                        f"just-dna-enricher's `gwas-summary-stats` yourself."
-                    ]},
-                )
+        # What the live legs are sized from (0.44): read once, only for a request that has one of these two.
+        online = not offline and enrich_service.enricher_available()
+        animal = online and await run_in_threadpool(species_gate.enrich_declines, uploads[SPEC_YAML])
+        subjects = await run_in_threadpool(passes_service.spec_subjects, uploads) if animal or (online and study) else []
+        lookups = len(subjects) * len(study)
+        most, limit = settings.gwas_summary_stats_max_studies, settings.gwas_summary_stats_max_lookups
+        if online and study and (len(study) > most or lookups > limit):
+            refund_rate_charge(request)
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={"error": "summary_stats_too_large", "errors": [
+                    f"{len(study)} study(ies) and {lookups} lookups (studies times this module's variants); this server "
+                    f"reads at most {most} studies and {limit} lookups per request. Ask for fewer studies at a time, or run "
+                    f"just-dna-enricher's `gwas-summary-stats` yourself."
+                ]},
+            )
+        # An animal's rsIDs are placed by live Ensembl alone, inside `enrich` rather than a pass (RM683).
+        asked = len({s.rsid for s in subjects if s.rsid and s.chrom is None}) if animal else 0
+        if asked > settings.enrich_max_variants:
+            refund_rate_charge(request)
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={"error": "too_many_variants", "errors": [
+                    f"{asked} rsID(s) to place through live Ensembl exceeds the limit of {settings.enrich_max_variants} per "
+                    f"request. Author positions for some, or run just-dna-enricher's `enrich` yourself."
+                ]},
+            )
         # A live leg is charged per upstream before it runs (0.30), as `/hint/*` is: a caller past their
         # allowance learns it before the work, from the same ledger and the same 429.
         charges: dict[str, int] = {}
         if passes and not offline:
             spending = [p for p in passes if not (plan_only and p == "alphagenome expression")]
-            charges = passes_service.estimate_charges(uploads, spending, settings, study)
-        # An animal's rsIDs are placed by live Ensembl alone, inside `enrich` rather than a pass (0.44, RM683).
-        asked = 0 if offline or not enrich_service.enricher_available() else passes_service.species_lookups(uploads)
-        if asked and await run_in_threadpool(species_gate.enrich_declines, uploads[SPEC_YAML]):
+            charges = passes_service.estimate_charges(uploads, spending, settings, study, lookups)
+        if asked:
             charges["ensembl"] = charges.get("ensembl", 0) + asked
         if charges:
             await hint_router.meter(request, settings, charges)

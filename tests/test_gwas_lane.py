@@ -137,8 +137,7 @@ def test_an_offline_gwas_pass_says_which_of_its_two_reasons_and_never_the_folder
         )
         outcome = json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"][0]
         assert outcome["status"] == "skipped" and "offline=false" in outcome["detail"], outcome
-        assert str(tmp_path) not in resp.text if resp.headers["content-type"] == "application/json" else True
-        assert str(tmp_path) not in outcome["detail"], outcome
+        assert str(tmp_path) not in _members(resp.content)[DERIVED_REPORT_FILE].decode(), outcome
         said[kind] = outcome["detail"]
     assert "no local GWAS Catalog lane" in said["absent"] and "cannot answer" in said["broken"]
 
@@ -166,7 +165,7 @@ def test_a_gene_drafts_stubs_and_the_effects_beside_them(tmp_path, lane: Path, c
     assert any("placeholder" in w for w in report["warnings"]), "the drafter's own notes reach the caller"
     assert str(tmp_path) not in json.dumps(report)
     client_cli._echo_draft(report, dry_run=False)
-    assert f"gwas_effects.csv: {report['gwas_effects']['rows']} row(s)" in capsys.readouterr().out
+    assert f"gwas_effects.csv: {report['gwas_effects']['rows']} row(s) in the table" in capsys.readouterr().out
 
 
 @needs_slice
@@ -323,12 +322,88 @@ def test_a_request_too_large_for_one_permit_is_refused_before_it_is_charged(tmp_
     assert not client.app.state.pace_ledger._entries
 
 
-def test_the_charge_counts_each_study_and_each_lookup() -> None:
-    uploads = {"variants.csv": _VARIANTS.encode()}
-    variants = len(_MODULE_RSIDS)
-    assert passes.summary_stat_lookups(uploads, [_STUDY, _DOWN]) == 2 * variants
-    charged = passes.estimate_charges(uploads, ["gwas-summary-stats"], Settings(), [_STUDY, _DOWN])
-    assert charged == {"gwas_catalog": 2 * (passes.STUDY_REQUESTS + variants)}
+_BY_RSID = "rsid,genotype,weight,state,conclusion,gene,category\n"
+
+
+def _many(n: int) -> str:
+    return _BY_RSID + "".join(f"rs{i},A/G,0.1,risk,x,CYP2C19,p\n" for i in range(1, n + 1))
+
+
+@pytest.mark.parametrize("hide", ["plain", "behind a log", "padded header", "another table", "bare CR"])
+def test_the_limit_counts_every_variant_wherever_it_is_named(tmp_path, ebi, hide: str) -> None:
+    """Counted off the first `variants.csv` alone, four of these ran 400 lookups under a limit of one."""
+    ebi([])
+    parts = _parts(variants=_many(400))
+    if hide == "behind a log":
+        parts = [("files", ("logs/variants.csv", _BY_RSID.encode(), "text/csv")), *parts]
+    elif hide == "padded header":
+        parts = _parts(variants=_many(400).replace("rsid,genotype", " rsid, genotype", 1))
+    elif hide == "bare CR":
+        parts = _parts(variants=_many(400).replace("\n", "\r"))
+    elif hide == "another table":
+        pharm = "rsid,genotype,drug,conclusion\n" + "".join(f"rs{i},A/G,warfarin,x\n" for i in range(1, 401))
+        parts = [p for p in parts if p[1][0] == "module_spec.yaml"] + [("files", ("pharm_variants.csv", pharm.encode(), "text/csv"))]
+    client = _app(tmp_path, gwas_summary_stats_max_lookups=1)
+    refused = client.post(
+        _DERIVED, params={"passes": "gwas-summary-stats", "study": _STUDY, "offline": "false"}, files=parts, headers=_AUTH
+    )
+    assert refused.status_code == 422 and refused.json()["detail"]["error"] == "summary_stats_too_large", refused.text
+    assert "400 lookups" in refused.json()["detail"]["errors"][0] and not client.app.state.pace_ledger._entries
+
+
+def test_a_table_placing_one_variant_at_many_positions_is_not_asked(tmp_path, ebi) -> None:
+    clients = ebi([])
+    (tmp_path / "module_spec.yaml").write_bytes(next(p[1][1] for p in _parts() if p[1][0] == "module_spec.yaml").replace(b"  namespace: not-yours\n", b""))
+    (tmp_path / "variants.csv").write_text(_many(1))
+    (tmp_path / "resolution.csv").write_text(
+        "variant_key,rsid,chrom,start,ref,alts,genome_build,locus_index,source,status\n"
+        + "".join(f"rs1,rs1,1,{100 + i},A,G,GRCh38,{i},ensembl-rest,resolved\n" for i in range(20))
+    )
+    outcome = passes._summary_stats(tmp_path, Settings(gwas_summary_stats_max_lookups=10), False, [_STUDY])
+    assert outcome.status == "skipped" and "20 position(s)" in outcome.detail and not clients, outcome
+
+
+def test_a_human_module_with_bare_cr_lines_is_read_online_as_offline(tmp_path) -> None:
+    answers = [
+        _app(tmp_path / o).post(_DERIVED, params={"offline": o}, files=_parts(variants=_VARIANTS.replace("\n", "\r")), headers=_AUTH)
+        for o in ("true", "false")
+    ]
+    assert [a.status_code for a in answers] == [200, 200], [a.text[:200] for a in answers]
+
+
+def test_the_charge_counts_each_study_and_each_lookup(tmp_path, ebi) -> None:
+    ebi([])
+    client = _app(tmp_path)
+    assert _stats(tmp_path, client, study=[_STUDY, _DOWN]).status_code == 200
+    spent = {up: e.spent for (_, up), e in client.app.state.pace_ledger._entries.items()}
+    assert spent == {"gwas_catalog": 2 * (passes.STUDY_REQUESTS + len(_MODULE_RSIDS))}
+
+
+@needs_slice
+def test_a_lane_that_cannot_be_read_is_refused_without_naming_its_folder(tmp_path, lane: Path) -> None:
+    (lane / "data" / "genomic-contexts.parquet").write_bytes(b"not parquet")
+    refused = _draft(_app(tmp_path, gwas_catalog_cache=lane), gene=GENE)
+    assert refused.status_code == 422 and str(tmp_path) not in refused.text, refused.text
+
+
+@needs_slice
+def test_a_table_nobody_can_decode_is_the_callers_to_fix(tmp_path, lane: Path) -> None:
+    files = [p for p in _parts() if p[1][0] == "module_spec.yaml"] + [("files", ("variants.csv", b"rsid\n\xff\xfe", "text/csv"))]
+    refused = _app(tmp_path, gwas_catalog_cache=lane).post(
+        "/api/v1/drafts", params={"source": "gwas", "gene": GENE}, files=files, headers=_AUTH
+    )
+    assert refused.status_code == 422, refused.text
+
+
+@needs_slice
+def test_the_default_limit_is_never_over_the_servers_own(tmp_path) -> None:
+    from just_dna_enricher.gwas_draft import DEFAULT_MAX_VARIANTS
+
+    from just_dna_registry.services.drafting import DEFAULT_GWAS_VARIANTS
+
+    two = build_lane(tmp_path / "release", also_inside=("rs1799945",))
+    assert _draft(_app(tmp_path, gwas_catalog_cache=two, enrich_max_variants=1), gene=GENE).status_code == 422
+    assert DEFAULT_GWAS_VARIANTS == DEFAULT_MAX_VARIANTS
 
 
 # ── what the client says ───────────────────────────────────────────────────────

@@ -34,6 +34,7 @@ install, and would put the network tier one import away from `services/publish`,
 already imports from. A test asserts the laziness rather than trusting the comment.
 """
 
+import csv
 import io
 import json
 import tarfile
@@ -47,6 +48,7 @@ from just_dna_format.vocab import TEMPLATE_PLACEHOLDER
 
 from just_dna_registry.config import Settings
 from just_dna_registry.services.enrich import cache_lanes, enricher_available, lane_presence, shared_sequences
+from just_dna_registry.services.hints import HintScrubber
 from just_dna_registry.services.publish import PublishError, normalize_spec
 from just_dna_registry.specfiles import DRAFT_REPORT_FILE
 
@@ -240,8 +242,12 @@ def _strchive(request: DraftRequest) -> Any:
     )
 
 
+#: Upstream's own default (`gwas_draft.DEFAULT_MAX_VARIANTS`, held equal by a test): named here so the route can lower it.
+DEFAULT_GWAS_VARIANTS = 200
+
+
 def _gwas(request: DraftRequest) -> Any:
-    from just_dna_enricher.gwas_draft import DEFAULT_MAX_VARIANTS, draft_from_gwas
+    from just_dna_enricher.gwas_draft import draft_from_gwas
 
     # It writes two tables: the stubs, and through upstream's own `gwas` pass `gwas_effects.csv`, both read off the
     # lane it is handed, so nothing is asked live. It never fills a genotype, a state or a conclusion.
@@ -249,7 +255,7 @@ def _gwas(request: DraftRequest) -> Any:
         request.spec_dir,
         gene=request.genes[0] if request.genes else None, trait=request.trait,
         include_flank=request.include_flank, max_p=request.max_p,
-        max_variants=request.max_variants if request.max_variants is not None else DEFAULT_MAX_VARIANTS,
+        max_variants=request.max_variants if request.max_variants is not None else DEFAULT_GWAS_VARIANTS,
         reference=request.snapshots["gwas_catalog"],
         declared_use=request.declared_use, dry_run=request.dry_run,
     )
@@ -463,35 +469,37 @@ def run_draft(
 
         request.spec_dir = spec_dir
         request.snapshots = snapshots
+        scrub = HintScrubber.build(settings)
         try:
             result = source.run(request)
-        except draft_errors(source_name) as exc:
+        except (*draft_errors(source_name), UnicodeDecodeError, csv.Error) as exc:
             # A refusal the caller can act on, reported as one. Without this the endpoint answered a
             # mid-authoring `module_spec.yaml` with a traceback, which is the shape CLAUDE.md records
             # for `/check` before enricher 0.6.2: an endpoint whose contract is to report, failing.
             raise PublishError(
                 "draft_failed",
                 # The temporary folder's own path is in some of these sentences and is nobody's business outside.
-                errors=[str(exc).replace(f"{spec_dir}/", "")],
+                # So are this box's snapshot folders, which a lane that cannot be read names.
+                errors=[scrub.text(str(exc).replace(f"{spec_dir}/", ""))],
                 extra={"source": source.name, "error_type": type(exc).__name__},
             ) from exc
         return _pack(
             spec_dir, source, result, snapshots, request,
-            info=normalization.info, warnings=normalization.warnings,
+            info=normalization.info, warnings=normalization.warnings, scrub=scrub.text,
         )
 
 
-def _gwas_effects(result: Any) -> dict[str, Any]:
+def _gwas_effects(result: Any, scrub: Callable[[str], str]) -> dict[str, Any]:
     """The GWAS drafter's second table, which no `DraftReport` counts: upstream's `gwas` pass wrote it after the stubs.
 
     `error` is set when the stubs were written and that pass then failed, which upstream reports and never raises.
-    `rows: null` is the pass not having run (a dry run, or nothing drawn), never zero rows."""
+    `rows` is the whole table, any the upload already held included. `rows: null` is the pass not having run (a dry run, or nothing drawn), never zero rows."""
     ran = result.effects
     return {
         "dataset": result.dataset,
         "rows": None if ran is None else len(ran.rows),
         "without_association": [] if ran is None else list(ran.missing),
-        "error": result.effects_error,
+        "error": None if result.effects_error is None else scrub(result.effects_error),
         "drawn": dict(result.drawn),
     }
 
@@ -517,6 +525,7 @@ def _pack(
     *,
     info: list[str],
     warnings: list[str],
+    scrub: Callable[[str], str],
 ) -> DraftArchive:
     """Tar the drafted tree with the report beside it.
 
@@ -570,7 +579,7 @@ def _pack(
         "folded_studies": getattr(result, "folded_studies", None),
         "panel_provenance": panel.model_dump(mode="json") if panel is not None else None,
         # The GWAS drafter's own words are `notes`: each says why associations drafted nothing (0.44).
-        "warnings": [*getattr(result, "warnings", []), *getattr(result, "notes", [])],
+        "warnings": [scrub(said) for said in (*getattr(result, "warnings", []), *getattr(result, "notes", []))],
         "normalized": list(info),
         "normalization_warnings": list(warnings),
         # Fixed, not derived by running `validate`: the placeholder guarantees the answer, and
@@ -607,7 +616,7 @@ def _pack(
     if brackets is not None:
         report["withheld_brackets"] = dict(brackets)
     if hasattr(result, "effects_error"):
-        report["gwas_effects"] = _gwas_effects(result)
+        report["gwas_effects"] = _gwas_effects(result, scrub)
     if (withheld or {}).get(NOT_CONSULTED):
         report["next_step"] += (
             f" {withheld[NOT_CONSULTED]} more row(s) were held back because this server asks no live registry when it "

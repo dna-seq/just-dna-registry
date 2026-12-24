@@ -291,6 +291,38 @@ def test_a_placed_animal_variant_is_still_refused_and_the_remedy_is_the_one_that
     assert any("Author chrom, start and ref" in e and "derived --online" in e for e in errors), errors
 
 
+def test_an_unanswered_rsid_is_a_re_run_and_an_unrelated_refusal_gets_no_position_advice() -> None:
+    from types import SimpleNamespace
+
+    link = SimpleNamespace(species="canis_lupus_familiaris", genome_build=_BUILD, served=_BUILD, outcome="asked")
+    declined = pass_species.SpeciesDecline("enrich", "Ensembl", DOG)
+    silent = enrich.EnrichOutcome(ran=True, unresolved=["rs1"], unreachable_rsids=["rs1"], declined=declined, species_link=link)
+    assert enrich.unresolved_hint(silent, settings=None).startswith("Ensembl did not answer for 1 rsID(s) (rs1)")
+    placed = enrich.EnrichOutcome(ran=True, declined=declined, species_link=link)
+    assert enrich.unresolved_hint(placed, settings=None).startswith("Ensembl placed every rsID")
+
+
+def test_a_dog_module_refused_over_its_genotype_is_not_told_to_author_positions(tmp_path) -> None:
+    refused = _app(tmp_path).post(
+        f"{_MODULE}/versions", data={"version": "1.0.0"}, headers=_AUTH,
+        files=_parts(yaml=_DOG_YAML, variants=_VARIANTS.replace("94781859,G,A", "94781859,C,T")),
+    )
+    assert refused.status_code == 422, refused.text
+    assert not any("Author chrom" in e for e in refused.json()["detail"]["errors"]), refused.text
+
+
+@pytest.mark.parametrize("table", ["variants.csv", "pharm_variants.csv"])
+def test_an_animals_rsids_are_counted_in_every_table_and_bounded(tmp_path, ensembl, table: str) -> None:
+    dogs = ensembl()
+    body = (_BY_RSID if table == "variants.csv" else "rsid,genotype,drug,conclusion\nrs22114085,C/T,x,y\nrs1,A/G,x,y\n").encode()
+    files = [p for p in _parts(yaml=_DOG_YAML) if p[1][0] == "module_spec.yaml"] + [("files", (table, body, "text/csv"))]
+    client = _app(tmp_path, enrich_max_variants=1, rate_enrich_per_hour=1)
+    for _ in range(2):
+        refused = client.post(f"{_MODULE}/derived", params={"offline": False}, files=files, headers=_AUTH)
+        assert refused.status_code == 422 and refused.json()["detail"]["error"] == "too_many_variants", refused.text
+    assert not dogs.asked and not client.app.state.pace_ledger._entries
+
+
 def test_the_species_client_waits_on_the_bundles_ensembl_gate() -> None:
     """`enrich()` builds this client itself, with no way to hand it one, so only a shared gate keeps one pace."""
     from just_dna_enricher.ensembl_species import EnsemblSpeciesClient

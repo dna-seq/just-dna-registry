@@ -1621,7 +1621,7 @@ def _echo_draft(report: dict, *, dry_run: bool) -> None:
         elif effects.get("rows") is None:
             typer.echo("  gwas_effects.csv: not asked for")
         else:
-            typer.secho(f"  gwas_effects.csv: {effects['rows']} row(s) from {effects.get('dataset')}", fg=typer.colors.GREEN)
+            typer.secho(f"  gwas_effects.csv: {effects['rows']} row(s) in the table, with {effects.get('dataset')}", fg=typer.colors.GREEN)
     for key, label in (("withheld", "held back"), ("withheld_brackets", "rated in a bracket the drafter does not map")):
         for reason, count in sorted((report.get(key) or {}).items()):
             if count is None:
@@ -1660,7 +1660,8 @@ def derived(
              "alphagenome expression, gwas-summary-stats); repeatable",
     ),
     online: bool = typer.Option(
-        False, "--online", help="Let a pass's live leg run, charged to you per upstream (default: snapshots only)"
+        False, "--online", help="Let a pass's live leg run, and place an animal module's rsIDs through Ensembl; charged to you per upstream "
+        "(default: snapshots only)"
     ),
     gene: str | None = typer.Option(None, "--gene", help="alphagenome expression: the gene"),
     chrom: str | None = typer.Option(None, "--chrom", help="alphagenome expression: the chromosome"),
@@ -1721,7 +1722,11 @@ def derived(
         typer.secho(f"  {entry}", fg=typer.colors.GREEN)
     # A table missing from the archive is nothing to say or a pass that could not ask; only the report tells (0.40).
     if DERIVED_REPORT_FILE in written:
-        for outcome in json.loads((spec_dir / DERIVED_REPORT_FILE).read_text(encoding="utf-8")).get("passes") or []:
+        report = json.loads((spec_dir / DERIVED_REPORT_FILE).read_text(encoding="utf-8"))
+        # What was asked of an animal module's species, and why a table is short of what its author expected (0.44).
+        for note in (report.get("enrichment") or {}).get("notes") or []:
+            typer.secho(f"  · {note}", fg=typer.colors.YELLOW)
+        for outcome in report.get("passes") or []:
             # Every pass, a `ran` one too: its detail is where a partly answered run says what it could not learn (0.44).
             typer.secho(
                 f"  · {outcome.get('command')}: {outcome.get('status')} — {outcome.get('detail')}",

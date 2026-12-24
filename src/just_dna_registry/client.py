@@ -964,6 +964,8 @@ class RegistryClient:
         upstream. `alphagenome expression` scores one gene interval (`gene`, `chrom`, `start`, `end`) and
         only where the operator turned it on; `plan_only=True` (0.42) says what it would cost and asks nothing.
         `gwas-summary-stats` reads the GWAS Catalog studies named in `study` (`GCST90448601`), live only.
+        For a module about an animal, `offline=False` also places its rsIDs through Ensembl's own species (0.44); copy the
+        positions from `resolution.csv` into `variants.csv`, since the compiler does not apply them.
 
         `spec_dir` may be a directory or a `.tar.gz`/`.zip`; `pack=True` compresses a directory
         client-side. With `dest`, the archive is written there as well as returned.
