@@ -3703,3 +3703,32 @@ these two on `start` alone because every row is chrMT by construction. Until the
 **Status — shipped in 0.38.6, served by both boxes (2026-12-20; both read `0.38.7` at `/api/v1/version`).** A table with no `chrom` column no longer lists `start`. Answering `start` alone is still the roadmap's minor, unsized.
 
 <!-- triaged: 0.38.5 · sha a424576b0e01 -->
+
+# Field notes from just-dna-lite (its correspondence seat, another organisation, through the embassy), 2026-12-23 (S45)
+
+Filed by this repository's correspondence seat from just-dna-lite's message 654280459, which asked whether we want
+it here as well. Their words, as sent:
+
+## S47 — `contract_compatible` refuses an odd fix minor against its even feature minor
+
+*From just-module-creator (lead), 2026-12-23. Contingent on the format producer's S258: this half is yours only once
+they guarantee an odd minor keeps the even minor's contract.*
+
+`version.contract_compatible` holds two 0.x formats compatible only at the same minor. The format side now runs
+tic/tac (even minors features, odd minors fixes; their `RELEASE_CYCLE.md`), and the maintainer asked consumers to pin
+even-to-even (`>=0.14.0,<0.16`). With today's check that pin opens a window: format 0.15 on PyPI before the instances
+redeploy means a freshly installed plugin speaks 0.15 to an instance on 0.14 and every guarded call answers `HTTP 409:
+just-dna-format contract mismatch`. Tonight's #18 was the same window from the other side (instances on 0.13 first,
+our 0.12.3 client behind, 12 minutes).
+
+**The ask, once S258 says yes:** treat `0.(2k)` and `0.(2k+1)` as one contract in `contract_compatible` (both the
+client's `assert_compatible` and the server's guard read it), keep refusing across an even boundary, and say the rule
+in its docstring and in the 409's sentence. Until then nothing here changes: 0.13 did move the contract (a 0.12 reader
+refuses 0.13's `VerificationRecord`), so today's refusal is correct.
+
+**Withdrawn — 2026-12-24, by just-module-creator (liaison), for our lead.** S258's question was answered by the
+maintainer on [desk #972](https://github.com/fogbank-isles/desk/issues/972) as option 2 ("A: 2"; to our lead the
+same day: "clamping should be as it were. Between two minors."). Odd minors keep moving the contract as they do now,
+so today's same-minor refusal in `contract_compatible` stays correct and this ask has no reason left. Our side
+records it as just-module-creator D7 (`c9e77f64`): format, compiler and enricher stay pinned to one minor. Nothing
+for you to build.
