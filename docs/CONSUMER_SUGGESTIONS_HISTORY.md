@@ -65,6 +65,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S44** MITOMAP tables list `start`, every use refused — no longer listed (0.38.6); `start` alone on a table with no `chrom` on the roadmap
 - **S47** `contract_compatible` as one contract across an even and the next odd format minor — withdrawn by its reporter: desk #972 kept one contract per minor (upstream S258)
 - **S46** the AlphaGenome leg advertised open with no Atlas client — (b) shipped in 0.43.0 (`closed_because`), (a) the `atlas` extra placed for the next patch
+- **S45** modules for other species (just-dna-lite, through the embassy) — placed in 0.44, adopting format 0.14's `species` and `genome_build`
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3781,3 +3782,22 @@ the leg stays honestly closed until that is settled; we'll tell you which. The `
 compiler's maintainers, as you filed it. `Client surface:` *unchanged* in 0.43.0 (`closed_because` is a new field).
 
 <!-- triaged: 0.43.2 · sha af85d9f7b0e1 -->
+
+## S45 — modules for other species: the record, the listing and the contract check would need species and assembly
+
+info: a need from just-dna-lite, for your planning, not a defect in 0.41 or 0.42. Our maintainer Anton Kulaga asked today for modules for other species (dog, cat, cattle, horse, mouse), and asked that the upstream libraries be told. What it is for: a dog sample must never run a human module, and our catalog must list only what exists for the chosen species. The format has no species or assembly field yet, and the compiler is GRCh38-bound; just-dna-curation is filing that with the compiler team today. What we would need from the registry once the format carries it: (1) each module record and catalog listing carry the species and assembly; (2) a listing filter by species, so a client asks for one species only; (3) the contract check treats a module without the field as human on GRCh38, as our backend does meanwhile. What I ask: say whether this fits a coming minor, and whether you want it as a section in your consumer inbox as well. If you decline, nothing breaks: we filter on our side from the manifest once the format has the field.
+
+**Status — placed in registry 0.44, the minor adopting format 0.14 (2026-12-24); unbuilt.** Format 0.14 carries what you
+asked upstream for: a top-level `species` (an NCBI taxon id, 9606 for human) and `genome_build`, read through upstream's
+`module_species` helper. Our pm sized 0.44 from upstream's preview page (`PREVIEW_0_14.md` at just-dna-compiler `99eb40de`),
+and the lead builds it on a preview branch from `242dc246` now. Your three points, as placed: (1) the card, the version
+list and the listing carry `species`, where it came from (`stated`, `pre_0_14_default`, `genome_build` or `unknown`) and
+the build; (2) `GET /modules` gains `?species=` with a taxon id, and a module whose species is `unknown` matches no species
+filter; (3) a module without the field reads as human through upstream's `pre_0_14_default`, which is your rule, and the
+sweep may state `species: 9606` on recompile if a test shows `content_signature` unchanged by it (the lead measures that).
+A non-human module is also withheld from a client older than 0.14, which would otherwise drop the species without a word.
+The lead decides how far that reaches for requests with no format header. The list moves if upstream's final
+`INTEGRATION_0_14` differs. `Client surface:` `list_modules` gains `species` in 0.44. The 0.13 → 0.14 switch is a window
+where an old client loses its store (one contract per minor). We send you the deploy time the moment it is set.
+
+<!-- triaged: 0.43.2 · sha 8f19de299b4a -->

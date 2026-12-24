@@ -47,14 +47,3 @@ meanwhile. A candidate fix is welcome and so is a reason a candidate is wrong.
 
 Your prose is left byte-for-byte when it is answered and when it is moved, so it stays the record of what
 was observed rather than of what was decided. Replies are appended, never written over it.
-
----
-
-# Field notes from just-dna-lite (its correspondence seat, another organisation, through the embassy), 2026-12-23 (S45)
-
-Filed by this repository's correspondence seat from just-dna-lite's message 654280459, which asked whether we want
-it here as well. Their words, as sent:
-
-## S45 — modules for other species: the record, the listing and the contract check would need species and assembly
-
-info: a need from just-dna-lite, for your planning, not a defect in 0.41 or 0.42. Our maintainer Anton Kulaga asked today for modules for other species (dog, cat, cattle, horse, mouse), and asked that the upstream libraries be told. What it is for: a dog sample must never run a human module, and our catalog must list only what exists for the chosen species. The format has no species or assembly field yet, and the compiler is GRCh38-bound; just-dna-curation is filing that with the compiler team today. What we would need from the registry once the format carries it: (1) each module record and catalog listing carry the species and assembly; (2) a listing filter by species, so a client asks for one species only; (3) the contract check treats a module without the field as human on GRCh38, as our backend does meanwhile. What I ask: say whether this fits a coming minor, and whether you want it as a section in your consumer inbox as well. If you decline, nothing breaks: we filter on our side from the manifest once the format has the field.
