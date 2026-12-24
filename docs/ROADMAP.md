@@ -1529,6 +1529,30 @@ extra" note beside the 0.7.2 pin is a fact about that release, not a rule, and i
 next patch. If `[atlas]` does not resolve beside the lock (protobuf, RM254), that is the fork, and it comes back to the pm
 with what conflicts; the switch stays on and the leg stays honestly closed meanwhile.
 
+**The interval cap counts inclusively (RM659, placed by the pm, 2026-12-24), in the same patch.** Upstream 0.13.1 made
+the Atlas interval inclusive. `api/routers/publish.py:793` still refuses `end <= start` and caps `end - start`, so a
+one-base interval upstream now scores is refused and 20,001 inclusive bases pass a 20,000 cap. The one fix: the length is
+`end - start + 1`, `end == start` is legal, and the refusal's sentence and the route's docstring say "inclusive". It rides
+on the 0.13.1 lock the lead takes from correspondence (RM601 asks the next sweep to re-derive `resolution.csv`; RM664 keeps
+a registry-stamped module's `content_signature` across a recompile).
+
+## 0.44: adopting upstream 0.14 (placed by the pm, 2026-12-24, from the preview at 99eb40de, D5 and D6)
+
+The preview: `docs/PREVIEW_0_14.md` at just-dna-compiler `99eb40de`; a preview branch starts from `242dc246` (species and
+build, our S45), whose commits still report 0.13.0, so preview branches only. The pm sizes it from that page as 0.42 was
+sized; the lead builds the preview branch meanwhile.
+
+- **Readers move first.** A 0.13 reader refuses a 0.14 manifest (it lacks `species` and carries new warning codes), so
+  both boxes and `registry-client` are on 0.14 before anything is compiled with it: the minor, then its sweep, the same
+  night (D10).
+- **An old install loses its store until it moves; that is decided** (desk #972, "A: 2": one contract per minor, its cost
+  stated there as a window where registry and clients refuse each other until both sides move). Neither registry keeps
+  a 0.13 lane. Measured in the code at 026db77: a 0.13 `RegistryClient` against a 0.14 server still lists and reads cards
+  and version lists, but `download`, `is_published`, `validate`, `check`, `draft`, `derived`, `publish` and
+  `import_module` refuse, an exact version included, and the HF store refuses the same way. What shortens the window
+  for just-dna-lite: the deploy time (the first 03:00 CET after the minor's desk item) is given to them as an ETA when
+  the item lands. Asked by just-dna-lite through the embassy and answered so on 2026-12-24.
+
 ## Next registry version (post-0.11)
 
 - **0.39's D3 residuals** (the pm, 2026-12-23, from the re-check behind `INTEGRATION_LEDGER.md`'s "0.39 under D3";

@@ -79,7 +79,13 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
-- **State 2026-12-23, 21:10 CET.** Both boxes run 0.42.0 since 20:52 CET on the person's word (lead 4ed7963; prod's
+- **State 2026-12-24, 09:10 CET.** Both boxes run 0.43.2 (measured 09:05; the 0.42 sweep finished 33/33 and 64/64).
+  0.43 is accounted for under D4 (948846b). D13 (per-module featuring, the ten Generation-I ports) is the lead's 0.43.3,
+  on its branch (3ec9816, 2363fea), not yet live: production still features the 20 of just-dna-seq, ETA 07:30 missed.
+  Next patch: S46 (a) the `atlas` extra, plus RM659's inclusive interval cap, on the 0.13.1 lock. 0.44 (upstream 0.14)
+  placed; sizing from PREVIEW_0_14 is the pm's next. S47 is withdrawn (desk #972, "A: 2"); just-dna-lite's 0.13-store
+  question answered from it (654617351). Production's HF store waits on desk #988.
+- **State 2026-12-23, 21:10 CET (superseded).** Both boxes run 0.42.0 since 20:52 CET on the person's word (lead 4ed7963; prod's
   `/version` read 0.42.0, format 0.13.0); the 0.42 sweep runs on whale, the 03:00 timer cancelled. D11 (`~=` pins) is
   the lead's (1404096). D9 item 4 still open: prod features 0 of 33; the lead asked to feature `just-dna-seq` after
   the sweep (654452256). Next for the pm: confirm the sweep's outcome, then 0.43's cut under D3/D4.
