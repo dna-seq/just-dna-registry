@@ -61,6 +61,7 @@ from just_dna_registry.models.api import (
     RefMismatchEntry,
     RsidWarningEntry,
     SpeciesDeclined,
+    SpeciesLinkReport,
     SpecStats,
     SpellableDeletionEntry,
     SpellingSummary,
@@ -282,6 +283,9 @@ class EnrichOutcome:
     #: The module states an organism `enrich()`'s sources do not cover, so it asked none of them (upstream RM667):
     #: upstream's `SpeciesDecline`, or `None` when they were asked.
     declined: Any = None
+    #: What was asked of the module's own species at Ensembl in place of those (upstream RM683): its `SpeciesLink`, or
+    #: `None` when there was nothing to ask. `declined` stays set beside it: the human sources were still not asked.
+    species_link: Any = None
     #: The `variant_key`s this run named for asking again (`enrich_spec(fill=)`, 0.37): an `--online` fill of a
     #: kept offline re-derivation's snapshot misses. Empty when nothing was named, which is every other run.
     filled: list[str] = field(default_factory=list)
@@ -417,7 +421,9 @@ def shared_lookup_clients(settings: Settings | None = None) -> Any:
                 _shared_clients = LookupClients(
                     gnomad=GnomadClient(settings=GnomadSettings(**given)),
                     eutils=EutilsClient(settings=EutilsSettings(**given)),
-                    europepmc=EuropePmcClient(**given),
+                    europepmc=EuropePmcClient(
+                        **given, supplement_seconds=resolved.literature_supplement_seconds
+                    ),
                     crossref=CrossrefClient(**given),
                     ontology=OntologyClient(**given),
                     # The local reference for one-sided indel anchors (enricher 0.10, our S166); `None`
@@ -570,6 +576,7 @@ def configured_caches(settings: Settings) -> dict[str, Path | None]:
         "clinvar_gkm": settings.clinvar_gkm_cache,
         "constraint": settings.constraint_cache,
         "opentargets": settings.opentargets_cache,
+        "gwas_catalog": settings.gwas_catalog_cache,
         "cpic": settings.cpic_cache,
         "pharmvar": settings.pharmvar_cache,
         "clinpgx": settings.clinpgx_cache,
@@ -1376,12 +1383,39 @@ def offline_unreachable_sentence(rsids: list[str]) -> str:
     )
 
 
-def declined_sentence(declined: Any) -> str:
-    """Why every enrichment list beside this is empty: nothing was asked, which is not nothing being found."""
-    return (
-        f"the module states species {declined.species}, and {declined.source} cover human only, so none was asked: "
-        f"nothing was resolved, and no reference allele, rsID or classification was checked"
-    )
+def declined_sentence(declined: Any, link: Any = None) -> str:
+    """Why the enrichment lists beside this are empty: the human sources were not asked, which is not nothing being found.
+
+    `link` is what happened at Ensembl's own species (upstream RM683), read by its `outcome` member. An outcome upstream
+    adds later is named as it is, never read as asked."""
+    human = f"the module states species {declined.species}, and {declined.source} cover human only, so none was asked"
+    unchecked = "no reference allele, rsID or classification was checked"
+    if link is None:
+        return f"{human}: nothing was resolved, and {unchecked}"
+    if link.outcome == "asked":
+        return f"{human}; Ensembl's {link.species} was asked where each rsID sits on {link.served}, and {unchecked}"
+    why = {
+        "other_build": f"Ensembl serves {link.species} on {link.served}, not on this module's {link.genome_build}",
+        "not_asked": f"this run was offline, and only live Ensembl knows {link.species}",
+        "unreachable": f"Ensembl did not say which assembly it serves {link.species} on",
+    }.get(link.outcome, f"Ensembl's {link.species}: {link.outcome}")
+    return f"{human}: nothing was resolved ({why}), and {unchecked}"
+
+
+def _place_another_organism(link: Any) -> str:
+    """What the author of a non-human module does about a variant with no position.
+
+    Writing it into `variants.csv` is the only thing that compiles: the compiler applies `resolution.csv` on GRCh38
+    alone, placed rows included (measured 2026-12-24 on upstream 1e5eeb3e; its own refusal says the table is not read)."""
+    author = "Author chrom, start and ref for them in variants.csv: the compiler reads no resolution table for this build"
+    if link is None:
+        return f"{author}. Or check the species if this module is about a person."
+    ask = "`registry-client derived --online` hands Ensembl's positions back in resolution.csv, to copy from"
+    if link.outcome == "other_build":
+        return f"{author}. Ensembl can place them only on {link.served}, for a module on that assembly."
+    if link.outcome == "unreachable":
+        return f"{author}. {ask}; Ensembl did not answer this time, so re-run."
+    return f"{author}. {ask}."
 
 
 def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
@@ -1397,7 +1431,7 @@ def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     For the same reason the unreachable-rsID line sits immediately above the stale-rsID ones: they are
     the two halves of what happened to an rsID, and one of them is "we never found out".
     """
-    notes: list[str] = [declined_sentence(result.declined)] if result.declined is not None else []
+    notes: list[str] = [declined_sentence(result.declined, result.species_link)] if result.declined is not None else []
     for mismatch in result.ref_mismatches:
         shift = getattr(mismatch, "shift", None)
         detail = (
@@ -1551,6 +1585,7 @@ def enrich_spec(
     action: Any | None = None,
     rederive: bool = False,
     fill: Collection[str] | None = None,
+    offline: bool | None = None,
 ) -> EnrichOutcome:
     """Produce `resolution.csv` in `spec_dir`, ahead of the compile. Never raises on findings.
 
@@ -1593,7 +1628,8 @@ def enrich_spec(
     from just_dna_enricher.enrich import EnrichmentError, enrich
 
     caches = configured_caches(settings)
-    offline = settings.enrich_offline
+    # `offline` is the caller's word, given only by `/derived` for an organism no snapshot here covers.
+    offline = settings.enrich_offline if offline is None else offline
     refs = available_references(settings)
     if offline and refs["ensembl"] is None and refs["clinvar"] is None:
         # Not fatal here: a spec that authors its own coordinates needs no resolution at all, and
@@ -1705,6 +1741,7 @@ def enrich_spec(
         drift_to_read=[str(d) for d in result.rederived or [] if d.case not in QUIET_DRIFT],
         own_checks=list(result.own_verification_records),
         declined=result.declined,
+        species_link=result.species_link,
     )
     if action is not None:
         action.add_success_fields(
@@ -1725,6 +1762,15 @@ def enrich_spec(
             ),
         )
     return outcome
+
+
+def _species_link(result: Any) -> SpeciesLinkReport | None:
+    link = result.species_link
+    if link is None:
+        return None
+    return SpeciesLinkReport(
+        species=link.species, genome_build=link.genome_build, served=link.served, outcome=link.outcome
+    )
 
 
 def _withheld_states(result: Any) -> dict[str, list[str]]:
@@ -1817,8 +1863,8 @@ def unresolved_hint(outcome: EnrichOutcome, settings: Settings) -> str:
         )
     if outcome.declined is not None:
         return (
-            f"{len(outcome.unresolved)} variant(s) have no position, and {declined_sentence(outcome.declined)}. "
-            f"Author chrom, start and ref for them, or check the species if this module is about a person."
+            f"{len(outcome.unresolved)} variant(s) have no position, and "
+            f"{declined_sentence(outcome.declined, outcome.species_link)}. {_place_another_organism(outcome.species_link)}"
         )
     if outcome.unreachable_rsids and outcome.offline:
         return (
@@ -2312,7 +2358,7 @@ def _run_enrichment_passes(
     missing = [name for name in RESOLUTION_REFERENCES if present[name] is None]
     notes: list[str] = []
     if result.declined is not None:
-        notes.append(declined_sentence(result.declined))
+        notes.append(declined_sentence(result.declined, result.species_link))
     elif missing and offline:
         notes.append(
             f"no local snapshot for {', '.join(missing)}, and this run is offline — nothing could be "
@@ -2352,6 +2398,7 @@ def _run_enrichment_passes(
         mode=result.mode,
         offline=offline,
         declined=SpeciesDeclined(**result.declined._asdict()) if result.declined is not None else None,
+        species_link=_species_link(result),
         unresolved=list(result.unresolved),
         unreachable_rsids=list(result.unreachable_rsids),
         **_withheld_states(result),

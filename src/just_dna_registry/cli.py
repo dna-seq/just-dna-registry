@@ -1171,7 +1171,7 @@ def _describe_upgrade(prep: VersionUpgradePlan, *, recompile: bool) -> str:
     if prep.states_species:
         bits.append("states species 9606")
     if prep.rederive_declined:
-        bits.append("resolutions kept: the enricher has no source for this organism")
+        bits.append("resolutions kept: no snapshot here covers this organism")
     return ", ".join(bits)
 
 

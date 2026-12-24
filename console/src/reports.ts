@@ -99,6 +99,8 @@ export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
   out.append(passBox("Resolution", [
     // 0.44: another organism. None of these sources was asked, so every zero below means not checked.
     ...(e.declined ? [["not checked", `species ${e.declined.species}: ${e.declined.source} cover human only`, true] as [string, Child, boolean]] : []),
+    // Beside it, never instead: whether Ensembl's own species was asked where the rsIDs sit (upstream RM683).
+    ...(e.species_link ? [["Ensembl, own species", `${e.species_link.species} on ${e.species_link.genome_build}: ${e.species_link.outcome}${e.species_link.served ? ` (serves ${e.species_link.served})` : ""}`, e.species_link.outcome !== "asked"] as [string, Child, boolean]] : []),
     ["unresolved", listOrNone(e.unresolved), n(e.unresolved) > 0],
     // A key with no position says nothing about whether anybody asked: an unanswered request is not an absence.
     ["unreachable (never answered)", listOrNone(e.unreachable_rsids), n(e.unreachable_rsids) > 0],

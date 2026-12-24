@@ -41,6 +41,7 @@ DRAFTERS: dict[str, tuple[str, ...]] = {
     "clinpgx": ("draft_pharm_variants",),
     "cpic": ("draft_gene",),
     "strchive": ("draft_repeat_loci",),
+    "gwas": ("draft_from_gwas",),
 }
 
 

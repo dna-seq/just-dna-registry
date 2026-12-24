@@ -1558,8 +1558,8 @@ retired. New in it and built: RM496 (supplements: `literature_supplement_max_byt
 the files in memory and the one enrichment permit; `unread_supplements`), RM679 (`same_as` where claims compare builds; the refusals need no
 code), RM266 (`diplotype_ambiguities`, the manifest's, as `diplotype_pairs`).
 **At the cut**: the `server` extra names `just-dna-enricher[supplements]` (openpyxl, pypdf); 0.13.1 has no such extra, so without it every
-supplement reads as unread, `install just-dna-enricher[supplements]`. **Watch RM683 part 1** (animal rsIDs through Ensembl, planned for 0.14, not
-holding the cut): `services/species_gate.py` reads upstream's table, so check what `declined` still says once it lands.
+supplement reads as unread, `install just-dna-enricher[supplements]`. RM683 part 1 has landed (item 12; animal rsIDs through Ensembl, not
+holding the cut).
 
 **The cut**
 1. **A lockstep, readers first.** All three tiers floor at `>=0.14.0`; the server, `registry-client` and the console move
@@ -1616,8 +1616,17 @@ holding the cut): `services/species_gate.py` reads upstream's table, so check wh
 11. **D4: our note `INTEGRATION_0_44.md`**, the API reference's stamp, `console/src/types.ts`, and the `Client surface:`
     line (`list_modules` gains `species`).
 
-Not built upstream, nothing to code: GTEx expression (RM555), the offline GWAS Catalog lane (RM607, RM608), RM669,
-RM266, codes on errors (RM378).
+12. **What upstream merged after 21335023, read at 1e5eeb3e** (the lead, 2026-12-24; `unattended`, all **built**):
+    - RM683 part 1: `species_link` on `/check` and `/derived`. `declined` stays set when positions were found. `/derived?offline=false` is what
+      asks, because both boxes enrich offline and no snapshot covers an animal. The compiler applies no table off GRCh38, so the
+      publish still refuses and the hint sends the author to `variants.csv`; a test fails when that changes. The sweep still leaves such a
+      table alone: its rows are dated by live Ensembl, and our reasons compare with this box's human releases.
+    - RM607 and RM555: the lanes `gwas_catalog` and `gtex_eqtl`, by keyed lookup. Neither is published, and that was a `500` here.
+    - RM608: `/drafts?source=gwas`. RM609: the pass `gwas-summary-stats`, bounded per request. RM671: 75 s per supplement.
+    - **Waits on upstream**: the two snapshots' publication; `KEY_COMPARES` for `gwas_catalog`, so a gene key folds case; a typed cause on
+      `SummaryStatsResult.unread` (a re-run helps, or never); a cache argument for `enrich_gwas`.
+
+Not built upstream, nothing to code: RM669, codes on errors (RM378).
 
 - **Readers move first.** A 0.13 reader refuses a 0.14 manifest (it lacks `species` and carries new warning codes), so
   both boxes and `registry-client` are on 0.14 before anything is compiled with it: the minor, then its sweep, the same

@@ -168,6 +168,157 @@ def test_a_refused_publish_says_nothing_was_asked(tmp_path, monkeypatch) -> None
     assert any("Author chrom" in e for e in detail["errors"]) and any("none was asked" in w for w in detail["warnings"])
 
 
+# ── what Ensembl's own species is asked (upstream RM683) ───────────────────────
+
+_BUILD = "ROS_Cfam_1.0"
+_BY_RSID = "rsid,genotype,weight,state,conclusion,gene,category\nrs22114085,C/T,0.1,risk,x,CYP2C19,p\nrs1,A/G,0.1,risk,x,CYP2C19,p\n"
+_ITS_STUDIES = "rsid,pmid,population,p_value,conclusion,study_design\nrs22114085,12345678,dogs,0.01,x,cohort\nrs1,12345678,dogs,0.01,x,cohort\n"
+
+
+class _Dogs:
+    """Ensembl for one species: rs22114085 where the live service placed it on 2026-12-24, and nothing at rs1."""
+
+    batch_size = 200
+
+    def __init__(self, served: str = _BUILD, down: bool = False) -> None:
+        self.served, self.down, self.asked = served, down, []
+
+    def served_assembly(self):
+        from just_dna_enricher.ensembl_species import EnsemblSpeciesUnavailable, ServedAssembly
+
+        if self.down:
+            raise EnsemblSpeciesUnavailable("no answer")
+        return ServedAssembly(self.served, None)
+
+    def data_release(self) -> str:
+        return "ensembl_116"
+
+    def variations(self, rsids):
+        self.asked += rsids
+        return {}
+
+    def place(self, rsid: str):
+        from just_dna_enricher.ensembl_species import SpeciesPlacement
+
+        self.asked.append(rsid)
+        locus = {"chrom": "10", "start": 11226611, "ref": "C", "alts": "T"}
+        return SpeciesPlacement(loci=(locus,)) if rsid == "rs22114085" else None
+
+    def close(self) -> None:
+        return None
+
+
+@pytest.fixture
+def ensembl(monkeypatch: pytest.MonkeyPatch):
+    from just_dna_enricher.enrich import species_placement
+
+    def hold(**kw) -> _Dogs:
+        dogs = _Dogs(**kw)
+        monkeypatch.setattr(species_placement, "_species_client", lambda *a: dogs)
+        return dogs
+
+    return hold
+
+
+def _dog(client, url: str, **params):
+    return client.post(url, params=params, files=_parts(yaml=_DOG_YAML, variants=_BY_RSID, studies=_ITS_STUDIES), headers=_AUTH)
+
+
+def _tree(resp) -> dict[str, bytes]:
+    with tarfile.open(fileobj=io.BytesIO(resp.content), mode="r:gz") as tar:
+        return {m.name: tar.extractfile(m).read() for m in tar.getmembers() if m.isfile()}
+
+
+def test_derived_online_hands_back_an_animals_positions_on_a_box_that_enriches_offline(tmp_path, ensembl) -> None:
+    """Both boxes run `enrich` offline and no snapshot covers a dog, so the caller's `offline=false` is what asks. It is
+    charged to Ensembl's budget, before anything is asked."""
+    dogs = ensembl()
+    client = _app(tmp_path, enrich_offline=True)
+    resp = _dog(client, f"{_MODULE}/derived", offline=False)
+    assert resp.status_code == 200, resp.text
+    tree = _tree(resp)
+    assert b"rs22114085,rs22114085,10,11226611,C,T" in tree["derived/resolution.csv"]
+    assert json.loads(tree["check.json"])["enrichment"]["species_link"]["outcome"] == "asked"
+    assert {up: e.spent for (_, up), e in client.app.state.pace_ledger._entries.items()} == {"ensembl": 2}
+    assert set(dogs.asked) == {"rs22114085", "rs1"}
+
+
+def test_derived_offline_asks_nobody_and_charges_nothing(tmp_path, ensembl) -> None:
+    dogs = ensembl()
+    client = _app(tmp_path, enrich_offline=True)
+    tree = _tree(_dog(client, f"{_MODULE}/derived"))
+    assert json.loads(tree["check.json"])["enrichment"]["species_link"]["outcome"] == "not_asked"
+    assert not dogs.asked and not client.app.state.pace_ledger._entries
+
+
+def test_a_human_module_still_enriches_on_the_boxs_own_setting(tmp_path, monkeypatch) -> None:
+    from just_dna_registry.services import derived
+
+    seen = []
+    real = derived.enrich_spec
+    monkeypatch.setattr(derived, "enrich_spec", lambda *a, offline=None, **kw: seen.append(offline) or real(*a, offline=offline, **kw))
+    assert _post(_app(tmp_path, enrich_offline=True), f"{_MODULE}/derived", yaml=_YAML, offline=False).status_code == 200
+    assert seen == [None]
+
+
+@pytest.mark.parametrize(
+    ("ensembl_says", "outcome", "words"),
+    [({}, "asked", "was asked where each rsID sits"), ({"served": "Dog10K"}, "other_build", "serves canis_lupus_familiaris on Dog10K"),
+     ({"down": True}, "unreachable", "did not say which assembly")],
+)
+def test_check_says_what_became_of_an_animals_rsids(tmp_path, ensembl, ensembl_says: dict, outcome: str, words: str) -> None:
+    ensembl(**ensembl_says)
+    report = _dog(_app(tmp_path), f"{_MODULE}/check", offline=False, strict=False).json()["enrichment"]
+    assert report["species_link"]["outcome"] == outcome and report["declined"]["species"] == DOG
+    note = next(n for n in report["notes"] if "cover human only" in n)
+    assert words in note and "no reference allele, rsID or classification was checked" in note
+    assert ("nothing was resolved" in note) == (outcome != "asked")
+
+
+def test_a_placed_animal_variant_is_still_refused_and_the_remedy_is_the_one_that_compiles(tmp_path, ensembl) -> None:
+    """The compiler applies no resolution table off GRCh38, so even rs22114085, placed, has to be authored; and the
+    pre-flight agrees with the publish. When upstream's compiler reads the table there, this fails and the hint goes."""
+    ensembl()
+    client = _app(tmp_path, enrich_offline=False)
+    assert _dog(client, f"{_MODULE}/check", offline=False).json()["would_publish"] is False
+    refused = client.post(
+        f"{_MODULE}/versions", data={"version": "1.0.0"},
+        files=_parts(yaml=_DOG_YAML, variants=_BY_RSID.replace("rs1,A/G,0.1,risk,x,CYP2C19,p\n", ""),
+                     studies=_ITS_STUDIES.replace("rs1,12345678,dogs,0.01,x,cohort\n", "")), headers=_AUTH,
+    )
+    assert refused.status_code == 422, refused.text
+    errors = refused.json()["detail"]["errors"]
+    assert any("Author chrom, start and ref" in e and "derived --online" in e for e in errors), errors
+
+
+def test_the_species_client_waits_on_the_bundles_ensembl_gate() -> None:
+    """`enrich()` builds this client itself, with no way to hand it one, so only a shared gate keeps one pace."""
+    from just_dna_enricher.ensembl_species import EnsemblSpeciesClient
+
+    enrich.close_lookup_clients()
+    try:
+        own = EnsemblSpeciesClient(species="canis_lupus_familiaris", genome_build=_BUILD)
+        assert own.gate is enrich.shared_lookup_clients().ensembl.gate
+    finally:
+        enrich.close_lookup_clients()
+
+
+def test_an_outcome_upstream_adds_later_is_named_and_never_read_as_asked() -> None:
+    from types import SimpleNamespace
+
+    from just_dna_enricher.ensembl_species import SPECIES_LINK_OUTCOMES
+
+    declined = pass_species.SpeciesDecline("enrich", "Ensembl", DOG)
+    said = {
+        outcome: enrich.declined_sentence(
+            declined, SimpleNamespace(species="canis_lupus_familiaris", genome_build=_BUILD, served=_BUILD, outcome=outcome)
+        ) for outcome in (*SPECIES_LINK_OUTCOMES, "a_new_one")
+    }
+    assert len(SPECIES_LINK_OUTCOMES) >= 4 and {o for o, s in said.items() if "nothing was resolved" not in s} == {"asked"}
+    assert {o for o, s in said.items() if "canis_lupus_familiaris: " in s} == {"a_new_one"}, "only an unknown one goes by its name"
+    assert "a_new_one" in said["a_new_one"]
+
+
 def test_an_unplaced_variant_is_the_authors_to_place(tmp_path) -> None:
     """No snapshot and no live lookup can place another organism's rsID, so neither is advised."""
     declined = pass_species.SpeciesDecline("enrich", "Ensembl", DOG)

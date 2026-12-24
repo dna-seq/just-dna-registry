@@ -8,7 +8,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 ## [0.44.0] — unreleased
 
-**Client surface:** `list_modules` gains `species=`; every existing call is unchanged.
+**Client surface:** `list_modules` gains `species=`, `derived` gains `study=`, `draft` gains `trait=`, `include_flank=`, `max_p=` and
+`max_variants=`; every existing call is unchanged.
 
 - **Which organism a module is about** (format 0.14's species). A card, a detail and each entry of a version list carry
   `species: {species, name, source}`: the NCBI taxon, the author's label, and where the taxon was read. A version entry carries its
@@ -42,8 +43,23 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **`/check?variant_impact=` says which side of `impact_threshold` each allele is on** (upstream RM658): `sides` and `side_counts`. A score
   the snapshot cannot place is asked of AlphaGenome's Atlas on a live check, where the operator opened that leg, and only under a
   `declared_use` the caller stated (RM668): the server's own declaration never stands in for it. At most 20 per request.
-- **`gwas_summary_stats.csv` is carried, attested and served** (upstream RM609): harmonised GWAS tests, null results included. Its author
-  supplies it: upstream has no pass that fills it yet.
+- **`gwas_summary_stats.csv` is carried, attested and served** (upstream RM609): harmonised GWAS tests, null results included.
+- **`/derived?passes=gwas-summary-stats&study=GCST...&offline=false` fills that table** from the GWAS Catalog studies you name (upstream
+  RM609): what each measured for the module's variants, with a study it could not read named apart from one that lacks the variant.
+  Live only, charged to the `gwas_catalog` allowance, at most 5 studies and 300 lookups per request, and a study whose file has no index
+  only up to 200 MB (`REGISTRY_GWAS_SUMMARY_STATS_*`).
+- **`/drafts?source=gwas` starts a module from one gene or one trait** (upstream RM608): a `variants.csv` row per rsID the GWAS Catalog
+  associates with it, for a person to finish, and the published effects in `gwas_effects.csv`.
+- **An offline `gwas` pass answers from a dated GWAS Catalog release** (upstream RM607) where the server holds the new lane `gwas_catalog`;
+  through 0.43 it only said it was offline. `POST /lanes/gwas_catalog/...` answers by `rsid` in both tables. The lane `gtex_eqtl`
+  (GTEx v8 eQTLs, upstream RM555) answers by `chrom` and `start`, and by `gene_id`. Upstream has published neither snapshot yet.
+- **A lane whose snapshot is not published yet answers `404 lane_not_available`**, and a hub that does not answer `503 lane_unreachable`.
+  Both were a `500`.
+- **An animal module's rsIDs get positions from Ensembl's own species** (upstream RM683): dog, cat, cattle, horse and mouse, on the assembly
+  Ensembl serves today. `/derived?offline=false` hands them back in `resolution.csv`, `/check` reports `enrichment.species_link`. The
+  compiler does not apply them yet, so the author copies them into `variants.csv`; a refused publish says so.
+- **`registry-client derived` prints what every pass said**, one that ran included: a study left unread, or an rsID nobody answered for, was
+  silent there.
 - **Two modules' claims about one rsID compare only where the reference allele agrees** (upstream RM533). At a site with both an insertion and
   a deletion, `T/T` is a non-carrier of one and homozygous for the other. Each claim carries its `ref`, and `incomparable` gains
   `other_reference_allele` and `no_reference_allele` (an unplaced row with an allele longer than one base).
@@ -56,7 +72,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   (`compilation.diplotype_ambiguities`, RM266).
 - **A citation check looks for a quote in the article's supplementary files too** (upstream RM496), where the article is open access.
   `literature.unread_supplements` on `/check` names each file it did not read and why; a quote not found there is unchecked, not missing.
-  The console and `registry-client check` print it. A server reads at most 20 MB per article: `REGISTRY_LITERATURE_SUPPLEMENT_MAX_BYTES`.
+  The console and `registry-client check` print it. A server reads at most 20 MB per article: `REGISTRY_LITERATURE_SUPPLEMENT_MAX_BYTES`,
+  and waits at most 75 seconds per file: `REGISTRY_LITERATURE_SUPPLEMENT_SECONDS`.
 - **A species name that belongs to another taxon is refused, and so is a non-human module that states no `genome_build`** (upstream
   RM679), by `/validate`, `/check` and a publish alike. Two modules on `T2T-CHM13` and `T2T-CHM13v2.0` are on one build where claims are compared.
 - **Weekly dependency bump of 2026-12-24**: httpx2 and httpcore2 2.18.2, a patch of each. Nothing else in the lock moves.

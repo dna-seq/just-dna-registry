@@ -613,7 +613,7 @@ point: the module then compiles where it sits. `--out` writes the archive instea
 ### 29b. `POST /api/v1/drafts?source=…`  *(bearer)*
 Append drafted rows to an uploaded spec, from a source this deployment holds a snapshot for.
 
-`source` is one of `clinvar`, `pubmind`, `civic`, `mitomap-miss`, `clinpgx`, `cpic`, `strchive` —
+`source` is one of `clinvar`, `pubmind`, `civic`, `mitomap-miss`, `clinpgx`, `cpic`, `strchive`, `gwas` (0.44, below) —
 the enricher's own `draft-panel --source` vocabulary with its three standalone drafting commands
 folded in. Multipart, both wire forms. Returns `application/gzip` of the drafted tree with
 `draft-report.json` at its root.
@@ -658,6 +658,13 @@ drafter would make the box a free panel generator whose licence acceptance belon
 
 `registry-client draft <spec_dir> --source clinvar -g F5` unpacks the result over the spec directory
 and prints what was appended, what was already there, and what differs and was left alone.
+
+**`source=gwas` (0.44)** takes exactly one `gene` or one `trait` (an ontology id, matched exactly), and `include_flank`, `max_p` and
+`max_variants` (default 200; `422 max_variants_over_limit` past `REGISTRY_ENRICH_MAX_VARIANTS`). It reads the `gwas_catalog` lane and writes two
+tables: `variants.csv` rows holding an rsID and its gene, and `gwas_effects.csv`. The report gains
+`gwas_effects: {dataset, rows, without_association, error, drawn}`: `rows: null` is not run (a dry run, or nothing drawn), and `error` is a
+failure after `variants.csv` was written. `warnings` says which associations drafted nothing. More than one gene, both, or neither is
+`422 gene_count`; more variants than `max_variants` is `422 draft_failed` with the count, nothing written.
 
 ### 29c–g. `/api/v1/hint/*`
 The enricher's authoring lookups, answered from this deployment's snapshots. Named `hint`, not
@@ -942,8 +949,13 @@ matches no taxon, human included. A taxon that is not a number is a `422`.
 manifest's species without a word. Every read under `/modules/{ns}/{name}` answers it `409 {"error": "client_format_too_old"}`
 for a module not known to be human. A request with no `X-Format-Version` is served, with the species beside the module.
 
+**`enrichment.species_link` on `/check` (0.44)**: `{species, genome_build, served, outcome}` beside `declined`, when Ensembl serves the
+module's own species: `asked`, `other_build`, `not_asked` or `unreachable`. `null` for a human module, a species Ensembl does not serve, or no
+rsID without a position.
+
 **`enrichment.declined` on `/check` (0.44)**: `{pass_name, source, species}` when the module states an organism `enrich` has no source
-for. None was asked, so every empty list in that report means *not checked*. `null`: they were asked.
+for. None was asked, so every empty list in that report means *not checked*, positions excepted where `species_link` says `asked`.
+`null`: they were asked.
 
 There is no `verification` filter and there will not be one — see *ModuleDetail*.
 
@@ -1607,14 +1619,15 @@ exactly. An older server omits it.
 
 `200 → {"lane", "table", "served_from", "rows": [...], "truncated", "terms", "licence", "licence_reason",
 "unpublished", "release", "release_unreadable", "revision", "compares"}`. Errors: `404 unknown_lane`,
-`404 unknown_table`, `404 lane_not_available`, `422 lane_needs_keys`, `422 unknown_key`,
+`404 unknown_table`, `404 lane_not_available` (also a lane upstream has registered and not published), `503 lane_unreachable`
+(0.44: the hub did not answer), `422 lane_needs_keys`, `422 unknown_key`,
 `422 position_needs_both`, `422 too_many_keys`, `422 remote_needs_position`, `429`. Client:
 `RegistryClient.lane_tables(lane)`, `lane_rows(lane, table, keys)`; `registry-client lanes LANE`,
 `registry-client lane-rows LANE TABLE --key column=value`.
 
 **`POST .../derived` gains `passes=`** (repeatable; 0.30): upstream's derived-table passes by their
 command names (`gwas`, `opentargets enrich`, `assertions`, `frequencies`, `gene-metrics`, `dosage`,
-`gene-validity`, `strchive-validity` (0.36), `ld-pairs`, `literature`, `alphagenome expression`), run after
+`gene-validity`, `strchive-validity` (0.36), `ld-pairs`, `literature`, `alphagenome expression`, `gwas-summary-stats` (0.44)), run after
 `enrich`, each on its own;
 `check.json` gains `passes: [{command, status: ran|skipped|unavailable|retired|failed|planned, detail, tables}]`
 (`retired` since 0.40: the source closed the endpoint, so upgrade the enricher rather than re-run).
@@ -1625,7 +1638,12 @@ allowance). gnomAD's legs need `REGISTRY_HINT_ALLOW_GNOMAD`; `alphagenome expres
 `REGISTRY_PROXY_ALPHAGENOME_MAX_BP` bases). Errors added: `422 unknown_pass`, `422 expression_needs_interval`,
 `422 expression_interval_too_large`. `plan_only=true` (0.42) answers that pass with status `planned` and what the
 interval would cost: nothing is asked or charged, and any interval size is accepted (`422 plan_needs_expression` without
-that pass). `GET /caches` gains each lane's `proxied` (`local`, `remote`,
+that pass). `gwas-summary-stats` (0.44) reads the GWAS Catalog studies named by `study` (repeatable, `GCST[0-9]+`), `offline=false` only, and
+writes `gwas_summary_stats.csv`: `422 summary_stats_needs_studies` without a study, with something else in its place, or with a study and no
+such pass; `422 summary_stats_too_large` past `REGISTRY_GWAS_SUMMARY_STATS_MAX_STUDIES` or `..._MAX_LOOKUPS` (studies times the module's
+variants). `gwas` offline answers from the `gwas_catalog` lane (0.44). For a module about an animal, `offline=false` also lets `enrich` ask
+Ensembl's own species for positions, charged to `ensembl` per rsID (0.44; `check.json`'s `enrichment.species_link`).
+`GET /caches` gains each lane's `proxied` (`local`, `remote`,
 `unavailable`).
 
 ---

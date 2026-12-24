@@ -6,7 +6,7 @@ a reason worth stating — drafting reads **licence-gated snapshots this deploym
 own declared use**, so an anonymous drafter would turn the box into a free panel generator whose
 licence acceptance belongs to somebody else.
 
-One route over seven sources rather than seven routes: the only real difference between them is which
+One route over eight sources rather than eight routes: the only real difference between them is which
 lane they read. The cost of that is a union of optional parameters, and the guard that keeps it honest
 is `check_params` — a parameter the chosen source does not read is a `422`, never silently dropped.
 """
@@ -46,11 +46,11 @@ async def draft_spec(
     settings: SettingsDep,
     account: AccountDep,
     source: str = Query(
-        ..., description="clinvar | pubmind | civic | mitomap-miss | clinpgx | cpic | strchive"
+        ..., description="clinvar | pubmind | civic | mitomap-miss | clinpgx | cpic | strchive | gwas"
     ),
     files: Annotated[list[UploadFile], File()] = [],  # noqa: B006 — FastAPI default, never mutated
     archive: Annotated[UploadFile | None, File()] = None,
-    gene: Annotated[list[str], Query(description="Repeatable. CPIC takes exactly one")] = [],  # noqa: B006
+    gene: Annotated[list[str], Query(description="Repeatable. cpic takes exactly one, gwas one or a trait")] = [],  # noqa: B006
     drug: Annotated[list[str], Query(description="Repeatable (clinpgx, cpic)")] = [],  # noqa: B006
     allele: Annotated[list[str], Query(description="Repeatable (cpic)")] = [],  # noqa: B006
     population: str | None = Query(None, description="cpic only"),
@@ -59,6 +59,12 @@ async def draft_spec(
     max_citations: int | None = Query(None, description="clinvar only"),
     min_confidence: int | None = Query(None, description="pubmind only"),
     min_evidence_level: str | None = Query(None, description="clinpgx only"),
+    trait: str | None = Query(None, description="gwas only: one ontology id, e.g. EFO_0004611, matched exactly"),
+    include_flank: bool = Query(False, description="gwas only: also variants between genes whose closest gene is this one"),
+    max_p: float | None = Query(None, description="gwas only: leave out associations above this p-value"),
+    max_variants: int | None = Query(
+        None, ge=1, description="gwas only: refuse, writing nothing, over this many drafted variants (default 200)"
+    ),
     declared_use: str | None = Query(None, description="unstated | non_commercial | commercial"),
     dry_run: bool = Query(False, description="Report what would be appended and write nothing"),
 ) -> Response:
@@ -81,6 +87,10 @@ async def draft_spec(
     permit. A lane this deployment has not provisioned is `503 snapshot_unavailable` naming the lane
     and its route — deliberately not `enrichment_unavailable`, which means the tier is missing
     entirely. `GET /caches` answers which lanes are here before you ask.
+
+    `source=gwas` (0.44) starts a module from one gene or one trait: a `variants.csv` row per rsID the GWAS Catalog
+    associates with it, holding the rsID and the gene only, and the published effects in `gwas_effects.csv`. The
+    report's `gwas_effects` says how many, and its `warnings` which associations drafted nothing and why.
 
     A parameter the chosen source does not read is `422 param_not_for_source` rather than ignored: a
     dropped `min_evidence_level` produces a draft answering a different question from the one asked.
@@ -112,11 +122,18 @@ async def draft_spec(
                 ("drugs", drug), ("alleles", allele), ("population", population),
                 ("clin_sig", clin_sig), ("min_review_stars", min_review_stars),
                 ("max_citations", max_citations), ("min_confidence", min_confidence),
-                ("min_evidence_level", min_evidence_level),
+                ("min_evidence_level", min_evidence_level), ("trait", trait),
+                ("include_flank", include_flank or None), ("max_p", max_p), ("max_variants", max_variants),
             ) if value not in (None, [], ())
         }
         drafting_service.check_params(chosen, sent)
-        drafting_service.check_genes(chosen, gene)
+        drafting_service.check_genes(chosen, gene, trait)
+        if max_variants is not None and max_variants > settings.enrich_max_variants:
+            # The size this server checks online, so a larger draft could not be rehearsed here once it is filled in.
+            raise publish_service.PublishError(
+                "max_variants_over_limit",
+                errors=[f"max_variants is at most {settings.enrich_max_variants} on this server, got {max_variants}"],
+            )
 
         uploads = await _preflight_uploads(files, archive, settings)
         await refuse_other_species(request, uploads, {source: DRAFTERS[source]})
@@ -131,6 +148,7 @@ async def draft_spec(
                 clin_sig=clin_sig, min_review_stars=min_review_stars,
                 max_citations=max_citations, min_confidence=min_confidence,
                 min_evidence_level=min_evidence_level,
+                trait=trait, include_flank=include_flank, max_p=max_p, max_variants=max_variants,
                 declared_use=use, dry_run=dry_run,
             ),
         )

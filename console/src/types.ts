@@ -535,10 +535,18 @@ export interface SpeciesDeclined {
   species: number;
 }
 
+export interface SpeciesLinkReport {
+  species: string;
+  genome_build: string;
+  served: string | null;
+  outcome: string;
+}
+
 export interface EnrichmentReport {
   mode: string;
   offline: boolean;
   declined: SpeciesDeclined | null;
+  species_link: SpeciesLinkReport | null;
   unresolved: string[];
   unreachable_rsids: string[];
   allele_mismatches: AlleleMismatchEntry[];

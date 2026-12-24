@@ -18,8 +18,8 @@ $PY -m pytest -q --collect-only -p no:cacheprovider $FILES 2>$O/collect.err | gr
 total=$(wc -l < $O/ids)
 split -d -a 3 -n r/24 $O/ids $O/chunk.
 ls $O/chunk.* | xargs -P 8 -n 1 sh -c '[ -s "$1" ] || exit 0; d=$1.d; mkdir -p $d; REGISTRY_DB_PATH=$d/registry.db nice -n 18 $PY -m pytest -q -rfE --tb=short -p no:cacheprovider --basetemp=$d/bt "@$1" > $1.log 2>&1' sh || true
-echo "collected $total"; cat $O/chunk.*.log | grep -E "^(FAILED|ERROR|E  )" | head -40
-tail -qn1 $O/chunk.*.log | grep -oE "[0-9]+ (passed|failed|skipped|error|errors)" | awk '{a[$2]+=$1} END{for(k in a) print a[k], k}'
-for l in $O/chunk.???; do [ -s $l ] || continue; tail -1 $l.log | grep -qE 'passed|failed|skipped' || { echo "NO RESULT: $l"; cat $l; tail -15 $l.log; }; done
+echo "collected $total"; cat $O/chunk.*.log | grep -aE "^(FAILED|ERROR|E  )" | head -40
+tail -qn1 $O/chunk.*.log | grep -aoE "[0-9]+ (passed|failed|skipped|error|errors)" | awk '{a[$2]+=$1} END{for(k in a) print a[k], k}'
+for l in $O/chunk.???; do [ -s $l ] || continue; tail -1 $l.log | grep -aqE 'passed|failed|skipped' || { echo "NO RESULT: $l"; cat $l; tail -15 $l.log; }; done
 rm -rf ~/$R
 IN

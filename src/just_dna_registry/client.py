@@ -875,6 +875,10 @@ class RegistryClient:
         max_citations: int | None = None,
         min_confidence: int | None = None,
         min_evidence_level: str | None = None,
+        trait: str | None = None,
+        include_flank: bool = False,
+        max_p: float | None = None,
+        max_variants: int | None = None,
         declared_use: str | None = None,
         dry_run: bool = False,
         pack: bool = False,
@@ -883,8 +887,12 @@ class RegistryClient:
         """Draft spec rows from a source the registry holds a snapshot for. Returns a `.tar.gz`.
 
         `source` is one of `clinvar`, `pubmind`, `civic`, `mitomap-miss`, `clinpgx`, `cpic`,
-        `strchive`. Ask `cache_status()` which of those this deployment can actually serve — a lane it
+        `strchive`, `gwas`. Ask `cache_status()` which of those this deployment can actually serve — a lane it
         does not hold comes back `503 snapshot_unavailable` naming the lane.
+
+        `source="gwas"` (0.44) starts a module from exactly one `gene` or one `trait` (`EFO_0004611`): an rsID per row
+        of `variants.csv`, and the published effects in `gwas_effects.csv`. `include_flank` adds variants beside the
+        gene, `max_p` leaves weaker associations out, and over `max_variants` (200) nothing is written.
 
         **What comes back will not validate yet, by design.** Drafted rows carry a placeholder wherever
         only a curator can decide the value, so the tree needs exactly the judgement a machine must not
@@ -906,7 +914,8 @@ class RegistryClient:
             ("clin_sig", list(clin_sig)), ("population", population),
             ("min_review_stars", min_review_stars), ("max_citations", max_citations),
             ("min_confidence", min_confidence), ("min_evidence_level", min_evidence_level),
-            ("declared_use", declared_use),
+            ("trait", trait), ("include_flank", include_flank or None), ("max_p", max_p),
+            ("max_variants", max_variants), ("declared_use", declared_use),
         ):
             if value not in (None, []):
                 params[name] = value
@@ -932,6 +941,7 @@ class RegistryClient:
         start: int | None = None,
         end: int | None = None,
         plan_only: bool = False,
+        study: Sequence[str] = (),
     ) -> bytes:
         """Enrich a spec on the server and get its `derived/` tables back as a `.tar.gz`.
 
@@ -949,10 +959,11 @@ class RegistryClient:
         By default it runs what a publish runs, not what `check()` runs. **`passes` (0.30)** adds upstream's
         other derived-table passes by their command names (`gwas`, `opentargets enrich`, `assertions`,
         `frequencies`, `gene-metrics`, `dosage`, `gene-validity`, `strchive-validity` (0.36), `ld-pairs`,
-        `literature`, `alphagenome expression`); `check.json`'s `passes` says what each did. `offline=True` answers from
+        `literature`, `alphagenome expression`, `gwas-summary-stats` (0.44)); `check.json`'s `passes` says what each did. `offline=True` answers from
         the server's snapshots only (free); `offline=False` lets a pass's live leg run, charged to you per
         upstream. `alphagenome expression` scores one gene interval (`gene`, `chrom`, `start`, `end`) and
         only where the operator turned it on; `plan_only=True` (0.42) says what it would cost and asks nothing.
+        `gwas-summary-stats` reads the GWAS Catalog studies named in `study` (`GCST90448601`), live only.
 
         `spec_dir` may be a directory or a `.tar.gz`/`.zip`; `pack=True` compresses a directory
         client-side. With `dest`, the archive is written there as well as returned.
@@ -965,6 +976,7 @@ class RegistryClient:
                 params.append((key, value))
         if plan_only:  # sent only when asked, so an older server is not handed a word it ignores
             params.append(("plan_only", "true"))
+        params += [("study", s) for s in study]
         resp = self._http.post(
             f"/modules/{namespace}/{name}/derived",
             files=spec_upload(spec_dir, pack=pack),

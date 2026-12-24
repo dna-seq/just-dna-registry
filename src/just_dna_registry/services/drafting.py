@@ -62,6 +62,7 @@ _SOURCE_ERRORS: dict[str, tuple[str, str]] = {
     "clinpgx": ("just_dna_enricher.clinpgx_draft", "ClinPgxEnrichmentError"),
     "cpic": ("just_dna_enricher.pgx_draft", "CpicError"),
     "strchive": ("just_dna_enricher.strchive_draft", "StrchiveDraftError"),
+    "gwas": ("just_dna_enricher.gwas_draft", "GwasDraftError"),
 }
 
 #: What **every** drafter can raise regardless of source, which is the half a per-source list misses.
@@ -103,7 +104,7 @@ def draft_errors(source_name: str) -> tuple[type[Exception], ...]:
 class DraftRequest:
     """One drafting call, with every parameter any source could want.
 
-    A union rather than seven models, because the route is one route. The guard that keeps that
+    A union rather than a model per source, because the route is one route. The guard that keeps that
     honest is `DraftSource.params`: a parameter that means nothing for the chosen source is a `422`,
     never silently dropped — a dropped `min_evidence_level` produces a draft answering a different
     question from the one asked, which is "unchecked is not clean" wearing a different hat.
@@ -119,6 +120,10 @@ class DraftRequest:
     max_citations: int | None = None
     min_confidence: int | None = None
     min_evidence_level: str | None = None
+    trait: str | None = None
+    include_flank: bool = False
+    max_p: float | None = None
+    max_variants: int | None = None
     declared_use: str = "unstated"
     dry_run: bool = False
     #: `{lane: resolved path}` for the lanes this source declared. Filled by `run_draft`, never
@@ -135,7 +140,8 @@ class DraftSource:
     #: Lanes that must be on disk. Absence is a `503 snapshot_unavailable` naming the lane — never
     #: `enrichment_unavailable`, which means the tier is not installed at all.
     lanes: tuple[str, ...]
-    #: `one` · `many` · `optional`. CPIC drafts a single gene per call and the others take a panel.
+    #: `one` · `many` · `optional` · `one_or_trait`. CPIC drafts a single gene per call, the GWAS Catalog one gene or
+    #: one trait, and the others take a panel.
     genes: str
     #: Every request parameter this source reads, beyond `genes`. Anything else sent with it is a 422.
     params: frozenset[str]
@@ -234,8 +240,23 @@ def _strchive(request: DraftRequest) -> Any:
     )
 
 
+def _gwas(request: DraftRequest) -> Any:
+    from just_dna_enricher.gwas_draft import DEFAULT_MAX_VARIANTS, draft_from_gwas
+
+    # It writes two tables: the stubs, and through upstream's own `gwas` pass `gwas_effects.csv`, both read off the
+    # lane it is handed, so nothing is asked live. It never fills a genotype, a state or a conclusion.
+    return draft_from_gwas(
+        request.spec_dir,
+        gene=request.genes[0] if request.genes else None, trait=request.trait,
+        include_flank=request.include_flank, max_p=request.max_p,
+        max_variants=request.max_variants if request.max_variants is not None else DEFAULT_MAX_VARIANTS,
+        reference=request.snapshots["gwas_catalog"],
+        declared_use=request.declared_use, dry_run=request.dry_run,
+    )
+
+
 #: Every source this endpoint offers, under the spelling the enricher's own `draft-panel --source`
-#: uses, with its three standalone commands folded in beside them.
+#: uses, with its standalone commands folded in beside them (`draft-gwas` is `gwas`).
 DRAFT_SOURCES: dict[str, DraftSource] = {
     "clinvar": DraftSource(
         name="clinvar", lanes=("clinvar",), genes="many",
@@ -270,6 +291,11 @@ DRAFT_SOURCES: dict[str, DraftSource] = {
     "strchive": DraftSource(
         name="strchive", lanes=("strchive",), genes="optional", params=frozenset(),
         run=_strchive, produces=("repeat_alleles.csv",),
+    ),
+    "gwas": DraftSource(
+        name="gwas", lanes=("gwas_catalog",), genes="one_or_trait",
+        params=frozenset({"trait", "include_flank", "max_p", "max_variants"}),
+        run=_gwas, produces=("variants.csv", "gwas_effects.csv"),
     ),
 }
 
@@ -370,7 +396,7 @@ def resolve_snapshots(source: DraftSource, settings: Settings) -> dict[str, Path
 def check_params(source: DraftSource, sent: set[str]) -> None:
     """Refuse a parameter the chosen source does not read, rather than dropping it.
 
-    One route over seven drafters means a union of parameters, and a union silently ignored is a
+    One route over eight drafters means a union of parameters, and a union silently ignored is a
     draft answering a different question from the one asked. `genes` is handled separately because
     every source takes it, in one of three arities.
     """
@@ -386,12 +412,19 @@ def check_params(source: DraftSource, sent: set[str]) -> None:
         )
 
 
-def check_genes(source: DraftSource, genes: Sequence[str]) -> None:
-    """`one` / `many` / `optional`, refused up front rather than as an IndexError in an adapter."""
+def check_genes(source: DraftSource, genes: Sequence[str], trait: str | None = None) -> None:
+    """`one` / `many` / `optional` / `one_or_trait`, refused up front rather than as an IndexError in an adapter."""
     if source.genes == "one" and len(genes) != 1:
         raise PublishError(
             "gene_count",
             errors=[f"?source={source.name} drafts one gene per call, got {len(genes)}"],
+            extra={"source": source.name},
+        )
+    if source.genes == "one_or_trait" and (len(genes) > 1 or bool(genes) == bool(trait)):
+        raise PublishError(
+            "gene_count",
+            errors=[f"?source={source.name} drafts from one gene or one trait per call, got {len(genes)} gene(s) and "
+                    f"{'a' if trait else 'no'} trait"],
             extra={"source": source.name},
         )
     if source.genes == "many" and not genes:
@@ -446,6 +479,21 @@ def run_draft(
             spec_dir, source, result, snapshots, request,
             info=normalization.info, warnings=normalization.warnings,
         )
+
+
+def _gwas_effects(result: Any) -> dict[str, Any]:
+    """The GWAS drafter's second table, which no `DraftReport` counts: upstream's `gwas` pass wrote it after the stubs.
+
+    `error` is set when the stubs were written and that pass then failed, which upstream reports and never raises.
+    `rows: null` is the pass not having run (a dry run, or nothing drawn), never zero rows."""
+    ran = result.effects
+    return {
+        "dataset": result.dataset,
+        "rows": None if ran is None else len(ran.rows),
+        "without_association": [] if ran is None else list(ran.missing),
+        "error": result.effects_error,
+        "drawn": dict(result.drawn),
+    }
 
 
 @dataclass
@@ -521,7 +569,8 @@ def _pack(
         "folded_variants": getattr(result, "folded_variants", None),
         "folded_studies": getattr(result, "folded_studies", None),
         "panel_provenance": panel.model_dump(mode="json") if panel is not None else None,
-        "warnings": list(getattr(result, "warnings", [])),
+        # The GWAS drafter's own words are `notes`: each says why associations drafted nothing (0.44).
+        "warnings": [*getattr(result, "warnings", []), *getattr(result, "notes", [])],
         "normalized": list(info),
         "normalization_warnings": list(warnings),
         # Fixed, not derived by running `validate`: the placeholder guarantees the answer, and
@@ -557,6 +606,8 @@ def _pack(
     brackets = getattr(result, "withheld_brackets", None)
     if brackets is not None:
         report["withheld_brackets"] = dict(brackets)
+    if hasattr(result, "effects_error"):
+        report["gwas_effects"] = _gwas_effects(result)
     if (withheld or {}).get(NOT_CONSULTED):
         report["next_step"] += (
             f" {withheld[NOT_CONSULTED]} more row(s) were held back because this server asks no live registry when it "

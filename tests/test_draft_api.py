@@ -164,7 +164,7 @@ def test_every_source_declares_lanes_parameters_and_what_it_produces() -> None:
         assert source.name == name
         assert source.lanes, f"{name} declares no lane, so nothing can check it is provisioned"
         assert set(source.lanes) <= set(LANES_BY_NAME), f"{name} names a lane the enricher has not"
-        assert source.genes in {"one", "many", "optional"}
+        assert source.genes in {"one", "many", "optional", "one_or_trait"}
         assert source.produces, f"{name} does not say what it writes, so `next_step` cannot either"
         assert callable(source.run)
 
@@ -197,7 +197,8 @@ def test_every_upstream_draft_provider_is_served_or_named_with_a_reason() -> Non
     (`prs_supplement`, 0.12) arrived with nothing here noticing."""
     from just_dna_enricher.drafting import DRAFT_PROVIDERS
 
-    spelled = {"mitomap": "mitomap-miss"}  # one drafter, upstream's provider name and our source name
+    # One drafter each, upstream's provider name and our source name (`draft-gwas` is upstream's command).
+    spelled = {"mitomap": "mitomap-miss", "gwas_catalog": "gwas"}
     exempt = {"prs_supplement": "reads the author's own file, so there is no snapshot to lend (ROADMAP 0.39, D12)"}
     assert len(DRAFT_PROVIDERS) >= 7, sorted(DRAFT_PROVIDERS)
     assert set(exempt) <= set(DRAFT_PROVIDERS), "an exempt drafter upstream no longer has"
@@ -446,6 +447,7 @@ _UPSTREAM_DRAFTERS = {
     "clinpgx": ("clinpgx_draft", "draft_pharm_variants"),
     "cpic": ("pgx_draft", "draft_gene"),
     "strchive": ("strchive_draft", "draft_repeat_loci"),
+    "gwas": ("gwas_draft", "draft_from_gwas"),
 }
 
 
@@ -468,7 +470,7 @@ def test_every_drafter_that_reads_bases_is_handed_this_boxs_reference(tmp_path, 
             raise RuntimeError("stop after the call")
 
         monkeypatch.setattr(module, function_name, capture)
-        lanes = ("clinvar", "pubmind", "civic", "mitomap_miss", "clinpgx", "cpic", "strchive")
+        lanes = ("clinvar", "pubmind", "civic", "mitomap_miss", "clinpgx", "cpic", "strchive", "gwas_catalog")
         request = drafting.DraftRequest(
             spec_dir=tmp_path, genes=("CYP2C19",), snapshots=dict.fromkeys(lanes, tmp_path),
         )

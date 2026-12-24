@@ -29,23 +29,24 @@ from just_dna_registry.services.enrich import paced_gate, shared_sequences
 
 logger = logging.getLogger("registry.passes")
 
-#: The order passes run in. `assertions` and `frequencies` read the `resolution.csv` that `enrich` wrote;
+#: The order passes run in. `assertions`, `frequencies` and `gwas-summary-stats` read the `resolution.csv` that `enrich` wrote;
 #: `opentargets enrich` fills columns on the rows `gwas` wrote; `gene-metrics` and `dosage` share one table.
 PASS_ORDER: tuple[str, ...] = (
-    "gwas", "opentargets enrich", "assertions", "frequencies", "gene-metrics", "dosage",
+    "gwas", "opentargets enrich", "gwas-summary-stats", "assertions", "frequencies", "gene-metrics", "dosage",
     "gene-validity", "strchive-validity", "ld-pairs", "literature", "alphagenome expression",
 )
 
 #: The passes this server runs on request. Grows to `PASS_ORDER` (0.30); the coverage guard reads the
 #: routes, and a route marks what it serves from this.
 SERVED_PASSES: tuple[str, ...] = (
-    "gwas", "opentargets enrich", "assertions", "frequencies", "gene-metrics", "dosage",
+    "gwas", "opentargets enrich", "gwas-summary-stats", "assertions", "frequencies", "gene-metrics", "dosage",
     "gene-validity", "strchive-validity", "ld-pairs", "literature", "alphagenome expression",
 )
 
 #: Which `pacing.UPSTREAMS` budget each pass's live leg spends, for the charge taken before it runs.
 PASS_UPSTREAMS: dict[str, tuple[str, ...]] = {
     "gwas": ("gwas_catalog",),
+    "gwas-summary-stats": ("gwas_catalog",),
     "frequencies": ("gnomad",),
     "gene-metrics": ("gnomad",),
     "dosage": ("clingen",),
@@ -114,6 +115,7 @@ def live_legs(settings: Settings) -> list[ProxyLiveLeg]:
 
 #: The snapshot lane each snapshot-backed pass opens on this box, for `lane_readers` (`proxy: passes`).
 PASS_LANES: dict[str, str] = {
+    "gwas": "gwas_catalog",  # offline only: online the pass asks the live Catalog and never the lane (upstream RM607)
     "opentargets enrich": "opentargets",
     "assertions": "clinvar",
     "gene-metrics": "constraint",
@@ -319,14 +321,46 @@ def _model_term_lookups(data: bytes | None) -> int:
     return total
 
 
-def estimate_charges(uploads: dict[str, bytes], commands: list[str], settings: Settings) -> dict[str, int]:
+#: Requests one study costs the summary-statistics pass before its first variant: the study record, the folder
+#: listing, the index and the file's header, with two spare for a host that refuses connects (upstream RM609).
+STUDY_REQUESTS = 6
+
+
+def _spec_table(uploads: dict[str, bytes], name: str) -> bytes | None:
+    return next((data for rel, data in uploads.items() if rel.rsplit("/", 1)[-1] == name), None)
+
+
+def summary_stat_lookups(uploads: dict[str, bytes], studies: list[str]) -> int:
+    """How many range requests the summary-statistics pass would make: one per study and distinct authored variant.
+
+    Read off `variants.csv`, the table whose rows carry an identity here; a pharmacogene table's sites are not counted."""
+    data = _spec_table(uploads, "variants.csv")
+    if not data:
+        return 0
+    rows = csv.DictReader(io.StringIO(data.decode("utf-8", errors="replace")))
+    named = {tuple((row.get(c) or "").strip() for c in ("rsid", "chrom", "start", "ref")) for row in rows}
+    return len({key for key in named if any(key)}) * len(studies)
+
+
+def species_lookups(uploads: dict[str, bytes]) -> int:
+    """How many rsIDs an animal module would ask Ensembl's own species about: those authored with no position."""
+    data = _spec_table(uploads, "variants.csv")
+    if not data:
+        return 0
+    rows = csv.DictReader(io.StringIO(data.decode("utf-8", errors="replace")))
+    return len({rsid for row in rows if (rsid := (row.get("rsid") or "").strip()) and not (row.get("chrom") or "").strip()})
+
+
+def estimate_charges(
+    uploads: dict[str, bytes], commands: list[str], settings: Settings, studies: list[str] | None = None
+) -> dict[str, int]:
     """What the requested passes' live legs will spend, per `pacing.UPSTREAMS` budget, read off the spec
     before anything runs, so a caller past their allowance is told before the work rather than after.
 
     An upper bound by construction: a variant the snapshot answers costs nothing upstream, and the
     estimate charges it anyway, which is the same side `/hint/variants` errs on."""
     def table(name: str) -> bytes | None:
-        return next((data for rel, data in uploads.items() if rel.rsplit("/", 1)[-1] == name), None)
+        return _spec_table(uploads, name)
 
     rsids = _csv_column(table("variants.csv"), "rsid")
     genes = _csv_column(table("variants.csv"), "gene")
@@ -340,6 +374,8 @@ def estimate_charges(uploads: dict[str, bytes], commands: list[str], settings: S
 
     if "gwas" in commands:
         add("gwas_catalog", len(rsids))
+    if "gwas-summary-stats" in commands and studies:
+        add("gwas_catalog", STUDY_REQUESTS * len(studies) + summary_stat_lookups(uploads, studies))
     if "frequencies" in commands and leg_open(settings, "gnomad"):
         # Since format 0.12 the pass also asks about every model term (0.39), so a genome-wide score is refused by
         # the allowance before any request rather than after its first thousand.
@@ -391,14 +427,74 @@ def _gwas(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcome:
     finally:
         if client is not None:
             client.close()
-    return _skipped_or(
-        result, "gwas",
+    if result.skipped_offline:
+        # Since 0.14 (RM607) an offline run reads the lane, so the reason is the lane's: none here, or one that
+        # cannot answer. Its sentence can name the folder; `derived` scrubs every detail.
+        return PassOutcome("gwas", "skipped", f"offline, {result.skipped_reason}; ask the live Catalog with offline=false")
+    return PassOutcome(
+        "gwas", "ran",
         f"{len(result.rows)} association(s); {len(result.covered)} variant(s) covered, "
         f"{len(result.missing)} with none"
+        + ("; from this server's dated GWAS Catalog release, which trails the live Catalog" if offline else "")
         # `missing` is the Catalog's empty answer; these timed out after their retries (format 0.13, RM606).
         + (f"; the GWAS Catalog did not answer for {len(result.unanswered)}, so nothing is known of them: re-run"
            if result.unanswered else ""),
     )
+
+
+def _summary_stats(spec_dir: Path, settings: Settings, offline: bool, studies: list[str]) -> PassOutcome:
+    """Named studies' harmonised tests of the module's variants, nulls included (0.44, upstream RM609). Live only.
+
+    A study that could not be read never raises: it lands in `unread` with upstream's sentence, which does not say
+    whether a re-run helps, so the reason is quoted rather than sorted into `unavailable`."""
+    from just_dna_enricher.gwas_sumstats import (
+        DEFAULT_REQUEST_INTERVAL,
+        SummaryStatsClient,
+        SummaryStatsError,
+        SummaryStatsUnavailable,
+        enrich_gwas_summary_stats,
+    )
+
+    command = "gwas-summary-stats"
+    if offline:
+        return PassOutcome(command, "skipped", "offline: studies' files are read live, there is no snapshot (ask with offline=false)")
+    if not studies:  # the route refuses this before the run; said here so the pass never guesses
+        return PassOutcome(command, "skipped", "no study was named")
+    client = SummaryStatsClient(gate=paced_gate("gwas_summary_stats", DEFAULT_REQUEST_INTERVAL))  # as in `_gwas`
+    try:
+        result = enrich_gwas_summary_stats(
+            spec_dir, studies, mode=settings.enrich_mode, offline=False, write=True, client=client,
+            declared_use=settings.declared_use, max_stream_mb=settings.gwas_summary_stats_max_stream_mb,
+        )
+    except SummaryStatsUnavailable as exc:
+        return _unanswered(command, exc)
+    except SummaryStatsError as exc:
+        return PassOutcome(command, "failed", str(exc))
+    finally:
+        client.close()
+    unread = "; ".join(f"{study} could not be read, so nothing is known of its variants: {why}"
+                       for study, why in sorted(result.unread.items()))
+    not_asked = [
+        f"{len(keys)} variant(s) not asked: {why}"
+        for keys, why in ((result.off_build, "resolved on another build than GRCh38"),
+                          (result.unplaced, "no GRCh38 position and allele")) if keys
+    ]
+    if not result.read:
+        if unread:
+            return PassOutcome(command, "failed", "; ".join([unread, *not_asked]))
+        return PassOutcome(command, "skipped", "; ".join(not_asked) or "no variant has a GRCh38 position to look up")
+    said = [
+        f"{len(result.read)} of {len(studies)} study(ies) read, {len(result.found)} variant test(s) found, "
+        f"{len(result.not_in_study)} not in the study (which is not 'no effect')"
+    ]
+    said += [
+        f"{count} {why}" for count, why in (
+            (len(result.other_alleles), "at a position the study holds with other alleles only"),
+            (len(result.unreadable), "unknown: the study's lines there could not be read"),
+            (sum(result.withheld.values()), "matched line(s) withheld: " + ", ".join(sorted(result.withheld))),
+        ) if count
+    ]
+    return PassOutcome(command, "ran", "; ".join([*said, *not_asked, *([unread] if unread else [])]))
 
 
 def _frequencies(spec_dir: Path, settings: Settings, offline: bool, clients: Any) -> PassOutcome:
@@ -599,12 +695,13 @@ def _expression(
 
 def run_passes(
     spec_dir: Path, settings: Settings, commands: list[str], *, offline: bool, clients: Any = None,
-    interval: ExpressionInterval | None = None,
+    interval: ExpressionInterval | None = None, studies: list[str] | None = None,
 ) -> list[PassOutcome]:
     """Run each requested pass in `PASS_ORDER`, each on its own, and say what happened to every one."""
     runners = {
         "gwas": lambda: _gwas(spec_dir, settings, offline),
         "opentargets enrich": lambda: _opentargets(spec_dir, settings, offline),
+        "gwas-summary-stats": lambda: _summary_stats(spec_dir, settings, offline, studies or []),
         "assertions": lambda: _assertions(spec_dir, settings, offline),
         "frequencies": lambda: _frequencies(spec_dir, settings, offline, clients),
         "gene-metrics": lambda: _gene_metrics(spec_dir, settings, offline, clients),

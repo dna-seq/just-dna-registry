@@ -1503,9 +1503,9 @@ def draft(
     spec_dir: Path,
     source: str = typer.Option(
         ..., "--source",
-        help="clinvar | pubmind | civic | mitomap-miss | clinpgx | cpic | strchive",
+        help="clinvar | pubmind | civic | mitomap-miss | clinpgx | cpic | strchive | gwas",
     ),
-    gene: list[str] = typer.Option([], "--gene", "-g", help="Repeatable. CPIC takes exactly one"),
+    gene: list[str] = typer.Option([], "--gene", "-g", help="Repeatable. cpic takes exactly one, gwas one or --trait"),
     drug: list[str] = typer.Option([], "--drug", help="Repeatable (clinpgx, cpic)"),
     allele: list[str] = typer.Option([], "--allele", help="Repeatable (cpic)"),
     population: str | None = typer.Option(None, "--population", help="cpic only"),
@@ -1514,6 +1514,14 @@ def draft(
     max_citations: int | None = typer.Option(None, "--max-citations", help="clinvar only"),
     min_confidence: int | None = typer.Option(None, "--min-confidence", help="pubmind only"),
     min_evidence_level: str | None = typer.Option(None, "--min-evidence-level", help="clinpgx only"),
+    trait: str | None = typer.Option(None, "--trait", help="gwas only: one ontology id, e.g. EFO_0004611"),
+    include_flank: bool = typer.Option(
+        False, "--include-flank", help="gwas only: also variants between genes whose closest gene is this one"
+    ),
+    max_p: float | None = typer.Option(None, "--max-p", help="gwas only: leave out associations above this p-value"),
+    max_variants: int | None = typer.Option(
+        None, "--max-variants", help="gwas only: over this many variants nothing is written (default 200)"
+    ),
     use: str | None = typer.Option(
         None, "--use", help="Declared use: unstated | non_commercial | commercial"
     ),
@@ -1542,6 +1550,7 @@ def draft(
             spec_dir, source=source, gene=gene, drug=drug, allele=allele, population=population,
             clin_sig=clin_sig, min_review_stars=min_review_stars, max_citations=max_citations,
             min_confidence=min_confidence, min_evidence_level=min_evidence_level,
+            trait=trait, include_flank=include_flank, max_p=max_p, max_variants=max_variants,
             declared_use=use, dry_run=dry_run, pack=pack,
         )
 
@@ -1605,6 +1614,14 @@ def _echo_draft(report: dict, *, dry_run: bool) -> None:
                     f"      differs on {name}: authored {pair.get('authored')!r} vs source "
                     f"{pair.get('source')!r} (left unchanged)"
                 )
+    effects = report.get("gwas_effects")
+    if effects is not None:
+        if effects.get("error"):
+            typer.secho(f"  gwas_effects.csv: not written: {effects['error']}", fg=typer.colors.RED)
+        elif effects.get("rows") is None:
+            typer.echo("  gwas_effects.csv: not asked for")
+        else:
+            typer.secho(f"  gwas_effects.csv: {effects['rows']} row(s) from {effects.get('dataset')}", fg=typer.colors.GREEN)
     for key, label in (("withheld", "held back"), ("withheld_brackets", "rated in a bracket the drafter does not map")):
         for reason, count in sorted((report.get(key) or {}).items()):
             if count is None:
@@ -1640,7 +1657,7 @@ def derived(
         [], "--pass",
         help="Also run an upstream pass by its command name (gwas, opentargets enrich, assertions, "
              "frequencies, gene-metrics, dosage, gene-validity, strchive-validity, ld-pairs, literature, "
-             "alphagenome expression); repeatable",
+             "alphagenome expression, gwas-summary-stats); repeatable",
     ),
     online: bool = typer.Option(
         False, "--online", help="Let a pass's live leg run, charged to you per upstream (default: snapshots only)"
@@ -1651,6 +1668,9 @@ def derived(
     end: int | None = typer.Option(None, "--end", help="alphagenome expression: interval end"),
     plan_only: bool = typer.Option(
         False, "--plan-only", help="alphagenome expression: say what the interval would cost, ask the Atlas nothing"
+    ),
+    study: list[str] = typer.Option(
+        [], "--study", help="gwas-summary-stats: a GWAS Catalog study to read, e.g. GCST90448601; repeatable, needs --online"
     ),
     url: str | None = UrlOpt,
     token: str | None = TokenOpt,
@@ -1672,7 +1692,7 @@ def derived(
     with _client(url, token, need_token=True) as c:
         blob = c.derived(
             namespace, name, spec_dir, pack=pack, passes=passes, offline=not online,
-            gene=gene, chrom=chrom, start=start, end=end, plan_only=plan_only,
+            gene=gene, chrom=chrom, start=start, end=end, plan_only=plan_only, study=study,
         )
 
     if out is not None:
@@ -1702,11 +1722,11 @@ def derived(
     # A table missing from the archive is nothing to say or a pass that could not ask; only the report tells (0.40).
     if DERIVED_REPORT_FILE in written:
         for outcome in json.loads((spec_dir / DERIVED_REPORT_FILE).read_text(encoding="utf-8")).get("passes") or []:
-            if outcome.get("status") != "ran":
-                typer.secho(
-                    f"  · {outcome.get('command')}: {outcome.get('status')} — {outcome.get('detail')}",
-                    fg=typer.colors.YELLOW,
-                )
+            # Every pass, a `ran` one too: its detail is where a partly answered run says what it could not learn (0.44).
+            typer.secho(
+                f"  · {outcome.get('command')}: {outcome.get('status')} — {outcome.get('detail')}",
+                fg=None if outcome.get("status") == "ran" else typer.colors.YELLOW,
+            )
     typer.echo(
         f"{len(written)} file(s) into {spec_dir}. Read {DERIVED_NOTE_FILE} before the next "
         f"upload — a derived licensing.csv beside an authored sources.csv is refused, not merged."
@@ -1830,6 +1850,13 @@ def check(
             typer.secho(
                 f"  ! not checked: the module states species {e.declined.species}, and {e.declined.source} cover human only",
                 fg=typer.colors.YELLOW,
+            )
+        if e.species_link is not None:
+            link = e.species_link
+            typer.secho(
+                f"  · Ensembl {link.species}, for this module's {link.genome_build}: {link.outcome}"
+                + (f" (it serves {link.served})" if link.served else ""),
+                fg=None if link.outcome == "asked" else typer.colors.YELLOW,
             )
         if e.unresolved:
             typer.secho(

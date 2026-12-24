@@ -897,7 +897,9 @@ def _finalize(
                 # reason was an offline enrichment against an unprovisioned snapshot. Supply that
                 # half, so whichever of the two people can act — publisher or operator — can.
                 errors = list(result.errors)
-                if enriched.unresolved or not enriched.ran:
+                # A declined module's placed rows are refused too (the compiler applies no table off GRCh38), so its
+                # hint does not wait for an unresolved key.
+                if enriched.unresolved or not enriched.ran or enriched.declined is not None:
                     errors.append(unresolved_hint(enriched, settings))
                 extra: dict[str, Any] = {}
                 if keep_as is not None and enriched.filled:

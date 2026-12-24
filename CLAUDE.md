@@ -594,7 +594,8 @@ checkable reason. **Keyed, always, and bounded per request**: serving is handing
 keyed lookup is a derivative (the person), so no route enumerates any lane whatever its terms. Live legs
 are charged per upstream before they run; gnomAD (`REGISTRY_HINT_ALLOW_GNOMAD`) and AlphaGenome's Atlas
 (`REGISTRY_PROXY_ALPHAGENOME`, one bounded interval) are operator switches, off by default. The caller's
-`offline` decides a proxy pass, never `enrich_offline`, which is this box's publish enrichment (0.30.1).
+`offline` decides a proxy pass, never `enrich_offline`, which is this box's publish enrichment (0.30.1); since 0.44 it
+decides `/derived`'s own `enrich` too for an animal module, whose rsIDs only live Ensembl can place.
 
 **A thin client's cache miss is answered by the registry, and the registry's own miss is answered by
 the remote source.** The enricher's snapshot lanes are artifacts running to tens of

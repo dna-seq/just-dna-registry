@@ -11,6 +11,11 @@ the rehearsal. What is known now:
 - **A closure survives this sweep where the rows did not change.** Through 0.43.4 a sweep rewrote every `variants.csv` it carried, and
   the closure went with it.
 - **`registry project-claims` runs once per box after the move**: claims gain their reference allele, and an older projection has none.
+- **Two new lanes, neither published by upstream yet**: `gwas_catalog` (43 MB) is what an offline `gwas` pass and `/drafts?source=gwas` read;
+  without it both say so. Once published: `registry warm-caches --apply --lane gwas_catalog`. Until then it can be built,
+  `just-dna-enricher gwas-catalog-build`, but the EBI host breaks off long downloads and that command starts each file again, up to three
+  times (it failed on every try on 2026-12-24): fetch the three files with a resuming client and give it the folder with `--source`.
+  `gtex_eqtl` (about 1 GB) serves only the keyed lookup.
 - **Whether signatures move is not known yet.** Read upstream's note at the cut; if they do, `registry rederive-signatures` runs
   before the sweep, as in 0.42.
 

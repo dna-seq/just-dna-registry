@@ -1751,6 +1751,19 @@ class SpeciesDeclined(BaseModel):
     species: int = Field(description="The NCBI taxon id the module states")
 
 
+class SpeciesLinkReport(BaseModel):
+    """What `enrich` did with the module's own species at Ensembl, in place of the human sources (0.44, upstream RM683)."""
+
+    species: str = Field(description="Ensembl's name for the species, e.g. `canis_lupus_familiaris`")
+    genome_build: str = Field(description="The module's assembly")
+    served: str | None = Field(description="The assembly Ensembl serves this species on; null when it was not learned")
+    outcome: str = Field(
+        description="`asked`: each rsID was looked up on the module's assembly. `other_build`: Ensembl serves another "
+        "assembly, so nothing was asked and nothing is lifted. `not_asked`: the run was offline, and no snapshot covers "
+        "an animal. `unreachable`: Ensembl did not answer, re-run"
+    )
+
+
 class EnrichmentReport(BaseModel):
     """What the network tier found. Every entry is reported, never repaired.
 
@@ -1763,7 +1776,13 @@ class EnrichmentReport(BaseModel):
     declined: SpeciesDeclined | None = Field(
         None,
         description="Set when the module states an organism these sources do not cover: none was asked, so every empty list "
-        "below means *not checked*. Null: they were asked",
+        "below means *not checked*, positions excepted where `species_link` says `asked`. Null: they were asked",
+    )
+    species_link: SpeciesLinkReport | None = Field(
+        None,
+        description="Beside `declined`, never in place of it: whether Ensembl's own species was asked where the module's "
+        "rsIDs sit. Null: a human module, a species Ensembl does not serve, or no rsID without a position. A position "
+        "found this way still has to be authored: the compiler applies no resolution table outside GRCh38",
     )
     unresolved: list[str] = Field(default_factory=list)
     unreachable_rsids: list[str] = Field(

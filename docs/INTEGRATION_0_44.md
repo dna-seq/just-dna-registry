@@ -42,6 +42,21 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
 - **`unread_supplements`** on `/check?literature=true`: supplementary files the quote search did not read, with the reason. A quote not found
   on such an article is unchecked. A `literature.csv` may now say `quote_source: supplement`, which a 0.13 reader refuses.
 - **`gwas_summary_stats.csv`** may arrive in a downloaded module's `derived/`, and its parquet beside the others.
+- **`passes=gwas-summary-stats`** on `/derived` fills it: name the studies with `study=GCST...` (repeatable) and send `offline=false`. A variant
+  with no row was not in the study, or in one that could not be read; the pass's `detail` says which. Neither is "no effect".
+- **`passes=gwas` with `offline=true` now answers**, from the server's dated release, where it held none before. Each row's `dataset` names the
+  release, and the live Catalog is ahead of it. `status: skipped` still means nobody was asked.
+- **`source=gwas`** on `/drafts`, with exactly one `gene` or one `trait` (`EFO_0004611`, matched exactly, no child terms), and
+  `include_flank`, `max_p`, `max_variants` (default 200, at most the server's own module limit, 500). Over `max_variants` nothing is
+  written and the error gives the count. The report's `gwas_effects` covers the second table: `rows: null` is not asked for, `error` is a
+  failure after the rows of `variants.csv` were written. Every drafted row needs a person: genotype, state and conclusion are placeholders.
+- **`enrichment.species_link`** on `/check` and in `/derived`'s `check.json`, for a module about a dog, cat, cow, horse or mouse. `outcome`:
+  `asked`; `other_build` (Ensembl serves another assembly, named in `served`); `not_asked` (offline); `unreachable` (re-run). Treat a
+  value you do not know as not asked. `declined` stays set beside it, since nothing human was asked.
+- **To place an animal's rsIDs**, call `/derived?offline=false`, then copy `chrom`, `start`, `ref` and `alts` from `resolution.csv` into
+  `variants.csv`. Upstream's compiler does not apply that table outside GRCh38, so a publish that relies on it is refused.
+- **`lane_unreachable`** (`503`) on the lane routes: the hub did not answer, re-run. A lane upstream has registered and not published is
+  `404 lane_not_available`: today `gwas_catalog` and `gtex_eqtl`, on a server that has not built them.
 
 - **`422 species_mismatch`** where you name a human-only pass for a module that states another organism: `/check`'s options, `/derived`'s
   `passes=`, a `/drafts` source. `passes` lists the ones to drop, `species` is the taxon stated; nothing ran and no token is spent.
@@ -52,9 +67,8 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
 
 Nothing planned is missing.
 
-*Built against upstream's `0.14` branch at 21335023, not released*: every branch named in the first preview (a652507) has merged there.
-Upstream plans one more change before its cut, placing an animal's rsID through Ensembl's own species (their RM683), which would narrow what
-`species_mismatch` and `declined` refuse.
+*Built against upstream's `0.14` branch at 1e5eeb3e, not released.* New since the preview on 21335023: the animal positions, the two GWAS
+additions and the two lanes above.
 
 ## 4. Known limits
 

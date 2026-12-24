@@ -345,7 +345,7 @@ def test_the_snapshot_passes_run_from_this_boxs_snapshots_with_no_egress(tmp_pat
 
 _ALL_PASSES = (
     "gwas", "opentargets enrich", "assertions", "frequencies", "gene-metrics", "dosage", "gene-validity",
-    "strchive-validity", "ld-pairs", "literature",
+    "strchive-validity", "ld-pairs", "literature", "gwas-summary-stats",
 )
 
 
@@ -353,7 +353,7 @@ def test_every_served_pass_answers_offline_with_no_egress_and_says_what_it_did(t
     """Offline (the default, the free tier) every pass either answers from a snapshot or says it could not
     ask; none reads as ran-with-nothing when it never asked. `no_network` fails any socket."""
     client = _app(tmp_path, opentargets_cache=tmp_path / "no-cache")
-    resp = _post_passes(client, _ALL_PASSES)
+    resp = _post_passes(client, _ALL_PASSES, study="GCST90448601")
     assert resp.status_code == 200, resp.text
     outcomes = {p["command"]: p for p in json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"]}
     assert set(outcomes) == set(_ALL_PASSES)
