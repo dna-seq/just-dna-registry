@@ -40,7 +40,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 05:50 CET)
+## Now (2026-12-24, 06:05 CET)
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
@@ -49,11 +49,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   404s, another module's page, and a key read as another account's with nothing raised. Same burst on the polygon before and after: 56 errors
   and 3 wrong pages of 217, then none of 641. No trace of harm in either catalog (every recorded publisher had the rights); a wrong read
   leaves none. No operator step and no sweep.
-- **0.43.2 is cut** (branch and worktree `0.43.2`, venv `/just-dna-cache/venvs/0.43.2`; 010d0fc), its suite on whale since 05:30 CET: counts
-  tallied and written by one thread, and the index keeper no longer drops the process's database locks. When green: merge `--no-ff`,
-  publish and deploy, then `viewburst` on the polygon (0.43.1 counted 149 of 240 views).
-- **After its publish**: desk #921's guard (release-tail refuses a worktree whose `.venv` resolves into another checkout), on main,
-  since a changed test voids the running suite; then take #921.
+- **0.43.2 is published, tagged (merge 532ce25; 1326 passed, 14 skipped) and live on both boxes** since about 05:59 CET. Counts are tallied and
+  written by one thread: 240 of 240 page views counted on the polygon and 40 of 40 on production, where 0.43.1 counted 149 of 240.
+  No operator step and no sweep. A box may move to the store from here on; what it waits for is desk #988.
+- Desk #921's guard is on main (31054e5): release-tail refuses a worktree whose `.venv` is another checkout's.
 
 - **0.42 is done on both boxes**: 0.42.0 live since 20:52 CET, straight from 0.39.3; 64 of 64 and 33 of 33 republished, nothing held;
   `/upgrade/status` reads every module current on 0.13.0. `mitomap_miss` rebuilt after the sweeps (its old build is kept beside it).
@@ -108,7 +107,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   the script is `/data/seats/lead-org/make_org.py` on whale. Its older shared keys still work. No command turns a user account
   into an org: `issue-key --type org` does, and mints a key with it. The polygon's `just-dna-seq` is a plain user still.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
-- Desk #919 (retro of 2026-12-20): #921, #922 and #923 answered 2026-12-24 (D12; the guard still to build); its habit #920 is open.
+- Desk #919 (retro of 2026-12-20): #921, #922 and #923 answered 2026-12-24 (D12; the guard is on main); its habit #920 is open.
   Desk #683 (second retro's epic) is open with no comment.
 - Branches held only by worktrees the person must remove: 0.34 to 0.39; `git branch -d` once gone.
 
