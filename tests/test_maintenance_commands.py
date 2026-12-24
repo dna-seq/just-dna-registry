@@ -213,6 +213,8 @@ ROWS: tuple[Row, ...] = (
     Row("remove-namespace", ("remove-namespace", TEST_NS, "--yes"), True),
     Row("feature", ("feature", TEST_NS), True),
     Row("unfeature", ("unfeature", NS), True),
+    Row("feature-module", ("feature-module", TEST_NS, TEST_MOD), True),
+    Row("unfeature-module", ("unfeature-module", NS, MOD), True),
     Row("blacklist", ("blacklist", NS), True),
     Row("unblacklist", ("unblacklist", TEST_NS), True),
     Row("revalidate/set-flag", ("revalidate", "--set-flag"), True),
@@ -381,6 +383,7 @@ def seed_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
         ("sha256:" + "0" * 64, TEST_NS, TEST_MOD),
     )
     assert repo.set_namespace_flags(NS, featured=True)
+    assert repo.set_modules_featured(NS, [MOD], True) == []
     assert repo.set_namespace_flags(TEST_NS, blacklisted=True)
     template = repo.export_auth()["accounts"][0]
     repo.conn.commit()

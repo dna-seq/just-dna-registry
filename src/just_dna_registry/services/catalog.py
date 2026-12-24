@@ -70,7 +70,7 @@ def _featured(repo: Repository, row: sqlite3.Row) -> bool:
     if "featured" in row.keys():  # noqa: SIM118 — sqlite3.Row, see note above (search rows carry it)
         return bool(row["featured"])
     flags = repo.namespace_flags(row["namespace"])
-    return bool(flags["featured"]) if flags else False
+    return bool(row["module_featured"]) or bool(flags and flags["featured"])
 
 
 def _resolution_from_manifest(manifest: ModuleManifest | None) -> ResolutionInfo:

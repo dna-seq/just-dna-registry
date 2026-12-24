@@ -44,7 +44,7 @@ def test_the_index_says_what_the_api_says(app, client, settings) -> None:
         _seed(app, "just-dna-seq", "apoe", version)
     _seed(app, "just-dna-seq", "lipid", "1.0.0")
     app.state.repo.set_yanked("just-dna-seq", "apoe", "2.0.0", True)
-    app.state.repo.set_namespace_flags("just-dna-seq", featured=True)
+    app.state.repo.set_modules_featured("just-dna-seq", ["apoe"], True)
     index = build_index(app.state.repo, settings)
 
     cards = {(c["namespace"], c["name"]): c for c in client.get("/api/v1/modules").json()["items"]}
@@ -60,6 +60,7 @@ def test_the_index_says_what_the_api_says(app, client, settings) -> None:
             (v["version"], v["yanked"], v["artifact_digest"]) for v in detail["versions"]
         ]
     apoe = modules["just-dna-seq", "apoe"]
+    assert not modules["just-dna-seq", "lipid"].featured
     assert apoe.featured and apoe.listed and apoe.latest_version == "1.1.0"
     assert [v.version for v in apoe.versions if v.yanked] == ["2.0.0"]
 

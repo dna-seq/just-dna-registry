@@ -934,7 +934,7 @@ you need to know which rule an instance is applying; `GET /api/v1/modules/groups
 differently there.
 
 `200 → Page<ModuleCard>`. **Featured** modules float to the top of every sort (card has
-`featured: bool`). **Blacklisted** namespaces are omitted by default — returned only with
+`featured: bool`: the module is featured by name, or its whole namespace is). **Blacklisted** namespaces are omitted by default — returned only with
 `include_blacklisted=true` or an explicit `namespace=` (moderation, not deletion). Card
 `stats.genes` is **truncated** (top 3); the full list is in the detail and manifest. Rate-limited
 (`search` bucket). Each listed module also takes one `search_hit` (feeds `sort=popular`). When
@@ -965,7 +965,7 @@ The listing tabs (groups) the catalog defines, for a UI to render. Anonymous. `2
 ```json
 [
   {"key": "all", "label": "All", "description": "Everything published (test/sandbox spaces excluded)."},
-  {"key": "featured", "label": "Featured", "description": "Namespaces curated by the operators."},
+  {"key": "featured", "label": "Featured", "description": "Chosen by the operators."},
   {"key": "curated", "label": "Curated", "description": "Has an owner-highlighted review with verdict verified from outside its namespace."},
   {"key": "popular", "label": "Popular", "description": "Most viewed, downloaded, and starred."},
   {"key": "new", "label": "New", "description": "Most recently updated."},

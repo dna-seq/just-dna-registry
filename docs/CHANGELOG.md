@@ -6,6 +6,15 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.43.3] — 2026-12-24
+
+**Client surface:** unchanged.
+
+- **An operator features modules by name, not only a whole namespace** (D13). `registry feature-module NAMESPACE NAME...` and
+  `unfeature-module` set a flag of the module's own, for every name given or for none. A card's `featured`, the featured-first order,
+  `?featured=true`, `?group=featured` and the store's index read a module as featured when it or its namespace is.
+  A database gains the column when the server starts; nothing changes until a flag is set.
+
 ## [0.43.2] — 2026-12-24
 
 **Client surface:** unchanged.

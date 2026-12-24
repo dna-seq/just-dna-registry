@@ -121,6 +121,10 @@ def _insert_rows(conn: sqlite3.Connection, table: str, columns: tuple[str, ...],
 REQUEST_WAIT_MS = 30_000
 
 
+#: Featured is the module's own flag (D13) or its namespace's; `m` and `n` are those two tables in the query.
+_FEATURED = "MAX(m.module_featured, COALESCE(n.featured, 0))"
+
+
 class Repository:
     """Thin repository around a SQLite connection, used by one thread at a time (see `open_repository`)."""
 
@@ -335,7 +339,7 @@ class Repository:
     def public_modules(self) -> list[sqlite3.Row]:
         """Every module outside a blacklisted namespace, live or not, for the store's index (D9)."""
         return self.conn.execute(
-            "SELECT m.*, COALESCE(n.featured, 0) AS featured FROM modules m "
+            f"SELECT m.*, {_FEATURED} AS featured FROM modules m "
             "LEFT JOIN namespaces n ON n.name = m.namespace "
             "WHERE COALESCE(n.blacklisted, 0) = 0 ORDER BY m.namespace, m.name"
         ).fetchall()
@@ -1616,7 +1620,7 @@ class Repository:
             # Curated = at least one curating review (`CURATING_REVIEW`, 0.32).
             where.append(f"EXISTS (SELECT 1 FROM reviews r WHERE r.module_id = m.id AND {CURATING_REVIEW})")
         if featured:
-            where.append("COALESCE(n.featured, 0) = 1")
+            where.append(f"{_FEATURED} = 1")
         if q:
             where.append("(m.title LIKE ? OR m.description LIKE ?)")
             params.extend([f"%{q}%", f"%{q}%"])
@@ -1687,9 +1691,9 @@ class Repository:
             ).fetchone()["n"]
         )
         rows = self.conn.execute(
-            f"SELECT m.*, COALESCE(n.featured, 0) AS featured, "
+            f"SELECT m.*, {_FEATURED} AS featured, "
             f"COALESCE(n.blacklisted, 0) AS blacklisted FROM modules m {join} "
-            f"WHERE {clause} ORDER BY COALESCE(n.featured, 0) DESC, {order} LIMIT ? OFFSET ?",
+            f"WHERE {clause} ORDER BY {_FEATURED} DESC, {order} LIMIT ? OFFSET ?",
             [*params, limit, offset],
         ).fetchall()
         return rows, total
@@ -1742,6 +1746,18 @@ class Repository:
         )
         self.conn.commit()
         return cur.rowcount > 0
+
+    def set_modules_featured(self, namespace: str, names: list[str], featured: bool) -> list[str]:
+        """Set these modules' own featured flag, all in one transaction. Returns the names the namespace does not
+        hold; with any of those, nothing is set."""
+        absent = [name for name in names if self.get_module_row(namespace, name) is None]
+        if not absent:
+            self.conn.executemany(
+                "UPDATE modules SET module_featured = ? WHERE namespace = ? AND name = ?",
+                [(int(featured), namespace, name) for name in names],
+            )
+            self.conn.commit()
+        return absent
 
     def rotate_api_key(self, old_key: str, new_key: str, *, revoke_others: bool) -> int | None:
         """Replace `old_key` with `new_key` for the same account, in one transaction (0.34.1).
