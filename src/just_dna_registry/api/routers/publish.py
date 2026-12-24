@@ -8,7 +8,9 @@ stores the compiled version, and indexes it. Guards run in order — auth (401),
 """
 
 import asyncio
+import functools
 import tempfile
+from contextlib import closing
 from pathlib import Path
 from typing import Annotated, Optional
 
@@ -33,6 +35,7 @@ from just_dna_registry.api.deps import (
     Account,
     get_repo,
     get_storage,
+    on_own_repo,
     rate_limit,
     refund_rate_charge,
     require_account,
@@ -42,6 +45,7 @@ from just_dna_registry.api.deps import (
 from just_dna_registry.api.routers import hints as hint_router
 from just_dna_registry.config import Settings
 from just_dna_registry.db.repository import Repository
+from just_dna_registry.db.schema import connect
 from just_dna_registry.lowpriority import run_at_low_priority
 from just_dna_registry.models.api import CheckReport, ValidationReport
 from just_dna_registry.permissions import Capability
@@ -175,10 +179,22 @@ async def _run_queued(
     worker never starting at all, which is what the `RuntimeError` arm covers: `submit` raises it
     when a thread cannot be created. That would otherwise strand the permit forever, and since
     publishes now queue without a deadline, a stranded permit with a limit of 1 does not degrade
-    throughput — it hangs every subsequent publish for the life of the process.
+    throughput — it hangs every subsequent publish for the life of the process. A database that will not
+    open is the second such case: `fn` never runs, so its `finally` does not either.
     """
+    @functools.wraps(fn)
+    def work(**call):
+        try:
+            conn = connect(settings.db_path)
+        except Exception:
+            if gate is not None:
+                gate.release()
+            raise
+        with closing(conn):  # the run's own: a client that hangs up closes the request's, and this goes on
+            return fn(repo=Repository(conn), gate=gate, **call)
+
     try:
-        return await run_at_low_priority(fn, settings.publish_nice, gate=gate, **kwargs)
+        return await run_at_low_priority(work, settings.publish_nice, **kwargs)
     except RuntimeError:
         if gate is not None:
             gate.release()
@@ -294,7 +310,6 @@ async def publish(
             publish_service.publish_version,
             gate,
             settings,
-            repo=repo,
             storage=storage,
             namespace=namespace,
             name=name,
@@ -378,7 +393,6 @@ async def import_archive(
             publish_service.import_archive,
             gate,
             settings,
-            repo=repo,
             storage=storage,
             namespace=namespace,
             name=name,
@@ -501,16 +515,17 @@ async def validate_spec_endpoint(
     try:
         uploads = await _preflight_uploads(files, archive, settings)
         return await run_holding(
-            admit_dry_run(request, uploads), _validate_worker,
-            repo, settings, uploads, namespace, name, account.id, strict, client_format,
+            admit_dry_run(request, uploads), on_own_repo(settings, _validate_worker),
+            settings, uploads, namespace, name, account.id, strict, client_format,
         )
     except publish_service.PublishError as exc:
         raise _publish_http_error(exc, client_format) from exc
 
 
 def _validate_worker(
-    repo: Repository, settings: Settings, uploads: dict[str, bytes],
+    settings: Settings, uploads: dict[str, bytes],
     namespace: str, name: str, publisher: int, strict: bool, client_format: str | None = None,
+    *, repo: Repository,
 ) -> ValidationReport:
     """`namespace` and `publisher` reach the dedup pre-check here so it carves out the same module (S10) and
     counts the same accounts (S42) as the publish gate. The two disagreed each time one was not threaded down."""
@@ -652,8 +667,8 @@ async def check_spec(
         try:
             return await asyncio.wait_for(
                 run_holding(
-                    permits, enrich_service.dry_run,
-                    settings=settings, repo=repo, uploads=uploads,
+                    permits, on_own_repo(settings, enrich_service.dry_run),
+                    settings=settings, uploads=uploads,
                     namespace=namespace, name=name, publisher=account.id, strict=strict,
                     offline=offline, frequencies=frequencies, literature=literature,
                     identifiers=identifiers, acmg=acmg, pgx=pgx,
@@ -815,8 +830,8 @@ async def derived_tables(
         try:
             built = await asyncio.wait_for(
                 run_holding(
-                    permits, derived_service.build_derived_tree,
-                    settings=settings, repo=repo, uploads=uploads,
+                    permits, on_own_repo(settings, derived_service.build_derived_tree),
+                    settings=settings, uploads=uploads,
                     namespace=namespace, name=name, publisher=account.id,
                     client_format=client_format, passes=passes, offline=offline,
                     interval=interval,
@@ -874,6 +889,7 @@ def amend_changelog(
 async def amend_logo(
     repo: RepoDep,
     storage: StorageDep,
+    settings: SettingsDep,
     account: AccountDep,
     namespace: str,
     name: str,
@@ -890,8 +906,7 @@ async def amend_logo(
     data = await logo.read()
     try:
         manifest = await run_in_threadpool(
-            publish_service.amend_logo,
-            repo=repo,
+            on_own_repo(settings, publish_service.amend_logo),
             storage=storage,
             namespace=namespace,
             name=name,
@@ -929,6 +944,7 @@ class ShortDescriptionRequest(BaseModel):
 @router.patch("/{namespace}/{name}/short-description")
 async def set_short_description(
     repo: RepoDep,
+    settings: SettingsDep,
     account: AccountDep,
     namespace: str,
     name: str,
@@ -954,8 +970,7 @@ async def set_short_description(
     require_capability(repo, account, namespace, Capability.PUBLISH)
     try:
         text = await run_in_threadpool(
-            publish_service.set_short_description,
-            repo=repo,
+            on_own_repo(settings, publish_service.set_short_description),
             namespace=namespace,
             name=name,
             text=body.short_description,
@@ -974,6 +989,7 @@ async def set_short_description(
 async def amend_readme(
     repo: RepoDep,
     storage: StorageDep,
+    settings: SettingsDep,
     account: AccountDep,
     namespace: str,
     name: str,
@@ -998,8 +1014,7 @@ async def amend_readme(
     raw = await readme.read()
     try:
         text = await run_in_threadpool(
-            publish_service.amend_readme,
-            repo=repo,
+            on_own_repo(settings, publish_service.amend_readme),
             storage=storage,
             namespace=namespace,
             name=name,

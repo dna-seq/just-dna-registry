@@ -1427,6 +1427,12 @@ the two disagree). Upstream cut `v0.13.0`, so size the floors against the cut, n
 
 ## The HuggingFace store and its read-only mirror (requirements by the pm, 2026-12-22, D9)
 
+- **Before a box moves to the store: `IndexKeeper._commits` must not open the database file.** owner: lead; `unattended`, in the
+  next patch. It opens `registry.db` as a plain file after every write request and closes it. On Linux, closing any descriptor of a
+  file drops every lock this process holds on it, SQLite's included, so an operator's command running beside the server could write
+  at the same moment as it (<https://www.sqlite.org/howtocorrupt.html>, 2.2). Read from the code on 2026-12-24, not reproduced. A box on
+  local storage keeps no index and never runs it: both boxes today.
+
 (just-dna-lite's legacy HuggingFace collection was already retired, their RM21, 2026-12-20: the mirror is the
 fallback for its install from production, not a replacement; correction 2026-12-23.) Owner: lead. **`unattended`**, a registry minor (new client surface), with or after the ledger's minor at the lead's
 choice. Production moves its artifact store to a HuggingFace dataset repo, and that repo becomes a catalog a client

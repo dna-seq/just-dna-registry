@@ -6,6 +6,18 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.43.1] — 2026-12-24
+
+**Client surface:** unchanged.
+
+- **Requests that arrive together no longer see each other's rows.** One database connection served every request thread, and two
+  lookups running at the same moment could swap answers. Most raised, as a `500` or a false `404` (133 on production on
+  2026-12-23). Some did not: a page answered for another module, and a request made with one key could be handled as
+  another key's account. In a test of 140,000 key lookups by 32 threads at once, 890 named the wrong account. Every request, and every
+  publish or check that outlives its request, now has a connection of its own. Every earlier release has the fault: move to this one.
+- **A page read during a large publish answers at once.** Its view or download is not counted if the database stays busy for a
+  quarter of a second. Any other write waits up to 30 seconds for the publish's own.
+
 ## [0.43.0] — 2026-12-23
 
 **Client surface:** unchanged.

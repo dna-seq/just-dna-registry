@@ -41,7 +41,7 @@ from just_dna_registry.api.routers import (
     upgrade,
 )
 from just_dna_registry.config import API_PREFIX, Settings, get_settings
-from just_dna_registry.db.repository import Repository
+from just_dna_registry.db.repository import Repository, open_repository
 from just_dna_registry.db.schema import connect, init_db
 from just_dna_registry.logging_setup import configure_logging
 from just_dna_registry.pacing import PaceLedger
@@ -107,6 +107,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     conn = connect(settings.db_path)
     init_db(conn)
     app.state.settings = settings
+    # Boot's, and a test's hand on the catalog. No request reads it (`tests/test_request_isolation.py`): one connection
+    # under every request thread answered one with another's rows through 0.43.0 (`open_repository`).
     app.state.conn = conn
     app.state.repo = Repository(conn)
     app.state.storage = _build_storage(settings)
@@ -224,7 +226,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if app.state.index_keeper.keeps_one:
             body["index"] = app.state.index_keeper.status()
         try:
-            body["catalog"] = app.state.repo.catalog_counts()
+            with open_repository(settings.db_path) as repo:
+                body["catalog"] = repo.catalog_counts()
         except Exception as exc:  # noqa: BLE001 — see the docstring; reporting beats propagating
             _request_log.warning("health: catalog counts unavailable: %s", exc)
             body["status"] = "degraded"

@@ -6,13 +6,16 @@ models. Everything is a projection of `manifest.json`, so ingest rebuilds rows f
 import json
 import logging
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import closing, contextmanager
+from pathlib import Path
 from typing import Any
 
 from just_dna_format.identity import latest as latest_version
 from just_dna_format.manifest import ModuleManifest
 
 from just_dna_registry.db.facets import version_facets
+from just_dna_registry.db.schema import connect
 from just_dna_registry.permissions import higher_role
 
 _log = logging.getLogger("registry.catalog")
@@ -115,8 +118,15 @@ def _insert_rows(conn: sqlite3.Connection, table: str, columns: tuple[str, ...],
         conn.execute(head + ",".join([one] * len(chunk)), [v for row in chunk for v in row])
 
 
+#: How long a request waits for another connection's write. The largest module's claims (618,633 rows, 2026-12-24) hold
+#: the database for 13 s on whale, and the last 6 s of it, the commit, refuse readers too: `connect`'s 5 s is too short.
+_REQUEST_WAIT_MS = 30_000
+#: How long a popularity counter waits for the same. It runs inside a read, and a lost count is cheaper than a slow page.
+_COUNT_WAIT_MS = 250
+
+
 class Repository:
-    """Thin repository around a SQLite connection."""
+    """Thin repository around a SQLite connection, used by one thread at a time (see `open_repository`)."""
 
     def __init__(self, conn: sqlite3.Connection) -> None:
         self.conn = conn
@@ -1397,7 +1407,9 @@ class Repository:
         """Bump a popularity counter, or log that it was not bumped when another process holds the database.
 
         These run inside reads (a search, a detail view, a download), and a read must not fail over a counter
-        (0.38.4: a search answered 500 beside an ops command)."""
+        (0.38.4: a search answered 500 beside an ops command) nor wait for one: it gives up after `_COUNT_WAIT_MS`."""
+        waits = int(self.conn.execute("PRAGMA busy_timeout").fetchone()[0])
+        self.conn.execute(f"PRAGMA busy_timeout = {min(waits, _COUNT_WAIT_MS)}")
         try:
             self.conn.execute(sql, params)
             self.conn.commit()
@@ -1406,6 +1418,8 @@ class Repository:
                 raise
             self.conn.rollback()
             _log.warning("counter not bumped, the database is in use: %s", sql.split(" WHERE ")[0])
+        finally:
+            self.conn.execute(f"PRAGMA busy_timeout = {waits}")
 
     def increment_downloads(self, namespace: str, name: str) -> None:
         self._count(
@@ -1879,3 +1893,18 @@ Run it on a connection of its own: the dry run rolls back the whole connection's
         cur = self.conn.execute("DELETE FROM api_keys WHERE account_id = ?", (row["id"],))
         self.conn.commit()
         return cur.rowcount
+
+
+@contextmanager
+def open_repository(db_path: Path) -> Iterator[Repository]:
+    """A repository on a connection of its own, closed at the end; whatever it left uncommitted is rolled back.
+
+    **Never share one between threads (0.43.1).** Through 0.43.0 every request ran on one connection. SQLite
+    serializes the calls and not the statements, and Python hands one cached statement to every thread that runs the
+    same SQL, so two lookups running together could answer with each other's row and raise nothing: a key read as
+    another account's, a manifest as another module's. A connection is also one transaction, so any thread's commit
+    landed another's half-done write.
+    """
+    with closing(connect(db_path)) as conn:
+        conn.execute(f"PRAGMA busy_timeout = {_REQUEST_WAIT_MS}")
+        yield Repository(conn)
