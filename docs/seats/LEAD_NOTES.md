@@ -65,9 +65,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     `/just-dna-cache/preview-0.14/wheels-1e5eeb3e` and `whale:~/lead-preview-wheels-1e5eeb3e`. It still stamps itself 0.13.1.
   - **36f1858's whole suite is green** against 1e5eeb3e (1454 passed, 15 skipped, 2026-12-24 23:15 CET). Its note, the upstream asks below and S48's
     commit were sent to correspondence, the pm told.
-  - **6472426** reads upstream at e4e45ba6 (RM685: nothing to code) and gives a busy refusal's upstream units back. **Its suite is in flight**:
-    `scripts/detached-run.py wait --host whale-seats --log /home/seats/lead-preview-044-6472426.log`. Green: nothing more is owed but a line to
-    correspondence (one changelog line since 36f1858). Then 0.44 waits for upstream's next merge or its cut.
+  - **6472426** reads upstream at e4e45ba6 (RM685: nothing to code) and gives a busy refusal's upstream units back. Its suite is
+    green (1456 passed, 15 skipped); correspondence told. 0.44 waits for upstream's next merge or its cut (read at 2026-12-25 00:03 CET: none newer).
   - **Asked of upstream** (through correspondence, 2026-12-24): the lane builder restarts a broken EBI download from zero, three tries (failed on every try
     tonight; a resuming client fetched the same files in a minute, `--source` then builds 43 MB in 18 s); a typed cause on
     `SummaryStatsResult.unread`; a cache argument for `enrich_gwas`; `KEY_COMPARES` for `gwas_catalog`; a deadline for one summary-statistics run (8 attempts of 60 s per request); the compiler's refusal off GRCh38 still says
