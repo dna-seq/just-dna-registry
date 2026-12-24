@@ -159,11 +159,16 @@ def plan_variants_upgrade(variants_csv_text: str) -> UpgradePlan:
                 out[col] = cell
         out_rows.append(out)
 
+    # Nothing to back-populate returns the authored bytes, not a re-serialization of them: through 0.43.4 this wrote
+    # `\r\n` line ends and empty 0.3 columns into every spec a sweep touched, which moves the file's hash and so
+    # drops the author's closure.
+    if not upgradable:
+        return UpgradePlan(total_rows=total, upgradable_rows=0, migrated_variants_csv=variants_csv_text)
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=out_fields, extrasaction="ignore", restval="")
     writer.writeheader()
     writer.writerows(out_rows)
-    migrated = buf.getvalue() if total else variants_csv_text
+    migrated = buf.getvalue()
     return UpgradePlan(
         total_rows=total,
         upgradable_rows=upgradable,

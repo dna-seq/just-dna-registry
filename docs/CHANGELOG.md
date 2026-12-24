@@ -6,6 +6,15 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.43.5] — unreleased
+
+**Client surface:** unchanged.
+
+- **A sweep no longer drops an author's closure from a module it has nothing to migrate in.** `registry upgrade` rewrote every
+  `variants.csv` it re-published with other line ends and empty columns, which moves the file's hash, and a closure holds only over the
+  exact bytes. Such a file now goes through unchanged. A module whose rows are migrated still loses its closure: its rows did change.
+  Be on this release before the next `upgrade --apply`; nothing else asks for a sweep.
+
 ## [0.43.4] — 2026-12-24
 
 **Client surface:** unchanged.

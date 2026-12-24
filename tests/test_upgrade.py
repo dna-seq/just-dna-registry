@@ -12,7 +12,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 from format_checkout import FORMAT_CHECKOUT
-from just_dna_compiler.compiler import _FACT_TABLES, _INPUT_FILES, TABLE_KINDS
+from just_dna_compiler.compiler import _FACT_TABLES, _INPUT_FILES, TABLE_KINDS, close_module
 from just_dna_format.concordance import ClinSigAuthorityCallRow, ClinSigConcordanceRow
 from just_dna_format.expression import ExpressionEffectRow
 from just_dna_format.identity import parse_version
@@ -115,7 +115,9 @@ def test_plan_leaves_already_0_3_rows_alone() -> None:
         "rsid,genotype,weight,state,conclusion,direction,stat_significance\n"
         "rs1,A/G,0.4,protective,ok,protective,significant\n"
     )
-    assert plan_variants_upgrade(already).upgradable_rows == 0
+    plan = plan_variants_upgrade(already)
+    assert plan.upgradable_rows == 0
+    assert plan.migrated_variants_csv == already, "one moved byte drops the author's closure"
 
 
 # ── End-to-end through storage + republish ───────────────────────────────────────
@@ -1180,3 +1182,37 @@ def test_a_declared_correction_reaches_only_a_module_that_carries_what_it_requir
     both = ModuleManifest.model_construct(gene_validity=object(), gene_metrics=object())
     assert declared_movement("0.6.6", "0.7.0", both).corrections == everything.corrections
 
+
+# ── 0.43.5: a sweep that has nothing to migrate leaves the author's bytes, so their closure holds ───────
+
+_CURRENT_VARIANTS = (  # on the 0.3 columns already, so the sweep has no authored row to edit
+    "rsid,chrom,start,ref,alts,genotype,weight,state,conclusion,gene,category,direction,stat_significance\n"
+    "rs4244285,10,94781859,G,A,A/G,-0.8,risk,het,CYP2C19,cyp2c19,risk,significant\n"
+)
+
+
+def test_the_sweep_keeps_a_closed_module_closed(client, api_key, app, tmp_path) -> None:
+    """The closure is a person's word over the exact bytes of the authored files."""
+    spec = tmp_path / "spec"
+    spec.mkdir()
+    (spec / "module_spec.yaml").write_text(_YAML)
+    (spec / "variants.csv").write_text(_CURRENT_VARIANTS)
+    (spec / "studies.csv").write_text("\n".join(_STUDIES.splitlines()[:2]) + "\n")
+    assert close_module(spec, closed_by="an author").closed
+    published = client.post(
+        "/api/v1/modules/just-dna-seq/coronary/versions", data={"version": "1.0.0"},
+        files=[("files", (p.name, p.read_bytes(), "text/plain")) for p in sorted(spec.iterdir())],
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    assert published.status_code == 201, published.text
+    first = ModuleManifest.model_validate(published.json())
+    assert first.verification is not None and first.verification.closure is not None, "the publish dropped it"
+    state = app.state
+    swept = upgrade_version(
+        repo=state.repo, storage=state.storage, settings=state.settings, namespace="just-dna-seq", name="coronary",
+        version="1.0.0", manifest=first, recompile=True,
+    )
+    assert swept is not None
+    assert swept[1].verification is not None and swept[1].verification.closure is not None, "the sweep dropped it"
+    stored = state.storage.read_file(version_key("just-dna-seq", "coronary", swept[0]), "variants.csv")
+    assert stored == _CURRENT_VARIANTS.encode()
