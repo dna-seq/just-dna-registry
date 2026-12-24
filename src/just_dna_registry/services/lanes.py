@@ -48,7 +48,7 @@ from typing import Any
 
 from just_dna_registry.config import Settings
 from just_dna_registry.proxy_coverage import EXEMPT_LANES
-from just_dna_registry.services.enrich import cache_lanes, lane_presence, lane_release
+from just_dna_registry.services.enrich import cache_lanes, lane_licence, lane_presence, lane_release
 
 logger = logging.getLogger("registry.lanes")
 
@@ -137,6 +137,9 @@ class LaneTerms:
     #: `SourceTerms` as a mapping, field for field (licence, URL, attribution, notice, the three axes), or
     #: `None` where the lane records no terms. Not re-typed here: a field upstream adds arrives with it.
     terms: dict[str, Any] | None
+    #: Every source's terms the lane is read under, or why none is stated (0.44, `enrich.lane_licence`).
+    licence: list[dict[str, Any]]
+    licence_reason: str | None
     #: The lane's `unpublished` reason (why no snapshot of it is published: `refused: ...`,
     #: `unestablished: ...`), or `None` where its snapshot is published.
     unpublished: str | None
@@ -145,9 +148,9 @@ class LaneTerms:
 def lane_terms(lane: str) -> LaneTerms:
     found = cache_lanes().get(lane)
     if found is None:
-        return LaneTerms(None, None)
+        return LaneTerms(None, [], None, None)
     terms = dataclasses.asdict(found.terms) if found.terms is not None else None
-    return LaneTerms(terms, found.unpublished)
+    return LaneTerms(terms, *lane_licence(found), found.unpublished)
 
 
 def _table_name(stem: str) -> str:

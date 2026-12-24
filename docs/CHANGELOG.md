@@ -25,6 +25,11 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **A check names every symbolic deletion that has a plain spelling** (upstream RM656): `spellable_deletions`, with the reference and
   alternate alleles a VCF would state. `spellable_deletions_not_checked` beside it says when the list is partial.
 
+- **A snapshot lane states its licence** (S43, upstream RM583): `licence` on `/caches` and on the lane routes lists each source's terms,
+  attribution included, and `licence_reason` says why where none is stated. `terms` keeps its meaning, the declared-use gate, and is
+  `null` on a CC BY lane. The console, `registry-client caches`, `lanes` and `lane-rows` print it.
+- **`registry warm-caches --verify` prints why a file could not be judged** as upstream's code (`hub_unavailable`, `no_pull_record`, ...).
+
 ## [0.43.4] — 2026-12-24
 
 **Client surface:** unchanged.

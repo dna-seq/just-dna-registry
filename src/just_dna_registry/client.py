@@ -1361,7 +1361,7 @@ class RegistryClient:
     def lane_tables(self, lane: str) -> dict:
         """What one snapshot lane holds (0.30): its tables and the key columns each answers by, and
         `served_from` (`local`, or `remote:<repo>` when this server reads the lane's published repo).
-        Since 0.32 also the lane's `terms` and `unpublished`, and since 0.33 `release`, `release_unreadable`
+        Since 0.32 also the lane's `terms` and `unpublished`, since 0.44 its `licence` and `licence_reason`, and since 0.33 `release`, `release_unreadable`
         and `revision`, as on `lane_rows`."""
         return self._json(self._http.get(f"/lanes/{lane}"))
 
@@ -1395,6 +1395,7 @@ class RegistryClient:
         published repo when the server does not hold it. Since 0.32 the answer carries the lane source's
         `terms` (upstream's declared-use gate in licence fields; `null` = no gate, never "unrestricted") and `unpublished`
         (upstream's reason no snapshot is published, e.g. `refused: ...`); absent from an older server. Since
+        0.44 `licence` lists each source's own terms (or `licence_reason` says why none is stated). Since
         0.33 it says which release it read: `release` (the lane's label, as `caches` reads it; it names a
         release, never the bytes), `release_unreadable`, and `revision`, the hub commit a remote read was read
         at in full (`null` for the server's own copy)."""

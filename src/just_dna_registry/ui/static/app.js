@@ -610,6 +610,10 @@
       ));
     }
     if (lane.route_reason) notes.push(h("div", { class: "note" }, lane.route_reason));
+    for (const l of lane.licence ?? []) {
+      notes.push(h("div", { class: "note" }, h("b", {}, `${l.source}: `), String(l.license ?? "licence not named"), l.attribution ? ` · ${l.attribution}` : ""));
+    }
+    if (lane.licence_reason) notes.push(h("div", { class: "note" }, h("b", {}, "no licence stated: "), lane.licence_reason));
     if (lane.licence_skip) {
       notes.push(h("div", { class: "note warn" }, h("b", {}, "licence: "), lane.licence_skip));
     }

@@ -183,6 +183,22 @@ def test_verify_names_a_damaged_file_and_provisions_nothing(tmp_path: Path, monk
     assert code == 0 and "✓ ensembl: 1 equal" in out, out
 
 
+def test_verify_prints_the_cause_code_of_a_file_it_could_not_judge(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """0.44 (RM628): `hub_unavailable` is a re-run and `no_pull_record` is not, so the code is printed."""
+    from just_dna_enricher import caches
+    from just_dna_enricher.download import CacheFileVerification
+
+    cache = _cache(tmp_path / "cache", {"repo": NEW, "files": ["data/chr1.parquet"]})
+    row = CacheFileVerification(Path("data/chr1.parquet"), "cannot_say", "nobody answered", None, cause="hub_unavailable")
+    monkeypatch.setattr(
+        caches, "verify_lanes", lambda names, **_: [caches.LaneVerification(caches.LANES_BY_NAME[n], cache, (row,)) for n in names]
+    )
+    code, out = _run(tmp_path, monkeypatch, _pulls_the_new_repo(cache, []), "--verify")
+    assert code == 0 and "data/chr1.parquet: cannot_say (hub_unavailable) — nobody answered" in out, out
+
+
 def test_no_lane_named_is_no_lane_read(monkeypatch: pytest.MonkeyPatch) -> None:
     from just_dna_enricher import caches
 

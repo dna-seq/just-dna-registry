@@ -221,6 +221,8 @@ def cache_status(
             tag = reader_tag(lane.readers, where="there")
         else:
             tag = f"[{lane.group}]" if lane.group else "[not read there]"
+        if lane.licence:  # 0.44; null from an older server
+            tag += f" ({', '.join(str(one.get('license') or 'licence not named') for one in lane.licence)})"
         if lane.state == "present":
             # The release is printed beside the state rather than instead of it, and an unreadable
             # `release.json` says so: present-and-unprovenanced is a real state, and it is not absent.
@@ -915,8 +917,9 @@ def _lane_terms_lines(found: dict) -> list[str]:
     terms = found["terms"]
     if terms is None:
         lines = [
-            "terms: no declared-use gate in the lane registry (its licence is not shown here; "
-            "not a statement that the lane is unrestricted)"
+            "terms: no declared-use gate in the lane registry ("
+            + ("" if found.get("licence") is not None else "its licence is not shown here; ")
+            + "not a statement that the lane is unrestricted)"
         ]
     else:
         axes = ", ".join(
@@ -926,6 +929,13 @@ def _lane_terms_lines(found: dict) -> list[str]:
         lines = [f"terms: {terms.get('license') or 'unnamed licence'} ({axes})"]
         if terms.get("notice"):
             lines.append(f"  {terms['notice']}")
+    # 0.44: the licence of each source read, gate or no gate. The attribution is a duty, so it is printed.
+    for source in found.get("licence") or []:
+        lines.append(f"licence of {source['source']}: {source.get('license') or 'not named'}")
+        if source.get("attribution"):
+            lines.append(f"  attribution: {source['attribution']}")
+    if found.get("licence_reason"):
+        lines.append(f"licence: none stated: {found['licence_reason']}")
     if found.get("unpublished"):
         lines.append(f"snapshot not published: {found['unpublished']}")
     return lines

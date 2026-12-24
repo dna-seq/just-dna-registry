@@ -1565,7 +1565,8 @@ and this list is corrected.
    non-human module answers `422 species_mismatch` naming the pass, from its own arm above any `ValueError` arm (the
    subclass-order rule). At publish, the human-only passes are asked `require_species` first and reported skipped with
    the reason, never a refusal of the publish (a skip is not a gate).
-5. **The new optional files are stored, attested, served and verified**: `meta_rules.parquet` (RM28, RM587) and
+5. **The new optional files are stored, attested, served and verified**: `meta_rules.parquet` (RM28, RM587; **done, no code
+   needed**: `test_specfiles` drives upstream's `hart_2013` through publish, sweep and download) and
    `gwas_summary_stats.parquet` with its `.csv`, a derived table that travels in `derived/` (RM609). Check
    `RECOGNIZED_SPEC_FILES` and the `SIGNATURE_INPUTS` disjointness test before the `.csv` goes in `derived/`.
 6. **The claims projection compares `ref` as well as the genotype** for pharm rows, and never matches a positionless
@@ -1574,9 +1575,10 @@ and this list is corrected.
 7. **`/check?variant_impact=` passes the caller's `declared_use`** to `check_variant_impact` (RM668, RM672), never one
    of ours; `VariantImpactResult.sides` (RM658) reaches the report, the CLI renderer and the console.
 8. **Proxy parity (D3).** The `pgs` lane (RM551, RM552, RM574) is served by `POST /lanes/...` or exempted with a reason,
-   and `warm-caches` provisions it, so bound scores run offline; `CacheLane.licence_sources` (RM583) reaches `GET /caches`;
+   and `warm-caches` provisions it, so bound scores run offline (*waits for upstream's lane*); **built:** `CacheLane.licence_sources` (RM583) reaches `GET /caches`;
    `download.published_release(lane)` and `CacheFileVerification.cause` (RM628) replace what we derive ourselves where
-   they answer the same question; a new producer or lane fails `test_proxy_coverage.py` until placed.
+   they answer the same question (`cause` is printed by `warm-caches --verify`; `published_release` replaces nothing: the
+   lane routes read the label at the one commit their rows come from, and a re-pull is upstream's own comparison); a new producer or lane fails `test_proxy_coverage.py` until placed.
 9. **Smaller reads.** `RsidStatus.replayed` (RM633) turns the *cannot say* in the 0.39 replay note into an answer;
    `EnrichmentResult.spellable_deletions` (RM656) reaches `/check`; `ExpressionError.result` (RM665) is read in
    `services/passes.py`; `CpicRecommendation.activity_score` is text or `None` (RM642) and no skip text is matched
@@ -1687,7 +1689,7 @@ RM266, codes on errors (RM378).
   **Done in 0.38.7**: no module-level app, `serve` hands uvicorn the factory, a test imports the module in a fresh
   process and finds no catalog created.
 
-- **The lane answers serve the lane's licence as `licence`, beside `terms`** (proposed by S43, just-module-creator,
+- ✅ **The lane answers serve the lane's licence as `licence`, beside `terms`** (**built on branch 0.44, 2026-12-24**; proposed by S43, just-module-creator,
   2026-12-19; **severity medium, unattended**, owner: lead; filed by correspondence; a minor, not sized by the pm yet).
   **State: `waits until` upstream ships a lane-to-licence field (their RM583, from our S219: sized by their pm 2026-12-20 (`0522ac3f`) as candidate 1, a `CacheLane` field holding licence keys beside `terms`, in the even minor after 0.12).** `terms` on
   `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}` is upstream's `CacheLane.terms`, the declared-use gate, so it is

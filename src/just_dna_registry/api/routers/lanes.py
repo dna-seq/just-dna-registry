@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from just_dna_registry.api.deps import rate_limit, refund_rate_charge, settings_dep
 from just_dna_registry.config import Settings
+from just_dna_registry.models.api import CacheLaneStatus
 from just_dna_registry.proxy_coverage import EXEMPT_LANES, proxies
 from just_dna_registry.services import lanes as lane_service
 
@@ -38,6 +39,8 @@ _TERMS = (
     "it). So `null` is never a statement that the lane is unrestricted, nor that it has no licence. A keyed "
     "read is served whatever the terms; honouring them is the caller's."
 )
+_LICENCE = CacheLaneStatus.model_fields["licence"].description
+_LICENCE_REASON = CacheLaneStatus.model_fields["licence_reason"].description
 _UNPUBLISHED = (
     "Why no snapshot of this lane is published, in the enricher's own sentence (0.32): `refused: ...` "
     "where the source's terms forbid passing the snapshot on, `unestablished: ...` where nobody has "
@@ -67,6 +70,8 @@ class LaneRowsResponse(BaseModel):
     rows: list[dict[str, Any]]
     truncated: bool = Field(description="More rows matched than this server returns per request")
     terms: dict[str, Any] | None = Field(default=None, description=_TERMS)
+    licence: list[dict[str, Any]] | None = Field(default=None, description=_LICENCE)
+    licence_reason: str | None = Field(default=None, description=_LICENCE_REASON)
     unpublished: str | None = Field(default=None, description=_UNPUBLISHED)
     release: str | None = Field(default=None, description=_RELEASE)
     release_unreadable: bool = Field(default=False, description=_RELEASE_UNREADABLE)
@@ -103,6 +108,8 @@ class LaneRangeResponse(BaseModel):
     limit: int = Field(description="The limit this answer was read at")
     truncated: bool = Field(description="Another row follows the last one returned")
     terms: dict[str, Any] | None = Field(default=None, description=_TERMS)
+    licence: list[dict[str, Any]] | None = Field(default=None, description=_LICENCE)
+    licence_reason: str | None = Field(default=None, description=_LICENCE_REASON)
     unpublished: str | None = Field(default=None, description=_UNPUBLISHED)
     release: str | None = Field(default=None, description=_RELEASE)
     release_unreadable: bool = Field(default=False, description=_RELEASE_UNREADABLE)
@@ -113,6 +120,8 @@ class LaneTablesResponse(BaseModel):
     served_from: str
     tables: list[dict[str, Any]]
     terms: dict[str, Any] | None = Field(default=None, description=_TERMS)
+    licence: list[dict[str, Any]] | None = Field(default=None, description=_LICENCE)
+    licence_reason: str | None = Field(default=None, description=_LICENCE_REASON)
     unpublished: str | None = Field(default=None, description=_UNPUBLISHED)
     release: str | None = Field(default=None, description=_RELEASE)
     release_unreadable: bool = Field(default=False, description=_RELEASE_UNREADABLE)
@@ -133,7 +142,8 @@ async def lane_tables(request: Request, settings: SettingsDep, lane: str) -> Lan
         raise _refusal(request, exc) from exc
     said = lane_service.lane_terms(lane)
     return LaneTablesResponse(
-        lane=lane, served_from=source.served_from, tables=tables, terms=said.terms, unpublished=said.unpublished,
+        lane=lane, served_from=source.served_from, tables=tables, terms=said.terms, licence=said.licence,
+        licence_reason=said.licence_reason, unpublished=said.unpublished,
         release=source.release, release_unreadable=source.release_unreadable, revision=source.revision,
     )
 
@@ -154,7 +164,8 @@ async def lane_rows(
     said = lane_service.lane_terms(found.lane)
     return LaneRowsResponse(
         lane=found.lane, table=found.table, served_from=found.served_from, rows=found.rows,
-        truncated=found.truncated, terms=said.terms, unpublished=said.unpublished,
+        truncated=found.truncated, terms=said.terms, licence=said.licence,
+        licence_reason=said.licence_reason, unpublished=said.unpublished,
         release=found.release, release_unreadable=found.release_unreadable, revision=found.revision,
         compares=found.compares,
     )
@@ -179,5 +190,6 @@ async def lane_range(
     return LaneRangeResponse(
         lane=lane, table=table, served_from="local", chrom=body.chrom, start=body.start, end=body.end,
         rows=found.rows, order=lane_service.RANGE_ORDER, limit=found.limit, truncated=found.truncated,
-        terms=said.terms, unpublished=said.unpublished, release=found.release, release_unreadable=found.release_unreadable,
+        terms=said.terms, licence=said.licence,
+        licence_reason=said.licence_reason, unpublished=said.unpublished, release=found.release, release_unreadable=found.release_unreadable,
     )

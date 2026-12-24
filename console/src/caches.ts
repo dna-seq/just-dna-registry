@@ -49,6 +49,11 @@ function laneRow(lane: CacheLaneStatus): HTMLElement {
       lane.unreadable_reason ?? "This server cannot inspect the lane. A pull would meet the same directory; fix its permissions."));
   }
   if (lane.route_reason) notes.push(h("div", { class: "note" }, lane.route_reason));
+  // 0.44: absent from an older server. An empty list arrives with its reason, never alone.
+  for (const l of lane.licence ?? []) {
+    notes.push(h("div", { class: "note" }, h("b", {}, `${l.source}: `), String(l.license ?? "licence not named"), l.attribution ? ` · ${l.attribution}` : ""));
+  }
+  if (lane.licence_reason) notes.push(h("div", { class: "note" }, h("b", {}, "no licence stated: "), lane.licence_reason));
   // The half that makes "absent" actionable: no number of pulls will fix a licence refusal.
   if (lane.licence_skip) {
     notes.push(h("div", { class: "note warn" }, h("b", {}, "licence: "), lane.licence_skip));

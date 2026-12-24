@@ -29,7 +29,7 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -1045,6 +1045,16 @@ def lane_release(lane: Any, where: Path) -> tuple[str | None, bool]:
     return release or None, unreadable
 
 
+def lane_licence(lane: Any) -> tuple[list[dict[str, Any]], str | None]:
+    """`(licence, licence_reason)`: every source's terms a lane is read under, or upstream's reason there are none (0.44).
+
+    From `CacheLane.licence_sources` (upstream RM583, our S219): keys into upstream's own terms registry, so a lane
+    joined over two sources carries both. `CacheLane.terms` is the declared-use gate and answers another question."""
+    from just_dna_enricher.licensing import TERMS_BY_SOURCE
+
+    return [asdict(TERMS_BY_SOURCE[source]) for source in lane.licence_sources], lane.no_licence_sources_reason
+
+
 def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> CacheStatusReport:
     """Every snapshot lane, its state, and for an absent one the reason and the route it would take.
 
@@ -1143,7 +1153,10 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
         else:
             route, reason = "none", lane.unbuilt
 
+        licence, licence_reason = lane_licence(lane)
         statuses.append(CacheLaneStatus(
+            licence=licence,
+            licence_reason=licence_reason,
             name=name,
             serves=lane.serves,
             state=state,

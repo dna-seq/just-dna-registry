@@ -4,6 +4,7 @@ catalog's card/detail/version shapes, projected from stored manifests.
 """
 
 import re
+from typing import Any
 
 from just_dna_format.manifest import ModuleManifest, Stats
 from pydantic import BaseModel, Field, field_validator
@@ -1981,6 +1982,18 @@ class CacheLaneStatus(BaseModel):
     licence_gated: bool = Field(
         default=False,
         description="Acquiring this lane applies `declared_use`, because its source restricts use",
+    )
+    licence: list[dict[str, Any]] | None = Field(
+        default=None,
+        description=(
+            "Each source's terms this lane is read under (0.44): `source`, `license`, `license_url`, `attribution`, `notice` "
+            "and the three axes, as the enricher states them. A derived lane carries every source it joins. `[]` has "
+            "its reason in `licence_reason`; `null` means the server predates the field. Ensembl's is its core's: a "
+            "group of its snapshot can carry terms of its own"
+        ),
+    )
+    licence_reason: str | None = Field(
+        default=None, description="Why `licence` is empty, in upstream's words; `null` where it is not (0.44)"
     )
     licence_skip: str | None = Field(
         default=None,

@@ -809,6 +809,7 @@ arrive by and the reason it has not.
      "release": "clinvar_2026-06-27", "release_unreadable": false,
      "route": "pullable", "route_reason": null, "build_command": "clinvar build",
      "licence_gated": false, "licence_skip": null,
+     "licence": [{"source": "clinvar", "license": "…", "attribution": "…", "…": "…"}], "licence_reason": null,
      "read_here": true,
      "readers": ["publish", "check: resolution", "proxy: derived", "proxy: hints", "proxy: drafts",
                  "builds: mitomap_miss"],
@@ -855,6 +856,8 @@ question a publisher has after a `/check` reported a source skipped.
   personal key, terms nobody publishes, a permission never established, a snapshot another tier
   cuts. Never a sentence written here, because a red cross an operator cannot act on is worse than
   no field.
+- **`licence` and `licence_reason` (0.44)** state the terms of each source the lane is read under, or why none is
+  stated; the same two fields as on the lane routes. `licence_gated` says only whether a declared use is asked for.
 - **`licence_skip` is the other half of "not provisioned".** A licence-gated lane under a
   `declared_use` that declines it will never arrive from a pull however many times one is run. That
   is a different instruction from *nobody has pulled it yet*, and it is computed with the enricher's
@@ -1564,7 +1567,9 @@ licence** (S43, corrected in 0.38.6; this paragraph said "licence record" until 
 has two histories: a licence that refuses no declared use (ClinVar, MITOMAP, CIViC, STRchive, gnomAD
 constraint under CC0, CC BY or public domain), or no terms stated (`mane` and `acmg`, whose `unpublished`
 says redistribution was never established). It is never "unrestricted" and never "no licence": a CC BY
-lane's attribution duty holds although `terms` is `null`, and the licence itself is not served yet. The
+lane's attribution duty holds although `terms` is `null`. **The licence itself is `licence` since 0.44**: a list with
+each source's terms record (a lane joined over two sources has two), or `[]` with upstream's reason in
+`licence_reason`. For Ensembl it is the core's; a group of its snapshot can carry terms of its own. The
 terms bind what a caller does with the rows; honouring them is the caller's. An older server omits both
 keys. (The ruling is requirement 2 of the 0.30 section of ROADMAP.md.)
 
@@ -1589,8 +1594,8 @@ with or without the `chr` prefix on every lane, positions exactly. `POST` answer
 the compare applied, in words, so a short answer can be told from an absent one. Through 0.34 every cell compared
 exactly. An older server omits it.
 
-`200 → {"lane", "table", "served_from", "rows": [...], "truncated", "terms", "unpublished", "release",
-"release_unreadable", "revision", "compares"}`. Errors: `404 unknown_lane`,
+`200 → {"lane", "table", "served_from", "rows": [...], "truncated", "terms", "licence", "licence_reason",
+"unpublished", "release", "release_unreadable", "revision", "compares"}`. Errors: `404 unknown_lane`,
 `404 unknown_table`, `404 lane_not_available`, `422 lane_needs_keys`, `422 unknown_key`,
 `422 position_needs_both`, `422 too_many_keys`, `422 remote_needs_position`, `429`. Client:
 `RegistryClient.lane_tables(lane)`, `lane_rows(lane, table, keys)`; `registry-client lanes LANE`,

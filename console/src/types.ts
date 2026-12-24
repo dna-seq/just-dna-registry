@@ -593,6 +593,8 @@ export interface CacheLaneStatus {
   route_reason: string | null;
   build_command: string | null;
   licence_gated: boolean;
+  licence: Record<string, string | boolean | null>[] | null;
+  licence_reason: string | null;
   licence_skip: string | null;
   read_here: boolean;
   readers: string[] | null;

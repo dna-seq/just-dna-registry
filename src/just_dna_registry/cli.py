@@ -2353,7 +2353,7 @@ def warm_caches(
             colour = typer.colors.RED if bad else typer.colors.YELLOW if unsure or not rows else None
             typer.secho(f"  {'✗' if bad else '?' if unsure or not rows else '✓'} {name}: {said}", fg=colour)
             for row in [*bad, *unsure][:20]:
-                typer.secho(f"      {row.path}: {row.answer} — {row.reason}", fg=colour)
+                typer.secho(f"      {row.path}: {row.answer}{f' ({row.cause})' if row.cause else ''} — {row.reason}", fg=colour)
             if len(bad) + len(unsure) > 20:
                 typer.secho(f"      and {len(bad) + len(unsure) - 20} more", fg=colour)
             if bad:

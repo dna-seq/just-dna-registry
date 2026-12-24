@@ -26,6 +26,8 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
   server stored earlier, for the dbSNP build in force. `live_asked: true` covers both, so read this one to date an answer.
 - **`spellable_deletions`** on `/check`: the plain alleles for each symbolic deletion the reference can spell. Read
   `spellable_deletions_not_checked` first: when it is set, the list is partial.
+- **`licence` and `licence_reason`** on `/caches` and the lane routes: the terms of each source behind a lane. `terms` stays the
+  declared-use gate; a lane with `terms: null` can still owe attribution, and `licence` is where it is stated.
 
 ## 3. Not built yet
 
