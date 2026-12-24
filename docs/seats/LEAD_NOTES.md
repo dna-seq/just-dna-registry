@@ -58,16 +58,17 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   the unit. Done on both by 10:03 CET; a live lookup answered on each (20 bases, 60 rows), and later moves keep the extra.
 - **0.43.5 is published, tagged (merge 7556867; 1332 passed, 14 skipped) and live on both boxes** since about 12:23 CET: a sweep with nothing to migrate leaves
   `variants.csv` alone, so an author's closure holds. The bar on `upgrade --apply` for that reason is lifted; no sweep is due. `main` is merged into `0.44`.
-- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at 7b1091a, worktree `.worktrees/0.44` (locked), venv
+- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at 36f1858, worktree `.worktrees/0.44` (locked), venv
   `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
   - **Every item is built, on upstream's own `origin/0.14` 1e5eeb3e** (2026-12-24 22:35 CET): 01f6aaa follows what merged after 21335023 (RM683,
-    RM607, RM555, RM608, RM609, RM671; ROADMAP "0.44" item 12 says how each is served), 7b1091a answers S48 (`would_refuse`). Wheels
+    RM607, RM555, RM608, RM609, RM671; ROADMAP "0.44" item 12 says how each is served), 7b1091a answers S48 (`would_refuse`), 36f1858 fixes what an auditor found in 01f6aaa. Wheels
     `/just-dna-cache/preview-0.14/wheels-1e5eeb3e` and `whale:~/lead-preview-wheels-1e5eeb3e`. It still stamps itself 0.13.1.
-  - **In flight**: 01f6aaa's whole suite on whale (`scripts/detached-run.py wait --host whale-seats --log /home/seats/lead-preview-044-01f6aaa.log`), and an
-    auditor's read of the commit. Then: fix what it finds, name the note's commit to correspondence with the upstream asks below, tell the pm.
+  - **In flight**: 36f1858's whole suite on whale (`scripts/detached-run.py wait --host whale-seats --log /home/seats/lead-preview-044-36f1858.log`).
+    Green: name the note at that commit to correspondence with the asks below and S48's commit, tell the pm. Red: fix first.
+  - **Then follow upstream's 0.14 again**: RM685 (08341345, a declined run skips the PGS Catalog too) merged after 1e5eeb3e.
   - **To ask upstream** (through correspondence): the lane builder restarts a broken EBI download from zero, three tries (failed on every try
     tonight; a resuming client fetched the same files in a minute, `--source` then builds 43 MB in 18 s); a typed cause on
-    `SummaryStatsResult.unread`; a cache argument for `enrich_gwas`; `KEY_COMPARES` for `gwas_catalog`; the compiler's refusal off GRCh38 still says
+    `SummaryStatsResult.unread`; a cache argument for `enrich_gwas`; `KEY_COMPARES` for `gwas_catalog`; a deadline for one summary-statistics run (8 attempts of 60 s per request); the compiler's refusal off GRCh38 still says
     "enrich cannot place these rows".
   - A real `gwas_catalog` lane is at `/just-dna-cache/preview-0.14/live/gwas_catalog` (release 2026-11-19), its inputs beside it in `rel/`.
   - **Then it waits for upstream's cut** (no date): diff the preview commit against the release, the floors, `just-dna-enricher[supplements]` in the
