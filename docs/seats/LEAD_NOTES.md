@@ -40,7 +40,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 10:15 CET)
+## Now (2026-12-24, 11:30 CET)
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
@@ -59,20 +59,21 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
   - **Base: upstream `5cce8eb7`, not the page's `242dc246`**: the same species work with 0.13.1 merged in, so it meets our `~=0.13.1` pins and has
     RM659. Source and wheels in `/just-dna-cache/preview-0.14/`. It still stamps itself 0.13.1, so a test that needs a 0.14 manifest stamps it by hand.
-  - **Done**: item 2 (species on cards, versions, index, client, console, `?species=`) and item 3 (a client whose `X-Format-Version` is below 0.14
-    is listed human modules only, else `409 client_format_too_old`; no header is served), 3fd1f2f; the draft `INTEGRATION_0_44.md`.
-  - **Buildable now**: 5's `meta_rules.parquet`, 1's warning codes, 8's `licence_sources`, `published_release` and `cause`, 9's `replayed` and
-    `spellable_deletions`, 10.
-  - **Not in these wheels, wait for upstream's merges**: 4 (`pass_species`, on `build/014-rm667`), 6 (RM533), 7 (`sides`, `declared_use`), the `pgs`
-    lane, `gwas_summary_stats`, `missing_ref_count`, RM665, RM642, RM625. Look at `origin/0.14` each day.
-  - **Item 10, half measured** (2026-12-24, both catalogs): every version is GRCh38; 6 of production's 34 current modules and 22 of the
-    polygon's 65 are closed. Upstream says that adding `species` reopens a closed module, so the pm's default (the sweep states 9606)
-    would drop those closures. Test it on a copy, then report which default to the pm.
-  - **Baseline of the whole suite on the preview** (d0a6381, before the species commit): whale, log `~/lead-preview-044-base.log`, results
-    `~/lead-run-preview-044/files/*/`. At 28 of 88 files one failure: `test_hint_proxy`'s field guard, for `replayed` (item 9). After it, run again on
-    the branch's head: push it to `whale-seats:lead-preview-044` (branch `preview-044`, a plain push), check out, same command.
-  - Not yet run on 3fd1f2f: `test_catalog`, `test_facet_scope`, `test_groups`, `test_migrations`, `test_format_06` (timed out here at load 218, no failure
-    seen), `test_client_sdk`, `test_store_reader`.
+  - **Built and pushed**: items 2 and 3 (species served, filtered, withheld from an old client), 9's `replayed` and `spellable_deletions`
+    (2893bd8), 8's `licence` on `/caches` and the lane routes, which is S43, and `cause` (2aac232), 5's `meta_rules.parquet` (a test only,
+    7e7f24b), 10 (bc7ad40). Item 1's codes need no code: the sweep reads them by member. `INTEGRATION_0_44.md` and UPGRADE's note are drafts.
+  - **Item 10, decided and built**: the sweep states `species: 9606` except on a closed module. Measured on copies of all 99 current modules:
+    no `content_signature` moves, and it would have dropped all 28 closures (6 production, 22 polygon). The pm was told (654649136).
+  - **Found on the way, fixed on `0.44` only**: a sweep re-serialized a `variants.csv` with nothing to migrate, dropping the author's closure.
+    0.43.x still does it, so no `upgrade --apply` on a box before 0.44. Correspondence has the three production modules (654649161).
+  - **Waiting for upstream's merges into `origin/0.14`** (as of 11:20 CET none is in; all are being accepted): 4 (`rm667`), 6 (`rm533`), 7 (`rm658`,
+    `rm668`), 5's `gwas_summary_stats` (`rm609`), 8's lane (`pgs`), 9's rest (`rm665`, `rm642`, `rm625`). Check with
+    `git -C ../just-dna-format merge-base --is-ancestor origin/build/014-rm667 origin/0.14`. When they land: new wheels, and a new FORMAT_REF for the suite.
+  - **The whole suite on the preview**: d0a6381, 1330 passed, 14 skipped, one failure (`replayed`, now served). On bc7ad40 it runs on whale since
+    11:18 CET, log `~/lead-preview-044-head.log`, ends with `EXIT`. To run again: push to `whale-seats:lead-preview-044` (branch
+    `preview-044`), check out, the command in that log's process.
+  - Selected tests go to whale from the working tree, split over 8 processes: rsync to a folder, `~/lead-preview-044/.venv`, `PYTHONPATH=src`,
+    `JUST_DNA_PIPELINES_CACHE_DIR=~/lead-preview-cache`, `JUST_DNA_FORMAT_CHECKOUT=~/lead-preview-format`. october is too loaded (150).
 - **0.43.2 is published, tagged (merge 532ce25; 1326 passed, 14 skipped) and live on both boxes** since about 05:59 CET. Counts are tallied and
   written by one thread: 240 of 240 page views counted on the polygon and 40 of 40 on production, where 0.43.1 counted 149 of 240.
   No operator step and no sweep. A box may move to the store from here on; what it waits for is desk #988.
