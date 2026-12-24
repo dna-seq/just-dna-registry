@@ -536,7 +536,8 @@ def _literature(spec_dir: Path, settings: Settings, offline: bool, clients: Any)
     }
     try:
         result = enrich_literature(
-            spec_dir, mode=settings.enrich_mode, offline=offline, write=True, **shared,
+            spec_dir, mode=settings.enrich_mode, offline=offline, write=True,
+            supplement_max_bytes=settings.literature_supplement_max_bytes, **shared,
         )
     except (LiteratureUnavailable, LiteratureRetired, FulltextUnavailable, FulltextRetired) as exc:
         return _unanswered("literature", exc)
@@ -544,7 +545,9 @@ def _literature(spec_dir: Path, settings: Settings, offline: bool, clients: Any)
         return PassOutcome("literature", "failed", str(exc))
     return PassOutcome(
         "literature", "ran",
-        f"{len(result.rows)} citation row(s)" + ("; offline: nothing was looked up" if offline else ""),
+        f"{len(result.rows)} citation row(s)" + ("; offline: nothing was looked up" if offline else "")
+        + (f"; supplementary files left unread on {len(result.unread_supplements)} article(s), so a quote not found there "
+           "stays unchecked" if result.unread_supplements else ""),
     )
 
 

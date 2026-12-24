@@ -181,6 +181,9 @@ export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
     ["quotes found", l.quotes_checked === undefined ? `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_authored)} authored` : `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_checked)} checked (${fmtInt(l.quotes_authored)} authored)`],
     ["quotes unchecked", `${fmtInt(l.quotes_unchecked)}${l.quotes_unexamined ? ` (${fmtInt(l.quotes_unexamined)} never read by any run)` : ""}`, l.quotes_unchecked > 0],
     ["full text lacks the quote", listOrNone(l.fulltext_misses ?? []), n(l.fulltext_misses ?? []) > 0],
+    // 0.44: a quote not found on an article with unread files is unchecked. No names is upstream's "not even the list".
+    ["supplementary files unread", listOrNone(Object.entries(l.unread_supplements ?? {}).flatMap(([cite, why]) =>
+      Object.entries(why).map(([reason, files]) => `${cite}: ${reason}${files.length ? ` (${fmtInt(files.length)})` : ""}`))), Object.keys(l.unread_supplements ?? {}).length > 0],
     ["cited by DOI alone", `${fmtInt(l.citations_without_pmid ?? 0)} (${fmtInt(l.quotes_without_pmid ?? 0)} with a quote)`],
     ["DOIs no agency knows", listOrNone((l.doi_citations ?? []).filter((c) => c.exists === false).map((c) => c.doi)), (l.doi_citations ?? []).some((c) => c.exists === false)],
     // A title appears in its own fulltext, so the quote check cannot fail on one: found == authored and nothing was grounded.

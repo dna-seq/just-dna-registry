@@ -1553,6 +1553,13 @@ here against `origin/0.14` before trusting what was built on it.
 Since 2026-12-24 13:16 CET the preview is `40cfb276`: the same with `origin/0.14` f681d06f merged in, which landed **RM594 and RM592's counter**.
 `missing_ref_count` (item 1) is served on `verification.checks[]`. `compilation.diplotype_pairs` is left to the manifest, which the detail and the
 console serve whole, as `scoring` was in 0.39 (the lead): rejected, a field of our own that would say the same thing twice.
+**Since 21:30 CET the same day the preview is `origin/0.14` itself, 21335023**: every branch above is merged there, and our private merge is
+retired. New in it and built: RM496 (supplements: `literature_supplement_max_bytes`, 20 MB where upstream's own default is 100, because a request holds
+the files in memory and the one enrichment permit; `unread_supplements`), RM679 (`same_as` where claims compare builds; the refusals need no
+code), RM266 (`diplotype_ambiguities`, the manifest's, as `diplotype_pairs`).
+**At the cut**: the `server` extra names `just-dna-enricher[supplements]` (openpyxl, pypdf); 0.13.1 has no such extra, so without it every
+supplement reads as unread, `install just-dna-enricher[supplements]`. **Watch RM683 part 1** (animal rsIDs through Ensembl, planned for 0.14, not
+holding the cut): `services/species_gate.py` reads upstream's table, so check what `declined` still says once it lands.
 
 **The cut**
 1. **A lockstep, readers first.** All three tiers floor at `>=0.14.0`; the server, `registry-client` and the console move

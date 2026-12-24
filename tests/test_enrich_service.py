@@ -1102,7 +1102,7 @@ def test_a_quote_that_is_its_own_articles_title_survives_the_adapter(
         )
 
     monkeypatch.setattr(literature, "enrich_literature", all_quotes_are_titles)
-    check = _literature_check(spec, offline=False, clients=None)
+    check = _literature_check(spec, Settings(), offline=False, clients=None)
 
     assert check.titles_as_quotes == ["31427789"]
     # The point of the field: every counter beside it reads as a clean, complete grounding.
@@ -1131,7 +1131,7 @@ def test_the_literature_counts_keep_their_denominators(tmp_path: Path, monkeypat
     from just_dna_registry.models.api import LiteratureCheck
     from just_dna_registry.services.enrich import _literature_check
 
-    upstream = {f.name for f in dataclasses.fields(literature.LiteratureResult)}
+    upstream = {f.name for f in dataclasses.fields(literature.LiteratureResult) if not f.name.startswith("_")}
     assert upstream - set(LiteratureCheck.model_fields) == _LITERATURE_NOT_CARRIED
 
     result = literature.LiteratureResult(
@@ -1140,8 +1140,17 @@ def test_the_literature_counts_keep_their_denominators(tmp_path: Path, monkeypat
         doi_citations=[literature.DoiCitation("10.1/x", exists=False, crossref_asked=True)],
         fulltext_misses=[LiteratureRow(pmid="31427789")],
     )
-    monkeypatch.setattr(literature, "enrich_literature", lambda *_a, **_k: result)
-    check = _literature_check(tmp_path, offline=False, clients=None)
+    # Built by upstream's own report, so the shape served is the one it really hands back (0.44, RM496).
+    result._supplement_reports["31427789"] = literature._SupplementReport(remaining=1)
+    result._supplement_reports["31427789"]._skip("table_s1.xlsx", "size cap")
+    result._supplement_reports["1"] = literature._SupplementReport(remaining=1)  # read whole: not in the list
+    asked: dict = {}
+    monkeypatch.setattr(literature, "enrich_literature", lambda *_a, **k: asked.update(k) or result)
+    check = _literature_check(
+        tmp_path, Settings(literature_supplement_max_bytes=7), offline=False, clients=None
+    )
+    assert asked["supplement_max_bytes"] == 7 < literature.DEFAULT_SUPPLEMENT_MAX_BYTES
+    assert check.unread_supplements == {"31427789": {"size cap": ["table_s1.xlsx"]}}
     assert (check.quotes_found, check.quotes_checked, check.quotes_unexamined) == (1, 2, 1)
     assert (check.quotes_without_pmid, check.citations_without_pmid) == (1, 2)
     assert check.fulltext_misses == ["31427789"]

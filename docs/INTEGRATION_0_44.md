@@ -36,6 +36,11 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
   nothing was compared. `null` is not reported.
 - **`compilation.diplotype_pairs`** in the manifest: per gene, how many diplotype pairs can be placed from the module's files alone
   (`placeable` of `total`). Below `total`, read the reference base from the VCF for the rest.
+- **`compilation.diplotype_ambiguities`** in the manifest: per gene, the groups of diplotype pairs an unphased file cannot tell apart, by
+  `kind` (`phase`, `identical`, `open`). Withhold a call between the pairs of any group. `open_complete: false` says the `open` groups
+  were too many to list, so an absence there says nothing.
+- **`unread_supplements`** on `/check?literature=true`: supplementary files the quote search did not read, with the reason. A quote not found
+  on such an article is unchecked. A `literature.csv` may now say `quote_source: supplement`, which a 0.13 reader refuses.
 - **`gwas_summary_stats.csv`** may arrive in a downloaded module's `derived/`, and its parquet beside the others.
 
 - **`422 species_mismatch`** where you name a human-only pass for a module that states another organism: `/check`'s options, `/derived`'s
@@ -47,12 +52,16 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
 
 Nothing planned is missing.
 
-*Built against upstream branches not merged yet, so a name can still change*: `species_mismatch` and `declined`, `sides`, `gwas_summary_stats`, `ref`, the `pgs` lane (§ 2).
+*Built against upstream's `0.14` branch at 21335023, not released*: every branch named in the first preview (a652507) has merged there.
+Upstream plans one more change before its cut, placing an animal's rsID through Ensembl's own species (their RM683), which would narrow what
+`species_mismatch` and `declined` refuse.
 
 ## 4. Known limits
 
 - After this release's sweep a module older than 0.14 states `species: 9606`, unless its author closed it: a closed one keeps its
   closure and carries the warning `missing_species`. Read `species` on the card or version, which answers 9606 for both.
+- **Two species mistakes are now refused** at `/validate`, `/check` and publish: a `species_name` that is another taxon's, and a stated
+  non-human `species` with no `genome_build`.
 - **State `species` on a module about another organism, even where its assembly says it.** The human-only gate reads the stated key
   alone (upstream's rule): with `genome_build: ROS_Cfam_1.0` and no `species`, the card reads dog, and `enrich` and `/check?acmg=true`
   still ask the human sources. Such a module carries the warning `missing_species`, which names the taxon to add.

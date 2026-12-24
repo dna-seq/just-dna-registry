@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import polars as pl
+from just_dna_format.spelling import ASSEMBLIES
 
 #: Bumped whenever what a projection holds changes, so a backfill re-projects what an older one wrote.
 PROJECTOR_VERSION = "3"  # 2 (0.32): a haplotype claim carries its haplotype's name; 3 (0.44): every claim its `ref`
@@ -255,6 +256,14 @@ def _same_allele(a: str, b: str) -> bool | None:
     return False
 
 
+def _build(claim: dict[str, Any]) -> str:
+    """The claim's assembly, one name for one assembly: format 0.14 knows `T2T-CHM13v2.0` as `T2T-CHM13` (their RM679).
+    For comparing only; the spelling an author wrote is what is stored and shown."""
+    stated = claim.get("genome_build") or ""
+    known = ASSEMBLIES.get(stated)
+    return known.same_as or stated if known else stated
+
+
 def _reference_differs(a: dict[str, Any], b: dict[str, Any]) -> str | None:
     """Why one genotype spelling may be two genotypes: the claims name different reference alleles, or one names none and
     an allele is longer than a base. `C/C` spells an insertion's non-carrier and a deletion's homozygote alike (RM533);
@@ -283,7 +292,7 @@ def conflicts(claims: list[dict[str, Any]]) -> dict[str, Any]:
         for b in weights[i + 1:]:
             if a["module"] == b["module"]:
                 continue
-            if (a.get("genome_build") or "") != (b.get("genome_build") or ""):
+            if _build(a) != _build(b):
                 skip("other_build")
                 continue
             if a.get("genotype") != b.get("genotype"):

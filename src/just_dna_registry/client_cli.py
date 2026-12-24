@@ -1998,6 +1998,15 @@ def check(
                 f"  ! the full text was read and lacks the quote: PMID {', '.join(e.literature.fulltext_misses[:5])}"
                 f"{'…' if len(e.literature.fulltext_misses) > 5 else ''}", fg=typer.colors.YELLOW,
             )
+        # 0.44: the files nobody read are why a quote stays unchecked, so they are said beside the count.
+        if e.literature is not None and e.literature.unread_supplements:
+            left = [
+                f"{cite} ({', '.join(sorted(why))})" for cite, why in sorted(e.literature.unread_supplements.items())
+            ]
+            typer.secho(
+                f"  ! supplementary files not read, so a quote not found there is unchecked: {'; '.join(left[:5])}"
+                f"{'; …' if len(left) > 5 else ''}", fg=typer.colors.YELLOW,
+            )
         if e.literature is not None and e.literature.citations_without_pmid:
             absent = [c.doi for c in e.literature.doi_citations if c.exists is False]
             typer.secho(

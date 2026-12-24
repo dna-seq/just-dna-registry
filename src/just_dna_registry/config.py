@@ -207,6 +207,11 @@ class Settings(BaseSettings):
     # unverifiable with the reason and the terms the spec carries are kept; `None` upstream means no limit, so it is always
     # passed (`enrich(max_score_terms=)`, their RM574).
     pgs_max_rows: int = 1_000_000
+    # The most bytes of one article's supplementary files the literature pass downloads, and again unpacks, to look for a
+    # quote its body lacks (0.44, format 0.14's RM496). Upstream's own default is 100 MB, for a run on the author's machine.
+    # Here the files are held in memory and the run holds the one enrichment permit, so it is lower. An article over it is
+    # reported unread (`size cap`), never as lacking the quote.
+    literature_supplement_max_bytes: int = Field(default=20_000_000, ge=1)
     enrich_keep_par_twin: bool = False  # record a pseudoautosomal locus once, on X
 
     # The local GRCh38 reference FASTA (0.36; upstream 0.10's RM385 and our S166). A re-derivation that

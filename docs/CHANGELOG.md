@@ -52,7 +52,13 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **A failed `alphagenome expression` pass says what it had found before it stopped** (upstream RM665).
 - **The reference-allele check says how many rows gave it nothing to compare** (upstream RM592): `missing_ref_count` on the detail's
   `verification.checks[]`, and a column in the console. The manifest also counts, per gene, the diplotype pairs that can be placed from
-  the module's files alone (`compilation.diplotype_pairs`, RM594).
+  the module's files alone (`compilation.diplotype_pairs`, RM594), and lists the pairs an unphased file cannot tell apart
+  (`compilation.diplotype_ambiguities`, RM266).
+- **A citation check looks for a quote in the article's supplementary files too** (upstream RM496), where the article is open access.
+  `literature.unread_supplements` on `/check` names each file it did not read and why; a quote not found there is unchecked, not missing.
+  The console and `registry-client check` print it. A server reads at most 20 MB per article: `REGISTRY_LITERATURE_SUPPLEMENT_MAX_BYTES`.
+- **A species name that belongs to another taxon is refused, and so is a non-human module that states no `genome_build`** (upstream
+  RM679), by `/validate`, `/check` and a publish alike. Two modules on `T2T-CHM13` and `T2T-CHM13v2.0` are on one build where claims are compared.
 - **Weekly dependency bump of 2026-12-24**: httpx2 and httpcore2 2.18.2, a patch of each. Nothing else in the lock moves.
 
 ## [0.43.6] — 2026-12-24

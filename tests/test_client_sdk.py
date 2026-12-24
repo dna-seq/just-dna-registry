@@ -238,6 +238,7 @@ async def test_the_cli_prints_what_0_40_adds_to_the_check(capsys, monkeypatch) -
             literature=LiteratureCheck(
                 quotes_authored=4, quotes_found=1, quotes_checked=2, quotes_unchecked=2, quotes_unexamined=1,
                 fulltext_misses=["31427789"], citations_without_pmid=1,
+                unread_supplements={"31427789": {"size cap": ["table_s1.xlsx"]}},
                 doi_citations=[DoiCitationEntry(doi="10.1/x", exists=False, asked=True)],
             ),
             repeat_bands=LaneAgreementCheck(release="v1", compared=1, findings=["HTT: moved"], withheld_count=7),
@@ -257,6 +258,7 @@ async def test_the_cli_prints_what_0_40_adds_to_the_check(capsys, monkeypatch) -
     for said in (
         "live dbSNP did not answer", "HLA allele names were not checked (no_reference)", "3 answered from this",
         "1 of 2 checked quotes found", "1 of them never read", "lacks the quote: PMID 31427789", "knows 10.1/x",
+        "not read, so a quote not found there is unchecked: 31427789 (size cap)",
         "repeat bands (STRchive): 1 compared with v1, 1 difference(s), 7 not comparable", "HTT: moved",
         "litvar: 1 position; 1 without an rsID", "rs1: position", "clingen", "✓ would publish",
     ):

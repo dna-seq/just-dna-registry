@@ -1307,6 +1307,12 @@ class LiteratureCheck(BaseModel):
         default_factory=list,
         description="PMIDs whose full text was read and lacks an authored quote (0.40): the claim to look at first",
     )
+    unread_supplements: dict[str, dict[str, list[str]]] = Field(
+        default_factory=dict,
+        description="Supplementary files this run did not read (0.44): citation, then upstream's reason (`size cap`, "
+        "`unsupported type`, `could not fetch`, ...), then the file names, empty where even the names were not to be "
+        "had. A quote not found on such an article is unchecked, never missing",
+    )
     titles_as_quotes: list[str] = Field(
         default_factory=list,
         description=(

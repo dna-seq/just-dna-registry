@@ -2414,7 +2414,7 @@ def _run_enrichment_passes(
     if frequencies:
         report.frequencies = _frequency_check(spec_dir, offline, clients)
     if literature:
-        report.literature = _literature_check(spec_dir, offline, clients)
+        report.literature = _literature_check(spec_dir, settings, offline, clients)
     if identifiers:
         report.identifiers = _identifiers_check(spec_dir, offline, clients)
     if acmg:
@@ -2539,7 +2539,7 @@ def _frequency_check(spec_dir: Path, offline: bool, clients: Any) -> FrequencyCh
     )
 
 
-def _literature_check(spec_dir: Path, offline: bool, clients: Any) -> LiteratureCheck:
+def _literature_check(spec_dir: Path, settings: Settings, offline: bool, clients: Any) -> LiteratureCheck:
     """Citation existence (PubMed), identifier agreement (Crossref) and quote grounding (Europe PMC).
 
     `quotes_found` and `quotes_unchecked` are kept apart because a hit and a miss are not
@@ -2558,6 +2558,7 @@ def _literature_check(spec_dir: Path, offline: bool, clients: Any) -> Literature
             mode="best_effort",
             offline=offline,
             write=False,
+            supplement_max_bytes=settings.literature_supplement_max_bytes,
             eutils=clients.eutils if clients else None,
             europepmc=clients.europepmc if clients else None,
             crossref=clients.crossref if clients else None,
@@ -2594,6 +2595,7 @@ def _literature_check(spec_dir: Path, offline: bool, clients: Any) -> Literature
             for c in result.doi_citations
         ],
         fulltext_misses=[row.pmid for row in result.fulltext_misses],
+        unread_supplements=result.unread_supplements,
         # Enricher 0.6.6 / RM118. `quotes_found` counts a title as a found quote, correctly — it *is*
         # in the fulltext — so on a module whose quotes are all titles the three counters above agree
         # with each other and establish nothing. This is the sibling field that says which of the two
