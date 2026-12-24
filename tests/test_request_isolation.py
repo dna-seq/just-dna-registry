@@ -152,7 +152,7 @@ def test_a_read_beside_a_long_write_neither_fails_nor_waits_for_it(
     client: TestClient, seed: Callable[..., ModuleManifest], settings: Settings
 ) -> None:
     """A publish holds the database while it writes its claims. A page read meanwhile answers, without its counter."""
-    seed("just-dna-seq", "coronary", "1.0.0")
+    seed("just-dna-seq", "coronary", "1.0.0", genes=["LPA"], categories=["cardio"], created_at="2025-03-01T00:00:00Z")
     path = "/api/v1/modules/just-dna-seq/coronary"
     views = client.get(path).json()["views"]
     with closing(connect(settings.db_path)) as writer:
