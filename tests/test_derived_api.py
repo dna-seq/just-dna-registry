@@ -548,6 +548,26 @@ def test_an_opened_atlas_runs_the_pass_and_reports_upstreams_result(tmp_path, mo
     assert spent.get("alphagenome") == 1, spent
 
 
+def test_a_failed_expression_keeps_what_the_pass_had_said(tmp_path, monkeypatch) -> None:
+    """Upstream RM665 (0.14): the error carries the result, whose warnings explain how far the pass got."""
+    import just_dna_enricher.expression as expression
+
+    from just_dna_registry.services import derived as derived_service
+
+    result = expression.ExpressionResult(gene="CYP2C19", warnings=["the interval misses the MANE transcript's start"])
+
+    def atlas(*_a, **_kw):
+        raise expression.ExpressionError("no Atlas client, so nothing was queried", result=result)
+
+    monkeypatch.setattr(expression, "enrich_expression", atlas)
+    monkeypatch.setattr(expression, "ATLAS_CLIENT_AVAILABLE", True)
+    monkeypatch.setattr(derived_service, "shared_lookup_clients", lambda *a, **k: None)
+    resp = _post_passes(_app(tmp_path, proxy_alphagenome=True), _EXPR, offline="false", **_INTERVAL)
+    [outcome] = json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"]
+    assert outcome["status"] == "failed"
+    assert outcome["detail"] == "no Atlas client, so nothing was queried; the interval misses the MANE transcript's start"
+
+
 def test_an_expression_plan_is_free_unbounded_and_asks_nothing(tmp_path, monkeypatch) -> None:
     """Upstream RM610, through upstream's own planning code: the `atlas` extra is not in the test install, so the
     client's presence is all that is faked, and any call it received would raise."""

@@ -572,7 +572,9 @@ def _expression(
     except ExpressionUnavailable as exc:
         return _unanswered("alphagenome expression", exc)
     except ExpressionError as exc:
-        return PassOutcome("alphagenome expression", "failed", str(exc))
+        # Since 0.14 (RM665) the error carries what the pass had said before it stopped.
+        said = list(exc.result.warnings) if exc.result is not None else []
+        return PassOutcome("alphagenome expression", "failed", "; ".join([str(exc), *said]))
     if result.skipped:
         return PassOutcome("alphagenome expression", "skipped", str(result.skipped))
     if interval.plan_only:

@@ -43,6 +43,7 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `other_reference_allele` and `no_reference_allele` (an unplaced row with an allele longer than one base).
 - **A bound polygenic score's terms are kept once fetched** (upstream RM551), in the lane `pgs`, so a second run needs no network. The lane
   answers `POST /lanes/pgs/...` like any other. The size limit is upstream's own now (`REGISTRY_PGS_MAX_ROWS` still sets it).
+- **A failed `alphagenome expression` pass says what it had found before it stopped** (upstream RM665).
 
 ## [0.43.4] — 2026-12-24
 
