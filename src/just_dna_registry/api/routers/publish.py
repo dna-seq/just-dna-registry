@@ -900,9 +900,10 @@ async def derived_tables(
             await hint_router.meter(request, settings, charges)
         if not gate.try_acquire():
             # The gate refused before anything ran, so the `enrich` token the route dependency
-            # spent priced nothing — hand it back. `Retry-After` stays a flat 60: the gate has no
+            # spent priced nothing — hand it back, and the upstream units with it. `Retry-After` stays a flat 60: the gate has no
             # refill to compute from, only a run in flight of unknown length.
             refund_rate_charge(request)
+            hint_router.refund_meter(request, charges)
             raise HTTPException(
                 status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="enrichment_busy",
@@ -912,6 +913,7 @@ async def derived_tables(
             permits = Permits(gate, admit_dry_run(request, uploads))
         except HTTPException:
             gate.release()
+            hint_router.refund_meter(request, charges)
             raise
         try:
             built = await asyncio.wait_for(

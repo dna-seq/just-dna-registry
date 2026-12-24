@@ -1616,17 +1616,16 @@ holding the cut).
 11. **D4: our note `INTEGRATION_0_44.md`**, the API reference's stamp, `console/src/types.ts`, and the `Client surface:`
     line (`list_modules` gains `species`).
 
-12. **What upstream merged after 21335023, read at 1e5eeb3e** (the lead, 2026-12-24; `unattended`, all **built**):
+12. **What upstream merged after 21335023, read at e4e45ba6** (the lead, 2026-12-24; `unattended`, all **built**):
     - RM683 part 1: `species_link` on `/check` and `/derived`. `declined` stays set when positions were found. `/derived?offline=false` is what
       asks, because both boxes enrich offline and no snapshot covers an animal. The compiler applies no table off GRCh38, so the
       publish still refuses and the hint sends the author to `variants.csv`; a test fails when that changes. The sweep still leaves such a
       table alone: its rows are dated by live Ensembl, and our reasons compare with this box's human releases.
     - RM607 and RM555: the lanes `gwas_catalog` and `gtex_eqtl`, by keyed lookup. Neither is published, and that was a `500` here.
     - RM608: `/drafts?source=gwas`. RM609: the pass `gwas-summary-stats`, bounded per request. RM671: 75 s per supplement.
-    - Read by an auditor the same evening, 14 findings, fixed but two older ones left as items: `503 enrichment_busy` on `/derived` keeps the
-      upstream charge it took before the gate (**`unattended`**, low), and `/caches` says `proxied: remote` for a lane registered and not yet
-      published (goes when upstream publishes).
-    - **Upstream has moved again**: RM685 (08341345, a declined run skips the PGS Catalog too) is not read here yet; next follow.
+    - Read by an auditor the same evening, 14 findings, all fixed but one: `/caches` says `proxied: remote` for a lane registered and not yet published (goes when
+      upstream publishes).
+    - RM685 (e4e45ba6): a run declined for its species skips the PGS Catalog too. Nothing to code.
     - **Waits on upstream**: the two snapshots' publication; `KEY_COMPARES` for `gwas_catalog`, so a gene key folds case; a typed cause on
       `SummaryStatsResult.unread` (a re-run helps, or never); a cache argument for `enrich_gwas`.
 

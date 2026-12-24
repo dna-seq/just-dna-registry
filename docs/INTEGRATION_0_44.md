@@ -69,7 +69,7 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
 
 Nothing planned is missing.
 
-*Built against upstream's `0.14` branch at 1e5eeb3e, not released.* New since the preview on 21335023: the animal positions, the two GWAS
+*Built against upstream's `0.14` branch at e4e45ba6, not released.* New since the preview on 21335023: the animal positions, the two GWAS
 additions and the two lanes above.
 
 ## 4. Known limits

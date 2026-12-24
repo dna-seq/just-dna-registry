@@ -450,6 +450,29 @@ def test_an_online_pass_is_charged_before_it_runs(tmp_path, monkeypatch) -> None
     assert spent.get("gwas_catalog") == 1 and spent.get("clingen") == 1 and spent.get("gencc") == 1, spent
 
 
+@pytest.mark.parametrize("busy", ["gate", "memory"])
+def test_a_request_turned_away_busy_costs_no_allowance(tmp_path, monkeypatch, busy: str) -> None:
+    """The charge is taken before the gate is asked, so three busy refusals used to cost three runs' units."""
+    client = _app(tmp_path)
+    if busy == "gate":
+        assert client.app.state.enrichment_gate.try_acquire()
+    else:
+        # Room for the species question, which is asked before the charge, and none for the run, asked after it.
+        budget, real, asked = client.app.state.spec_budget, client.app.state.spec_budget.try_acquire, []
+
+        def every_other(size: int):
+            asked.append(size)
+            return real(size) if len(asked) % 2 else None
+
+        monkeypatch.setattr(budget, "try_acquire", every_other)
+    for _ in range(3):
+        refused = _post_passes(client, ("gwas", "gene-validity"), offline="false")
+        assert refused.status_code == 503, refused.text
+    entries = client.app.state.pace_ledger._entries
+    assert entries, "the charge was never taken, so nothing was given back"
+    assert not sum(e.spent for e in entries.values()), entries
+
+
 def test_gnomad_stays_shut_to_the_proxy_unless_the_operator_opened_it(tmp_path) -> None:
     from just_dna_registry.config import Settings
     from just_dna_registry.services.passes import estimate_charges
