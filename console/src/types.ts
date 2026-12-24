@@ -130,6 +130,7 @@ export interface ModuleCard {
   logo_url: string | null;
   latest_version: string | null;
   genome_build: string;
+  species: SpeciesInfo;
   license: string | null;
   owner: string | null;
   stats: CardStats;
@@ -150,10 +151,18 @@ export interface ModuleCard {
   facts: FactTablesInfo;
 }
 
+export interface SpeciesInfo {
+  species: number | null;
+  name: string | null;
+  source: string;
+}
+
 export interface VersionSummary {
   version: string;
   artifact_digest: string;
   content_signature: string | null;
+  genome_build: string | null;
+  species: SpeciesInfo;
   compile_success: boolean;
   yanked: boolean;
   signed: boolean;

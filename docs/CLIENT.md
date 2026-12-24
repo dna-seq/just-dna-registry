@@ -133,7 +133,7 @@ other status and any registry before 0.26. `str(err)` names both when present.
 - **`list_modules(*, q=None, category=None, gene=None, genome_build=None, owner=None, license=None,
   namespace=None, featured=None, include_blacklisted=False, has_gene_validity=None,
   has_clinical_assertions=None, has_gwas_effects=None, has_frequencies=None,
-  weighting_declared=None, clin_sig=None, group=None, sort="name", page=1, per_page=20) -> dict`** — a `Page` of
+  weighting_declared=None, clin_sig=None, species=None, group=None, sort="name", page=1, per_page=20) -> dict`** — a `Page` of
   cards; `None` filters are dropped. Keyword-only and fully named on purpose: the server ignores a
   query param it does not know, so a misspelled facet would otherwise come back as a *wider* result
   set that looks like a working search.
@@ -145,6 +145,8 @@ other status and any registry before 0.26. `str(err)` names both when present.
     over `variants.csv` by a format-0.8 compile. A module compiled earlier was not counted and never
     matches (its card's `stats.clin_sig_variant_counts` is `None`). An unknown tier is
     `422 invalid_clin_sig`.
+  - `species` (0.44) keeps modules about one organism, by NCBI taxon id. A module whose organism cannot be said matches none,
+    human included. A client on a format older than 0.14 is listed human modules only.
 - **`get_module(namespace, name) -> dict`** — module detail (readme, versions, `latest_manifest`,
   full `stats.genes`), plus the format-0.6 blocks `weighting`, `gwas_effects` and `verification`,
   each `null` when the latest version carries none. Two reading rules that the API reference spells

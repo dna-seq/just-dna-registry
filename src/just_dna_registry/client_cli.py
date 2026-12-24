@@ -14,6 +14,7 @@ import tarfile
 import time
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import httpx
 import typer
@@ -29,7 +30,7 @@ from just_dna_registry.lane_tags import reader_tag
 from just_dna_registry.specfiles import DERIVED_NOTE_FILE, DERIVED_REPORT_FILE, DRAFT_REPORT_FILE
 from just_dna_registry.store import STORE_SCHEME
 from just_dna_registry.ui import standalone
-from just_dna_registry.version import VersionInfo, compatibility_error
+from just_dna_registry.version import HUMAN, VersionInfo, compatibility_error
 
 # Pick up REGISTRY_URL / REGISTRY_TOKEN from the `.env` where the command runs. `usecwd=True` is the
 # whole point: a bare `load_dotenv()` walks up from *this file*, so through 0.27.0 it found the `.env`
@@ -439,6 +440,16 @@ def deploy_command(
             raise typer.Exit(1)
 
 
+def _species_note(species: dict[str, Any] | None) -> str:
+    """Nothing for a human module; otherwise which organism, so a listing never passes a dog module off as human. A
+    server older than 0.44 says nothing, and every module it holds is human."""
+    if species is None or species["species"] == HUMAN:
+        return ""
+    if species["species"] is None:
+        return "  [species unknown]"
+    return f"  [{species['name'] or 'species'}, taxon {species['species']}]"
+
+
 @app.command("list")
 def list_modules(
     q: str | None = typer.Option(None, help="Full-text query"),
@@ -448,6 +459,7 @@ def list_modules(
         None, "--clin-sig", help="ClinVar tier, e.g. pathogenic (modules compiled on format 0.8)"
     ),
     genome_build: str | None = typer.Option(None, "--genome-build"),
+    species: int | None = typer.Option(None, help="NCBI taxon id: 9606 human, 9615 dog"),
     namespace: str | None = typer.Option(None),
     owner: str | None = typer.Option(None),
     license: str | None = typer.Option(None),
@@ -462,7 +474,7 @@ def list_modules(
     with _client(url, None) as c:
         body = c.list_modules(
             q=q, gene=gene, category=category, clin_sig=clin_sig, genome_build=genome_build,
-            namespace=namespace,
+            species=species, namespace=namespace,
             owner=owner, license=license, featured=featured, group=group, sort=sort,
             page=page, per_page=per_page,
         )
@@ -472,6 +484,7 @@ def list_modules(
             f"  {item['namespace']}/{item['name']}@{item['latest_version']}"
             f"  [{item['stats']['variant_count']} variants, {item['stats']['gene_count']} genes]"
             f"  ↓{'?' if item['downloads'] is None else item['downloads']}  — {item['title']}"
+            f"{_species_note(item.get('species'))}"
         )
 
 

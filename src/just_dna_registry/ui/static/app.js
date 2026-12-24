@@ -728,6 +728,7 @@
     ["category", "category"],
     ["gene", "gene"],
     ["clin_sig", "ClinVar tier"],
+    ["species", "species (taxon id)"],
     ["genome_build", "build"],
     ["owner", "owner"],
     ["license", "license"]
@@ -848,7 +849,7 @@
     } else {
       put(grid, items.map(cardView));
     }
-    const seen = { category: /* @__PURE__ */ new Set(), gene: /* @__PURE__ */ new Set(), clin_sig: /* @__PURE__ */ new Set(), genome_build: /* @__PURE__ */ new Set(), owner: /* @__PURE__ */ new Set(), license: /* @__PURE__ */ new Set(), namespace: /* @__PURE__ */ new Set() };
+    const seen = { category: /* @__PURE__ */ new Set(), gene: /* @__PURE__ */ new Set(), clin_sig: /* @__PURE__ */ new Set(), species: /* @__PURE__ */ new Set(), genome_build: /* @__PURE__ */ new Set(), owner: /* @__PURE__ */ new Set(), license: /* @__PURE__ */ new Set(), namespace: /* @__PURE__ */ new Set() };
     for (const it of items) {
       Object.entries(it.stats.clin_sig_variant_counts ?? {}).forEach(([tier, n2]) => {
         if (n2 > 0) seen["clin_sig"]?.add(tier);
@@ -856,6 +857,7 @@
       it.stats.categories.forEach((x) => seen["category"]?.add(x));
       it.stats.genes.forEach((x) => seen["gene"]?.add(x));
       seen["genome_build"]?.add(it.genome_build);
+      if (it.species.species !== null) seen["species"]?.add(String(it.species.species));
       if (it.owner) seen["owner"]?.add(it.owner);
       if (it.license) seen["license"]?.add(it.license);
       seen["namespace"]?.add(it.namespace);
@@ -881,7 +883,8 @@
         "div",
         { class: "flags" },
         m.featured ? badge("info", "featured", "featured by the operators") : null,
-        m.curated ? badge("good", "curated", "has an owner-highlighted review") : null
+        m.curated ? badge("good", "curated", "has an owner-highlighted review") : null,
+        speciesBadge(m.species)
       ),
       h(
         "div",
@@ -909,6 +912,18 @@
         trustBadge(m.resolution),
         h("span", { title: m.updated_at }, ago(m.updated_at))
       )
+    );
+  }
+  function speciesText(s) {
+    if (s.species === null) return "unknown";
+    return s.name ?? (s.species === 9606 ? "human" : `taxon ${s.species}`);
+  }
+  function speciesBadge(s) {
+    if (s.species === 9606) return null;
+    return badge(
+      "warn",
+      speciesText(s) === "unknown" ? "species unknown" : speciesText(s),
+      s.species === null ? "the module names no organism and its genome build is not one the format knows: match it against no genome" : `about taxon ${s.species}, not human`
     );
   }
   function trustBadge(r) {
@@ -1643,6 +1658,7 @@
             { class: "row small muted", style: "margin-top:8px" },
             m.owner ? h("span", {}, "owner ", h("a", { href: `#/${qs({ owner: m.owner })}` }, m.owner)) : null,
             m.license ? h("span", {}, "license ", h("b", {}, m.license)) : null,
+            h("span", { title: `taxon ${m.species.species ?? "?"}, read from: ${m.species.source}` }, "species ", h("b", {}, speciesText(m.species))),
             h("span", {}, "build ", h("b", {}, m.genome_build)),
             h("span", {}, "published ", fmtDate(m.created_at), " · updated ", ago(m.updated_at)),
             authorFunding ? h("a", { href: authorFunding, target: "_blank", rel: "noopener nofollow" }, "♥ support the author") : null,

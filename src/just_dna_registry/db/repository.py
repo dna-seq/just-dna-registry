@@ -17,6 +17,7 @@ from just_dna_registry.db.counts import Counts
 from just_dna_registry.db.facets import version_facets
 from just_dna_registry.db.schema import connect
 from just_dna_registry.permissions import higher_role
+from just_dna_registry.version import HUMAN
 
 _SORT_SQL: dict[str, str] = {
     "downloads": "m.downloads DESC, m.name ASC",
@@ -1040,6 +1041,17 @@ class Repository:
             and (scope_account is None or r["published_by"] == scope_account)
         ]
 
+    def species_of(self, namespace: str, name: str, version: str | None = None) -> tuple[bool, int | None]:
+        """`(found, taxon)` for one version, or for the module's latest where none is named (its newest by row when
+        every version is yanked)."""
+        row = self.conn.execute(
+            "SELECT v.species FROM versions v JOIN modules m ON m.id = v.module_id "
+            "WHERE m.namespace = ? AND m.name = ? AND (? IS NULL OR v.version = ?) "
+            "ORDER BY (v.version = m.latest_version) DESC, v.id DESC LIMIT 1",
+            (namespace, name, version, version),
+        ).fetchone()
+        return (row is not None, row["species"] if row else None)
+
     def get_manifest_json(
         self, namespace: str, name: str, version: str
     ) -> str | None:
@@ -1568,6 +1580,8 @@ class Repository:
         category: str | None = None,
         gene: str | None = None,
         genome_build: str | None = None,
+        species: int | None = None,
+        human_only: bool = False,
         owner: str | None = None,
         license: str | None = None,
         namespace: str | None = None,
@@ -1627,6 +1641,14 @@ class Repository:
         if genome_build:
             where.append("m.genome_build = ?")
             params.append(genome_build)
+        # The current version's organism. A NULL is *cannot say* and equals nothing, human included. `human_only` is
+        # what a reader older than format 0.14 is shown (`version.reads_species`); both may apply at once.
+        for taxon in ([species] if species is not None else []) + ([HUMAN] if human_only else []):
+            where.append(
+                "EXISTS (SELECT 1 FROM versions v WHERE v.module_id = m.id "
+                "AND v.version = m.latest_version AND v.species = ?)"
+            )
+            params.append(taxon)
         if owner:
             where.append("m.owner = ?")
             params.append(owner)

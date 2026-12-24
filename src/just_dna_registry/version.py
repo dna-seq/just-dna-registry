@@ -85,6 +85,26 @@ def follows_redirects(client_registry: str | None) -> bool:
         return False
 
 
+#: NCBI's taxon id for human, the only organism a format before 0.14 knows.
+HUMAN = 9606
+
+#: The first `just-dna-format` that reads a manifest's species. An older one drops the key without a word, so a dog
+#: module reads as a human one there.
+_READS_SPECIES_SINCE = "0.14.0"
+
+
+def reads_species(client_format: str | None) -> bool:
+    """Whether the caller's format knows that a module may not be human, from its `X-Format-Version`. No header is a
+    browser, the console or `curl`, which is shown the species beside the module; a version nobody can read is not
+    trusted to."""
+    if not client_format:
+        return True
+    try:
+        return parse_version(client_format) >= parse_version(_READS_SPECIES_SINCE)
+    except ValueError:
+        return False
+
+
 def installed_compiler() -> str | None:
     """The `just-dna-compiler` version this process would recompile with, or None if not installed.
 

@@ -1,7 +1,7 @@
 """The parts of a module's detail that are read off its manifest alone. In the base install because two sides build a
 detail: the server from its catalog (`services/catalog.py`) and the store reader from the repo (`store.py`)."""
 
-from just_dna_format.manifest import ModuleManifest, VerificationRecord
+from just_dna_format.manifest import ModuleManifest, VerificationRecord, module_species
 from pydantic import BaseModel
 
 from just_dna_registry.models.api import (
@@ -11,6 +11,7 @@ from just_dna_registry.models.api import (
     GwasEffectsInfo,
     ModuleCard,
     ModuleDetail,
+    SpeciesInfo,
     VerificationCheck,
     VerificationInfo,
     VersionSummary,
@@ -48,6 +49,18 @@ class DraftedFrom(BaseModel):
 
     projector: str
     sources: list[DraftedSource] | None
+
+
+def species(manifest: ModuleManifest | None) -> SpeciesInfo:
+    """The module's organism, through upstream's reader and never the raw key: an unstated one is human only for a
+    manifest compiled before 0.14. A compiler stamp nobody can read is *cannot say*, not human."""
+    if manifest is None:
+        return SpeciesInfo()
+    try:
+        read = module_species(manifest)
+    except ValueError:
+        return SpeciesInfo(name=manifest.species_name)
+    return SpeciesInfo(species=read.species, name=manifest.species_name, source=read.source)
 
 
 def verification(manifest: ModuleManifest | None, own: OwnChecks | None = None) -> VerificationInfo | None:

@@ -890,7 +890,7 @@ question a publisher has after a `/check` reported a source skipped.
 ### 2. `GET /api/v1/modules`
 List/search the catalog (one **card** per module, its latest non-yanked version).
 
-Query params: `q` (title/description substring), `category`, `gene`, `genome_build`, `owner`,
+Query params: `q` (title/description substring), `category`, `gene`, `genome_build`, `species`, `owner`,
 `license` (exact facet matches), `namespace` (restrict to one namespace), `featured` (`true` →
 only featured), `include_blacklisted` (`true` → include hidden namespaces), `group` (a tab preset —
 see below), `sort` = `name` (default) | `downloads` | `recent` | `stars` | `popular`, plus `page`,
@@ -914,6 +914,14 @@ modules whose **current** version has at least one variant in that tier, from
 compiled before 0.8 was **not counted** and never matches, so absent from the result is not the same as
 having none; its card's `stats.clin_sig_variant_counts` is `null`. An unknown tier is
 `422 {"error": "invalid_clin_sig"}`, naming the tiers.
+
+**The organism filter (0.44, format 0.14)**: `species=<NCBI taxon id>` (9606 human, 9615 dog) keeps modules whose **current**
+version is about that organism, as its card's `species.species` says. A module whose organism cannot be said (`null`)
+matches no taxon, human included. A taxon that is not a number is a `422`.
+
+**A client older than format 0.14** (by its `X-Format-Version`) is listed human modules only, because its format drops a
+manifest's species without a word. Every read under `/modules/{ns}/{name}` answers it `409 {"error": "client_format_too_old"}`
+for a module not known to be human. A request with no `X-Format-Version` is served, with the species beside the module.
 
 There is no `verification` filter and there will not be one — see *ModuleDetail*.
 
@@ -1804,7 +1812,7 @@ spec fails the current contract. `false` there never means current.
 
 ### ModuleCard
 `namespace, name, title, description, icon, icon_set, color, logo_url, latest_version, genome_build,
-license, owner, stats: CardStats, downloads, stars, views, created_at, updated_at, starred_by_me,
+species: SpeciesInfo, license, owner, stats: CardStats, downloads, stars, views, created_at, updated_at, starred_by_me,
 featured, review_count, avg_rating, curated, author_funding_url, org_funding_url`. `stars`/`views`
 are counters; `starred_by_me` is true only when the request carried a bearer for an account that
 starred the module; `created_at` is the first-publish time, `updated_at` advances on every republish.
@@ -1825,8 +1833,14 @@ detail/manifest it's the full list. `clinvar_count`, `pathogenic_count` and `ben
 distinct-variant count, zeros included, or `null` for a version compiled before 0.8 (the manifest spells
 that `{}`: not counted, never zero of each).
 
+### SpeciesInfo (0.44)
+`species` (NCBI taxon id or `null`), `name` (the author's label or `null`), `source`: `stated` (the module names it),
+`pre_0_14_default` (compiled before format 0.14 and silent, so human), `genome_build` (read off a build the format knows) or
+`unknown`. `null` means it cannot be said: match such a module against no genome. Read a `source` you do not know as a
+later format's.
+
 ### VersionSummary
-`version, artifact_digest, content_signature, compile_success, yanked, signed, needs_upgrade,
+`version, artifact_digest, content_signature, genome_build, species: SpeciesInfo, compile_success, yanked, signed, needs_upgrade,
 downloads, created_at, changelog, manifest_url, resolution: ResolutionInfo, toolchain,
 digest_moved_by_toolchain`. `downloads` is the per-version download count. `toolchain` is
 `compilation.toolchain` (format 0.8: `{"python": …, "polars": …}`), `null` before 0.8.

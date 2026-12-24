@@ -565,6 +565,15 @@ per-person annotation service.
 stamp, `registry project-drafted` backfills). It is the publisher's word and shows no verdict: whether a source has
 published since was measured and declined (docs/ROADMAP.md, "Measured 2026-12-23").
 
+## Species (0.44) — a module may not be human, and a reader may not know
+
+`manifest_views.species` is the one reader, over upstream's `module_species` and never the raw key: an unstated organism is human
+only below compiler 0.14. **NULL is *cannot say* and matches nothing**, so `versions.species` has no default, and boot re-reads its
+NULLs because upstream's assembly table grows. **A caller whose `X-Format-Version` predates 0.14 is shown human modules only**
+(`deps.human_only`, `deps.knows_species`): a new read under `/modules/{ns}/{name}` takes `KnowsSpecies`, or `tests/test_species.py`
+fails. No header is served, with the species beside the module. The store's index cannot withhold per reader; its guard is the
+format check before a version's manifest. `artifact.digest` never tells species apart; `content_signature` does.
+
 ## The caching proxy (0.25) — what this box holds, other people can borrow
 
 **Since 0.30 it is defined by lane and by pass, and two guards hold it to upstream's rosters** (the

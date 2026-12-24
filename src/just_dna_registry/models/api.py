@@ -395,6 +395,24 @@ class FactTablesInfo(BaseModel):
     weighting_declared: bool = False
 
 
+class SpeciesInfo(BaseModel):
+    """Which organism a version is about (0.44, format 0.14), as `just_dna_format.manifest.module_species` reads it."""
+
+    species: int | None = Field(
+        default=None,
+        description="NCBI taxon id. `null` means it cannot be said: match such a module against no genome",
+    )
+    name: str | None = Field(default=None, description="The author's label for the taxon, e.g. `Canis lupus familiaris`")
+    source: str = Field(
+        default="unknown",
+        description=(
+            "Where the taxon comes from: `stated` (the module names it), `pre_0_14_default` (compiled before format "
+            "0.14 and says nothing, so human), `genome_build` (read off a build upstream knows) or `unknown`. A value "
+            "not named here is one a later format added"
+        ),
+    )
+
+
 class ModuleCard(BaseModel):
     """One entry in the list/search grid (SPEC §8.2)."""
 
@@ -421,6 +439,7 @@ class ModuleCard(BaseModel):
     logo_url: str | None = None  # served logo, when the module ships one; else fall back to icon
     latest_version: str | None
     genome_build: str
+    species: SpeciesInfo = Field(default_factory=SpeciesInfo)
     license: str | None
     owner: str | None
     stats: CardStats
@@ -462,6 +481,8 @@ class VersionSummary(BaseModel):
             "pre-0.5 manifest that carries none."
         ),
     )
+    genome_build: str | None = Field(default=None, description="The assembly this version's coordinates are on")
+    species: SpeciesInfo = Field(default_factory=SpeciesInfo)
     compile_success: bool
     yanked: bool
     signed: bool = False  # carries an Ed25519 signature over artifact.digest (SPEC §5)

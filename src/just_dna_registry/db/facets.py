@@ -11,6 +11,8 @@ from typing import Any
 from just_dna_compiler.compiler import UNJOINABLE_PHRASE
 from just_dna_format.manifest import ModuleManifest
 
+from just_dna_registry.manifest_views import species
+
 
 def predates_resolution_contract(manifest: ModuleManifest) -> bool:
     """Whether this manifest predates the 0.5 fields we would otherwise judge it on.
@@ -214,6 +216,8 @@ def version_facets(manifest: ModuleManifest) -> dict[str, Any]:
         # what its weights mean, not that it has any. Filterable because "whose weights can I combine"
         # is the question S36 was actually asking, and an absent declaration answers it with *no*.
         "weighting_declared": int(manifest.weighting is not None),
+        # The NCBI taxon, NULL where it cannot be said: a NULL matches no `?species=`, human included.
+        "species": species(manifest).species,
         # The RM44/S31/S33 counters, projected so a version row and a parsed manifest cannot give
         # different answers. `None` throughout for a pre-0.6 compile — including `resolution_subjects`,
         # whose manifest default of `0` is the one value here that would silently lie.

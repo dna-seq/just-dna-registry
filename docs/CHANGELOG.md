@@ -6,6 +6,20 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.44.0] — unreleased
+
+**Client surface:** `list_modules` gains `species=`; every existing call is unchanged.
+
+- **Which organism a module is about** (format 0.14's species). A card, a detail and each entry of a version list carry
+  `species: {species, name, source}`: the NCBI taxon, the author's label, and where the taxon was read. A version entry carries its
+  `genome_build` too. `GET /modules?species=9615` lists the modules about one organism; one whose organism cannot be said matches
+  none, human included. The console, `registry-client list` and the store's index show it. A database gains the column, filled from the
+  stored manifests, when the server starts.
+- **A module not known to be human is withheld from a client older than format 0.14**, which drops the species without a word and
+  would match a dog module against a person. By its `X-Format-Version`, such a client's listing holds human modules only, and
+  a read of another module is `409 client_format_too_old`. A request that names no format (a browser, `curl`) is served, with the
+  species beside the module.
+
 ## [0.43.4] — 2026-12-24
 
 **Client surface:** unchanged.

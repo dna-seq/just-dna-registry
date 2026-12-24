@@ -20,7 +20,7 @@ import json
 
 from pydantic import BaseModel, Field
 
-from just_dna_registry.models.api import CardStats, FactTablesInfo, LicensingInfo, ResolutionInfo
+from just_dna_registry.models.api import CardStats, FactTablesInfo, LicensingInfo, ResolutionInfo, SpeciesInfo
 from just_dna_registry.version import VersionInfo
 
 #: Where the index sits in the repo, beside `data/` and outside every version's folder.
@@ -67,6 +67,8 @@ class IndexedVersion(BaseModel):
     )
     created_at: str = Field(description="When the registry first catalogued it, as on the API's version list")
     changelog: str
+    genome_build: str | None = None
+    species: SpeciesInfo = Field(default_factory=SpeciesInfo)
     compile_success: bool
     signed: bool = Field(description="Its manifest carries a signature over `artifact.digest`")
     needs_upgrade: bool
@@ -89,6 +91,7 @@ class IndexedModule(BaseModel):
     logo: str | None = Field(default=None, description="The latest version's logo, as a file name in its folder")
     latest_version: str | None = Field(description="The newest version not yanked, or null when every one is")
     genome_build: str
+    species: SpeciesInfo = Field(default_factory=SpeciesInfo, description="`unknown` in an index written before 0.44")
     license: str | None
     owner: str | None
     stats: CardStats

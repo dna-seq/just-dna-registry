@@ -247,6 +247,7 @@ def _card(repo: Repository, row: sqlite3.Row, starred_by: int | None = None) -> 
         else None,
         latest_version=row["latest_version"],
         genome_build=row["genome_build"],
+        species=manifest_views.species(manifest),
         license=row["license"],
         owner=row["owner"],
         stats=card_stats,
@@ -300,6 +301,8 @@ def _version_summary(
         # disagree with what the publisher attested. Empty for a pre-0.5 manifest that has none, and
         # reported as `null` rather than `""` so "has none" cannot read as "is the empty signature".
         content_signature=row["content_hash"] or None if "content_hash" in row.keys() else None,  # noqa: SIM118
+        genome_build=manifest.genome_build if manifest is not None else None,
+        species=manifest_views.species(manifest),
         compile_success=bool(row["compile_success"]),
         yanked=bool(row["yanked"]),
         signed=manifest is not None and manifest.signature is not None,

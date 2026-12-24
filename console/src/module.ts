@@ -2,7 +2,7 @@
  * and — signed in — manage). The version picker drives the per-version tabs; `?tab=` deep-links. */
 
 import { api, qs, route, ROUTES, errorText } from "./api";
-import { iconTile, trustBadge } from "./catalog";
+import { iconTile, speciesText, trustBadge } from "./catalog";
 import { ago, badge, chipList, copyText, fmtBytes, fmtDate, fmtInt, h, httpUrl, kv, put, shortHash, spinner, tile, toast, yesNo, type Child } from "./dom";
 import { jsonTree } from "./json";
 import { managePanel } from "./manage";
@@ -54,6 +54,7 @@ export async function viewModule(root: HTMLElement, ns: string, name: string, pa
         h("div", { class: "row small muted", style: "margin-top:8px" },
           m.owner ? h("span", {}, "owner ", h("a", { href: `#/${qs({ owner: m.owner })}` }, m.owner)) : null,
           m.license ? h("span", {}, "license ", h("b", {}, m.license)) : null,
+          h("span", { title: `taxon ${m.species.species ?? "?"}, read from: ${m.species.source}` }, "species ", h("b", {}, speciesText(m.species))),
           h("span", {}, "build ", h("b", {}, m.genome_build)),
           h("span", {}, "published ", fmtDate(m.created_at), " · updated ", ago(m.updated_at)),
           authorFunding ? h("a", { href: authorFunding, target: "_blank", rel: "noopener nofollow" }, "♥ support the author") : null,

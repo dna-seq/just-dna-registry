@@ -13,6 +13,8 @@ from just_dna_registry.api.deps import (
     Pagination,
     get_repo,
     get_storage,
+    human_only,
+    knows_species,
     optional_account,
     pagination,
     rate_limit,
@@ -47,6 +49,9 @@ PageDep = Annotated[Pagination, Depends(pagination)]
 CallerDep = Annotated[Account | None, Depends(optional_account)]
 AccountDep = Annotated[Account, Depends(require_account)]
 
+#: On every read of one module: `tests/test_species.py` fails on a route without it.
+KnowsSpecies = Depends(knows_species)
+
 
 def _refs(rows) -> list[VersionRef]:
     return [
@@ -73,6 +78,7 @@ def list_modules(
     settings: SettingsDep,
     page: PageDep,
     caller: CallerDep,
+    human_only: Annotated[bool, Depends(human_only)],
     q: str | None = None,
     category: str | None = None,
     pgs_id: str | None = Query(
@@ -93,6 +99,14 @@ def list_modules(
     ),
     gene: str | None = None,
     genome_build: str | None = None,
+    species: int | None = Query(
+        None,
+        ge=1,
+        description=(
+            "Modules whose current version is about this organism, an NCBI taxon id (9606 human, 9615 dog). A module "
+            "whose organism cannot be said matches none, human included."
+        ),
+    ),
     owner: str | None = None,
     license: str | None = None,
     namespace: str | None = None,
@@ -149,6 +163,8 @@ def list_modules(
         pgs_id=pgs_id,
         gene=gene,
         genome_build=genome_build,
+        species=species,
+        human_only=human_only,
         # A retired handle lists the account's modules under its current one (0.28): old links work.
         owner=repo.current_handle(owner) if owner else None,
         license=license,
@@ -221,7 +237,7 @@ def lookup_batch(
     )
 
 
-@router.get("/{namespace}/{name}", response_model=ModuleDetail)
+@router.get("/{namespace}/{name}", response_model=ModuleDetail, dependencies=[KnowsSpecies])
 def get_module(repo: RepoDep, caller: CallerDep, namespace: str, name: str) -> ModuleDetail:
     detail = catalog.module_detail(repo, namespace, name, starred_by=caller.id if caller else None)
     if detail is None:
@@ -230,7 +246,7 @@ def get_module(repo: RepoDep, caller: CallerDep, namespace: str, name: str) -> M
     return detail
 
 
-@router.get("/{namespace}/{name}/versions", response_model=Page[VersionSummary])
+@router.get("/{namespace}/{name}/versions", response_model=Page[VersionSummary], dependencies=[KnowsSpecies])
 def list_versions(
     repo: RepoDep, page: PageDep, namespace: str, name: str
 ) -> Page[VersionSummary]:
@@ -242,7 +258,7 @@ def list_versions(
     return result
 
 
-@router.get("/{namespace}/{name}/versions/{version}/manifest")
+@router.get("/{namespace}/{name}/versions/{version}/manifest", dependencies=[KnowsSpecies])
 def get_manifest(repo: RepoDep, namespace: str, name: str, version: str) -> dict:
     manifest = catalog.get_manifest(repo, namespace, name, version)
     if manifest is None:
@@ -250,7 +266,7 @@ def get_manifest(repo: RepoDep, namespace: str, name: str, version: str) -> dict
     return manifest.model_dump()
 
 
-@router.get("/{namespace}/{name}/versions/{version}/logs")
+@router.get("/{namespace}/{name}/versions/{version}/logs", dependencies=[KnowsSpecies])
 def list_logs(repo: RepoDep, namespace: str, name: str, version: str) -> dict:
     """List a version's optional provenance/run logs (§ manifest.logs), with fetch URLs."""
     manifest = catalog.get_manifest(repo, namespace, name, version)
@@ -265,7 +281,7 @@ def list_logs(repo: RepoDep, namespace: str, name: str, version: str) -> dict:
     }
 
 
-@router.get("/{namespace}/{name}/versions/{version}/files/{file_path:path}")
+@router.get("/{namespace}/{name}/versions/{version}/files/{file_path:path}", dependencies=[KnowsSpecies])
 def get_file(
     repo: RepoDep,
     storage: StorageDep,
@@ -307,7 +323,7 @@ def get_file(
 
 @router.get(
     "/{namespace}/{name}/versions/{version}/download",
-    dependencies=[Depends(rate_limit("download"))],
+    dependencies=[KnowsSpecies, Depends(rate_limit("download"))],
 )
 def download(
     repo: RepoDep,

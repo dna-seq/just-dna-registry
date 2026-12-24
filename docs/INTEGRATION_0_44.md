@@ -1,0 +1,33 @@
+# Integrating registry 0.44 — what changes against 0.43
+
+**A draft, while 0.44 is built on upstream's uncut 0.14.** For **just-dna-lite**, **just-module-creator** and anyone else who calls
+the REST API or `RegistryClient`. A section marked *not built yet* says what is planned; do not code to it.
+
+## 1. What you must change
+
+- **Move to format 0.14 first, then to this release, a server and its clients together.** A 0.13 client is refused by a 0.44 server
+  on every call that checks the contract, and refuses a 0.14 manifest itself. Upstream's list: their `docs/INTEGRATION_0_14.md`.
+- **Read a module's `species` before you match it against a genome.** Match only the same species and build. `species: null` means
+  it cannot be said: match nothing.
+
+## 2. New in answers you already read
+
+- Cards, details and version entries carry `species: {species, name, source}`: an NCBI taxon id, the author's label, and where the
+  taxon was read (`stated`, `pre_0_14_default`, `genome_build`, `unknown`). Every module published before 0.14 reads 9606.
+- Version entries carry `genome_build`.
+- `GET /modules?species=9615`, and `list_modules(species=9615)`.
+- **A client older than format 0.14 is not given a non-human module.** Its listing leaves them out, and a direct read answers
+  `409 {"error": "client_format_too_old"}`. We tell by `X-Format-Version`, which `RegistryClient` sends. If you call the API without
+  that header you are served everything, so read `species` yourself.
+- **The HuggingFace store cannot tell who reads it.** Its `index.json` names every module with its `species`; a client on 0.13 is stopped
+  when it opens a version, not when it lists.
+
+## 3. Not built yet
+
+- `422 species_mismatch` where a human-only pass is asked of a non-human module (`/check`, `/derived`, `/drafts`).
+- `gwas_summary_stats`, the `pgs` lane, and the caller's declared use on `/check?variant_impact=`.
+
+## 4. Known limits
+
+- `GET /variants` and `/genes/{symbol}/claims` name each claim's `genome_build` and not its species.
+- While upstream's preview is stamped 0.13, a module that does not state its species reads as human whatever its build. State it.

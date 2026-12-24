@@ -405,6 +405,7 @@ class RegistryClient:
         category: str | None = None,
         gene: str | None = None,
         genome_build: str | None = None,
+        species: int | None = None,
         owner: str | None = None,
         license: str | None = None,
         namespace: str | None = None,
@@ -438,10 +439,13 @@ class RegistryClient:
         `clin_sig` (0.28) keeps modules whose current version has variants in that ClinVar tier,
         counted over `variants.csv` by a format-0.8 compile; a module compiled earlier was not counted
         and never matches. An unknown tier is `422 invalid_clin_sig`, naming the tiers.
+
+        `species` (0.44) keeps modules about one organism, by NCBI taxon id. One whose organism cannot be said matches
+        no taxon, human included. Each card's `species` says which it is and where that was read.
         """
         params: dict[str, Any] = {
             "q": q, "category": category, "gene": gene, "genome_build": genome_build,
-            "owner": owner, "license": license, "namespace": namespace, "featured": featured,
+            "species": species, "owner": owner, "license": license, "namespace": namespace, "featured": featured,
             "include_blacklisted": include_blacklisted, "group": group,
             "has_gene_validity": has_gene_validity,
             "has_clinical_assertions": has_clinical_assertions,
