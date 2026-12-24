@@ -1589,8 +1589,8 @@ command names (`gwas`, `opentargets enrich`, `assertions`, `frequencies`, `gene-
 `offline=true` (the default) answers from snapshots only and costs nothing; `offline=false` lets a pass's
 live leg run, charged per upstream on the `/hint` ledger before it runs (`429 hint_pace_decayed` past the
 allowance). gnomAD's legs need `REGISTRY_HINT_ALLOW_GNOMAD`; `alphagenome expression` needs
-`REGISTRY_PROXY_ALPHAGENOME` and one interval (`gene`, `chrom`, `start`, `end`, at most
-`REGISTRY_PROXY_ALPHAGENOME_MAX_BP`). Errors added: `422 unknown_pass`, `422 expression_needs_interval`,
+`REGISTRY_PROXY_ALPHAGENOME` and one interval (`gene`, `chrom`, `start`, `end`, 1-based with both ends in it, at most
+`REGISTRY_PROXY_ALPHAGENOME_MAX_BP` bases). Errors added: `422 unknown_pass`, `422 expression_needs_interval`,
 `422 expression_interval_too_large`. `plan_only=true` (0.42) answers that pass with status `planned` and what the
 interval would cost: nothing is asked or charged, and any interval size is accepted (`422 plan_needs_expression` without
 that pass). `GET /caches` gains each lane's `proxied` (`local`, `remote`,
