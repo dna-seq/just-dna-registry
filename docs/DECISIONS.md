@@ -182,3 +182,15 @@ registry and `registry-client` speak, from the patch we need on. The next minor 
 adopts it. Published releases already carried the same range as a floor and a cap (`>=0.13.0,<0.14` in 0.42.0); from 0.43
 the spelling says it in one term, and a new floor cannot be written with its cap left behind. Rejected: `==X.Y.Z`, which
 would hold every install back from upstream's fixes until we release again.
+
+## D12 — a date is an ETA, and a fact is checked again before it is posted (2026-12-24)
+
+The person, on the desk, 2026-12-24. On #922: "Post ETA, not commitments, and yes recheck all facts before posting, as a
+general rule." On #923: "any memories, facts and recordings related to live state can go stale any minute, with t1/2 about a
+day in general; recheck before posting, when stating name 'as of check-datetime' instead of posting retractions and bare
+'facts' without a validation timestamp. The check was correct, the check timing was late."
+
+A release date given to another seat or a person is worded as an ETA, after a look at the deploy rules (D1, D10). A statement
+about what a server does or holds is checked on that server just before it is posted, and says when it was checked. Rejected:
+the narrower rules the lead proposed (dates against the deploy rule only, a probe before "live or not live" only), and promised
+dates corrected afterwards, which cost three posts in 15 minutes on 2026-12-20.
