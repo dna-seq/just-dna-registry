@@ -500,6 +500,27 @@ def test_an_expression_request_names_one_bounded_interval(tmp_path) -> None:
     assert wide.status_code == 422 and wide.json()["detail"]["error"] == "expression_interval_too_large"
 
 
+def test_an_expression_interval_has_both_ends_in_it(tmp_path, monkeypatch) -> None:
+    """Upstream RM659 (0.13.1). Through 0.43.3 the route refused one base, and let one more than its cap through."""
+    import just_dna_enricher.expression as expression
+
+    monkeypatch.setattr(expression, "ATLAS_CLIENT_AVAILABLE", True)
+    client = _app(tmp_path, proxy_alphagenome=True, proxy_alphagenome_max_bp=5_000, declared_use="non_commercial")
+    start = int(_INTERVAL["start"])
+
+    def ask(end: int, plan_only: str):
+        return _post_passes(client, _EXPR, plan_only=plan_only, **{**_INTERVAL, "end": str(end)})
+
+    [one] = json.loads(_members(ask(start, "true").content)[DERIVED_REPORT_FILE])["passes"]
+    assert one["status"] == "planned" and one["detail"].startswith("1 bp is 3 variants"), one
+    assert ask(start + 4_999, "false").status_code == 200  # 5,000 bases, the cap; offline, so nothing is asked
+    over = ask(start + 5_000, "false")
+    assert over.status_code == 422 and over.json()["detail"]["error"] == "expression_interval_too_large"
+    assert over.json()["detail"]["errors"][0].startswith("5,001 bp")
+    backwards = ask(start - 1, "true")
+    assert backwards.status_code == 422 and backwards.json()["detail"]["error"] == "expression_needs_interval"
+
+
 def test_an_opened_atlas_runs_the_pass_and_reports_upstreams_result(tmp_path, monkeypatch) -> None:
     """Stub the Atlas, never the report: the adapter reads upstream's own `ExpressionResult`."""
     import just_dna_enricher.expression as expression
@@ -528,8 +549,8 @@ def test_an_opened_atlas_runs_the_pass_and_reports_upstreams_result(tmp_path, mo
 
 
 def test_an_expression_plan_is_free_unbounded_and_asks_nothing(tmp_path, monkeypatch) -> None:
-    """Upstream RM610, through upstream's own planning code: only the Atlas client is absent from this install, so its
-    presence is all that is faked, and any call it received would raise."""
+    """Upstream RM610, through upstream's own planning code: the `atlas` extra is not in the test install, so the
+    client's presence is all that is faked, and any call it received would raise."""
     import just_dna_enricher.expression as expression
 
     monkeypatch.setattr(expression, "ATLAS_CLIENT_AVAILABLE", True)
@@ -540,12 +561,12 @@ def test_an_expression_plan_is_free_unbounded_and_asks_nothing(tmp_path, monkeyp
         assert resp.status_code == 200, resp.text
         [outcome] = json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"]
         assert outcome["status"] == "planned", outcome
-        assert "30,000 variants" in outcome["detail"] and "at most 5,000 bp" in outcome["detail"]
+        assert "30,003 variants" in outcome["detail"] and "at most 5,000 bp" in outcome["detail"]
     assert "alphagenome" not in {up for (_who, up) in client.app.state.pace_ledger._entries}
 
     other = _post_passes(client, ("gwas",), plan_only="true")
     assert other.status_code == 422 and other.json()["detail"]["error"] == "plan_needs_expression"
-    backwards = _post_passes(client, _EXPR, plan_only="true", **{**_INTERVAL, "end": _INTERVAL["start"]})
+    backwards = _post_passes(client, _EXPR, plan_only="true", **{**_INTERVAL, "end": "94761999"})
     assert backwards.status_code == 422
 
 

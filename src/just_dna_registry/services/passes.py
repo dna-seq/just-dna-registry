@@ -67,8 +67,8 @@ OPERATOR_GATED_LEGS: dict[str, tuple[str, tuple[str, ...]]] = {
 
 
 def _atlas_client_available() -> bool:
-    """Whether the installed enricher can build an Atlas client: its `[atlas]` extra, which this package does not
-    install, is what carries one."""
+    """Whether the installed enricher can build an Atlas client: its `[atlas]` extra carries one, and our `atlas`
+    extra (0.43.4) installs that."""
     try:
         from just_dna_enricher import expression
     except ImportError:
@@ -87,7 +87,7 @@ def leg_closed_because(settings: Settings, upstream: str) -> str | None:
         return f"the operator has not opened it to the proxy ({setting})"
     if upstream == "alphagenome" and not _atlas_client_available():
         return (
-            f"the operator opened it ({setting}), but this server has no Atlas client: the enricher's `atlas` extra "
+            f"the operator opened it ({setting}), but this server has no Atlas client: the `atlas` extra "
             f"is not installed here"
         )
     return None
@@ -124,7 +124,7 @@ PASS_LANES: dict[str, str] = {
 
 @dataclass(frozen=True)
 class ExpressionInterval:
-    """The one gene interval an `alphagenome expression` request scores (0.30)."""
+    """The one gene interval an `alphagenome expression` request scores (0.30): 1-based, both ends in it."""
 
     gene: str
     chrom: str
@@ -132,6 +132,11 @@ class ExpressionInterval:
     end: int
     #: Say what the interval would cost and ask the Atlas nothing (0.42, upstream RM610).
     plan_only: bool = False
+
+    @property
+    def bases(self) -> int:
+        """How many bases it scores. Inclusive, as upstream counts since 0.13.1 (RM659)."""
+        return self.end - self.start + 1
 
 
 @dataclass
@@ -573,7 +578,7 @@ def _expression(
     if interval.plan_only:
         if not result.planned:  # upstream stopped short of the plan and says why
             return PassOutcome("alphagenome expression", "skipped", "; ".join(result.warnings) or "no plan was made")
-        size = interval.end - interval.start
+        size = interval.bases
         limit = settings.proxy_alphagenome_max_bp
         return PassOutcome(
             "alphagenome expression", "planned",

@@ -732,7 +732,7 @@ async def derived_tables(
     command names (`opentargets enrich`, `assertions`, `gene-metrics`, ...), after `enrich`, each on its
     own; `check.json`'s `passes` says what each did. `offline=true` (the default) answers from this
     box's snapshots only; a pass's live leg needs `offline=false`. `alphagenome expression` scores one
-    gene interval (`gene`, `chrom`, `start`, `end`, at most `proxy_alphagenome_max_bp` bases) on the
+    gene interval (`gene`, `chrom`, `start`, `end`, inclusive, at most `proxy_alphagenome_max_bp` bases) on the
     operator's AlphaGenome key, only where `REGISTRY_PROXY_ALPHAGENOME` is on. `plan_only=true` (0.42) says
     what that pass would cost and asks the Atlas nothing: free, any interval size, offline or not. It is
     refused without that pass, because the others have no plan to give.
@@ -790,17 +790,25 @@ async def derived_tables(
                     "`alphagenome expression` scores one gene interval: give gene, chrom, start and end"
                 ]},
             )
-        if end <= start or (end - start > settings.proxy_alphagenome_max_bp and not plan_only):
+        interval = passes_service.ExpressionInterval(gene, chrom, start, end, plan_only)
+        if interval.bases < 1:
+            refund_rate_charge(request)
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={"error": "expression_needs_interval", "errors": [
+                    f"`end` ({end}) is before `start` ({start}); both ends are in the interval, so one base has them equal"
+                ]},
+            )
+        if interval.bases > settings.proxy_alphagenome_max_bp and not plan_only:
             refund_rate_charge(request)
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={"error": "expression_interval_too_large", "errors": [
-                    f"{end - start:,} bp; this server scores at most {settings.proxy_alphagenome_max_bp:,} "
+                    f"{interval.bases:,} bp, both ends counted; this server scores at most {settings.proxy_alphagenome_max_bp:,} "
                     f"bp per request (a gene with its flanks is ~50 minutes of Atlas time). Split the "
                     f"interval, or run just-dna-enricher's `alphagenome expression` on your own key."
                 ]},
             )
-        interval = passes_service.ExpressionInterval(gene, chrom, start, end, plan_only)
     gate = request.app.state.enrichment_gate
     client_format = _client_format(request)
     try:

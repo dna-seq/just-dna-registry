@@ -6,6 +6,18 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.43.4] — unreleased
+
+**Client surface:** unchanged.
+
+- **A server can be installed with the AlphaGenome Atlas client** (S46): the extra `atlas`, beside `server`. A server whose operator opened
+  that leg and lacked the client answered `skipped`; with it, `alphagenome expression` runs and `/caches` reads the leg `open`. A box
+  run by `registry supervise` gets it from `REGISTRY_DEPLOY_EXTRAS` (add `atlas`, then restart the service once).
+- **An expression interval counts both its ends**, as the enricher does since 0.13.1 (their RM659). One base (`start` equal to `end`) is
+  accepted, an interval one base over the server's limit is refused, and an `end` before `start` is `422 expression_needs_interval`.
+- **Format, compiler and enricher 0.13.1.** No reader refuses anything new. Upstream asks that `resolution.csv` be re-derived for
+  haplotype sites authored with a reference base (RM601): the next `registry upgrade` does that, and this release asks for none.
+
 ## [0.43.3] — 2026-12-24
 
 **Client surface:** unchanged.
