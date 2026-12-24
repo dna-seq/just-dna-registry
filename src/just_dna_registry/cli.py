@@ -2319,6 +2319,9 @@ def warm_caches(
                 f"  ✗ {name} {tag}: not provisioned — {forecast}", fg=typer.colors.YELLOW
             )
             missing.append(name)
+        elif lane_obj.on_demand:
+            # 0.44 (upstream RM551): nothing to provision, so never a cross. An online run stores each score it fetches.
+            typer.echo(f"  – {name} {tag}: empty; {lane_obj.unbuilt}")
         elif lane_obj.named_only is not None and name not in lane:
             typer.echo(f"  – {name} {tag}: not provisioned; built only when named: `--lane {name}`")
         elif lane_obj.named_only is not None:

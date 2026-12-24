@@ -203,9 +203,9 @@ class Settings(BaseSettings):
     # is true. An operator who wants the check turns it on and accepts the unmetered requests.
     enrich_verify_datasets: bool = False
     # The most terms an online enrichment may fetch for one bound polygenic score (0.39, format 0.12's RM542).
-    # Upstream sets no limit before its RM574, and a score can hold millions (PGS000013: 6.6 million, about
-    # 14 GB to parse by extrapolation). Over it the score stays unverifiable with the reason and the terms the
-    # spec carries are kept (`services/pgs_limit.py`). A starting value, to be settled on the box.
+    # A score can hold millions (PGS000013: 6.6 million, about 14 GB to parse by extrapolation). Over it the score stays
+    # unverifiable with the reason and the terms the spec carries are kept; `None` upstream means no limit, so it is always
+    # passed (`enrich(max_score_terms=)`, their RM574).
     pgs_max_rows: int = 1_000_000
     enrich_keep_par_twin: bool = False  # record a pseudoautosomal locus once, on X
 

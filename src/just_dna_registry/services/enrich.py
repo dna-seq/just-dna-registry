@@ -143,9 +143,9 @@ REFERENCE_NAMES: tuple[str, ...] = (
 #: path was exported into the lane's own variable at boot.
 ENRICH_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind", "civic", "clinvar_gkm", "dbsnp_history")
 
-#: Lanes `enrich()` opens with no parameter for their path (the HLA name check): `lane_readers` tags them
-#: `publish`, so `drop-caches` says what a drop costs. Boot's `export_lane_locations` is what aims them.
-AMBIENT_ENRICH_LANES: tuple[str, ...] = ("ipd_imgt_hla",)
+#: Lanes `enrich()` opens with no parameter for their path (the HLA name check, and since 0.44 a bound score's terms,
+#: which it also stores there as it fetches them): `lane_readers` tags them `publish`, so `drop-caches` says what a drop costs. Boot's `export_lane_locations` is what aims them.
+AMBIENT_ENRICH_LANES: tuple[str, ...] = ("ipd_imgt_hla", "pgs")
 
 #: The lanes a re-derivation must not run without (0.38), named rather than read off `ENRICH_LANES`: a
 #: re-derivation stamps the installed enricher into `verification.json`, so a table written without one of
@@ -458,11 +458,11 @@ def shared_lookup_clients(settings: Settings | None = None) -> Any:
 _pgs_gate: Any = None
 
 
-def pgs_catalog_client(settings: Settings | None = None) -> Any:
+def pgs_catalog_client() -> Any:
     """A fresh PGS Catalog client for one check or one enrichment, paced by the process's one gate.
 
-    Since 0.39 it is `pgs_limit.BoundedPgsCatalogClient`, which refuses a scoring file over `pgs_max_rows`
-    (format 0.12: an online `enrich()` fetches a bound score's terms through it).
+    The most terms one score may hold is `pgs_max_rows`, handed to `enrich()` as `max_score_terms`: since 0.14 (RM574)
+    upstream refuses a score over it before the download where the record states its size, else while reading.
 
     The pace is shared the way `shared_lookup_clients` shares it, so N concurrent checks wait on one
     spacing rather than egressing N times as fast. The client itself is not shared: upstream calls its
@@ -475,14 +475,12 @@ def pgs_catalog_client(settings: Settings | None = None) -> Any:
     from just_dna_enricher import pgs
     from just_dna_enricher.net import PacingGate
 
-    from just_dna_registry.services.pgs_limit import BoundedPgsCatalogClient
-
     global _pgs_gate
     if _pgs_gate is None:
         with _clients_lock:
             if _pgs_gate is None:
                 _pgs_gate = PacingGate(pgs._REQUEST_INTERVAL)
-    return BoundedPgsCatalogClient(gate=_pgs_gate, max_rows=(settings or get_settings()).pgs_max_rows)
+    return pgs.PgsCatalogClient(gate=_pgs_gate)
 
 
 _leg_gates: dict[str, Any] = {}
@@ -1609,8 +1607,8 @@ def enrich_spec(
     # dataset half waits for upstream's RM419 (the same class beyond NCBI).
     serialized = not offline and settings.enrich_verify_datasets
     # Format 0.12 (RM542): an online run fetches a bound score's terms. Our client, so the fetch is paced on the
-    # process's one PGS gate and refused over `pgs_max_rows`; built per run, since its score cache is per-run state.
-    pgs_client = None if offline else pgs_catalog_client(settings)
+    # process's one PGS gate; built per run, since its score cache is per-run state.
+    pgs_client = None if offline else pgs_catalog_client()
     if serialized:
         _UNSHARED_EGRESS.acquire()
 
@@ -1627,6 +1625,7 @@ def enrich_spec(
             clients=clients,
             resolver=clients.ensembl if clients else None,
             pgs_client=pgs_client,
+            max_score_terms=settings.pgs_max_rows,
             gnomad_client=clients.gnomad if clients else None,
             # The wrong-build diagnosis asks the GRCh37 service. Left out through 0.28.1, so every
             # online run built its own `Grch37Client` with a fresh `PacingGate` beside the bundle's:
@@ -2246,7 +2245,7 @@ def _run_enrichment_passes(
     # Only reached online: with `offline=True` the enricher constructs neither a resolver nor a
     # gnomAD client, so there is nothing to share and nothing to pace.
     clients = None if offline else shared_lookup_clients()
-    pgs_client = None if offline else pgs_catalog_client(settings)  # as in `enrich_spec`
+    pgs_client = None if offline else pgs_catalog_client()  # as in `enrich_spec`
 
     try:
         result = enrich(
@@ -2257,6 +2256,7 @@ def _run_enrichment_passes(
             clients=clients,  # as in `enrich_spec`
             resolver=clients.ensembl if clients else None,
             pgs_client=pgs_client,
+            max_score_terms=settings.pgs_max_rows,
             gnomad_client=clients.gnomad if clients else None,
             grch37_client=clients.grch37 if clients else None,  # as in `enrich_spec`
             **{f"{lane}_cache": caches[lane] for lane in ENRICH_LANES},  # as in `enrich_spec`: never omit a lane

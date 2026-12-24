@@ -41,6 +41,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **Two modules' claims about one rsID compare only where the reference allele agrees** (upstream RM533). At a site with both an insertion and
   a deletion, `T/T` is a non-carrier of one and homozygous for the other. Each claim carries its `ref`, and `incomparable` gains
   `other_reference_allele` and `no_reference_allele` (an unplaced row with an allele longer than one base).
+- **A bound polygenic score's terms are kept once fetched** (upstream RM551), in the lane `pgs`, so a second run needs no network. The lane
+  answers `POST /lanes/pgs/...` like any other. The size limit is upstream's own now (`REGISTRY_PGS_MAX_ROWS` still sets it).
 
 ## [0.43.4] — 2026-12-24
 
