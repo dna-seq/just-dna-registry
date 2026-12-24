@@ -6,6 +6,10 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- **Weekly dependency bump of 2026-12-24**: httpx2 and httpcore2 2.18.2, a patch of each. Nothing else in the lock moves.
+
 ## [0.43.6] — 2026-12-24
 
 **Client surface:** unchanged.
