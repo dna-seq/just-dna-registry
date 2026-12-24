@@ -40,7 +40,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 12:20 CET)
+## Now (2026-12-24, 12:55 CET)
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
@@ -57,16 +57,25 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   the unit. Done on both by 10:03 CET; a live lookup answered on each (20 bases, 60 rows), and later moves keep the extra.
 - **0.43.5 is published, tagged (merge 7556867; 1332 passed, 14 skipped) and live on both boxes** since about 12:23 CET: a sweep with nothing to migrate leaves
   `variants.csv` alone, so an author's closure holds. The bar on `upgrade --apply` for that reason is lifted; no sweep is due. `main` is merged into `0.44`.
-- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44`, worktree `.worktrees/0.44` (locked), venv
+- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at de79ae9, worktree `.worktrees/0.44` (locked), venv
   `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
-  - **Every item is built but 4** (`422 species_mismatch`), which waits for upstream's `build/014-rm667`: it conflicts with their `0.14` in code.
-  - **Items 5 to 9 are built on branches upstream has not merged**, which we combined as `df014ab7` in `/just-dna-cache/preview-0.14/merge` (its docs are
-    one side's only, never a reference); wheels beside it and on whale (`~/lead-preview-wheels-df014ab7`). The tips are in the ROADMAP section's "State". When one lands on
-    `origin/0.14`: `git -C ../just-dna-format diff <tip> origin/0.14 -- <its files>`, then fix what moved. It still stamps itself 0.13.1.
-  - **Its whole suite is running on whale** (84701e0, before `main` was merged in), log `~/lead-preview-044-84701e0.log`, ends with `EXIT`. bc7ad40 was green on 5cce8eb7: 1364 passed, 14 skipped.
+  - **Every item is built, 4 included** (`422 species_mismatch`, `services/species_gate.py`; de79ae9). We resolved `rm667`'s conflicts with the rest ourselves.
+  - **Items 4 to 9 are built on branches upstream has not merged** (checked 2026-12-24 12:30 CET), combined by us as `dc78b953` in
+    `/just-dna-cache/preview-0.14/merge` (its docs are one side's only, never a reference); wheels and a bundle beside it, wheels on whale
+    (`~/lead-preview-wheels-dc78b953`). Upstream's own species and text tests pass on it (one needs `grpc`). The tips are in the ROADMAP
+    section's "State". When one lands on `origin/0.14`: `git -C ../just-dna-format diff <tip> origin/0.14 -- <its files>`, then fix what moved.
+    It still stamps itself 0.13.1.
+  - **Its whole suite is running on whale** on de79ae9 since 12:51 CET, log `~/lead-preview-044-de79ae9.log`, ends with a line `EXIT`. The last whole
+    green was bc7ad40 on 5cce8eb7: 1364 passed, 14 skipped; 84701e0's was stopped unfinished, superseded.
+  - **Next, once it is green**: name the note's commit (`docs/INTEGRATION_0_44.md`, de79ae9 or later) to correspondence, who sends it to the subscribers (D8);
+    then wait for upstream's cut, and follow each branch as it lands.
   - **Decided on the way**: the Atlas half of `?variant_impact=` is reopened (its condition came true, RM658), under the caller's own `declared_use`, at most 20 alleles.
-    A claim's `ref` needs `registry project-claims` once per box after the move. `hart_2013`'s and the AVI tests: the AVI ones run only on october (whale has no copy).
-  - Selected tests: `sh scripts/whale-tests.sh tests/test_x.py ...` in the worktree (whale, 8 at a time). october is too loaded (150 to 200).
+    A claim's `ref` needs `registry project-claims` once per box after the move. The AVI tests run only on october (whale has no copy).
+    A dog assembly with no stated `species` still asks the human sources: upstream's decision (they infer no species from a build), in our note's known limits.
+  - Selected tests: `VENV=/home/seats/lead-preview-044b/.venv sh scripts/whale-tests.sh tests/test_x.py ...` in the worktree (whale, 8 at a time);
+    that environment holds the same wheels and is free while the suite uses its own. october is too loaded (150 to 200).
+- **Next patch, unattended**: `/check?acmg=true` prints this server's folder where the ACMG lane is missing (the 0.44 branch's ROADMAP, "Next registry
+  version"); both boxes hold the lane, so neither says it today. It goes to main as 0.43.6.
 - **0.43.2 is published, tagged (merge 532ce25; 1326 passed, 14 skipped) and live on both boxes** since about 05:59 CET. Counts are tallied and
   written by one thread: 240 of 240 page views counted on the polygon and 40 of 40 on production, where 0.43.1 counted 149 of 240.
   No operator step and no sweep. A box may move to the store from here on; what it waits for is desk #988.
@@ -115,7 +124,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     Left as a known limit: `declared_derivation_reason` gives a table of authored rows only no reason, so a future module
     of that shape with a `ref` would miss RM601's fill.
 - Waiting on others: the pm on V14's exemption (654055812).
-- Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`; for the preview `~/lead-preview-{044,format,wheels}` and `~/lead-preview-cache` (23 GB, kept between runs), `~/lead-preview-wheels-df014ab7`.
+- Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`; for the preview `~/lead-preview-{044,format,wheels}` and `~/lead-preview-cache` (23 GB, kept between runs), `~/lead-preview-wheels-{df014ab7,dc78b953}`, `~/lead-preview-044b`, `~/lead-preview-src-dc78b953`.
 
 ## Open with the person
 
