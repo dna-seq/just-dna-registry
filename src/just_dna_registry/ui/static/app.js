@@ -1957,7 +1957,7 @@
             v.checks.length ? h(
               "table",
               { class: "grid small" },
-              h("thead", {}, h("tr", {}, ["check", "written by", "subjects", "copies left out", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
+              h("thead", {}, h("tr", {}, ["check", "written by", "subjects", "copies left out", "no reference base", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
               h("tbody", {}, v.checks.map((c2) => h(
                 "tr",
                 {},
@@ -1965,6 +1965,7 @@
                 h("td", { class: "small" }, writtenByCell(c2)),
                 h("td", {}, fmtInt(c2.subjects)),
                 h("td", { title: "Rows copied from the release they would be compared with" }, c2.drafted_copies === null ? h("span", { class: "faint" }, "—") : fmtInt(c2.drafted_copies)),
+                h("td", { title: "Located rows that state no reference base, so there was nothing to compare" }, c2.missing_ref_count === null ? h("span", { class: "faint" }, "—") : fmtInt(c2.missing_ref_count)),
                 h("td", {}, fmtInt(c2.findings)),
                 h("td", {}, c2.skipped ? badge("warn", c2.skipped, c2.detail ?? "") : h("span", { class: "faint" }, "—")),
                 h("td", { class: "small" }, sourceCell(c2)),

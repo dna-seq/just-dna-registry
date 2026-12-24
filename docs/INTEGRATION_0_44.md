@@ -32,6 +32,10 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
   answer to a straddling one send `offline=false` and your own `declared_use=non_commercial`; `commercial` is `422 license_refused`.
 - **`ref`** on each claim of `/variants` and `/genes/{symbol}/claims`. Do not match a claim on rsID and genotype where an allele is longer
   than one base and `ref` is null: `T/T` can be a non-carrier or a homozygous deletion.
+- **`missing_ref_count`** on the detail's `verification.checks[]`, for `reference_allele`: located rows that state no reference base, so
+  nothing was compared. `null` is not reported.
+- **`compilation.diplotype_pairs`** in the manifest: per gene, how many diplotype pairs can be placed from the module's files alone
+  (`placeable` of `total`). Below `total`, read the reference base from the VCF for the rest.
 - **`gwas_summary_stats.csv`** may arrive in a downloaded module's `derived/`, and its parquet beside the others.
 
 - **`422 species_mismatch`** where you name a human-only pass for a module that states another organism: `/check`'s options, `/derived`'s

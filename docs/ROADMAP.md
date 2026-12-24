@@ -1550,6 +1550,9 @@ and this list is corrected.
 merge, combined by us as `dc78b953`: `rm667` 085cba59 (its conflicts with the rest resolved by us, as a union of both sides), `rm665` 3b0444aa, `rm642` 28d5fc30,
 `rm625` d4f7eddc, `rm668` 6f46dbf5, `rm672` d865639d, `rm533` 237bf204, `rm609` 8b5737a2, `pgs` 7967e8c8, on `rm652`'s 5cce8eb7. When one lands, diff its tip
 here against `origin/0.14` before trusting what was built on it.
+Since 2026-12-24 13:16 CET the preview is `40cfb276`: the same with `origin/0.14` f681d06f merged in, which landed **RM594 and RM592's counter**.
+`missing_ref_count` (item 1) is served on `verification.checks[]`. `compilation.diplotype_pairs` is left to the manifest, which the detail and the
+console serve whole, as `scoring` was in 0.39 (the lead): rejected, a field of our own that would say the same thing twice.
 
 **The cut**
 1. **A lockstep, readers first.** All three tiers floor at `>=0.14.0`; the server, `registry-client` and the console move

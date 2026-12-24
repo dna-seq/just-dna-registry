@@ -95,6 +95,7 @@ def verification(manifest: ModuleManifest | None, own: OwnChecks | None = None) 
                 independence=record.independence,
                 undecided=record.undecided,
                 drafted_copies=record.drafted_copies,
+                missing_ref_count=record.missing_ref_count,
                 agreement_is_evidence=agreement_is_evidence(record.independence),
                 written_here=own.wrote(record) if own is not None else None,
             )

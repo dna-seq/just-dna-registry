@@ -251,6 +251,12 @@ class VerificationCheck(BaseModel):
         "compared with (format 0.13): outside `subjects`. 0 = none were copies; null = not reported, which is every "
         "record written before 0.13 and every skipped check.",
     )
+    missing_ref_count: int | None = Field(
+        default=None,
+        description="On `reference_allele` alone (format 0.14): located rows that state no reference base, so nothing "
+        "could be compared; outside `subjects`. It also stands beside `skipped: nothing_to_check`, where no row stated "
+        "one. 0 = every located row states one; null = not reported.",
+    )
     agreement_is_evidence: bool | None = Field(
         default=None,
         description="Ours, read off `independence`: true when the witness is independent of where the "

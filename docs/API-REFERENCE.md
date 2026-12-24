@@ -1935,11 +1935,18 @@ reads as confidence, which is why it is never rendered alone.
 `verification: {closed, closed_at, closed_by, producer, produced_at, checks[]} | null` — whether
 anything the module asserts was ever *checked* (RM45). Each entry of `checks` is
 `{check, subjects, findings, skipped, detail, source, release, checked_at, checked_source,
-witness_source, independence, undecided, drafted_copies, agreement_is_evidence, written_here}`, where `skipped: null` means the
+witness_source, independence, undecided, drafted_copies, missing_ref_count, agreement_is_evidence, written_here}`, where `skipped: null` means the
 check ran; `subjects: 0` beside a reason is *not* the same statement as `subjects: 0` without one.
 
 `drafted_copies` (0.42, format 0.13) counts the rows left out of the comparison because they were copied from the release
 they would be compared with, outside `subjects`: `0` is none, `null` is not reported.
+
+`missing_ref_count` (0.44, format 0.14) stands on `reference_allele` alone: the located rows that state no reference base,
+outside `subjects`. With `skipped: nothing_to_check` it says that no row stated one. `null` is not reported, never `0`.
+
+`latest_manifest.compilation.diplotype_pairs` (format 0.14) is upstream's, unprojected: per gene, `total` distinct diplotype pairs and
+how many are `placeable` from the module's files alone. A reader that takes the reference base from the VCF can place more. The key is
+absent on a module with no `diplotypes.csv` and on one compiled before 0.14.
 
 `written_here` is ours (0.42): `true` when this registry's own enrichment run wrote that whole record, `false` when
 it arrived with the uploaded spec and is the publisher's word, `null` when it was not recorded, which is a version
