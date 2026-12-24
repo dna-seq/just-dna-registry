@@ -9,13 +9,14 @@ index that could not be written is logged, shown on `/health`, and made good by 
 
 import contextlib
 import logging
+import sqlite3
 import threading
 from collections.abc import Iterator
 from typing import Any
 
 from just_dna_registry.catalog_index import CatalogIndex
 from just_dna_registry.config import Settings
-from just_dna_registry.db.repository import Repository
+from just_dna_registry.db.repository import REQUEST_WAIT_MS, open_repository
 from just_dna_registry.db.schema import connect
 from just_dna_registry.maintenance import db_digest
 from just_dna_registry.services.index_build import build_index
@@ -33,7 +34,9 @@ class IndexKeeper:
     def __init__(self, settings: Settings, storage: StorageBackend) -> None:
         self._settings = settings
         self._write = getattr(storage, "write_index", None)
-        self._seen: int | None = None  # the database's commit count when the index was last brought up to it
+        self._watch: sqlite3.Connection | None = None  # see `_commits`
+        self._watched: tuple[int, int] | None = None
+        self._seen: tuple[int, int, int] | None = None  # `_commits` when the index was last brought up to it
         self._error: str | None = None
         self._refreshing = threading.Lock()
         self._asked = threading.Condition()
@@ -46,17 +49,31 @@ class IndexKeeper:
     def keeps_one(self) -> bool:
         return self._write is not None
 
-    def _commits(self) -> int:
-        """The database file's change counter, which every commit raises (a rollback-journal database, as ours is).
+    def _commits(self) -> tuple[int, int, int]:
+        """What moves with every commit another connection makes: SQLite's `data_version`, and the file it speaks for.
         A count and not a comparison of contents: a catalog changed by another process and changed back by this one
-        reads the same, while the store holds what that process wrote in between."""
-        with self._settings.db_path.open("rb") as db:
-            return int.from_bytes(db.read(28)[24:28], "big")
+        reads the same, while the store holds what that process wrote in between.
+
+        `data_version` compares only with itself on one connection, so this one is kept, and never writes. Asked of
+        SQLite and never read off the file (0.43.2): closing any descriptor of the file drops every lock this process
+        holds on it, so an operator's command could write in the middle of the server's own write."""
+        path = self._settings.db_path
+        at = path.stat()
+        file = (at.st_dev, at.st_ino)
+        if self._watch is None or self._watched != file:
+            self._unwatch()
+            self._watch, self._watched = connect(path), file
+            self._watch.execute(f"PRAGMA busy_timeout = {REQUEST_WAIT_MS}")
+        return (*file, int(self._watch.execute("PRAGMA data_version").fetchone()[0]))
+
+    def _unwatch(self) -> None:
+        if self._watch is not None:
+            self._watch.close()
+        self._watch = self._watched = self._seen = None
 
     def _build(self) -> CatalogIndex:
-        # A connection of its own: the server's is shared by the request threads, mid-transaction or not.
-        with contextlib.closing(connect(self._settings.db_path)) as conn:
-            return build_index(Repository(conn), self._settings)
+        with open_repository(self._settings.db_path) as repo:
+            return build_index(repo, self._settings)
 
     def refresh(self) -> bool:
         """Bring the index up to the catalog now. True when it is; False, logged, when it could not be written."""
@@ -114,6 +131,9 @@ class IndexKeeper:
             self._asked.notify()
         if self._thread is not None:
             self._thread.join(CLOSE_SECONDS)
+        if self._refreshing.acquire(blocking=False):  # else a refresh outlived the wait, and still reads
+            self._unwatch()
+            self._refreshing.release()
 
 
 @contextlib.contextmanager
@@ -126,4 +146,6 @@ def refreshed_after(settings: Settings, storage: StorageBackend) -> Iterator[Non
     finally:
         after = db_digest(settings.db_path.resolve())
         if after is not None and after != before:
-            IndexKeeper(settings, storage).refresh()
+            keeper = IndexKeeper(settings, storage)
+            keeper.refresh()
+            keeper.close()

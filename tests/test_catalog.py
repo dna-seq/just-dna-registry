@@ -170,6 +170,7 @@ def test_download_increments_counter(client: TestClient, seeded: None) -> None:
     base = "/api/v1/modules/just-dna-seq/coronary/versions/1.0.0/download"
     client.get(base)
     client.get(base)
+    client.app.state.counts.drain()
     card = next(
         i for i in client.get("/api/v1/modules").json()["items"] if i["name"] == "coronary"
     )

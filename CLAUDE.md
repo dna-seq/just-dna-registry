@@ -932,6 +932,8 @@ running server, and one direction arms a delete endpoint on production data.
   worker. One shared connection answered lookups with another request's row and raised nothing, a key's account included.
   `app.state.repo` is boot's and the tests'; `tests/test_request_isolation.py` fails on a route that reads it. A write nobody commits
   is rolled back at the request's end and logged, where another request's commit used to land it.
+  **Nothing opens the database file but SQLite** (0.43.2): on Linux, closing any descriptor of it drops every lock the process holds on it.
+  **A popularity counter is tallied, not written, by the read that bumps it** (`db/counts.py`, one writer per process); a test drains it.
 - **Every `registry` command is a maintenance run** (0.28.1, `maintenance.py`), opened in the CLI's
   dispatch so a new command inherits it: its log, the catalog snapshot taken before it acts (sqlite's
   backup API into a temp file, then gzipped), and a journal of every stored file it adds, overwrites or

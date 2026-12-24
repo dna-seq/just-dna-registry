@@ -6,6 +6,19 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.43.2] — 2026-12-24
+
+**Client surface:** unchanged.
+
+- **Every view, search hit and download is counted, however many arrive together.** 0.43.1 gave a count up when the database
+  stayed busy for a quarter of a second: 204 of 641 page reads in a burst on the polygon went uncounted, 18 of 85 on production.
+  A read now adds to a tally in memory, and one thread writes the tally about once a second, waiting as long as the database is
+  busy. A page shows its new count up to a second or so later, and a server killed outright loses what it had not written yet.
+- **A server that stores on HuggingFace no longer drops its own database locks.** After every write request it opened the
+  database file to see whether the catalog had moved, and on Linux closing that file releases every lock the process holds on it:
+  a `registry` command could then write in the middle of the server's own write. It asks SQLite instead. Neither of our servers
+  stores there yet, so neither was affected. Be on this release before moving one.
+
 ## [0.43.1] — 2026-12-24
 
 **Client surface:** unchanged.

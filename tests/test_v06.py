@@ -191,11 +191,13 @@ def test_views_and_search_hits_feed_popular_sort(client: TestClient, seed, repo:
     # A detail view bumps `views`.
     client.get("/api/v1/modules/just-dna-seq/coronary")
     client.get("/api/v1/modules/just-dna-seq/coronary")
+    client.app.state.counts.drain()
     coronary = repo.get_module_row("just-dna-seq", "coronary")
     assert coronary["views"] == 2
 
     # Every list bumps `search_hits` for the returned modules.
     client.get("/api/v1/modules")
+    client.app.state.counts.drain()
     assert repo.get_module_row("just-dna-seq", "lipid")["search_hits"] >= 1
 
     # coronary (2 views) outranks lipid on the blended popular sort.
@@ -210,6 +212,7 @@ def test_download_counts_module_and_version(client: TestClient, seed, repo: Repo
     base = "/api/v1/modules/just-dna-seq/coronary/versions/1.0.0"
 
     client.get(f"{base}/download")
+    client.app.state.counts.drain()
     assert repo.get_module_row("just-dna-seq", "coronary")["downloads"] == 1
     versions = client.get("/api/v1/modules/just-dna-seq/coronary/versions").json()["items"]
     assert versions[0]["downloads"] == 1
@@ -221,10 +224,12 @@ def test_artifact_fetch_counts_but_log_path_does_not(client: TestClient, seed, r
 
     # Fetching an artifact file is a real download.
     assert client.get(f"{base}/weights.parquet").status_code == 200
+    client.app.state.counts.drain()
     assert repo.get_module_row("just-dna-seq", "coronary")["downloads"] == 1
 
     # A path not in artifact.files is a 404 and never increments.
     assert client.get(f"{base}/reviewer.log").status_code == 404
+    client.app.state.counts.drain()
     assert repo.get_module_row("just-dna-seq", "coronary")["downloads"] == 1
 
 

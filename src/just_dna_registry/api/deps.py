@@ -27,7 +27,8 @@ def get_repo(request: Request) -> Iterator[Repository]:
     """This request's own repository, closed when the request ends (`open_repository` says why it is never shared).
 
     A worker that can outlive its request takes one of its own (`on_own_repo`): this one is closed under it."""
-    with open_repository(request.app.state.settings.db_path) as repo:
+    state = request.app.state
+    with open_repository(state.settings.db_path, state.counts) as repo:
         yield repo
         if repo.conn.in_transaction:  # a write nobody committed: another request's commit used to land it by chance
             logger.error("%s %s left a write uncommitted; it is rolled back", request.method, request.url.path)

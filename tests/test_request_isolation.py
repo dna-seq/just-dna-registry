@@ -151,7 +151,7 @@ def test_a_database_that_will_not_open_gives_the_publish_permit_back(
 def test_a_read_beside_a_long_write_neither_fails_nor_waits_for_it(
     client: TestClient, seed: Callable[..., ModuleManifest], settings: Settings
 ) -> None:
-    """A publish holds the database while it writes its claims. A page read meanwhile answers, without its counter."""
+    """A publish holds the database while it writes its claims. A page read meanwhile answers, and is counted after."""
     seed("just-dna-seq", "coronary", "1.0.0", genes=["LPA"], categories=["cardio"], created_at="2025-03-01T00:00:00Z")
     path = "/api/v1/modules/just-dna-seq/coronary"
     views = client.get(path).json()["views"]
@@ -162,4 +162,22 @@ def test_a_read_beside_a_long_write_neither_fails_nor_waits_for_it(
         assert client.get(path).status_code == 200
         assert time.monotonic() - began < 4, "the read waited for the write (connect's own wait is 5 s)"
         writer.rollback()
-    assert client.get(path).json()["views"] <= views + 2
+    client.app.state.counts.drain()
+    assert client.get(path).json()["views"] == views + 2
+
+
+def test_every_read_of_a_burst_is_counted(app, seed: Callable[..., ModuleManifest], repo: Repository) -> None:
+    """On 0.43.1 a third of a burst like this went uncounted on the polygon: 204 of 641."""
+    seed("just-dna-seq", "coronary", "1.0.0", genes=["LPA"], categories=["cardio"], created_at="2025-03-01T00:00:00Z")
+    start = threading.Barrier(_CALLERS)
+
+    def read(_: int) -> int:
+        client = TestClient(app)
+        start.wait(30)
+        return sum(client.get("/api/v1/modules/just-dna-seq/coronary").status_code == 200 for _ in range(10))
+
+    with ThreadPoolExecutor(_CALLERS) as pool:
+        answered = sum(pool.map(read, range(_CALLERS)))
+    app.state.counts.close()
+    assert answered == _CALLERS * 10
+    assert repo.get_module_row("just-dna-seq", "coronary")["views"] == answered
