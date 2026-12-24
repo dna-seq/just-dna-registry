@@ -41,7 +41,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 13:30 CET)
+## Now (2026-12-24, 13:50 CET)
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
@@ -69,17 +69,16 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   - **The preview is `40cfb276` since 13:16 CET**: dc78b953 with `origin/0.14` f681d06f merged in (RM594, RM592's counter), wheels in
     `/just-dna-cache/preview-0.14/wheels-40cfb276` and on whale; both 0.44 test environments hold them. Branch at bafaaf2.
   - **de79ae9's whole suite: 1398 passed, 15 skipped, 1 failed**, the executable bit of `scripts/whale-tests.sh`, fixed in 4b8f4f0.
-    bafaaf2's is queued on whale behind 0.43.6's and starts by itself: log `~/lead-preview-044-bafaaf2.log`, ends `EXIT`.
+    bafaaf2's is running on whale: log `~/lead-preview-044-bafaaf2.log`, ends `EXIT`.
   - **Next, once it is green**: name the note's commit (`docs/INTEGRATION_0_44.md`, bafaaf2 or later) to correspondence, who sends it to the subscribers (D8);
-    then wait for upstream's cut, and follow each branch as it lands.
+    then wait for upstream's cut, and follow each branch as it lands. The merge of 0.43.6 came after it: run `test_preflight_api.py` on the head too.
   - **Decided on the way**: the Atlas half of `?variant_impact=` is reopened (its condition came true, RM658), under the caller's own `declared_use`, at most 20 alleles.
     A claim's `ref` needs `registry project-claims` once per box after the move. The AVI tests run only on october (whale has no copy).
     A dog assembly with no stated `species` still asks the human sources: upstream's decision (they infer no species from a build), in our note's known limits.
   - Selected tests: `VENV=/home/seats/lead-preview-044b/.venv sh scripts/whale-tests.sh tests/test_x.py ...` in the worktree (whale, 8 at a time);
     that environment holds the same wheels and is free while the suite uses its own. october is too loaded (150 to 200).
-- **In flight: the patch 0.43.6** (`/check`'s optional passes no longer print the server's snapshot folders), branch `0.43.6` at 05a5729, pushed, worktree
-  `.worktrees/0.43.6` (locked). Its suite runs on whale since 13:16 CET, log `~/lead-run-0.43.6.log`. Green: merge `--no-ff` into main, push,
-  `release-tail.py publish 0.43.6 --commit M --push --deploy` (with `UV_CACHE_DIR` and `UV_PROJECT_ENVIRONMENT`, below), merge main into `0.44`.
+- **0.43.6 is published, tagged (merge 1cd064d; 1333 passed, 14 skipped) and live on both boxes** since about 13:44 CET: `/check`'s optional passes no
+  longer print the server's snapshot folders. No operator step and no sweep. `main` is merged into `0.44`; its worktree is unlocked.
 - **0.43.2 is published, tagged (merge 532ce25; 1326 passed, 14 skipped) and live on both boxes** since about 05:59 CET. Counts are tallied and
   written by one thread: 240 of 240 page views counted on the polygon and 40 of 40 on production, where 0.43.1 counted 149 of 240.
   No operator step and no sweep. A box may move to the store from here on; what it waits for is desk #988.
