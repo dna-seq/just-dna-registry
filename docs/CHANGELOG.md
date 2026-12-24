@@ -38,6 +38,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 - **`gwas_summary_stats.csv` is carried, attested and served** (upstream RM609): harmonised GWAS tests, null results included. Its author
   supplies it: upstream has no pass that fills it yet.
+- **Two modules' claims about one rsID compare only where the reference allele agrees** (upstream RM533). At a site with both an insertion and
+  a deletion, `T/T` is a non-carrier of one and homozygous for the other. Each claim carries its `ref`, and `incomparable` gains
+  `other_reference_allele` and `no_reference_allele` (an unplaced row with an allele longer than one base).
 
 ## [0.43.4] — 2026-12-24
 

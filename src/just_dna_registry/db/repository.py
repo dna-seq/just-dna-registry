@@ -96,6 +96,7 @@ CURATING_REVIEW = f"r.highlighted = 1 AND r.verdict = 'verified' AND {OUTSIDE_RE
 _CLAIM_COLUMNS = (
     "version_id", "kind", "variant_key", "rsid", "genome_build", "genotype", "effect_allele", "direction",
     "direction_source", "weight", "trait_efo_id", "clin_sig", "stat_significance", "gene", "haplotype",
+    "ref",
 )
 
 
@@ -1238,7 +1239,7 @@ class Repository:
                 [
                     (version_id, x.kind, x.variant_key, x.rsid, x.genome_build, x.genotype, x.effect_allele,
                      x.direction, x.direction_source, x.weight, x.trait_efo_id, x.clin_sig,
-                     x.stat_significance, x.gene, x.haplotype)
+                     x.stat_significance, x.gene, x.haplotype, x.ref)
                     for x in projection.claims
                 ],
             )

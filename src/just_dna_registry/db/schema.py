@@ -184,7 +184,8 @@ CREATE TABLE IF NOT EXISTS version_claims (
     clin_sig          TEXT,
     stat_significance TEXT,
     gene              TEXT,              -- authored, never assigned by position
-    haplotype         TEXT               -- a haplotype row's name (`*4`, `e4`), 0.32
+    haplotype         TEXT,              -- a haplotype row's name (`*4`, `e4`), 0.32
+    ref               TEXT               -- the row's reference allele; NULL: the row has no position (0.44)
 );
 CREATE TABLE IF NOT EXISTS claim_aliases (
     version_id   INTEGER NOT NULL REFERENCES versions(id) ON DELETE CASCADE,
@@ -301,6 +302,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
         # 0.32 (S32): a haplotype claim names its haplotype. Rows a projector 1 wrote keep NULL until
         # `registry project-claims` re-projects them (PROJECTOR_VERSION 2).
         conn.execute("ALTER TABLE version_claims ADD COLUMN haplotype TEXT")
+    if "ref" not in claim_cols:
+        # 0.44 (RM533): NULL on what an older projector wrote until `registry project-claims` (PROJECTOR_VERSION 3).
+        conn.execute("ALTER TABLE version_claims ADD COLUMN ref TEXT")
 
     ns_cols = {row["name"] for row in conn.execute("PRAGMA table_info(namespaces)").fetchall()}
     if "featured" not in ns_cols:

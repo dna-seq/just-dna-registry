@@ -135,6 +135,28 @@ def test_the_conflict_marker_compares_one_allele_one_trait_one_genotype() -> Non
     assert claims.conflicts([_weight("a/m"), _weight("a/m", direction="protective")])["pairs"] == []
 
 
+def test_one_genotype_at_an_insertion_and_at_a_deletion_is_not_one_genotype() -> None:
+    """rs3064744's shape (0.44, RM533): `T/T` is a non-carrier where the reference is `T` and homozygous for the deletion
+    where it is `TTA`. An unplaced row says neither, so it is not compared; an unplaced single base still is."""
+    against = {"direction": "protective", "genotype": "T/T", "effect_allele": "T"}
+    told = claims.conflicts([_weight("a/m", genotype="T/T", effect_allele="T", ref="T"),
+                             _weight("b/m", ref="TTA", **against)])
+    assert told["pairs"] == [] and told["incomparable"] == {"other_reference_allele": 1}
+    unplaced = claims.conflicts([_weight("a/m", genotype="T/T", effect_allele="T", ref=None),
+                                 _weight("b/m", ref="TTA", **against)])
+    assert unplaced["pairs"] == [] and unplaced["incomparable"] == {"no_reference_allele": 1}
+    placed = claims.conflicts([_weight("a/m", genotype="T/T", effect_allele="T", ref="TTA"),
+                               _weight("b/m", ref="TTA", **against)])
+    assert len(placed["pairs"]) == 1
+    assert len(claims.conflicts([_weight("a/m", ref=None), _weight("b/m", ref="A", direction="protective")])["pairs"]) == 1
+
+
+def test_a_claim_carries_its_rows_reference_allele() -> None:
+    pharm = pl.DataFrame({"variant_key": ["rs1", "rs2"], "genotype": ["T/T", "T/T"], "ref": ["TTA", None]})
+    got = claims.project(_reader(pharm_variants=pharm), "GRCh38")
+    assert [(c.kind, c.genotype, c.ref) for c in got.claims] == [("pharm", "T/T", "TTA"), ("pharm", "T/T", None)]
+
+
 def test_the_routes_answer_by_any_spelling_and_say_what_is_not_projected(
     client: TestClient, repo: Repository
 ) -> None:

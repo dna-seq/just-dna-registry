@@ -26,7 +26,7 @@ from typing import Any
 import polars as pl
 
 #: Bumped whenever what a projection holds changes, so a backfill re-projects what an older one wrote.
-PROJECTOR_VERSION = "2"  # 2 (0.32): a haplotype claim carries its haplotype's name
+PROJECTOR_VERSION = "3"  # 2 (0.32): a haplotype claim carries its haplotype's name; 3 (0.44): every claim its `ref`
 
 COMPARABLE_DIRECTIONS: frozenset[str] = frozenset({"risk", "protective", "neutral"})
 
@@ -48,6 +48,9 @@ class Claim:
     gene: str | None = None
     #: A haplotype row's `haplotype_name` (`*4`, `e4`): two haplotypes sharing an allele are two claims.
     haplotype: str | None = None
+    #: The row's reference allele, `None` where the row has no position. At a site where an insertion and a deletion share
+    #: an rsID, `C/C` is a non-carrier of one and homozygous for the other, and only this tells which (RM533, 0.44).
+    ref: str | None = None
 
 
 @dataclass
@@ -111,7 +114,7 @@ def project(read: Callable[[str], bytes | None], genome_build: str | None) -> Pr
                 genotype=normalise_genotype(row.get("genotype")), effect_allele=_value(row, "effect_allele"),
                 direction=direction, direction_source=source, weight=row.get("weight"),
                 trait_efo_id=_value(row, "trait_efo_id"), clin_sig=_value(row, "clin_sig"),
-                stat_significance=_value(row, "stat_significance"), gene=genes.get(key),
+                stat_significance=_value(row, "stat_significance"), gene=genes.get(key), ref=_value(row, "ref"),
             ))
             out.aliases.extend(_aliases(row, key, genome_build))
 
@@ -131,7 +134,7 @@ def project(read: Callable[[str], bytes | None], genome_build: str | None) -> Pr
                 kind=kind, variant_key=key, rsid=_value(row, "rsid"), genome_build=genome_build,
                 genotype=normalise_genotype(row.get(genotype_column)) if genotype_column else None,
                 clin_sig=_value(row, "clin_sig"), gene=_value(row, "gene") or genes.get(key),
-                haplotype=_value(row, "haplotype_name") if kind == "haplotype" else None,
+                haplotype=_value(row, "haplotype_name") if kind == "haplotype" else None, ref=_value(row, "ref"),
             ))
             out.aliases.extend(_aliases(row, key, genome_build))
 
@@ -252,6 +255,17 @@ def _same_allele(a: str, b: str) -> bool | None:
     return False
 
 
+def _reference_differs(a: dict[str, Any], b: dict[str, Any]) -> str | None:
+    """Why one genotype spelling may be two genotypes: the claims name different reference alleles, or one names none and
+    an allele is longer than a base. `C/C` spells an insertion's non-carrier and a deletion's homozygote alike (RM533);
+    single bases have no such second reading, so an unplaced SNV still compares."""
+    if a.get("ref") and b.get("ref"):
+        return None if a["ref"].upper() == b["ref"].upper() else "other_reference_allele"
+    alleles = [*(a.get("genotype") or "").split("/"), a.get("effect_allele") or "", b.get("effect_allele") or "",
+               a.get("ref") or "", b.get("ref") or ""]
+    return "no_reference_allele" if any(len(allele) > 1 for allele in alleles) else None
+
+
 def conflicts(claims: list[dict[str, Any]]) -> dict[str, Any]:
     """The cross-module disagreement marker over one variant's weight claims, and why each other pair was
     not compared. Two claims conflict only when they come from different modules and share the genotype,
@@ -274,6 +288,9 @@ def conflicts(claims: list[dict[str, Any]]) -> dict[str, Any]:
                 continue
             if a.get("genotype") != b.get("genotype"):
                 continue  # different genotypes are different statements, not a disagreement
+            if reason := _reference_differs(a, b):
+                skip(reason)
+                continue
             if not a.get("trait_efo_id") or not b.get("trait_efo_id"):
                 skip("no_trait")
                 continue
