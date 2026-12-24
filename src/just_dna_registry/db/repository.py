@@ -4,7 +4,6 @@ models. Everything is a projection of `manifest.json`, so ingest rebuilds rows f
 """
 
 import json
-import logging
 import sqlite3
 from collections.abc import Iterator, Mapping
 from contextlib import closing, contextmanager
@@ -14,11 +13,10 @@ from typing import Any
 from just_dna_format.identity import latest as latest_version
 from just_dna_format.manifest import ModuleManifest
 
+from just_dna_registry.db.counts import Counts
 from just_dna_registry.db.facets import version_facets
 from just_dna_registry.db.schema import connect
 from just_dna_registry.permissions import higher_role
-
-_log = logging.getLogger("registry.catalog")
 
 _SORT_SQL: dict[str, str] = {
     "downloads": "m.downloads DESC, m.name ASC",
@@ -120,16 +118,15 @@ def _insert_rows(conn: sqlite3.Connection, table: str, columns: tuple[str, ...],
 
 #: How long a request waits for another connection's write. The largest module's claims (618,633 rows, 2026-12-24) hold
 #: the database for 13 s on whale, and the last 6 s of it, the commit, refuse readers too: `connect`'s 5 s is too short.
-_REQUEST_WAIT_MS = 30_000
-#: How long a popularity counter waits for the same. It runs inside a read, and a lost count is cheaper than a slow page.
-_COUNT_WAIT_MS = 250
+REQUEST_WAIT_MS = 30_000
 
 
 class Repository:
     """Thin repository around a SQLite connection, used by one thread at a time (see `open_repository`)."""
 
-    def __init__(self, conn: sqlite3.Connection) -> None:
+    def __init__(self, conn: sqlite3.Connection, counts: Counts | None = None) -> None:
         self.conn = conn
+        self._counts = counts
 
     # ── Accounts / namespaces / keys ────────────────────────────────────────
 
@@ -1403,52 +1400,38 @@ class Repository:
         )
         self.conn.commit()
 
-    def _count(self, sql: str, params: tuple[Any, ...] | list[int]) -> None:
-        """Bump a popularity counter, or log that it was not bumped when another process holds the database.
-
-        These run inside reads (a search, a detail view, a download), and a read must not fail over a counter
-        (0.38.4: a search answered 500 beside an ops command) nor wait for one: it gives up after `_COUNT_WAIT_MS`."""
-        waits = int(self.conn.execute("PRAGMA busy_timeout").fetchone()[0])
-        self.conn.execute(f"PRAGMA busy_timeout = {min(waits, _COUNT_WAIT_MS)}")
-        try:
-            self.conn.execute(sql, params)
-            self.conn.commit()
-        except sqlite3.OperationalError as exc:
-            if exc.sqlite_errorcode & 0xFF not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
-                raise
-            self.conn.rollback()
-            _log.warning("counter not bumped, the database is in use: %s", sql.split(" WHERE ")[0])
-        finally:
-            self.conn.execute(f"PRAGMA busy_timeout = {waits}")
+    def _count(self, sql: str, params: tuple[Any, ...]) -> None:
+        """Add one to a popularity counter; `sql` takes the amount first. These run inside reads (a search, a detail
+        view, a download), so a request's repository only tallies it (`db/counts.py`). One with no tally writes it."""
+        if self._counts is not None:
+            self._counts.add(sql, params)
+            return
+        self.conn.execute(sql, (1, *params))
+        self.conn.commit()
 
     def increment_downloads(self, namespace: str, name: str) -> None:
         self._count(
-            "UPDATE modules SET downloads = downloads + 1 WHERE namespace = ? AND name = ?",
+            "UPDATE modules SET downloads = downloads + ? WHERE namespace = ? AND name = ?",
             (namespace, name),
         )
 
     def increment_version_downloads(self, namespace: str, name: str, version: str) -> None:
         self._count(
-            "UPDATE versions SET downloads = downloads + 1 WHERE version = ? AND module_id = "
+            "UPDATE versions SET downloads = downloads + ? WHERE version = ? AND module_id = "
             "(SELECT id FROM modules WHERE namespace = ? AND name = ?)",
             (version, namespace, name),
         )
 
     def increment_views(self, namespace: str, name: str) -> None:
         self._count(
-            "UPDATE modules SET views = views + 1 WHERE namespace = ? AND name = ?",
+            "UPDATE modules SET views = views + ? WHERE namespace = ? AND name = ?",
             (namespace, name),
         )
 
     def increment_search_hits(self, module_ids: list[int]) -> None:
-        """Bump `search_hits` for every module that appeared in a search result page (one write)."""
-        if not module_ids:
-            return
-        placeholders = ",".join("?" * len(module_ids))
-        self._count(
-            f"UPDATE modules SET search_hits = search_hits + 1 WHERE id IN ({placeholders})",
-            module_ids,
-        )
+        """Bump `search_hits` for every module that appeared in a search result page."""
+        for module_id in module_ids:
+            self._count("UPDATE modules SET search_hits = search_hits + ? WHERE id = ?", (module_id,))
 
     # ── Stars (GitHub-style favourites; `module_stars` is truth, `modules.stars` a cache) ─────
 
@@ -1896,7 +1879,7 @@ Run it on a connection of its own: the dry run rolls back the whole connection's
 
 
 @contextmanager
-def open_repository(db_path: Path) -> Iterator[Repository]:
+def open_repository(db_path: Path, counts: Counts | None = None) -> Iterator[Repository]:
     """A repository on a connection of its own, closed at the end; whatever it left uncommitted is rolled back.
 
     **Never share one between threads (0.43.1).** Through 0.43.0 every request ran on one connection. SQLite
@@ -1906,5 +1889,5 @@ def open_repository(db_path: Path) -> Iterator[Repository]:
     landed another's half-done write.
     """
     with closing(connect(db_path)) as conn:
-        conn.execute(f"PRAGMA busy_timeout = {_REQUEST_WAIT_MS}")
-        yield Repository(conn)
+        conn.execute(f"PRAGMA busy_timeout = {REQUEST_WAIT_MS}")
+        yield Repository(conn, counts)

@@ -41,6 +41,7 @@ from just_dna_registry.api.routers import (
     upgrade,
 )
 from just_dna_registry.config import API_PREFIX, Settings, get_settings
+from just_dna_registry.db.counts import Counts
 from just_dna_registry.db.repository import Repository, open_repository
 from just_dna_registry.db.schema import connect, init_db
 from just_dna_registry.logging_setup import configure_logging
@@ -94,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.index_keeper.ask()  # a change made while no server ran, or an index that could not be written
         yield
         app.state.index_keeper.close()
+        app.state.counts.close()
         # Release the shared enricher HTTP clients. They hold connections open for the process's
         # lifetime by design — that is what keeps the outbound pacing honest across requests — so
         # they need closing explicitly rather than whenever the collector gets to them.
@@ -111,6 +113,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # under every request thread answered one with another's rows through 0.43.0 (`open_repository`).
     app.state.conn = conn
     app.state.repo = Repository(conn)
+    app.state.counts = Counts(settings.db_path)  # views, search hits, downloads: tallied by reads, written by one thread
     app.state.storage = _build_storage(settings)
     # The store's `index.json` (0.41, D9). Asked for by the middleware below after every write request, never by a route.
     app.state.index_keeper = IndexKeeper(settings, app.state.storage)

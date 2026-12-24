@@ -1,5 +1,9 @@
 """The store's `index.json` follows the catalog (D9): through the hub's commits, the server's requests, a CLI run."""
 
+import contextlib
+import shutil
+import subprocess
+import sys
 from collections.abc import Iterator
 
 import pytest
@@ -13,6 +17,8 @@ from just_dna_registry import cli
 from just_dna_registry.api import app as app_module
 from just_dna_registry.catalog_index import INDEX_FILE, CatalogIndex, IndexedVersion
 from just_dna_registry.config import Settings, get_settings
+from just_dna_registry.db.repository import Repository
+from just_dna_registry.db.schema import connect
 from just_dna_registry.maintenance import list_runs
 from just_dna_registry.services.index_build import build_index
 from just_dna_registry.services.index_keeper import IndexKeeper
@@ -114,6 +120,40 @@ def test_a_change_undone_by_another_process_is_seen(app, box, hub) -> None:
     assert IndexKeeper(box, _hf(hub)).refresh() and _latest(hub) == "1.0.0"
     repo.set_yanked("just-dna-seq", "apoe", "1.1.0", False)
     assert mine.refresh() and _latest(hub) == "1.1.0"
+
+
+def test_asking_whether_the_catalog_moved_keeps_this_process_s_write_lock(app, box) -> None:
+    """Asked from another process, the only one that can see it. Through 0.43.1 the keeper opened the database file and
+    closed it, which on Linux drops every lock this process holds on it: the other process got the write lock too."""
+    other = "import sqlite3, sys; sqlite3.connect(sys.argv[1], timeout=0.1).execute('BEGIN IMMEDIATE')"
+
+    def refused() -> bool:
+        ran = subprocess.run([sys.executable, "-c", other, str(box.db_path)], capture_output=True, text=True, check=False)
+        assert ran.returncode == 0 or "database is locked" in ran.stderr, ran.stderr
+        return ran.returncode != 0
+
+    keeper: IndexKeeper = app.state.index_keeper
+    assert keeper.refresh()
+    with contextlib.closing(connect(box.db_path)) as writer:
+        writer.execute("BEGIN IMMEDIATE")
+        writer.execute("UPDATE modules SET stars = stars")
+        assert refused()
+        assert keeper.refresh()
+        assert refused()
+        writer.rollback()
+    keeper.close()
+    assert not refused()
+
+
+def test_a_catalog_file_put_in_the_old_one_s_place_is_seen(app, box, hub, tmp_path) -> None:
+    keeper: IndexKeeper = app.state.index_keeper
+    assert keeper.refresh() and _latest(hub) == "1.1.0"
+    moved = tmp_path / "other.db"
+    shutil.copy2(box.db_path, moved)
+    with contextlib.closing(connect(moved)) as conn:
+        Repository(conn).set_yanked("just-dna-seq", "apoe", "1.1.0", True)
+    moved.replace(box.db_path)
+    assert keeper.refresh() and _latest(hub) == "1.0.0"
 
 
 def test_a_registry_command_and_its_revert_each_bring_the_index_up(app, box, hub) -> None:
