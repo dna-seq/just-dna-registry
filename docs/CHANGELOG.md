@@ -36,6 +36,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **A sweep no longer rewrites a `variants.csv` with nothing to migrate.** It wrote other line ends and empty columns into it, which moved
   the file's hash and dropped the author's closure. A module whose rows are migrated still loses it: its rows did change.
 
+- **`gwas_summary_stats.csv` is carried, attested and served** (upstream RM609): harmonised GWAS tests, null results included. Its author
+  supplies it: upstream has no pass that fills it yet.
+
 ## [0.43.4] — 2026-12-24
 
 **Client surface:** unchanged.

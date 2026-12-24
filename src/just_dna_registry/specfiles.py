@@ -137,6 +137,9 @@ FACT_CSVS: tuple[str, ...] = (
     # Catalog's weights with `pgs.csv`'s `scoring_digest`, which is inside it). Unlisted, a sweep would
     # drop it and the compile would then refuse the bound score.
     "catalog_score_terms.csv",
+    # Format 0.14's harmonised GWAS tests, null results included (RM609). The author supplies the table until upstream's
+    # pass that fills it lands (`producers.TABLES_AWAITING_A_PRODUCER`), and a sweep must not drop it meanwhile.
+    "gwas_summary_stats.csv",
 )
 
 # The rsid↔coordinate table. Produced by the enricher (the only tier permitted to fetch) and

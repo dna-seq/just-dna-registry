@@ -801,6 +801,49 @@ def test_a_modules_prediction_rules_are_stored_attested_and_served(pgx_client, t
         sdk.download("just-dna-seq", "hart_2013", manifest.identity.version, tmp_path / "altered")
 
 
+def test_gwas_summary_statistics_are_stored_attested_and_verified(client, api_key, app, tmp_path) -> None:
+    """RM609 (0.14): a derived table the author supplies until upstream's pass exists. Sent in `derived/`, it survives the
+    publish and a sweep, compiles to its parquet, and reaches a downloader with both checked."""
+    from just_dna_registry.services.upgrade import upgrade_version
+
+    stats = ("study_accession,variant_key,effect_allele,other_allele,beta,p_value,p_value_num,source\n"
+             "GCST90002357,rs4244285,A,G,0.01,0.62,0.62,gwas_catalog\n")
+    parts = {
+        "module_spec.yaml": 'schema_version: "1.0"\nmodule:\n  name: stats\n  title: T\n  description: D\n'
+                            '  report_title: R\n  icon: heart\n  color: "#21ba45"\ngenome_build: GRCh38\nspecies: 9606\n',
+        # On the 0.3 columns already, so the sweep migrates no row and the signature can be held still.
+        "variants.csv": "rsid,chrom,start,ref,alts,genotype,weight,state,conclusion,gene,category,direction,stat_significance\n"
+                        "rs4244285,10,94781859,G,A,A/G,-0.8,risk,het,CYP2C19,c,risk,significant\n",
+        "studies.csv": "rsid,pmid,conclusion\nrs4244285,19706858,c\n",
+        "derived/gwas_summary_stats.csv": stats,
+    }
+    published = client.post(
+        "/api/v1/modules/just-dna-seq/stats/versions", data={"version": "1.0.0"},
+        files=[("files", (name, text.encode(), "text/plain")) for name, text in parts.items()],
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    assert published.status_code == 201, published.text
+    first = ModuleManifest.model_validate(published.json())
+    swept = upgrade_version(
+        repo=app.state.repo, storage=app.state.storage, settings=app.state.settings,
+        namespace="just-dna-seq", name="stats", version="1.0.0", manifest=first, recompile=True,
+    )
+    assert swept is not None
+    sdk = RegistryClient("http://testserver", transport=sdk_transport(client))
+    for manifest in (first, swept[1]):
+        assert manifest.gwas_summary_stats is not None and manifest.gwas_summary_stats.row_count == 1
+        assert "gwas_summary_stats.csv" in {entry.name for entry in manifest.derived or []}
+        dest = tmp_path / manifest.identity.version
+        sdk.download("just-dna-seq", "stats", manifest.identity.version, dest, include_inputs=True)
+        assert pl.read_parquet(dest / "gwas_summary_stats.parquet")["p_value"].to_list() == ["0.62"]
+        assert next(dest.rglob("gwas_summary_stats.csv")).read_text().splitlines()[0].startswith("study_accession,")
+    assert first.content_signature == swept[1].content_signature
+    stored = app.state.storage.root / "just-dna-seq" / "stats" / "1.0.0" / "gwas_summary_stats.parquet"
+    stored.write_bytes(stored.read_bytes() + b"x")
+    with pytest.raises(Exception, match=r"gwas_summary_stats\.parquet"):
+        sdk.download("just-dna-seq", "stats", "1.0.0", tmp_path / "altered")
+
+
 #: A PGx module that genuinely joins to nothing: rsID-keyed haplotypes with no coordinate column at
 #: all, and no `resolution.csv` to fill one from, published against a deployment with empty caches.
 #:

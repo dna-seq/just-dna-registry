@@ -9,7 +9,7 @@ over an emptied import passes and proves nothing (CLAUDE.md, *denominator floors
 import pytest
 from just_dna_compiler.compiler import _FACT_TABLES
 from just_dna_enricher.caches import CACHE_LANES
-from just_dna_enricher.producers import DERIVED_PRODUCERS, WRITTEN_BY_EVERY_PASS
+from just_dna_enricher.producers import DERIVED_PRODUCERS, TABLES_AWAITING_A_PRODUCER, WRITTEN_BY_EVERY_PASS
 
 from just_dna_registry.proxy_coverage import (
     ENRICH_PRODUCERS,
@@ -63,7 +63,9 @@ def test_every_fact_table_has_a_producer_upstream() -> None:
     producer guard entirely. `_FACT_TABLES` is private, so it is the cross-check and never the roster."""
     tables = {csv for csv, _parquet, _model in _FACT_TABLES} - set(WRITTEN_BY_EVERY_PASS)
     assert len(tables) >= 10, tables
-    assert tables <= set(DERIVED_PRODUCERS), tables - set(DERIVED_PRODUCERS)
+    # Upstream's own list of tables with no pass yet (0.14, RM609): an entry leaves it when its producer registers.
+    assert not set(TABLES_AWAITING_A_PRODUCER) & set(DERIVED_PRODUCERS)
+    assert tables <= set(DERIVED_PRODUCERS) | set(TABLES_AWAITING_A_PRODUCER), tables - set(DERIVED_PRODUCERS)
 
 
 def test_the_enrich_producers_are_upstreams() -> None:
