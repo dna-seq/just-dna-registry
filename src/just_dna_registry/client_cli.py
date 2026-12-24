@@ -27,6 +27,7 @@ from just_dna_registry.client import RegistryClient, RegistryError, sent_input_h
 from just_dna_registry.errors import StoreCannotAnswer
 from just_dna_registry.installid import generate_install_id
 from just_dna_registry.lane_tags import reader_tag
+from just_dna_registry.models.api import RsidWarningEntry, StaleRsidEntry
 from just_dna_registry.specfiles import DERIVED_NOTE_FILE, DERIVED_REPORT_FILE, DRAFT_REPORT_FILE
 from just_dna_registry.store import STORE_SCHEME
 from just_dna_registry.ui import standalone
@@ -1364,6 +1365,8 @@ def hint_variant(
         # 0.39: the live batch failed and the history lane answered; the state may be older than dbSNP's.
         typer.secho("  rsID state from the dbSNP history lane: the live dbSNP batch did not answer",
                     fg=typer.colors.YELLOW)
+    elif report.rsid_replayed:
+        typer.echo("  rsID state from an answer the server stored earlier, for the dbSNP build in force")
     if report.rsid_warning:
         typer.secho(f"  ! {report.rsid_warning}", fg=typer.colors.YELLOW)
     if len(report.rsid_history_targets) > 1:
@@ -1701,6 +1704,14 @@ def derived(
 
 #: dbSNP was out and the history lane gave the state (0.40, V12).
 _HISTORY_SPOKE = " (from the dbSNP history: live dbSNP did not answer)"
+_STORED_ANSWER = " (an answer the server stored earlier, for the dbSNP build in force)"
+
+
+def _answered_by(entry: StaleRsidEntry | RsidWarningEntry) -> str:
+    """Where an rsID's state came from, when it was not a live answer of this run; empty otherwise."""
+    if entry.live_asked is False:
+        return _HISTORY_SPOKE
+    return _STORED_ANSWER if entry.replayed else ""
 
 
 @app.command()
@@ -1864,6 +1875,18 @@ def check(
         if e.spelling is not None:
             for line in e.spelling.findings:
                 typer.secho(f"  ! {line}", fg=typer.colors.YELLOW)
+        for d in e.spellable_deletions:
+            typer.secho(
+                f"  ! {d.chrom}:{d.start} {d.token} is {d.ref}>{d.alt} in plain alleles, which a VCF states; "
+                "check the position is the anchor base",
+                fg=typer.colors.YELLOW,
+            )
+        if e.spellable_deletions_not_checked:
+            typer.secho(
+                f"  ! symbolic deletions: not all could be checked ({e.spellable_deletions_not_checked}), so the "
+                "ones listed are not the whole answer",
+                fg=typer.colors.YELLOW,
+            )
         for m in e.ref_mismatches:
             shift = f" — likely a wrong `start`, off by {m.shift:+d}" if m.shift else ""
             typer.secho(
@@ -1888,11 +1911,11 @@ def check(
             )
         for stale in e.stale_rsids:
             colour = typer.colors.RED if stale.fatal else typer.colors.YELLOW
-            by = _HISTORY_SPOKE if getattr(stale, "live_asked", None) is False else ""
+            by = _answered_by(stale)
             typer.secho(f"  {'✗' if stale.fatal else '!'} rsID {stale.rsid} is {stale.state}{by}", fg=colour)
         # 0.39 (format 0.12): served or still placed, with a warning that does not refuse. Absent from an older server.
         for warned in getattr(e, "rsid_warnings", None) or []:
-            by = _HISTORY_SPOKE if getattr(warned, "live_asked", None) is False else ""
+            by = _answered_by(warned)
             typer.secho(f"  ! rsID {warned.rsid} ({warned.state}): {warned.warning}{by}", fg=typer.colors.YELLOW)
         # 0.40 (V9): asked of every module that names an HLA allele. Not compared is not clean.
         if (hla := getattr(e, "hla_assignment", None)) is not None:

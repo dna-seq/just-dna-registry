@@ -61,6 +61,7 @@ from just_dna_registry.models.api import (
     RefMismatchEntry,
     RsidWarningEntry,
     SpecStats,
+    SpellableDeletionEntry,
     SpellingSummary,
     StaleRsidEntry,
     ValidationReport,
@@ -1428,7 +1429,7 @@ def rsid_warning_entries(statuses: Iterable[Any]) -> list[RsidWarningEntry]:
     return [
         RsidWarningEntry(
             rsid=s.rsid, state=s.state, code=getattr(s.warning, "code", None), warning=str(s.warning),
-            live_asked=s.live_asked,
+            live_asked=s.live_asked, replayed=s.replayed,
         )
         for s in statuses
         if s.warning is not None
@@ -1744,6 +1745,14 @@ def _spelling_summary(result: Any) -> SpellingSummary | None:
         respelled=list(spelling.respelled),
         findings=list(spelling.findings),
     )
+
+
+def _spellable_deletions(result: Any) -> list[SpellableDeletionEntry]:
+    """The symbolic deletions the reference spells (upstream RM656), every one of them: its warning names a few."""
+    return [
+        SpellableDeletionEntry(chrom=d.chrom, start=d.start, token=d.token, ref=d.ref, alt=d.alt)
+        for d in result.spellable_deletions
+    ]
 
 
 def _could_not_ask(source: str, exc: BaseException) -> tuple[list[str], list[str], str]:
@@ -2320,6 +2329,8 @@ def _run_enrichment_passes(
         ],
         placement=_placement_summary(result),
         spelling=_spelling_summary(result),
+        spellable_deletions=_spellable_deletions(result),
+        spellable_deletions_not_checked=result.spellable_deletions_not_checked,
         sources=list(result.sources),
         ref_mismatches=[
             RefMismatchEntry(
@@ -2342,7 +2353,8 @@ def _run_enrichment_passes(
         clin_sig_comparison=_clin_sig_comparison(result.clin_sig_comparison),
         stale_rsids=[
             StaleRsidEntry(
-                rsid=s.rsid, state=s.state, current=s.current, fatal=s.is_fatal, live_asked=s.live_asked
+                rsid=s.rsid, state=s.state, current=s.current, fatal=s.is_fatal, live_asked=s.live_asked,
+                replayed=s.replayed,
             )
             for s in result.stale_rsids
         ],

@@ -22,6 +22,11 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
 - **The HuggingFace store cannot tell who reads it.** Its `index.json` names every module with its `species`; a client on 0.13 is stopped
   when it opens a version, not when it lists.
 
+- **`replayed`** on `/check`'s `stale_rsids` and `rsid_warnings`, and `rsid_replayed` on `/hint/variant`: `true` is an answer the
+  server stored earlier, for the dbSNP build in force. `live_asked: true` covers both, so read this one to date an answer.
+- **`spellable_deletions`** on `/check`: the plain alleles for each symbolic deletion the reference can spell. Read
+  `spellable_deletions_not_checked` first: when it is set, the list is partial.
+
 ## 3. Not built yet
 
 - `422 species_mismatch` where a human-only pass is asked of a non-human module (`/check`, `/derived`, `/drafts`).

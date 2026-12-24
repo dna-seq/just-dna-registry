@@ -1125,6 +1125,14 @@ class StaleRsidEntry(BaseModel):
             "out, so the state may be older than dbSNP's; `null` is no live batch asked"
         ),
     )
+    replayed: bool | None = Field(
+        default=None,
+        description=(
+            "Whether this server's stored answer supplied it (0.44): `true` is an answer kept from an earlier run "
+            "under the dbSNP build NCBI reported this time, `false` was asked now, `null` is no completed live batch, "
+            "or it cannot be said"
+        ),
+    )
 
 
 class RsidWarningEntry(BaseModel):
@@ -1142,6 +1150,14 @@ class RsidWarningEntry(BaseModel):
         description=(
             "Whether a live dbSNP batch gave this state (0.40): `false` is the history lane answering while dbSNP was "
             "out, so the state may be older than dbSNP's; `null` is no live batch asked"
+        ),
+    )
+    replayed: bool | None = Field(
+        default=None,
+        description=(
+            "Whether this server's stored answer supplied it (0.44): `true` is an answer kept from an earlier run "
+            "under the dbSNP build NCBI reported this time, `false` was asked now, `null` is no completed live batch, "
+            "or it cannot be said"
         ),
     )
 
@@ -1685,6 +1701,16 @@ class SpellingSummary(BaseModel):
     )
 
 
+class SpellableDeletionEntry(BaseModel):
+    """A symbolic deletion (`<DEL:N>`) and the plain alleles the reference gives it (0.44, upstream RM656)."""
+
+    chrom: str
+    start: int = Field(description="The position as authored, read as a VCF anchor (1-based)")
+    token: str = Field(description="The symbolic allele as authored")
+    ref: str = Field(description="The reference bases at that anchor, the deleted ones included")
+    alt: str = Field(description="The anchor base alone")
+
+
 class EnrichmentReport(BaseModel):
     """What the network tier found. Every entry is reported, never repaired.
 
@@ -1747,6 +1773,21 @@ class EnrichmentReport(BaseModel):
     )
     spelling: SpellingSummary | None = Field(
         default=None, description="The spelling pass (format 0.8); null on an older enricher"
+    )
+    spellable_deletions: list[SpellableDeletionEntry] = Field(
+        default_factory=list,
+        description=(
+            "Symbolic deletions the reference can spell as plain alleles, which a VCF states and a symbolic one "
+            "does not match (0.44). Check the position is the anchor base, then author the alleles; nothing is rewritten"
+        ),
+    )
+    spellable_deletions_not_checked: str | None = Field(
+        default=None,
+        description=(
+            "Why some symbolic deletion could not be checked, or null when every one was. When set, "
+            "`spellable_deletions` is **partial**, not necessarily empty: `no_reference` (at least one window of the "
+            "reference could not be read) or `unsupported` (no reference is readable for this build; the list is empty)"
+        ),
     )
     ref_mismatches: list[RefMismatchEntry] = Field(default_factory=list)
     clin_sig_conflicts: list[ClinSigConflictEntry] = Field(default_factory=list)
@@ -2143,6 +2184,14 @@ class VariantHintReport(BaseModel):
             "completed live batch, `false` the live batch failed and the dbSNP history lane answered "
             "instead (an outage), `null` no live batch was asked (an offline lookup). The same state "
             "from two opposite histories, so this is its sibling."
+        ),
+    )
+    rsid_replayed: bool | None = Field(
+        default=None,
+        description=(
+            "Whether this server's stored answer supplied it (0.44): `true` is an answer kept from an earlier run "
+            "under the dbSNP build NCBI reported this time, `false` was asked now, `null` is no completed live batch, "
+            "or it cannot be said"
         ),
     )
     rsid_warning: str | None = Field(

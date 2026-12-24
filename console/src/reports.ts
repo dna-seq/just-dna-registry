@@ -87,7 +87,8 @@ function listOrNone(list: string[]): Child {
 const notChecked = (reason: string | null): [Child, boolean] => (reason ? [badge("warn", reason), true] : ["— (checked)", false]);
 
 // 0.40: dbSNP was out and the history lane gave the state, which may be older. Absent from an older server.
-const byHistory = (s: { live_asked?: boolean | null }): string => (s.live_asked === false ? " (from the history: live dbSNP did not answer)" : "");
+const byHistory = (s: { live_asked?: boolean | null; replayed?: boolean | null }): string =>
+  s.live_asked === false ? " (from the history: live dbSNP did not answer)" : s.replayed ? " (stored earlier, for the dbSNP build in force)" : "";
 
 export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
   const out = h("div", { class: "stack" });
@@ -130,6 +131,13 @@ export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
   if (sp) out.append(passBox("Indel spelling", [
     ["judged", fmtInt(sp.checked)], ["could not settle", fmtInt(sp.unknown), sp.unknown > 0],
     ["fills left-aligned", listOrNone(sp.respelled)], ["authored spelling differs", listOrNone(sp.findings), n(sp.findings) > 0],
+  ]));
+  // 0.44: absent from an older server. A reason beside the list means the list is partial, not that it is empty.
+  const del = e.spellable_deletions ?? [];
+  const delUnread = e.spellable_deletions_not_checked ?? null;
+  if (del.length || delUnread) out.append(passBox("Symbolic deletions the reference spells", [
+    ["author as plain alleles", listOrNone(del.map((d) => `${d.chrom}:${d.start} ${d.token} is ${d.ref}>${d.alt}`)), n(del) > 0],
+    ["not all checked", delUnread ?? "—", delUnread !== null],
   ]));
 
   const vrs = e.vrs;

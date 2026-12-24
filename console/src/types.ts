@@ -311,6 +311,7 @@ export interface StaleRsidEntry {
   current: string | null;
   fatal: boolean;
   live_asked: boolean | null;
+  replayed: boolean | null;
 }
 
 export interface RsidWarningEntry {
@@ -319,6 +320,7 @@ export interface RsidWarningEntry {
   code: string | null;
   warning: string;
   live_asked: boolean | null;
+  replayed: boolean | null;
 }
 
 export interface HlaAssignmentSummary {
@@ -499,6 +501,14 @@ export interface PlacementSummary {
   notes: string[];
 }
 
+export interface SpellableDeletionEntry {
+  chrom: string;
+  start: number;
+  token: string;
+  ref: string;
+  alt: string;
+}
+
 export interface SpellingSummary {
   checked: number;
   unknown: number;
@@ -517,6 +527,8 @@ export interface EnrichmentReport {
   reference_rejected_loci: string[];
   placement: PlacementSummary | null;
   spelling: SpellingSummary | null;
+  spellable_deletions: SpellableDeletionEntry[];
+  spellable_deletions_not_checked: string | null;
   ref_mismatches: RefMismatchEntry[];
   clin_sig_conflicts: ClinSigConflictEntry[];
   clin_sig_not_checked: string | null;

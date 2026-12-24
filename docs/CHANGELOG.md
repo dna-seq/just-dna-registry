@@ -20,6 +20,11 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   a read of another module is `409 client_format_too_old`. A request that names no format (a browser, `curl`) is served, with the
   species beside the module.
 
+- **A check says when an rsID's state is an answer the server stored earlier** (upstream RM633): `replayed` beside `live_asked` on
+  `stale_rsids` and `rsid_warnings`, `rsid_replayed` on `/hint/variant`. Through 0.43 a stored answer read as asked now.
+- **A check names every symbolic deletion that has a plain spelling** (upstream RM656): `spellable_deletions`, with the reference and
+  alternate alleles a VCF would state. `spellable_deletions_not_checked` beside it says when the list is partial.
+
 ## [0.43.4] — 2026-12-24
 
 **Client surface:** unchanged.

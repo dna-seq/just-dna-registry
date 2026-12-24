@@ -441,6 +441,7 @@ the validation findings and decides whether unresolved positions count against `
                   "undecided": [], "single_witness": [], "not_asked": [],
                   "not_checked": "nothing_to_check", "notes": []},
     "spelling": {"checked": 1, "unknown": 0, "respelled": [], "findings": []},
+    "spellable_deletions": [], "spellable_deletions_not_checked": null,
     "ref_mismatches": [], "clin_sig_conflicts": [],
     "clin_sig_not_checked": null, "stale_rsids": [],
     "vrs": {"alleles": 57, "identified": 55, "complete": false,
@@ -502,9 +503,15 @@ gnomAD: alleles it answered with an error, never in `missing`.
 **More siblings since 0.40.** `hla_assignment` (null when the module names no HLA allele): `findings` is the count of
 names deleted or never assigned in `release`, and null, with `skipped` saying why, where nothing was compared.
 `answer_usage` lists, per source and release, the subjects served from this registry's stored answers and those asked
-live. `live_asked` on `stale_rsids` and `rsid_warnings` is `false` when dbSNP did not answer and its history did.
+live. `live_asked` on `stale_rsids` and `rsid_warnings` is `false` when dbSNP did not answer and its history did; `replayed`
+(0.44) beside it is `true` when this registry's stored answer served, for the dbSNP build in force.
 `literature.quotes_checked` is what `quotes_found` is out of; `quotes_unexamined` is the part of `quotes_unchecked` no
 run has read, and `fulltext_misses` the PMIDs whose text was read and lacks the quote.
+
+**`spellable_deletions` (0.44)** lists each symbolic deletion (`<DEL:10>`) the reference spells as plain alleles
+(`{chrom, start, token, ref, alt}`), which is what a VCF states and a symbolic allele does not match. Nothing is
+rewritten. When `spellable_deletions_not_checked` is set the list is **partial**: `no_reference` means part of the
+reference could not be read, `unsupported` that none is readable for the module's build.
 
 `would_publish` is the field a CI job should branch on — it is derived server-side so the
 strict-publish contract lives in one place.
@@ -724,7 +731,8 @@ field the enricher reports survives but those the table names:
 | `VariantHint.snapshots` (label → path) | *(dropped)* | the one field carrying paths; upstream built it to be droppable |
 | `OldAssemblyHint.recovery` (an `RsidRecovery`) | its fields, inlined | same reason as `rsid_status` |
 | `VariantHint.source` | `source` | the link that placed the variant |
-| `RsidStatus.live_asked` | `rsid_live_asked` | since 0.39: whether dbSNP was asked live, or a snapshot spoke. `true` can also be an answer this server stored earlier and replayed (upstream RM633, fixed in their 0.14), so it does not date the answer |
+| `RsidStatus.live_asked` | `rsid_live_asked` | since 0.39: whether dbSNP was asked live, or a snapshot spoke. `true` includes an answer this server stored earlier; `rsid_replayed` tells the two apart |
+| `RsidStatus.replayed` | `rsid_replayed` | since 0.44: `true`, this server's stored answer for the dbSNP build in force; `false`, asked now; `null`, no completed live batch, or it cannot be said |
 | `TraitStatus.consider` | `consider` | since 0.39: an obsolete term's candidates to review, never a successor |
 | `RsidRecovery.starting_here` | `starting_here` | since 0.39: records at this position with other alleles, never candidates |
 | `RsidRecovery.service_error` | `service_error` | since 0.39: the GRCh37 service's own error, scrubbed of paths |

@@ -338,6 +338,7 @@ def run_variant(
             "rsid_state": status.state if status else None,
             "rsid_current": status.current if status else None,
             "rsid_live_asked": status.live_asked if status else None,
+            "rsid_replayed": status.replayed if status else None,
             "rsid_warning": str(status.warning) if status and status.warning is not None else None,
             "rsid_warning_code": getattr(status.warning, "code", None) if status else None,
             "rsid_source_release": status.source_release if status else None,

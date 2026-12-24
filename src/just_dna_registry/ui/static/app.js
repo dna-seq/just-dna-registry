@@ -1030,7 +1030,7 @@
     return list.length ? h("span", { title: list.join("\n") }, `${list.length}: ${list.slice(0, 6).join(", ")}${list.length > 6 ? "…" : ""}`) : "0";
   }
   var notChecked = (reason) => reason ? [badge("warn", reason), true] : ["— (checked)", false];
-  var byHistory = (s) => s.live_asked === false ? " (from the history: live dbSNP did not answer)" : "";
+  var byHistory = (s) => s.live_asked === false ? " (from the history: live dbSNP did not answer)" : s.replayed ? " (stored earlier, for the dbSNP build in force)" : "";
   function enrichmentView(e) {
     const out = h("div", { class: "stack" });
     out.append(h(
@@ -1077,6 +1077,12 @@
       ["could not settle", fmtInt(sp.unknown), sp.unknown > 0],
       ["fills left-aligned", listOrNone(sp.respelled)],
       ["authored spelling differs", listOrNone(sp.findings), n(sp.findings) > 0]
+    ]));
+    const del = e.spellable_deletions ?? [];
+    const delUnread = e.spellable_deletions_not_checked ?? null;
+    if (del.length || delUnread) out.append(passBox("Symbolic deletions the reference spells", [
+      ["author as plain alleles", listOrNone(del.map((d) => `${d.chrom}:${d.start} ${d.token} is ${d.ref}>${d.alt}`)), n(del) > 0],
+      ["not all checked", delUnread ?? "—", delUnread !== null]
     ]));
     const vrs = e.vrs;
     const unmintable = Object.entries(vrs.unmintable_reasons);
