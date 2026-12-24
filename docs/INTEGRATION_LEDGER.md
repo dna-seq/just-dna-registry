@@ -73,3 +73,9 @@ model (`models/api.py`), the console's types and `API-REFERENCE.md`'s 0.43 stamp
 0.43.2 move no client surface and need none; the request-isolation fault 0.43.1 fixes reaches self-hosted servers, and
 correspondence relays the move to them. Per-module featuring (D13, 0.43.3) adds a flag on a field the card already has;
 it needs a line in the next note only if the card or `catalog_index` gains a field.
+
+**0.43.3 to 0.43.5: no note owed** (2026-12-24, from the lead's release posts, checked by the pm). Each says `Client
+surface:` unchanged. 0.43.3 kept the card's `featured` field and moved what sets it (D13, verified on production at 09:14
+CET). 0.43.4 opened the AlphaGenome leg on both boxes (S46 (a)), which is proxy parity under D3: `/caches` reads it
+`open: true` and a live interval answered on each (the lead, 10:03 CET), and RM659's inclusive interval changes which
+requests a server accepts, not the shape of any answer. 0.43.5 changes sweep behaviour only. The next note is 0.44's (D4).
