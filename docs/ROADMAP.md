@@ -1625,7 +1625,7 @@ RM266, codes on errors (RM378).
 
 ## Next registry version (post-0.11)
 
-- **`/check?acmg=true` prints this server's folder where the ACMG lane is missing** (found by the lead, 2026-12-24, on a test app;
+- ✅ **`/check?acmg=true` prints this server's folder where the ACMG lane is missing** (**done in 0.43.6, residuals: none**; found by the lead, 2026-12-24, on a test app;
   owner: lead; severity low; **`unattended`**, a patch). `_acmg_check` passes upstream's `no_reference` sentence through as it is, and it
   names the absolute snapshot path. Both boxes hold the lane, so neither says it today. Put every warning of the `/check` passes in
   `services/enrich.py` through `PathScrubber`, as `lane_checks` does, with a test that reads the rendered body.

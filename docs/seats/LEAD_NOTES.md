@@ -21,6 +21,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   Here: `PYTHONPATH=src JUST_DNA_PIPELINES_CACHE_DIR=/just-dna-cache nice -n 18 uv run --no-sync pytest -p
   no:cacheprovider --basetemp=/just-dna-cache/pytest-<tag>`. The suite's own lane copy on whale (`~/lead-cache`, 17 GB) is
   removed at its end, so a test run there without it fails for want of lanes, not for a bug.
+- **A run not started by `detached-run.py start` has no LOG.pid**, so `wait` reads it as ended at once (2026-12-24).
 - **Worktrees:** `.worktrees/<name>`, locked while in use, each with its own venv (`readlink .venv` before any sync: a
   shared one put a branch into main's venv on 2026-12-20).
 - **Boxes:** both on whale, units `registry-production` (3555, `/home/seats/just-dna-marketplace`, `--mode prod`) and
@@ -40,7 +41,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 12:20 CET)
+## Now (2026-12-24, 13:30 CET)
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
@@ -55,19 +56,30 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   RM601). It carries the `atlas` extra (S46 (a)) and RM659's inclusive interval. **Installing the extra is a step per box**, once:
   `REGISTRY_DEPLOY_EXTRAS="server compat atlas"` in `.env`, `uv sync --inexact --frozen --extra server --extra compat --extra atlas`, restart
   the unit. Done on both by 10:03 CET; a live lookup answered on each (20 bases, 60 rows), and later moves keep the extra.
-- **In flight 1: 0.43.5** (branch `0.43.5`, 827437a): a sweep with nothing to migrate leaves `variants.csv` alone, so an author's closure holds. Its suite runs
-  on whale since 11:52 CET (`~/lead-run-0.43.5.log`). When green: merge, publish, deploy both boxes (no ask). Until both are on it, no
-  `upgrade --apply` on a box: 0.43.4 still drops closures. Then merge `main` into `0.44`, whose own copy of the fix and its changelog bullet go.
-- **In flight 2: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44`, worktree `.worktrees/0.44` (locked), venv
+- **0.43.5 is published, tagged (merge 7556867; 1332 passed, 14 skipped) and live on both boxes** since about 12:23 CET: a sweep with nothing to migrate leaves
+  `variants.csv` alone, so an author's closure holds. The bar on `upgrade --apply` for that reason is lifted; no sweep is due. `main` is merged into `0.44`.
+- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at bafaaf2, worktree `.worktrees/0.44` (locked), venv
   `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
-  - **Every item is built but 4** (`422 species_mismatch`), which waits for upstream's `build/014-rm667`: it conflicts with their `0.14` in code.
-  - **Items 5 to 9 are built on branches upstream has not merged**, which we combined as `df014ab7` in `/just-dna-cache/preview-0.14/merge` (its docs are
-    one side's only, never a reference); wheels beside it and on whale (`~/lead-preview-wheels-df014ab7`). The tips are in the ROADMAP section's "State". When one lands on
-    `origin/0.14`: `git -C ../just-dna-format diff <tip> origin/0.14 -- <its files>`, then fix what moved. It still stamps itself 0.13.1.
-  - **Its whole suite is queued on whale** behind 0.43.5's, log `~/lead-preview-044-84701e0.log`, ends with `EXIT`. bc7ad40 was green on 5cce8eb7: 1364 passed, 14 skipped.
+  - **Every item is built, 4 included** (`422 species_mismatch`, `services/species_gate.py`; de79ae9). We resolved `rm667`'s conflicts with the rest ourselves.
+  - **Items 4 to 9 are built on branches upstream has not merged** (checked 2026-12-24 12:30 CET), combined by us as `dc78b953` in
+    `/just-dna-cache/preview-0.14/merge` (its docs are one side's only, never a reference); wheels and a bundle beside it, wheels on whale
+    (`~/lead-preview-wheels-dc78b953`). Upstream's own species and text tests pass on it (one needs `grpc`). The tips are in the ROADMAP
+    section's "State". When one lands on `origin/0.14`: `git -C ../just-dna-format diff <tip> origin/0.14 -- <its files>`, then fix what moved.
+    It still stamps itself 0.13.1.
+  - **The preview is `40cfb276` since 13:16 CET**: dc78b953 with `origin/0.14` f681d06f merged in (RM594, RM592's counter), wheels in
+    `/just-dna-cache/preview-0.14/wheels-40cfb276` and on whale; both 0.44 test environments hold them. Branch at bafaaf2.
+  - **de79ae9's whole suite: 1398 passed, 15 skipped, 1 failed**, the executable bit of `scripts/whale-tests.sh`, fixed in 4b8f4f0.
+    bafaaf2's is queued on whale behind 0.43.6's and starts by itself: log `~/lead-preview-044-bafaaf2.log`, ends `EXIT`.
+  - **Next, once it is green**: name the note's commit (`docs/INTEGRATION_0_44.md`, bafaaf2 or later) to correspondence, who sends it to the subscribers (D8);
+    then wait for upstream's cut, and follow each branch as it lands.
   - **Decided on the way**: the Atlas half of `?variant_impact=` is reopened (its condition came true, RM658), under the caller's own `declared_use`, at most 20 alleles.
-    A claim's `ref` needs `registry project-claims` once per box after the move. `hart_2013`'s and the AVI tests: the AVI ones run only on october (whale has no copy).
-  - Selected tests: `sh scripts/whale-tests.sh tests/test_x.py ...` in the worktree (whale, 8 at a time). october is too loaded (150 to 200).
+    A claim's `ref` needs `registry project-claims` once per box after the move. The AVI tests run only on october (whale has no copy).
+    A dog assembly with no stated `species` still asks the human sources: upstream's decision (they infer no species from a build), in our note's known limits.
+  - Selected tests: `VENV=/home/seats/lead-preview-044b/.venv sh scripts/whale-tests.sh tests/test_x.py ...` in the worktree (whale, 8 at a time);
+    that environment holds the same wheels and is free while the suite uses its own. october is too loaded (150 to 200).
+- **In flight: the patch 0.43.6** (`/check`'s optional passes no longer print the server's snapshot folders), branch `0.43.6` at 05a5729, pushed, worktree
+  `.worktrees/0.43.6` (locked). Its suite runs on whale since 13:16 CET, log `~/lead-run-0.43.6.log`. Green: merge `--no-ff` into main, push,
+  `release-tail.py publish 0.43.6 --commit M --push --deploy` (with `UV_CACHE_DIR` and `UV_PROJECT_ENVIRONMENT`, below), merge main into `0.44`.
 - **0.43.2 is published, tagged (merge 532ce25; 1326 passed, 14 skipped) and live on both boxes** since about 05:59 CET. Counts are tallied and
   written by one thread: 240 of 240 page views counted on the polygon and 40 of 40 on production, where 0.43.1 counted 149 of 240.
   No operator step and no sweep. A box may move to the store from here on; what it waits for is desk #988.
@@ -116,7 +128,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     Left as a known limit: `declared_derivation_reason` gives a table of authored rows only no reason, so a future module
     of that shape with a `ref` would miss RM601's fill.
 - Waiting on others: the pm on V14's exemption (654055812).
-- Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`; for the preview `~/lead-preview-{044,format,wheels}` and `~/lead-preview-cache` (23 GB, kept between runs), `~/lead-preview-wheels-df014ab7`.
+- Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`; for the preview `~/lead-preview-{044,format,wheels}` and `~/lead-preview-cache` (23 GB, kept between runs), `~/lead-preview-wheels-{df014ab7,dc78b953}`, `~/lead-preview-044b`, `~/lead-preview-src-dc78b953`.
 
 ## Open with the person
 
