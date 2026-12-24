@@ -27,7 +27,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `registry-polygon` (3655, `/home/seats/staging/just-dna-registry`, `--mode test`), git clones run as `uv run --no-sync
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
-  (`--apply` on stale). At v0.1.409 since 2026-12-23.
+  (`--apply` on stale). At v0.1.412 since 2026-12-24.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
@@ -40,7 +40,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 10:15 CET)
+## Now (2026-12-24, 12:20 CET)
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
@@ -55,10 +55,19 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   RM601). It carries the `atlas` extra (S46 (a)) and RM659's inclusive interval. **Installing the extra is a step per box**, once:
   `REGISTRY_DEPLOY_EXTRAS="server compat atlas"` in `.env`, `uv sync --inexact --frozen --extra server --extra compat --extra atlas`, restart
   the unit. Done on both by 10:03 CET; a live lookup answered on each (20 bases, 60 rows), and later moves keep the extra.
-- **Next: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14", 11 items, sized by the pm), on a branch and venv `0.44`, against wheels
-  built from upstream `242dc246` (in `../just-dna-format`, read-only; the page is `docs/PREVIEW_0_14.md` at `99eb40de`). The wheels go
-  into the venv only: no git or path source in a tracked file, and those commits still report 0.13.0.
-- The kit's v0.1.410 is held for the daily batch, due 2026-12-24 15:02 CET: `move-to-tag.py --take` then.
+- **In flight 1: 0.43.5** (branch `0.43.5`, 827437a): a sweep with nothing to migrate leaves `variants.csv` alone, so an author's closure holds. Its suite runs
+  on whale since 11:52 CET (`~/lead-run-0.43.5.log`). When green: merge, publish, deploy both boxes (no ask). Until both are on it, no
+  `upgrade --apply` on a box: 0.43.4 still drops closures. Then merge `main` into `0.44`, whose own copy of the fix and its changelog bullet go.
+- **In flight 2: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44`, worktree `.worktrees/0.44` (locked), venv
+  `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
+  - **Every item is built but 4** (`422 species_mismatch`), which waits for upstream's `build/014-rm667`: it conflicts with their `0.14` in code.
+  - **Items 5 to 9 are built on branches upstream has not merged**, which we combined as `df014ab7` in `/just-dna-cache/preview-0.14/merge` (its docs are
+    one side's only, never a reference); wheels beside it and on whale (`~/lead-preview-wheels-df014ab7`). The tips are in the ROADMAP section's "State". When one lands on
+    `origin/0.14`: `git -C ../just-dna-format diff <tip> origin/0.14 -- <its files>`, then fix what moved. It still stamps itself 0.13.1.
+  - **Its whole suite is queued on whale** behind 0.43.5's, log `~/lead-preview-044-84701e0.log`, ends with `EXIT`. bc7ad40 was green on 5cce8eb7: 1364 passed, 14 skipped.
+  - **Decided on the way**: the Atlas half of `?variant_impact=` is reopened (its condition came true, RM658), under the caller's own `declared_use`, at most 20 alleles.
+    A claim's `ref` needs `registry project-claims` once per box after the move. `hart_2013`'s and the AVI tests: the AVI ones run only on october (whale has no copy).
+  - Selected tests: `sh scripts/whale-tests.sh tests/test_x.py ...` in the worktree (whale, 8 at a time). october is too loaded (150 to 200).
 - **0.43.2 is published, tagged (merge 532ce25; 1326 passed, 14 skipped) and live on both boxes** since about 05:59 CET. Counts are tallied and
   written by one thread: 240 of 240 page views counted on the polygon and 40 of 40 on production, where 0.43.1 counted 149 of 240.
   No operator step and no sweep. A box may move to the store from here on; what it waits for is desk #988.
@@ -77,7 +86,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **No sweep for 0.40.1, and none may be run casually after it**: enricher 0.12.3 declares `resolution.csv` derived
   differently (RM631), and that reason acts alone, so the next plain `upgrade --apply` re-publishes nearly every module.
   Leave it for the 0.13 adoption's sweep, which would do it anyway.
-- **D9, the HuggingFace store: branch `0.41`**, worktree `.worktrees/0.41` (locked), venv `/just-dna-cache/venvs/0.41`. The
+- **D9, the HuggingFace store: branch `0.41`**, worktree `.worktrees/0.41` (unlocked, all merged), venv `/just-dna-cache/venvs/0.41`. The
   design is in that branch's ROADMAP, under the item. **Everything is built**: index, keeper, offline reader, and since
   6a835a5 the commit per version (item 1) and the move, `registry fill-store` (item 8). Its dry run over a copy of
   production's catalog: 182 versions whole, no stored manifest unlike the catalog's, 1.45 GB, 33 commits.
@@ -107,7 +116,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     Left as a known limit: `declared_derivation_reason` gives a table of authored rows only no reason, so a future module
     of that shape with a `ref` would miss RM601's fill.
 - Waiting on others: the pm on V14's exemption (654055812).
-- Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
+- Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`; for the preview `~/lead-preview-{044,format,wheels}` and `~/lead-preview-cache` (23 GB, kept between runs), `~/lead-preview-wheels-df014ab7`.
 
 ## Open with the person
 

@@ -8,7 +8,7 @@ the rehearsal. What is known now:
 
 - **The sweep states `species: 9606`** in each module it re-publishes, except one its author closed, which keeps its closure and the
   warning `missing_species`. On 2026-12-24 that was 6 of production's 34 modules and 22 of the polygon's 65.
-- **A closure survives this sweep where the rows did not change.** Through 0.43 a sweep rewrote every `variants.csv` it carried, and
+- **A closure survives this sweep where the rows did not change.** Through 0.43.4 a sweep rewrote every `variants.csv` it carried, and
   the closure went with it.
 - **`registry project-claims` runs once per box after the move**: claims gain their reference allele, and an older projection has none.
 - **Whether signatures move is not known yet.** Read upstream's note at the cut; if they do, `registry rederive-signatures` runs

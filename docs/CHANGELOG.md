@@ -33,8 +33,6 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **`registry upgrade` states `species: 9606` on a module older than the field**, on a human build, when it re-publishes it, so the
   successor does not carry `missing_species` for good. `content_signature` does not move. It is never a reason to re-publish by itself.
   **A module its author closed is left as it is**: the added line would drop the closure, so it keeps the warning and reads as human.
-- **A sweep no longer rewrites a `variants.csv` with nothing to migrate.** It wrote other line ends and empty columns into it, which moved
-  the file's hash and dropped the author's closure. A module whose rows are migrated still loses it: its rows did change.
 
 - **`/check?variant_impact=` says which side of `impact_threshold` each allele is on** (upstream RM658): `sides` and `side_counts`. A score
   the snapshot cannot place is asked of AlphaGenome's Atlas on a live check, where the operator opened that leg, and only under a
@@ -47,6 +45,15 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **A bound polygenic score's terms are kept once fetched** (upstream RM551), in the lane `pgs`, so a second run needs no network. The lane
   answers `POST /lanes/pgs/...` like any other. The size limit is upstream's own now (`REGISTRY_PGS_MAX_ROWS` still sets it).
 - **A failed `alphagenome expression` pass says what it had found before it stopped** (upstream RM665).
+
+## [0.43.5] — 2026-12-24
+
+**Client surface:** unchanged.
+
+- **A sweep no longer drops an author's closure from a module it has nothing to migrate in.** `registry upgrade` rewrote every
+  `variants.csv` it re-published with other line ends and empty columns, which moves the file's hash, and a closure holds only over the
+  exact bytes. Such a file now goes through unchanged. A module whose rows are migrated still loses its closure: its rows did change.
+  Be on this release before the next `upgrade --apply`; nothing else asks for a sweep.
 
 ## [0.43.4] — 2026-12-24
 
