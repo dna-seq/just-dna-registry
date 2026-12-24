@@ -1520,7 +1520,7 @@ the rehearsal has passed and before production moves.
 
 ## S46 (a): the Atlas client where the AlphaGenome leg is opened (placed by the pm, 2026-12-24)
 
-**Built in 0.43.4**, RM659's inclusive cap with it: `[atlas]` resolves beside the lock (grpcio 1.86.1, protobuf 7.37.1), nothing conflicting.
+**Done in 0.43.4, residuals: none**: live on both servers with the client installed, each answering a live lookup (as of 2026-12-24 10:03 CET); RM659's inclusive cap with it: `[atlas]` resolves beside the lock (grpcio 1.86.1, protobuf 7.37.1), nothing conflicting.
 
 Measured as of 2026-12-24 06:13 CET: both servers have `REGISTRY_PROXY_ALPHAGENOME` on, and both answer the leg
 `closed_because` "this server has no Atlas client" (S46 (b), 222ca6d, in 0.43). The operator opened the leg on both boxes, so

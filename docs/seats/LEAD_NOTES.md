@@ -40,7 +40,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 09:20 CET)
+## Now (2026-12-24, 10:15 CET)
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
@@ -51,10 +51,14 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   leaves none. No operator step and no sweep.
 - **0.43.3 is published, tagged and live on both boxes** since about 09:11 CET (1330 passed, 14 skipped): modules are featured by name. **D13 is
   carried out** on production: `?group=featured` answers exactly the ten Generation-I ports, the namespace flag cleared (09:14 CET).
-- **Next, in order**: (1) patch 0.43.4: S46 (a), the `[atlas]` extra, with RM659's inclusive interval cap, on the 0.13.1 lock
-  (29aa3db, branch `deps/2026-12-24-format-0131`), both in ROADMAP; the boxes must then sync the extra, polygon first. RM601 asks the
-  next sweep to re-derive `resolution.csv`; no sweep for this patch. (2) the 0.44 preview branch from upstream `242dc246`, sized by the pm
-  in ROADMAP (a9a1cef).
+- **0.43.4 is published, tagged and live on both boxes** since about 09:50 CET (format 0.13.1; no sweep: the next one re-derives `resolution.csv` for
+  RM601). It carries the `atlas` extra (S46 (a)) and RM659's inclusive interval. **Installing the extra is a step per box**, once:
+  `REGISTRY_DEPLOY_EXTRAS="server compat atlas"` in `.env`, `uv sync --inexact --frozen --extra server --extra compat --extra atlas`, restart
+  the unit. Done on both by 10:03 CET; a live lookup answered on each (20 bases, 60 rows), and later moves keep the extra.
+- **Next: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14", 11 items, sized by the pm), on a branch and venv `0.44`, against wheels
+  built from upstream `242dc246` (in `../just-dna-format`, read-only; the page is `docs/PREVIEW_0_14.md` at `99eb40de`). The wheels go
+  into the venv only: no git or path source in a tracked file, and those commits still report 0.13.0.
+- The kit's v0.1.410 is held for the daily batch, due 2026-12-24 15:02 CET: `move-to-tag.py --take` then.
 - **0.43.2 is published, tagged (merge 532ce25; 1326 passed, 14 skipped) and live on both boxes** since about 05:59 CET. Counts are tallied and
   written by one thread: 240 of 240 page views counted on the polygon and 40 of 40 on production, where 0.43.1 counted 149 of 240.
   No operator step and no sweep. A box may move to the store from here on; what it waits for is desk #988.
