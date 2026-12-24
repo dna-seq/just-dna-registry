@@ -395,6 +395,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   lane). Policy put to the pm (654616009). **Answered** (pm 654617351, desk #972 option 2): the switch stands, no 0.13
   lane; relayed with a correction (654617718: a 0.13 client refuses `download` even by exact version; only raw HTTP on the
   files route serves 0.13 bytes). **Owed: send both subscribers the 0.14 deploy ETA as soon as its desk item lands (D10).**
+- **S45 answered and archived** (`d41fe67`, placed in 0.44 = format 0.14; just-dna-lite told 654618820). Inbox empty.
+  0.44's preview breakage goes upstream through this seat. **The 0.13.1 lock handed to the lead** (pm 654617817):
+  branch `deps/2026-12-24-format-0131` `29aa3db`, lock only, pushed (654619084); worktree unlocked.
 
 - **Local-only files go to a remote** (the person, 2026-12-14, in the corrections file): this seat's are on the
   private overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/liaison/local` (`e2852a8`), from
