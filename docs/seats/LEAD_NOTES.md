@@ -42,11 +42,15 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
-- **Next, urgent: 0.43.1, one SQLite connection shared by every worker thread** (`api/app.py`, `app.state.repo`). Reads that arrive
-  together fail with a 500 (`InterfaceError: bad parameter or other API misuse`, a manifest that does not decode): 133 on production
-  on 2026-12-23, first seen 2026-12-10, so older than 0.43. One shared connection is also one shared transaction. To settle by test: whether a
-  key lookup can return another request's row without raising. Count them:
-  `ssh whale-seats 'journalctl --user -u registry-production --since "1 day ago" -o cat | grep -c "unhandled error"'`.
+- **Urgent, under way: 0.43.1** (branch and worktree `0.43.1`, venv of `0.43`, cut at a4ed68f). Every release since the first ran
+  all requests on one SQLite connection, so requests running together read each other's rows: 500s, false 404s, another module's page,
+  **and a key read as another account's, with nothing raised** (890 of 140,000 lookups in a test). Now one connection per request.
+  Reproduced live on the polygon on 0.43.0: 16 readers for 10 s gave 50 errors, 6 false 404s, 3 wrong pages. No trace of harm: every
+  version with a recorded publisher (71 production, 131 polygon) was published by an account with the rights; a wrong *read* leaves none.
+  - Suite on whale: `/home/seats/lead-run-0.43.1.log`. Green: merge `--no-ff` into main, `release-tail.py publish 0.43.1 --commit M
+    --push --deploy` (a patch, ungated), repeat the burst of concurrent reads on the polygon, then production, count `unhandled error` in the journal.
+  - Then: tell correspondence (consumers should move), the pm and the person. `IndexKeeper._commits` (ROADMAP, the store) comes before
+    any box moves to the store.
 
 - **0.42 is done on both boxes**: 0.42.0 live since 20:52 CET, straight from 0.39.3; 64 of 64 and 33 of 33 republished, nothing held;
   `/upgrade/status` reads every module current on 0.13.0. `mitomap_miss` rebuilt after the sweeps (its old build is kept beside it).
