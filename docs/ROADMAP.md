@@ -1518,6 +1518,17 @@ only; production gets a fine-grained key that writes its one dataset and nothing
 more orgs from a box open to the internet. Only the person can make that key: a `**Your move:**` with the exact steps, once
 the rehearsal has passed and before production moves.
 
+## S46 (a): the Atlas client where the AlphaGenome leg is opened (placed by the pm, 2026-12-24)
+
+Measured as of 2026-12-24 06:13 CET: both servers have `REGISTRY_PROXY_ALPHAGENOME` on, and both answer the leg
+`closed_because` "this server has no Atlas client" (S46 (b), 222ca6d, in 0.43). The operator opened the leg on both boxes, so
+the extra is what that switch already asked for; turning the switch off instead would drop a leg somebody chose to serve.
+So: the registry gains an `atlas` extra passing `just-dna-enricher[atlas]` through, the boxes install it, and `/caches` reads
+`open: true` with an `alphagenome expression` derive answering on the polygon before production. The "we install no `[atlas]`
+extra" note beside the 0.7.2 pin is a fact about that release, not a rule, and is updated with the change. Lead's, in the
+next patch. If `[atlas]` does not resolve beside the lock (protobuf, RM254), that is the fork, and it comes back to the pm
+with what conflicts; the switch stays on and the leg stays honestly closed meanwhile.
+
 ## Next registry version (post-0.11)
 
 - **0.39's D3 residuals** (the pm, 2026-12-23, from the re-check behind `INTEGRATION_LEDGER.md`'s "0.39 under D3";
