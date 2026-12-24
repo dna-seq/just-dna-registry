@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from just_dna_format.integrity import IntegrityError, verify_manifest
 from just_dna_format.manifest import ModuleManifest
 
+from just_dna_registry.db.repository import Repository
 from just_dna_registry.services.publish import ingest_manifest
 
 
@@ -58,10 +59,10 @@ def test_health_degrades_instead_of_failing_when_the_catalog_is_unreachable(
     Injected on the repository rather than mocked at the route, so the real handler path — the one
     that chooses between reporting and propagating — is what runs.
     """
-    def boom() -> dict:
+    def boom(self: Repository) -> dict:
         raise sqlite3.OperationalError("database is locked")
 
-    monkeypatch.setattr(client.app.state.repo, "catalog_counts", boom)
+    monkeypatch.setattr(Repository, "catalog_counts", boom)
 
     resp = client.get("/health")
     assert resp.status_code == 200, "a sick catalog is a degraded report, not a dead endpoint"

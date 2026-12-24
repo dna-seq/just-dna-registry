@@ -12,16 +12,14 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from starlette.concurrency import run_in_threadpool
 
-from just_dna_registry.api.deps import get_repo, rate_limit, settings_dep
+from just_dna_registry.api.deps import on_own_repo, rate_limit, settings_dep
 from just_dna_registry.config import Settings
-from just_dna_registry.db.repository import Repository
 from just_dna_registry.models.api import UpgradeStatusReport
 from just_dna_registry.services.upgrade_status import STATES, upgrade_status
 
 router = APIRouter(tags=["ops"])
 
 SettingsDep = Annotated[Settings, Depends(settings_dep)]
-RepoDep = Annotated[Repository, Depends(get_repo)]
 
 
 @router.get(
@@ -32,7 +30,6 @@ RepoDep = Annotated[Repository, Depends(get_repo)]
 )
 async def upgrade_status_route(
     settings: SettingsDep,
-    repo: RepoDep,
     state: str | None = Query(None, pattern=f"^({'|'.join(STATES)})$",
                               description="Only items in this state; `counts` always covers all"),
     page: int = Query(1, ge=1),
@@ -44,5 +41,5 @@ async def upgrade_status_route(
     Reads the catalog and the run records on this box (one small JSON per `upgrade` run), never storage,
     on a threadpool worker."""
     return await run_in_threadpool(
-        upgrade_status, settings, repo, state=state, page=page, per_page=per_page
+        on_own_repo(settings, upgrade_status), settings, state=state, page=page, per_page=per_page
     )

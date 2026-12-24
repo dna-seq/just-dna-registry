@@ -13,11 +13,14 @@ so one addressed to an old name finds nothing, and the CLI's removals refuse an 
 A query filter and a claim resolve through `Repository.resolve_namespace` where they are read.
 """
 
+from pathlib import Path
 from urllib.parse import quote, unquote
 
+from starlette.concurrency import run_in_threadpool
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from just_dna_registry.config import API_PREFIX
+from just_dna_registry.db.repository import open_repository
 from just_dna_registry.models.api import ALIAS_HEADER
 
 #: The path prefixes whose next segment is a namespace.
@@ -38,6 +41,11 @@ def split_namespace(path: str) -> tuple[str, str, str] | None:
     return None
 
 
+def _current(db_path: Path, asked: str) -> str:
+    with open_repository(db_path) as repo:
+        return repo.resolve_namespace(asked)
+
+
 class NamespaceAliasMiddleware:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -52,7 +60,8 @@ class NamespaceAliasMiddleware:
             return
         prefix, segment, rest = found
         asked = unquote(segment)
-        current = scope["app"].state.repo.resolve_namespace(asked)
+        # On a worker, because a read waits out another connection's commit and this is the event loop.
+        current = await run_in_threadpool(_current, scope["app"].state.settings.db_path, asked)
         if current == asked:
             await self.app(scope, receive, send)
             return

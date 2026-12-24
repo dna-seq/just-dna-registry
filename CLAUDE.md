@@ -927,6 +927,11 @@ running server, and one direction arms a delete endpoint on production data.
   `valid: true` for a name the claim then refused (S6). It now carries `requires_allow_test_data` and
   a warning instead — *not* `valid: false`, because the name is genuinely claimable with the flag, and
   flipping the field would be the same contradiction rewritten backwards.
+- **A database connection belongs to one request, never to the app** (0.43.1). `get_repo` opens and closes it; work handed to
+  another thread takes its own through `on_own_repo`, because a request that times out closes its repository under a running
+  worker. One shared connection answered lookups with another request's row and raised nothing, a key's account included.
+  `app.state.repo` is boot's and the tests'; `tests/test_request_isolation.py` fails on a route that reads it. A write nobody commits
+  is rolled back at the request's end and logged, where another request's commit used to land it.
 - **Every `registry` command is a maintenance run** (0.28.1, `maintenance.py`), opened in the CLI's
   dispatch so a new command inherits it: its log, the catalog snapshot taken before it acts (sqlite's
   backup API into a temp file, then gzipped), and a journal of every stored file it adds, overwrites or

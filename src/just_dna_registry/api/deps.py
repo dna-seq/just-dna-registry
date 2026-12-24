@@ -5,15 +5,17 @@ Auth is MVP-simple (SPEC decision): a pre-issued API key in `Authorization: Bear
 resolves to an account; publishing under a namespace requires that account to own it.
 """
 
+import functools
 import logging
 import math
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, Header, HTTPException, Query, Request, status
 
 from just_dna_registry.config import Settings
-from just_dna_registry.db.repository import Repository
+from just_dna_registry.db.repository import Repository, open_repository
 from just_dna_registry.jwtauth import decode_jwt
 from just_dna_registry.permissions import OWN_FALLBACK, Capability, higher_role, role_has
 from just_dna_registry.storage.base import StorageBackend
@@ -21,8 +23,26 @@ from just_dna_registry.storage.base import StorageBackend
 logger = logging.getLogger("registry.auth")
 
 
-def get_repo(request: Request) -> Repository:
-    return request.app.state.repo
+def get_repo(request: Request) -> Iterator[Repository]:
+    """This request's own repository, closed when the request ends (`open_repository` says why it is never shared).
+
+    A worker that can outlive its request takes one of its own (`on_own_repo`): this one is closed under it."""
+    with open_repository(request.app.state.settings.db_path) as repo:
+        yield repo
+        if repo.conn.in_transaction:  # a write nobody committed: another request's commit used to land it by chance
+            logger.error("%s %s left a write uncommitted; it is rolled back", request.method, request.url.path)
+
+
+def on_own_repo[T](settings: Settings, fn: Callable[..., T]) -> Callable[..., T]:
+    """`fn` with `repo=` opened inside the worker that runs it, for work handed to another thread.
+
+    A request that times out or hangs up closes its own repository, and the thread goes on to the end."""
+    @functools.wraps(fn)
+    def run(*args: Any, **kwargs: Any) -> T:
+        with open_repository(settings.db_path) as repo:
+            return fn(*args, repo=repo, **kwargs)
+
+    return run
 
 
 def get_storage(request: Request) -> StorageBackend:
