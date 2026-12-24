@@ -23,7 +23,9 @@
 #
 # A preview of an upstream minor not cut yet: WHEELS=DIR installs that folder's wheels over the synced environment, and
 # FORMAT_REF=COMMIT names the upstream commit they were built from, for the examples. Its result reads `preview-green` or
-# `preview-red`, which `release-tail.py publish` never takes for a release's suite.
+# `preview-red`, which `release-tail.py publish` never takes for a release's suite. This is the one place `uv pip install`
+# is used: preview wheels carry the released version number, so no pin or lock can name them, and any plain `uv sync`
+# or `uv run` puts PyPI's back without a word. PROBE=module:name is imported first and stops the run where that happened.
 #
 # $RUN (default ~/lead-run-VERSION) keeps the logs; the cache copy is removed at the end unless KEEP_CACHE=1, since
 # whale is shared (17 GB).
@@ -50,6 +52,9 @@ nice -n 18 uv sync -q --group dev --extra server --extra compat || { echo "uv sy
 if [ -n "$WHEELS" ]; then
   [ -n "${FORMAT_REF:-}" ] || { echo "WHEELS needs FORMAT_REF, the upstream commit they were built from"; exit 2; }
   uv pip install -q --no-deps --reinstall "$WHEELS"/*.whl || { echo "the preview wheels did not install"; exit 3; }
+  probe=${PROBE:-just_dna_format.manifest:module_species}
+  uv run --no-sync python -c "import importlib, sys; m, n = sys.argv[1].split(':'); getattr(importlib.import_module(m), n)" \
+    "$probe" || { echo "the installed packages are not the preview's: no $probe"; exit 3; }
   echo "preview wheels: $WHEELS"
 fi
 
