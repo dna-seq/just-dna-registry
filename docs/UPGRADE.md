@@ -1,5 +1,18 @@
 # Contract upgrades & the stale-module procedure
 
+## 0.44 — format 0.14 (operator note — a draft, unrun: upstream has not cut 0.14)
+
+A coordinated cut: all three tiers at 0.14.0. A 0.13 reader refuses 0.14 output, so both boxes and `registry-client` move before
+anything is compiled with it: the release, then its sweep, the same night. Unrun; the commands and their times are filled in from
+the rehearsal. What is known now:
+
+- **The sweep states `species: 9606`** in each module it re-publishes, except one its author closed, which keeps its closure and the
+  warning `missing_species`. On 2026-12-24 that was 6 of production's 34 modules and 22 of the polygon's 65.
+- **A closure survives this sweep where the rows did not change.** Through 0.43 a sweep rewrote every `variants.csv` it carried, and
+  the closure went with it.
+- **Whether signatures move is not known yet.** Read upstream's note at the cut; if they do, `registry rederive-signatures` runs
+  before the sweep, as in 0.42.
+
 ## 0.43 — what a module was drafted from (operator note — one command per box; run on 2026-12-24)
 
 No sweep and no new module versions. After the move, on each box, from its deployment folder:
