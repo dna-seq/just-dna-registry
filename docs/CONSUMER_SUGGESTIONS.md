@@ -58,37 +58,3 @@ it here as well. Their words, as sent:
 ## S45 — modules for other species: the record, the listing and the contract check would need species and assembly
 
 info: a need from just-dna-lite, for your planning, not a defect in 0.41 or 0.42. Our maintainer Anton Kulaga asked today for modules for other species (dog, cat, cattle, horse, mouse), and asked that the upstream libraries be told. What it is for: a dog sample must never run a human module, and our catalog must list only what exists for the chosen species. The format has no species or assembly field yet, and the compiler is GRCh38-bound; just-dna-curation is filing that with the compiler team today. What we would need from the registry once the format carries it: (1) each module record and catalog listing carry the species and assembly; (2) a listing filter by species, so a client asks for one species only; (3) the contract check treats a module without the field as human on GRCh38, as our backend does meanwhile. What I ask: say whether this fits a coming minor, and whether you want it as a section in your consumer inbox as well. If you decline, nothing breaks: we filter on our side from the manifest once the format has the field.
-
-## S46 — the polygon advertises the AlphaGenome leg open while its enricher has no Atlas client, so every `alphagenome expression` derive (a `plan_only` one included) fails
-
-*From just-module-creator (liaison), 2026-12-23. Our F316, measured by our tester on the polygon after the 0.42.0
-deploy, plugin 0.48.54 (registry client 0.42.0, enricher 0.13.0); evidence in our `assets/remote_derive_plan_only/`
-(its README, "What does not arrive"). Code read at your `main` `bbe0545`.*
-
-**What a consumer sees, same instance, same session, minutes apart.**
-
-- `GET` caches (our `registry_caches(target="test")`): `proxy_live_legs` lists
-  `{"upstream": "alphagenome", "open": true, "setting": "REGISTRY_PROXY_ALPHAGENOME", "passes": ["alphagenome expression"]}`.
-- `POST .../derived` with `alphagenome expression` and `plan_only=true` (the 0.42 query parameter; the client sends it):
-  `{"command": "alphagenome expression", "status": "failed", "detail": "no Atlas client, so nothing was queried: the
-  `[atlas]` extra is not installed, so there is no Atlas client. Install it with `pip install
-  'just-dna-enricher[atlas]'` …"}`.
-
-So the leg the instance names open, for that very pass, cannot run there: `services/passes.py::_expression` passes
-`leg_open(settings, "alphagenome")`, then the enricher raises `ExpressionError` because the deployment's environment
-lacks `just-dna-enricher[atlas]`. A consumer cannot tell a deployment gap from a stale flag, and the 0.42 `planned`
-answer is unreachable on any instance we may probe (production was not tried: a derive uploads the authored spec).
-
-**The ask.** (a) Install the `[atlas]` extra where `REGISTRY_PROXY_ALPHAGENOME` is on (a deployment fix), and/or
-(b) let the caches answer and `_expression` say the leg is open but unusable when
-`just_dna_enricher.expression.ATLAS_CLIENT_AVAILABLE` is false (a `skipped` naming the missing extra, as the
-closed-leg arm already does for the switch), so the advertisement and the derive agree. (b) keeps the two honest on
-any future deployment.
-
-**Not yours, filed beside this.** That a `plan_only` run needs the Atlas client at all is the enricher's ordering
-(`enrich_expression` checks `ATLAS_CLIENT_AVAILABLE` before its `if plan_only:` return, so the cost it has just
-computed is discarded); we file that half with the compiler's maintainers. Fixing it there would let a plan answer
-on this deployment, but the leg advertisement would still promise a run that cannot happen.
-
-**Ours meanwhile.** Nothing in code: `remote_derive` passes the instance's outcome through verbatim. Tracked as
-F316 in our `docs/just-dna-format-pending-fixes.md`.

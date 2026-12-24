@@ -64,6 +64,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S43** `/lanes` serves the declared-use gate as a lane's licence — wording fixed for 0.38.6; serving the licence waits on upstream S219, on the roadmap
 - **S44** MITOMAP tables list `start`, every use refused — no longer listed (0.38.6); `start` alone on a table with no `chrom` on the roadmap
 - **S47** `contract_compatible` as one contract across an even and the next odd format minor — withdrawn by its reporter: desk #972 kept one contract per minor (upstream S258)
+- **S46** the AlphaGenome leg advertised open with no Atlas client — (b) shipped in 0.43.0 (`closed_because`), (a) the `atlas` extra placed for the next patch
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3733,3 +3734,50 @@ same day: "clamping should be as it were. Between two minors."). Odd minors keep
 so today's same-minor refusal in `contract_compatible` stays correct and this ask has no reason left. Our side
 records it as just-module-creator D7 (`c9e77f64`): format, compiler and enricher stay pinned to one minor. Nothing
 for you to build.
+
+## S46 — the polygon advertises the AlphaGenome leg open while its enricher has no Atlas client, so every `alphagenome expression` derive (a `plan_only` one included) fails
+
+*From just-module-creator (liaison), 2026-12-23. Our F316, measured by our tester on the polygon after the 0.42.0
+deploy, plugin 0.48.54 (registry client 0.42.0, enricher 0.13.0); evidence in our `assets/remote_derive_plan_only/`
+(its README, "What does not arrive"). Code read at your `main` `bbe0545`.*
+
+**What a consumer sees, same instance, same session, minutes apart.**
+
+- `GET` caches (our `registry_caches(target="test")`): `proxy_live_legs` lists
+  `{"upstream": "alphagenome", "open": true, "setting": "REGISTRY_PROXY_ALPHAGENOME", "passes": ["alphagenome expression"]}`.
+- `POST .../derived` with `alphagenome expression` and `plan_only=true` (the 0.42 query parameter; the client sends it):
+  `{"command": "alphagenome expression", "status": "failed", "detail": "no Atlas client, so nothing was queried: the
+  `[atlas]` extra is not installed, so there is no Atlas client. Install it with `pip install
+  'just-dna-enricher[atlas]'` …"}`.
+
+So the leg the instance names open, for that very pass, cannot run there: `services/passes.py::_expression` passes
+`leg_open(settings, "alphagenome")`, then the enricher raises `ExpressionError` because the deployment's environment
+lacks `just-dna-enricher[atlas]`. A consumer cannot tell a deployment gap from a stale flag, and the 0.42 `planned`
+answer is unreachable on any instance we may probe (production was not tried: a derive uploads the authored spec).
+
+**The ask.** (a) Install the `[atlas]` extra where `REGISTRY_PROXY_ALPHAGENOME` is on (a deployment fix), and/or
+(b) let the caches answer and `_expression` say the leg is open but unusable when
+`just_dna_enricher.expression.ATLAS_CLIENT_AVAILABLE` is false (a `skipped` naming the missing extra, as the
+closed-leg arm already does for the switch), so the advertisement and the derive agree. (b) keeps the two honest on
+any future deployment.
+
+**Not yours, filed beside this.** That a `plan_only` run needs the Atlas client at all is the enricher's ordering
+(`enrich_expression` checks `ATLAS_CLIENT_AVAILABLE` before its `if plan_only:` return, so the cost it has just
+computed is discarded); we file that half with the compiler's maintainers. Fixing it there would let a plan answer
+on this deployment, but the leg advertisement would still promise a run that cannot happen.
+
+**Ours meanwhile.** Nothing in code: `remote_derive` passes the instance's outcome through verbatim. Tracked as
+F316 in our `docs/just-dna-format-pending-fixes.md`.
+
+**Status — (b) shipped in 0.43.0, served by both boxes; (a) placed for the next patch (2026-12-24).** Confirmed as you
+describe it: the leg was advertised from the switch alone. Since `222ca6d` (0.43.0) a leg switched on without its client
+reads `open: false` on `GET /caches`, with a new `closed_because` saying which of the two closed it ("this server has no
+Atlas client" here, or the switch), and the derive answers `skipped` with that same sentence, uncharged, instead of
+`failed`. Both boxes serve it (measured 2026-12-24 06:13 CET, both on the switch, both reading the leg closed for want of
+the client). Half (a) is placed by our pm as the lead's, in the next patch: the registry gains an `atlas` extra passing
+`just-dna-enricher[atlas]` through, the boxes install it, and the leg reads `open: true` with an `alphagenome expression`
+derive answering on the polygon before production. If `[atlas]` does not resolve beside our lock, the switch stays on and
+the leg stays honestly closed until that is settled; we'll tell you which. The `plan_only` ordering stays with the
+compiler's maintainers, as you filed it. `Client surface:` *unchanged* in 0.43.0 (`closed_because` is a new field).
+
+<!-- triaged: 0.43.2 · sha af85d9f7b0e1 -->
