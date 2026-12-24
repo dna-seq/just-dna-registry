@@ -63,6 +63,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S42** on the polygon the dry runs counted another account's copy as a duplicate the publish allows — one scoped query for gate and dry runs, shipped 0.38.4
 - **S43** `/lanes` serves the declared-use gate as a lane's licence — wording fixed for 0.38.6; serving the licence waits on upstream S219, on the roadmap
 - **S44** MITOMAP tables list `start`, every use refused — no longer listed (0.38.6); `start` alone on a table with no `chrom` on the roadmap
+- **S47** `contract_compatible` as one contract across an even and the next odd format minor — withdrawn by its reporter: desk #972 kept one contract per minor (upstream S258)
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
