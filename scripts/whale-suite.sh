@@ -21,6 +21,10 @@
 #    HEAD:pyproject.toml HEAD:uv.lock`. `release-tail.py publish` reads it and refuses a commit whose trees differ,
 #    so docs-only commits after the suite do not need a second one. Exit 0 only when green.
 #
+# A preview of an upstream minor not cut yet: WHEELS=DIR installs that folder's wheels over the synced environment, and
+# FORMAT_REF=COMMIT names the upstream commit they were built from, for the examples. Its result reads `preview-green` or
+# `preview-red`, which `release-tail.py publish` never takes for a release's suite.
+#
 # $RUN (default ~/lead-run-VERSION) keeps the logs; the cache copy is removed at the end unless KEEP_CACHE=1, since
 # whale is shared (17 GB).
 set -u
@@ -37,9 +41,17 @@ mkdir -p "$RUN" "$CACHE"
 rm -rf "$RUN"/files "$RUN"/result "$RUN"/rerun.* "$RUN"/failed.txt
 mkdir -p "$RUN/files"
 trees=$(git -C "$CLONE" rev-parse HEAD:src HEAD:tests HEAD:pyproject.toml HEAD:uv.lock | tr '\n' ' ')
+WHEELS=${WHEELS:-}
+kind=""
+[ -n "$WHEELS" ] && kind="preview-"
 echo "suite $VERSION on $(git -C "$CLONE" rev-parse --short HEAD), $(date -u +%FT%TZ)"
 
 nice -n 18 uv sync -q --group dev --extra server --extra compat || { echo "uv sync failed"; exit 3; }
+if [ -n "$WHEELS" ]; then
+  [ -n "${FORMAT_REF:-}" ] || { echo "WHEELS needs FORMAT_REF, the upstream commit they were built from"; exit 2; }
+  uv pip install -q --no-deps --reinstall "$WHEELS"/*.whl || { echo "the preview wheels did not install"; exit 3; }
+  echo "preview wheels: $WHEELS"
+fi
 
 for d in "$LANES"/*; do
   case "$(basename "$d")" in alphagenome_avi|opentargets|*.pre-*) continue ;; esac
@@ -49,13 +61,14 @@ echo "lanes copied: $(du -sh "$CACHE" | cut -f1)"
 
 FORMAT=${FORMAT:-$HOME/lead-format}
 tag=v$(awk '/^name = "just-dna-format"$/ {getline; gsub(/"/, "", $3); print $3; exit}' "$CLONE/uv.lock")
+tag=${FORMAT_REF:-$tag}
 [ -d "$FORMAT/.git" ] || git clone -q https://github.com/dna-seq/just-dna-format.git "$FORMAT"
 git -C "$FORMAT" fetch -q --tags origin && git -C "$FORMAT" checkout -q --detach "$tag" \
   || { echo "no just-dna-format checkout at $tag"; exit 5; }
 export JUST_DNA_FORMAT_CHECKOUT="$FORMAT"
 echo "just-dna-format examples at $tag"
 
-uv run --no-sync ruff check . > "$RUN/ruff.log" 2>&1 || { tail -n 20 "$RUN/ruff.log"; echo "red $trees" > "$RUN/result"; exit 1; }
+uv run --no-sync ruff check . > "$RUN/ruff.log" 2>&1 || { tail -n 20 "$RUN/ruff.log"; echo "${kind}red $trees" > "$RUN/result"; exit 1; }
 
 # Slowest first; a file the last run did not time goes to the front, since nothing says it is short.
 touch "$TIMES"
@@ -111,9 +124,9 @@ if [ $verdict = green ] && [ -s "$RUN/failed.txt" ]; then
   done < "$RUN/failed.txt"
 fi
 [ -n "$flaky" ] && echo "flaky (failed in the queue, passed alone):$flaky"
-echo "$verdict $trees" > "$RUN/result"
+echo "$kind$verdict $trees" > "$RUN/result"
 [ -n "$flaky" ] && echo "flaky$flaky" >> "$RUN/result"
 [ "${KEEP_CACHE:-0}" = 1 ] || rm -rf "$CACHE"
 rm -rf "$RUN"/files/*/bt "$RUN"/btr
-echo "result: $verdict"
+echo "result: $kind$verdict"
 [ $verdict = green ]
