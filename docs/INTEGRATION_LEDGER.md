@@ -79,3 +79,10 @@ surface:` unchanged. 0.43.3 kept the card's `featured` field and moved what sets
 CET). 0.43.4 opened the AlphaGenome leg on both boxes (S46 (a)), which is proxy parity under D3: `/caches` reads it
 `open: true` and a live interval answered on each (the lead, 10:03 CET), and RM659's inclusive interval changes which
 requests a server accepts, not the shape of any answer. 0.43.5 changes sweep behaviour only. The next note is 0.44's (D4).
+
+**0.44 preview, subscriber reports (D8), as of 2026-12-24 evening.** just-module-creator ran the preview note at `2db165e`
+against upstream 0.14 at `21335023`: 1691 passed, 16 failed, every failure one of their own field guards meeting a new
+field (`declined`, `spellable_deletions`, `sides`, `replayed`, `gwas_summary_stats`, lane fields); "nothing in the note
+blocks us". Triage: **blocks nothing**, their adoption is theirs. Their S48 (a `plan_only` expression derive over the cap
+answered `planned`, the refusal only in prose) is built on `0.44` (7b1091a), so it ships with the cut. just-dna-lite has
+not reported on this preview yet.
