@@ -390,6 +390,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   `publish.py:793` read not run, RM662 and the rest). 0.14 preview page confirmed (654613558) and passed to pm and lead
   (654613651). 0.43.2 to jmc (654613958) and the secretary for just-dna-lite (654614094). **S46 answered and archived**
   (`d06672a`), jmc and pm told; **owed: tell jmc when the leg reads `open: true`** (the lead's `atlas` extra, next patch).
+- **just-dna-lite's 0.14 question** (654615186, via the secretary): does a 0.13 app keep a store after 0.14? Facts
+  answered (654615900: client refuses a minor away, `latest` moves, 0.13 builds fetchable by exact version, no parallel
+  lane). Policy put to the pm (654616009). **Owed: the pm's answer back to them through the secretary.**
 
 - **Local-only files go to a remote** (the person, 2026-12-14, in the corrections file): this seat's are on the
   private overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/liaison/local` (`e2852a8`), from
