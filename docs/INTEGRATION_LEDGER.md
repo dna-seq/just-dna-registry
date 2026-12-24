@@ -63,3 +63,13 @@ anchor each: `drafted_copies` is served (`models/api.py`, `console/src/types.ts`
 draft report; `verify_lanes` is used in `services/enrich.py`; `live_asked` is read as a member. Both boxes still
 need deploying and sweeping, which is the person's desk item, not D3.
 
+
+## Our own notes (D4)
+
+**0.43 under D4: done** (2026-12-24, read against `main` at 97c8cd1). 0.43 adopts no upstream minor and moves no call, so it
+needed a note only for its two new answer fields; `docs/INTEGRATION_0_43.md` carries both, and each reaches the server
+model (`models/api.py`), the console's types and `API-REFERENCE.md`'s 0.43 stamp: `drafted_from` on the module detail
+(S24; a store read answers `null`, said in the note) and `closed_because` on `/caches`' live legs (S46 (b)). 0.43.1 and
+0.43.2 move no client surface and need none; the request-isolation fault 0.43.1 fixes reaches self-hosted servers, and
+correspondence relays the move to them. Per-module featuring (D13, 0.43.3) adds a flag on a field the card already has;
+it needs a line in the next note only if the card or `catalog_index` gains a field.
