@@ -1539,8 +1539,55 @@ a registry-stamped module's `content_signature` across a recompile).
 ## 0.44: adopting upstream 0.14 (placed by the pm, 2026-12-24, from the preview at 99eb40de, D5 and D6)
 
 The preview: `docs/PREVIEW_0_14.md` at just-dna-compiler `99eb40de`; a preview branch starts from `242dc246` (species and
-build, our S45), whose commits still report 0.13.0, so preview branches only. The pm sizes it from that page as 0.42 was
-sized; the lead builds the preview branch meanwhile.
+build, our S45), whose commits still report 0.13.0, so preview branches only. The lead owns it; it is `unattended`, built
+on a preview branch now and moved to the released floors at upstream's cut (D5). It answers S45 (other species), which our
+inbox holds from just-dna-lite. Sized by the pm on 2026-12-24 from that page; where `INTEGRATION_0_14` differs, it wins
+and this list is corrected.
+
+**The cut**
+1. **A lockstep, readers first.** All three tiers floor at `>=0.14.0`; the server, `registry-client` and the console move
+   together, and `UPGRADE.md` gets an operator section. New closed members a 0.13 reader refuses: warning codes
+   `missing_species`, `missing_genome_build`, `unknown_genome_build`, `meta_count_unreachable`,
+   `unplaced_mirrored_genotype`; phase `trans`; `literature.csv` `quote_source=supplement`; and
+   `VerificationRecord.missing_ref_count`. The sweep's type table and the console read each code as a member, `other`
+   for one they do not know (as in 0.42).
+2. **Species, read through `module_species`, never the raw key** (RM652, RM666, RM667). The card, the version list and
+   the listing carry `species`, its `source` (`stated`, `pre_0_14_default`, `genome_build`, `unknown`) and the build;
+   `GET /modules` gains `?species=` (a taxon id), where `unknown` matches nothing; `catalog_index` carries the field or
+   names it in `EXCLUDED_*` (D9); the console shows species beside the build. A duplicate is still told by
+   `content_signature` (stating `9606` leaves it alone; a stated dog taxon moves it), never by `artifact.digest`.
+3. **A non-human module is withheld from a client older than 0.14** (upstream: a 0.13 reader drops the species without a
+   word). The guarded calls already refuse a 0.13 client; what stays to decide is the unguarded routes and a request
+   with no `X-Format-Version` (a browser, the console, `curl`). The lead decides and says it in the note.
+4. **`SpeciesMismatch` is the caller's error.** On `/check`, `/derived` and `/drafts`, a human-only pass asked of a
+   non-human module answers `422 species_mismatch` naming the pass, from its own arm above any `ValueError` arm (the
+   subclass-order rule). At publish, the human-only passes are asked `require_species` first and reported skipped with
+   the reason, never a refusal of the publish (a skip is not a gate).
+5. **The new optional files are stored, attested, served and verified**: `meta_rules.parquet` (RM28, RM587) and
+   `gwas_summary_stats.parquet` with its `.csv`, a derived table that travels in `derived/` (RM609). Check
+   `RECOGNIZED_SPEC_FILES` and the `SIGNATURE_INPUTS` disjointness test before the `.csv` goes in `derived/`.
+6. **The claims projection compares `ref` as well as the genotype** for pharm rows, and never matches a positionless
+   row on rsID and genotype (RM533, RM673): a deletion row otherwise reads as two copies. `unplaced_mirrored_genotype`
+   is read by code.
+7. **`/check?variant_impact=` passes the caller's `declared_use`** to `check_variant_impact` (RM668, RM672), never one
+   of ours; `VariantImpactResult.sides` (RM658) reaches the report, the CLI renderer and the console.
+8. **Proxy parity (D3).** The `pgs` lane (RM551, RM552, RM574) is served by `POST /lanes/...` or exempted with a reason,
+   and `warm-caches` provisions it, so bound scores run offline; `CacheLane.licence_sources` (RM583) reaches `GET /caches`;
+   `download.published_release(lane)` and `CacheFileVerification.cause` (RM628) replace what we derive ourselves where
+   they answer the same question; a new producer or lane fails `test_proxy_coverage.py` until placed.
+9. **Smaller reads.** `RsidStatus.replayed` (RM633) turns the *cannot say* in the 0.39 replay note into an answer;
+   `EnrichmentResult.spellable_deletions` (RM656) reaches `/check`; `ExpressionError.result` (RM665) is read in
+   `services/passes.py`; `CpicRecommendation.activity_score` is text or `None` (RM642) and no skip text is matched
+   (RM625); `draft-model-terms`' new flags (RM626, RM620) pass through `/drafts` where it offers that drafter.
+10. **The sweep and an unstated species.** Recompiled by 0.14, every pre-0.14 module would carry `missing_species` in an
+    immutable manifest. The pm's default: the sweep states `species: 9606` where `module_species` read
+    `pre_0_14_default`, only if a test shows `content_signature` unchanged by it (upstream measured that); else the
+    warning stays and is counted. The lead measures and reports which.
+11. **D4: our note `INTEGRATION_0_44.md`**, the API reference's stamp, `console/src/types.ts`, and the `Client surface:`
+    line (`list_modules` gains `species`).
+
+Not built upstream, nothing to code: GTEx expression (RM555), the offline GWAS Catalog lane (RM607, RM608), RM669,
+RM266, codes on errors (RM378).
 
 - **Readers move first.** A 0.13 reader refuses a 0.14 manifest (it lacks `species` and carries new warning codes), so
   both boxes and `registry-client` are on 0.14 before anything is compiled with it: the minor, then its sweep, the same
