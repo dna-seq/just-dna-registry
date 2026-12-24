@@ -77,6 +77,9 @@ CREATE TABLE IF NOT EXISTS modules (
     search_hits    INTEGER NOT NULL DEFAULT 0,
     created_at     TEXT NOT NULL DEFAULT '',
     updated_at     TEXT NOT NULL DEFAULT '',
+    -- This module's own featured flag (D13). Not named `featured`: a listing answers that name for "this or its
+    -- namespace's", and sqlite3.Row gives the first column of a name.
+    module_featured INTEGER NOT NULL DEFAULT 0,
     UNIQUE(namespace, name)
 );
 
@@ -321,6 +324,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         # than `NOT NULL DEFAULT ''`, because *no override* and *an override that is blank* are two
         # states a reader has to tell apart — the first shows `description`, the second shows nothing.
         conn.execute("ALTER TABLE modules ADD COLUMN short_description TEXT")
+    if "module_featured" not in mod_cols:
+        conn.execute("ALTER TABLE modules ADD COLUMN module_featured INTEGER NOT NULL DEFAULT 0")
 
     ver_cols = {row["name"] for row in conn.execute("PRAGMA table_info(versions)").fetchall()}
     if "needs_upgrade" not in ver_cols:

@@ -486,6 +486,7 @@ registry-client rotate-key --env-file .env --env-var REGISTRY_TOKEN   # holder t
 registry revoke-key <key>                            # invalidate a leaked key
 registry revoke-account <account> [--yes]            # invalidate all of an account's keys
 registry feature <ns> / unfeature <ns>               # curate: float a namespace to the top
+registry feature-module <ns> <name>... / unfeature-module <ns> <name>...   # the same, module by module (0.43.3)
 registry blacklist <ns> / unblacklist <ns>           # moderate: hide from default listings
 registry remove-version <ns> <name> <v> [--yes]      # hard-delete ONE version (not yank)
 registry remove-module <ns> <name> [--yes]           # hard-delete a whole module (all versions)

@@ -36,6 +36,39 @@ def test_featured_floats_to_top_and_filters(
     assert _names(only) == {"longevity"}
 
 
+def test_a_module_is_featured_by_name_without_its_namespace(
+    client: TestClient, repo: Repository, seed: Callable[..., ModuleManifest]
+) -> None:
+    _two_namespaces(repo, seed)
+    seed("other", "aaa", "1.0.0", genes=["LPA"], categories=["y"], created_at="2025-01-01T00:00:00Z")
+
+    def featured() -> set[str]:
+        """What four readings agree on: the filter, the tab, the card, the detail."""
+        items = client.get("/api/v1/modules?sort=name").json()["items"]
+        flags = [i["featured"] for i in items]
+        assert len(items) == 3 and flags == sorted(flags, reverse=True), "featured first"
+        named = {i["name"] for i in items if i["featured"]}
+        details = {i["name"] for i in items if client.get(f"/api/v1/modules/{i['namespace']}/{i['name']}").json()["featured"]}
+        assert named == details == _names(client.get("/api/v1/modules?featured=true").json())
+        assert named == _names(client.get("/api/v1/modules?group=featured").json())
+        return named
+
+    assert featured() == set()
+    assert repo.set_modules_featured("other", ["othermod", "nope"], True) == ["nope"]
+    assert featured() == set(), "one unknown name sets none"
+    assert repo.set_modules_featured("other", ["othermod"], True) == []
+    assert featured() == {"othermod"}
+    seed("other", "othermod", "1.1.0", genes=["LPA"], categories=["y"], created_at="2025-02-01T00:00:00Z")
+    assert featured() == {"othermod"}, "a new version keeps it"
+
+    assert repo.set_namespace_flags("other", featured=True)
+    assert featured() == {"othermod", "aaa"}
+    assert repo.set_namespace_flags("other", featured=False)
+    assert featured() == {"othermod"}
+    assert repo.set_modules_featured("other", ["othermod"], False) == []
+    assert featured() == set()
+
+
 def test_blacklist_hides_from_default_but_reachable_directly(
     client: TestClient, repo: Repository, seed: Callable[..., ModuleManifest]
 ) -> None:

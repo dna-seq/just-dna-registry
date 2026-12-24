@@ -1004,8 +1004,35 @@ def feature(namespace: str) -> None:
 
 @app.command()
 def unfeature(namespace: str) -> None:
-    """Clear a namespace's featured flag."""
+    """Clear a namespace's featured flag. Its modules featured by name stay featured."""
     _set_flag(namespace, featured=False)
+
+
+def _feature_modules(namespace: str, names: list[str], featured: bool) -> None:
+    settings = get_settings()
+    namespace = _current_namespace(settings, namespace)
+    repo = Repository(connect(settings.db_path))
+    absent = repo.set_modules_featured(namespace, names, featured)
+    if absent:
+        typer.echo(f"no such module in {namespace}: {', '.join(absent)}; nothing changed")
+        raise typer.Exit(code=1)
+    for name in names:
+        typer.echo(f"{namespace}/{name}: featured={featured}")
+    flags = repo.namespace_flags(namespace)
+    if flags and flags["featured"]:
+        typer.echo(f"{namespace} is featured whole, so every module in it still reads as featured (`unfeature {namespace}`)")
+
+
+@app.command("feature-module")
+def feature_module(namespace: str, names: list[str]) -> None:
+    """Mark modules of a namespace featured, by name (they float to the top of listings)."""
+    _feature_modules(namespace, names, True)
+
+
+@app.command("unfeature-module")
+def unfeature_module(namespace: str, names: list[str]) -> None:
+    """Clear modules' own featured flag. One in a featured namespace still reads as featured."""
+    _feature_modules(namespace, names, False)
 
 
 @app.command()

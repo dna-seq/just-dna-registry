@@ -37,7 +37,7 @@ class GroupInfo(BaseModel):
 # The catalog-wide group registry. `key` is the `?group=` value; order is the suggested tab order.
 GROUPS: list[GroupInfo] = [
     GroupInfo(key="all", label="All", description="Everything published (test/sandbox spaces excluded)."),
-    GroupInfo(key="featured", label="Featured", description="Namespaces curated by the operators."),
+    GroupInfo(key="featured", label="Featured", description="Chosen by the operators."),
     GroupInfo(key="curated", label="Curated", description="Has an owner-highlighted review with verdict verified from outside its namespace."),
     GroupInfo(key="popular", label="Popular", description="Most viewed, downloaded, and starred."),
     GroupInfo(key="new", label="New", description="Most recently updated."),
