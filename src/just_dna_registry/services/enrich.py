@@ -2378,7 +2378,24 @@ def _run_enrichment_passes(
         from just_dna_registry.services.lane_checks import run_lane_legs
 
         run_lane_legs(legs, report, spec_dir, settings, offline=offline, declared_use=declared_use)
+    _scrub_pass_prose(report, settings)
     return report
+
+
+def _scrub_pass_prose(report: EnrichmentReport, settings: Settings) -> None:
+    """Take this box's paths out of what the optional passes say, as `lane_checks` does for its own legs (0.43.6).
+
+    A pass that finds no snapshot names the folder it looked in, and its adapter passes the sentence on. One place
+    rather than one per adapter, so a pass added to the report is covered by being in this tuple."""
+    from just_dna_registry.services.runs import PathScrubber
+
+    scrub = PathScrubber(settings)
+    for check in (report.frequencies, report.literature, report.identifiers, report.acmg, report.pgx):
+        if check is None:
+            continue
+        check.warnings = [scrub(said) for said in check.warnings]
+        if isinstance(check, PgxCheck):
+            check.skipped = [scrub(said) for said in check.skipped]
 
 
 def _rows_note(rows: list[int], limit: int = 5) -> str:

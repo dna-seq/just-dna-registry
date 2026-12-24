@@ -27,6 +27,7 @@ own error type reaches every line the real 5xx would. That half was untested and
 `unreachable` tests at the end of this file.
 """
 
+import json
 import os
 import socket
 from pathlib import Path
@@ -1458,6 +1459,26 @@ def test_acmg_offline_without_a_snapshot_is_unchecked_not_clean(tmp_path: Path) 
     assert acmg["list_version"] is None, "no list was read, so none can be named"
     assert acmg["checked"] == 0
     assert any("snapshot" in w for w in acmg["warnings"])
+
+
+def test_no_check_pass_prints_where_this_server_keeps_its_snapshots(tmp_path: Path) -> None:
+    """Upstream's `no_reference` sentence names the folder it looked in, an absolute path of this box, and through
+    0.43.5 `/check?acmg=true` passed it on to the caller.
+
+    Read off the rendered body, with the folder this app resolves. The sentence itself must still arrive: a body
+    with no ACMG warning in it would carry no path either.
+    """
+    code, body = _check(
+        _app(tmp_path), offline=True, acmg=True, pgx=True, literature=True, frequencies=True, identifiers=True,
+        declared_use="non_commercial",
+    )
+    assert code == 200, body
+    enrichment = body["enrichment"]
+    assert any("no_reference" in w for w in enrichment["acmg"]["warnings"]), enrichment["acmg"]
+    assert enrichment["pgx"]["skipped"] or enrichment["pgx"]["warnings"], enrichment["pgx"]
+    said = json.dumps(body)
+    for root in {str(tmp_path), str(tmp_path.resolve()), str(Path.home())}:
+        assert root not in said
 
 
 def test_check_requires_publish_capability(tmp_path: Path) -> None:
