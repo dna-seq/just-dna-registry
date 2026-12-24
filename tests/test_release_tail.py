@@ -90,3 +90,21 @@ def test_the_suite_trees_are_read_from_a_commit() -> None:
 
 def test_the_boxes_deploy_polygon_first() -> None:
     assert list(release_tail.BOXES) == ["polygon", "production"]
+
+
+def test_a_worktree_on_another_checkouts_environment_is_named(tmp_path: Path) -> None:
+    main, mine, other = tmp_path, tmp_path / ".worktrees" / "mine", tmp_path / ".worktrees" / "other"
+    checkouts = [main, mine, other]
+    for venv in (main / ".venv", other / ".venv", mine / "env", tmp_path.parent / "venvs" / tmp_path.name):
+        venv.mkdir(parents=True)
+    link = mine / ".venv"
+    assert release_tail.borrowed_venv(mine, checkouts) is None  # none at all
+    for target, owner in (
+        (main / ".venv", main), (other / ".venv", other), (mine / "env", None),
+        (tmp_path.parent / "venvs" / tmp_path.name, None),
+    ):
+        link.symlink_to(target)
+        assert release_tail.borrowed_venv(mine, checkouts) == owner, target
+        link.unlink()
+    link.mkdir()
+    assert release_tail.borrowed_venv(mine, checkouts) is None

@@ -58,6 +58,9 @@ sha256, and only when they are equal sets the annotated tag `vX.Y.Z` on the merg
 merge) and, with --push, pushes it. Exit 0: tagged; 6: PyPI's files differ from the dists or are not all there yet,
 nothing tagged. It prints the desk lines to post; it posts nothing itself.
 
+Every step is refused in a checkout whose `.venv` links into another checkout's: on 2026-12-20 a `uv sync` through
+such a link put format 0.12 into the main checkout's environment under a running test (desk #921).
+
 Standard library only but for `deploy`, so it runs where no project environment is synced (whale's scratch copies,
 a clone on a disk where `uv` must not write). Exit codes of `cut`, `suite`, `build` and `deploy`: 0 done, 1 refused
 or failed, with the reason printed.
@@ -609,6 +612,18 @@ def main_checkout() -> Path:
     return Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")).parent
 
 
+def borrowed_venv(root: Path, checkouts: list[Path]) -> Path | None:
+    """The checkout whose environment `root/.venv` really is, when that is not `root`'s own; None when it is."""
+    venv = root / ".venv"
+    if not venv.is_symlink():
+        return None
+    real, here = venv.resolve(), root.resolve()
+    # The innermost one holding it: the main checkout holds every worktree under `.worktrees/`.
+    holding = [c for c in (c.resolve() for c in checkouts) if real.is_relative_to(c)]
+    owner = max(holding, key=lambda c: len(c.parts), default=None)
+    return None if owner in (None, here) else owner
+
+
 def deploy(version: str, boxes: list[str], minor: bool) -> int:
     if dotenv_values is None:
         print(
@@ -698,6 +713,12 @@ def main() -> int:
     )
     p_dep.add_argument("--minor", action="store_true", help="allow a move to another minor")
     args = parser.parse_args()
+    listed = git("worktree", "list", "--porcelain").splitlines()
+    owner = borrowed_venv(ROOT, [Path(line.split(" ", 1)[1]) for line in listed if line.startswith("worktree ")])
+    if owner is not None:
+        print(f"{ROOT}/.venv is the environment of {owner}: a sync here would change that one (desk #921). "
+              "Give this worktree its own, under /just-dna-cache/venvs/. Nothing done.")
+        return 1
     if args.step == "cut":
         return cut(args.version, WHALE, SUITE_CLONE, args.push)
     if args.step == "suite":
