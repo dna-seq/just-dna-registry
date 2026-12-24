@@ -41,7 +41,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 13:50 CET)
+## Now (2026-12-24, 14:20 CET)
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
@@ -58,7 +58,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   the unit. Done on both by 10:03 CET; a live lookup answered on each (20 bases, 60 rows), and later moves keep the extra.
 - **0.43.5 is published, tagged (merge 7556867; 1332 passed, 14 skipped) and live on both boxes** since about 12:23 CET: a sweep with nothing to migrate leaves
   `variants.csv` alone, so an author's closure holds. The bar on `upgrade --apply` for that reason is lifted; no sweep is due. `main` is merged into `0.44`.
-- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at bafaaf2, worktree `.worktrees/0.44` (locked), venv
+- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at a652507, worktree `.worktrees/0.44` (locked), venv
   `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
   - **Every item is built, 4 included** (`422 species_mismatch`, `services/species_gate.py`; de79ae9). We resolved `rm667`'s conflicts with the rest ourselves.
   - **Items 4 to 9 are built on branches upstream has not merged** (checked 2026-12-24 12:30 CET), combined by us as `dc78b953` in
@@ -69,9 +69,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   - **The preview is `40cfb276` since 13:16 CET**: dc78b953 with `origin/0.14` f681d06f merged in (RM594, RM592's counter), wheels in
     `/just-dna-cache/preview-0.14/wheels-40cfb276` and on whale; both 0.44 test environments hold them. Branch at bafaaf2.
   - **de79ae9's whole suite: 1398 passed, 15 skipped, 1 failed**, the executable bit of `scripts/whale-tests.sh`, fixed in 4b8f4f0.
-    bafaaf2's is running on whale: log `~/lead-preview-044-bafaaf2.log`, ends `EXIT`.
-  - **Next, once it is green**: name the note's commit (`docs/INTEGRATION_0_44.md`, bafaaf2 or later) to correspondence, who sends it to the subscribers (D8);
-    then wait for upstream's cut, and follow each branch as it lands. The merge of 0.43.6 came after it: run `test_preflight_api.py` on the head too.
+    **bafaaf2's is green: 1400 passed, 15 skipped**; the head a652507 (0.43.6 merged in) passes the `/check` and enrichment tests.
+  - **The note is handed over**: `docs/INTEGRATION_0_44.md` at a652507, named to correspondence 2026-12-24 14:20 CET, who sends it to the subscribers (D8).
+  - **Now it waits for upstream**: follow each branch as it lands on `origin/0.14`, then their cut, the floors, "what changed since the preview", the
+    suite and the minor's desk item (D10). They were asked for an ETA today (#agent-chat>0.14 preview).
   - **Decided on the way**: the Atlas half of `?variant_impact=` is reopened (its condition came true, RM658), under the caller's own `declared_use`, at most 20 alleles.
     A claim's `ref` needs `registry project-claims` once per box after the move. The AVI tests run only on october (whale has no copy).
     A dog assembly with no stated `species` still asks the human sources: upstream's decision (they infer no species from a build), in our note's known limits.
