@@ -1379,6 +1379,17 @@ class FunctionConflictEntry(BaseModel):
     source: str
 
 
+class ThresholdSideEntry(BaseModel):
+    """Which side of the caller's PHRED threshold one allele's AVI score is on (0.44, upstream RM658)."""
+
+    variant: str
+    side: str = Field(description="`above`, `below`, or `straddles`: the stored interval spans the threshold, undecided")
+    tier: str = Field(description="What decided it: `snapshot` (this server's rounded copy) or `atlas` (asked live)")
+    phred_lo: float
+    phred_hi: float
+    phred: float | None = Field(default=None, description="The Atlas's own score; `null` when it was not asked")
+
+
 class LaneAgreementCheck(BaseModel):
     """What one authority's snapshot says beside the module's own claims (0.40). A difference between two authorities,
     never a defect: it does not move `would_publish`. Shared by `repeat_bands`, `drug_labels` and `variant_impact`."""
@@ -1397,6 +1408,14 @@ class LaneAgreementCheck(BaseModel):
         description="Claims nothing could be compared with, and why (the first 500). Never an absence",
     )
     withheld_count: int = Field(default=0, description="How many claims nothing could be compared with")
+    sides: list[ThresholdSideEntry] = Field(
+        default_factory=list,
+        description="`variant_impact` with an `impact_threshold`: which side each scored allele is on (the first 500). "
+        "Empty without a threshold, and for the other two checks",
+    )
+    side_counts: dict[str, int] = Field(
+        default_factory=dict, description="How many alleles are `above`, `below` or `straddles`, all of them counted"
+    )
     unreachable: list[str] = Field(
         default_factory=list,
         description="Sources asked that never answered. Non-empty means part of this is unchecked, never clean",

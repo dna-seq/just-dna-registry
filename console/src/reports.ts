@@ -204,7 +204,7 @@ export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
   // 0.40: one authority's snapshot beside the module's claims. `compared: 0` with no difference found nothing out.
   for (const [title, leg] of [["Repeat bands (STRchive)", e.repeat_bands], ["Drug labels", e.drug_labels], ["Variant impact (AlphaGenome AVI)", e.variant_impact]] as const) {
     if (leg) out.append(passBox(title, [["compared", fmtInt(leg.compared), leg.compared === 0], ["differences", listOrNone(leg.findings), n(leg.findings) > 0],
-      ["not comparable", leg.withheld_count > leg.withheld.length ? h("span", {}, `${fmtInt(leg.withheld_count)}, the first `, listOrNone(leg.withheld)) : listOrNone(leg.withheld), leg.withheld_count > 0], ["release", leg.release ?? "—"]],
+      ["not comparable", leg.withheld_count > leg.withheld.length ? h("span", {}, `${fmtInt(leg.withheld_count)}, the first `, listOrNone(leg.withheld)) : listOrNone(leg.withheld), leg.withheld_count > 0], ...(Object.keys(leg.side_counts ?? {}).length ? [["threshold", listOrNone(Object.entries(leg.side_counts).map(([side, count]) => `${side} ${fmtInt(count)}`)), (leg.side_counts.straddles ?? 0) > 0] as Field] : []), ["release", leg.release ?? "—"]],
       { warnings: leg.warnings, unreachable: leg.unreachable, retired: leg.retired, skipped: leg.not_checked ? `not checked: ${leg.not_checked}` : null }));
   }
   const lv = e.litvar;

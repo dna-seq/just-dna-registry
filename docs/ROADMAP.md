@@ -1546,6 +1546,11 @@ on a preview branch now and moved to the released floors at upstream's cut (D5).
 inbox holds from just-dna-lite. Sized by the pm on 2026-12-24 from that page; where `INTEGRATION_0_14` differs, it wins
 and this list is corrected.
 
+**State (the lead, 2026-12-24)**: every item is built on branch `0.44` but 4, which waits for upstream's `build/014-rm667` (it conflicts with
+their `0.14` in code). Items 5 to 9 are built against their branches before the merge, combined by us as `df014ab7`: `rm665` 3b0444aa, `rm642` 28d5fc30,
+`rm625` d4f7eddc, `rm668` 6f46dbf5, `rm672` d865639d, `rm533` 237bf204, `rm609` 8b5737a2, `pgs` 7967e8c8, on `rm652`'s 5cce8eb7. When one lands, diff its tip
+here against `origin/0.14` before trusting what was built on it.
+
 **The cut**
 1. **A lockstep, readers first.** All three tiers floor at `>=0.14.0`; the server, `registry-client` and the console move
    together, and `UPGRADE.md` gets an operator section. New closed members a 0.13 reader refuses: warning codes
@@ -1571,11 +1576,13 @@ and this list is corrected.
    `RECOGNIZED_SPEC_FILES` and the `SIGNATURE_INPUTS` disjointness test before the `.csv` goes in `derived/`.
 6. **The claims projection compares `ref` as well as the genotype** for pharm rows, and never matches a positionless
    row on rsID and genotype (RM533, RM673): a deletion row otherwise reads as two copies. `unplaced_mirrored_genotype`
-   is read by code.
+   is read by code. **Built**, for every kind of claim: `ref` on each, and the conflict marker counts a pair apart where the references differ, or
+   one is missing beside an allele longer than a base. The finding itself reaches `/check` in `warnings_summary`, by its code.
 7. **`/check?variant_impact=` passes the caller's `declared_use`** to `check_variant_impact` (RM668, RM672), never one
    of ours; `VariantImpactResult.sides` (RM658) reaches the report, the CLI renderer and the console.
+   **Built, and the Atlas half with it**: it was canceled on 2026-12-23 because upstream dropped the score, and RM658 returns it. At most 20 alleles a request.
 8. **Proxy parity (D3).** The `pgs` lane (RM551, RM552, RM574) is served by `POST /lanes/...` or exempted with a reason,
-   and `warm-caches` provisions it, so bound scores run offline (*waits for upstream's lane*); **built:** `CacheLane.licence_sources` (RM583) reaches `GET /caches`;
+   and `warm-caches` provisions it, so bound scores run offline (**built**: upstream fills it per score, so there is nothing to provision and `warm-caches` says so); **built:** `CacheLane.licence_sources` (RM583) reaches `GET /caches`;
    `download.published_release(lane)` and `CacheFileVerification.cause` (RM628) replace what we derive ourselves where
    they answer the same question (`cause` is printed by `warm-caches --verify`; `published_release` replaces nothing: the
    lane routes read the label at the one commit their rows come from, and a re-pull is upstream's own comparison); a new producer or lane fails `test_proxy_coverage.py` until placed.
@@ -1660,6 +1667,7 @@ RM266, codes on errors (RM378).
   neither the result nor its own CLI says which side of the threshold the variant is on. Ours would have held the one
   enrichment permit for paced calls to return a count, for a case that is rare (2,001 of 41,474 score values are an
   interval, the widest 0.0007 PHRED). The gap goes upstream; reopen when a refined variant carries its score.
+  **Reopened and built on branch `0.44`, 2026-12-24** (upstream RM658).
 - **Integration ledger 2026-12-21, box checks** (owner: lead; **`unattended`**, read-only on both boxes): U1, a
   catalog query for stored `overrides.csv` `suppress` keys ending `:None`; U2, the HLA allele names in the haplotype
   and diplotype tables of the HLA-gene modules (if any, `ipd_imgt_hla` is built on whale); V5's cause, read from the

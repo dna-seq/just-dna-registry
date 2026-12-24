@@ -28,11 +28,17 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
   `spellable_deletions_not_checked` first: when it is set, the list is partial.
 - **`licence` and `licence_reason`** on `/caches` and the lane routes: the terms of each source behind a lane. `terms` stays the
   declared-use gate; a lane with `terms: null` can still owe attribution, and `licence` is where it is stated.
+- **`sides` and `side_counts`** on `/check?variant_impact=true&impact_threshold=N`: `above`, `below` or `straddles` per allele. For a live
+  answer to a straddling one send `offline=false` and your own `declared_use=non_commercial`; `commercial` is `422 license_refused`.
+- **`ref`** on each claim of `/variants` and `/genes/{symbol}/claims`. Do not match a claim on rsID and genotype where an allele is longer
+  than one base and `ref` is null: `T/T` can be a non-carrier or a homozygous deletion.
+- **`gwas_summary_stats.csv`** may arrive in a downloaded module's `derived/`, and its parquet beside the others.
 
 ## 3. Not built yet
 
 - `422 species_mismatch` where a human-only pass is asked of a non-human module (`/check`, `/derived`, `/drafts`).
-- `gwas_summary_stats`, the `pgs` lane, and the caller's declared use on `/check?variant_impact=`.
+
+*Built against upstream branches not merged yet, so a name can still change*: `sides`, `gwas_summary_stats`, `ref`, the `pgs` lane (§ 2).
 
 ## 4. Known limits
 

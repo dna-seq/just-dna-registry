@@ -387,6 +387,15 @@ export interface LiteratureCheck {
   warnings: string[];
 }
 
+export interface ThresholdSideEntry {
+  variant: string;
+  side: string;
+  tier: string;
+  phred_lo: number;
+  phred_hi: number;
+  phred: number | null;
+}
+
 export interface LaneAgreementCheck {
   release: string | null;
   compared: number;
@@ -394,6 +403,8 @@ export interface LaneAgreementCheck {
   findings: string[];
   withheld: string[];
   withheld_count: number;
+  sides: ThresholdSideEntry[];
+  side_counts: Record<string, number>;
   unreachable: string[];
   retired: string[];
   warnings: string[];

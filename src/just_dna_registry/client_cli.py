@@ -838,6 +838,7 @@ def variant(
             f"  {claim['module']:<40} {claim['kind']:<12} {claim.get('genotype') or '-':<8} "
             f"{claim.get('direction') or '-':<11} {claim.get('trait_efo_id') or '-':<14} {claim.get('gene') or ''}"
             + (f" {claim['haplotype']}" if claim.get("haplotype") else "")
+            + (f" ref {claim['ref']}" if len(claim.get("ref") or "") > 1 else "")
         )
     conflicts = found["conflicts"]
     for pair in conflicts["pairs"]:
@@ -2016,6 +2017,11 @@ def check(
                 f"  {label}: {said.compared} compared{f' with {said.release}' if said.release else ''}{why}, "
                 f"{len(said.findings)} difference(s), {said.withheld_count} not comparable"
             )
+            if counts := getattr(said, "side_counts", None):  # 0.44: only with a threshold
+                typer.echo("    threshold: " + ", ".join(f"{count} {side}" for side, count in counts.items()))
+                for s in said.sides:
+                    if s.tier == "atlas":
+                        typer.echo(f"    {s.variant}: {s.side}, PHRED {s.phred} (asked live)")
             for line in said.findings:
                 typer.secho(f"  ! {line}", fg=typer.colors.YELLOW)
             for line in said.warnings:

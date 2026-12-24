@@ -36,6 +36,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **A sweep no longer rewrites a `variants.csv` with nothing to migrate.** It wrote other line ends and empty columns into it, which moved
   the file's hash and dropped the author's closure. A module whose rows are migrated still loses it: its rows did change.
 
+- **`/check?variant_impact=` says which side of `impact_threshold` each allele is on** (upstream RM658): `sides` and `side_counts`. A score
+  the snapshot cannot place is asked of AlphaGenome's Atlas on a live check, where the operator opened that leg, and only under a
+  `declared_use` the caller stated (RM668): the server's own declaration never stands in for it. At most 20 per request.
 - **`gwas_summary_stats.csv` is carried, attested and served** (upstream RM609): harmonised GWAS tests, null results included. Its author
   supplies it: upstream has no pass that fills it yet.
 - **Two modules' claims about one rsID compare only where the reference allele agrees** (upstream RM533). At a site with both an insertion and

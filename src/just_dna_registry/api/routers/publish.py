@@ -676,7 +676,7 @@ async def check_spec(
                     client_format=client_format,
                     legs=LaneLegs(
                         repeat_bands=repeat_bands, drug_labels=drug_labels, variant_impact=variant_impact,
-                        impact_threshold=impact_threshold, litvar=litvar,
+                        impact_threshold=impact_threshold, litvar=litvar, caller_use=declared_use or "unstated",
                     ),
                 ),
                 timeout=settings.enrich_timeout_seconds,

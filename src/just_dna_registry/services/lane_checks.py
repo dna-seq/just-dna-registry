@@ -9,14 +9,22 @@ Every text goes through `PathScrubber`: upstream's skip sentences quote the oper
 read, and that names the path.
 """
 
+from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 from just_dna_registry.config import Settings
-from just_dna_registry.models.api import EnrichmentReport, LaneAgreementCheck, LitvarCheck, LitvarLocus
+from just_dna_registry.models.api import (
+    EnrichmentReport,
+    LaneAgreementCheck,
+    LitvarCheck,
+    LitvarLocus,
+    ThresholdSideEntry,
+)
 from just_dna_registry.services.enrich import _could_not_ask, paced_gate
+from just_dna_registry.services.passes import leg_closed_because
 from just_dna_registry.services.runs import PathScrubber
 
 #: How many "could not be compared" lines a leg lists; `withheld_count` has the number.
@@ -26,6 +34,10 @@ WITHHELD_LISTED = 500
 #: and two more per allele node, 0.34 s apart, so 60 take minutes: under `enrich_timeout_seconds`, which frees the caller
 #: and not the enrichment permit a publish waits for.
 LITVAR_MAX_LOCI = 60
+
+#: The most alleles one `/check` asks the Atlas about (upstream's own cap is 200). A run holds the process's one
+#: enrichment permit, and an Atlas that has stopped answering costs each allele its retries.
+ATLAS_MAX_ALLELES = 20
 
 
 @dataclass(frozen=True)
@@ -37,6 +49,9 @@ class LaneLegs:
     variant_impact: bool = False
     impact_threshold: float | None = None
     litvar: bool = False
+    #: The use the caller declared, `unstated` where they declared none. The Atlas's terms ask who uses the answer, so
+    #: this deployment's own declaration never stands in for it (0.44, upstream RM668).
+    caller_use: str = "unstated"
 
 
 def run_lane_legs(
@@ -50,7 +65,7 @@ def run_lane_legs(
     if legs.drug_labels:
         report.drug_labels = _drug_labels(spec_dir, settings, scrub, declared_use)
     if legs.variant_impact:
-        report.variant_impact = _variant_impact(spec_dir, scrub, legs.impact_threshold)
+        report.variant_impact = _variant_impact(spec_dir, settings, scrub, legs, offline)
     if legs.litvar:
         report.litvar = _litvar(spec_dir, scrub, offline)
 
@@ -121,32 +136,74 @@ def _drug_labels(
 
 
 def _variant_impact(
-    spec_dir: Path, scrub: Callable[[str], str], threshold: float | None
+    spec_dir: Path, settings: Settings, scrub: Callable[[str], str], legs: LaneLegs, offline: bool
 ) -> LaneAgreementCheck:
-    """The snapshot half only. Upstream can ask the Atlas about a variant too close to `threshold`; a run here holds the
-    process's one enrichment permit, and upstream drops the score such a call brings back, so they stay undecided and are
-    named (docs/ROADMAP.md, "The Atlas half of the variant-impact check: canceled"). Measured 2026-12-23 over the whole lane:
-    460 variants 6 s, 46,000 variants 59 s and 0.3 GB."""
+    """The snapshot decides nearly every variant. One whose stored interval spans the threshold is asked of the Atlas when
+    the caller asked for a live check and declared a use its terms allow, and the operator opened that leg (0.44: since
+    RM658 the answer carries the score). Measured 2026-12-23 over the whole lane: 460 variants 6 s, 46,000 variants 59 s
+    and 0.3 GB."""
     from just_dna_enricher.alphagenome_check import VariantImpactError, check_variant_impact
+    from just_dna_enricher.licensing import LicenseRefusal
 
+    from just_dna_registry.services.publish import PublishError
+
+    threshold = legs.impact_threshold
+    closed = leg_closed_because(settings, "alphagenome")
+    not_opened: dict[str, str] = {}
+    warnings: list[str] = []
     try:
-        result = check_variant_impact(spec_dir, threshold=threshold, offline=True, write=False)
+        result = check_variant_impact(
+            spec_dir, threshold=threshold, offline=offline or closed is not None, write=False,
+            declared_use=legs.caller_use, client_factory=lambda: _atlas_client(not_opened),
+            refinement_cap=ATLAS_MAX_ALLELES,
+        )
+    except LicenseRefusal as exc:
+        raise PublishError("license_refused", errors=[str(exc)]) from exc
     except VariantImpactError as exc:
-        return LaneAgreementCheck(warnings=[scrub(f"the variant-impact check could not complete: {exc}")])
-    warnings = [scrub(warning) for warning in result.warnings]
-    if result.straddling:
+        warnings.append(scrub(f"the variant-impact check could not complete: {exc}"))
+        if exc.result is None:
+            return LaneAgreementCheck(warnings=warnings)
+        result = exc.result  # over the cap: the snapshot's own answers stand
+    warnings = [scrub(warning) for warning in result.warnings] + warnings
+    undecided = [side for side in result.sides if side.side == "straddles"]
+    if undecided:
         warnings.append(
-            f"{len(result.straddling)} variant(s) sit too close to PHRED {threshold} for the snapshot to decide: it "
+            f"{len(undecided)} variant(s) sit too close to PHRED {threshold} for the snapshot to decide: it "
             f"holds their score rounded, as an interval that spans the threshold. A threshold slightly off that value "
             f"decides them"
         )
+        if closed is not None and not offline:
+            warnings.append(f"AlphaGenome's Atlas, which holds the exact score, was not asked: {closed}")
+        warnings.extend(scrub(f"AlphaGenome's Atlas was not asked: {why}") for why in not_opened.values())
+    reasons = {reason for _, reason in result.unanswered}
     return LaneAgreementCheck(
         release=result.dataset,
         compared=len(set(result.decided)),
         findings=[scrub(str(finding)) for finding in result.findings],
         **_withheld([f"{variant}: {reason}" for variant, reason in result.unanswered]),
+        sides=[ThresholdSideEntry(**asdict(side)) for side in result.sides[:WITHHELD_LISTED]],
+        side_counts=dict(Counter(side.side for side in result.sides)),
+        unreachable=["alphagenome"] if "unreachable" in reasons or "unreachable" in not_opened else [],
+        retired=["alphagenome"] if "retired" in reasons else [],
         warnings=warnings,
     )
+
+
+def _atlas_client(not_opened: dict[str, str]) -> Any:
+    """A client on the process's one Atlas gate, or `None` with why in `not_opened`. Upstream calls it only once it has an
+    allowed, bounded request to make, and lets an exception from it through."""
+    from just_dna_enricher.atlas_client import ATLAS_REQUEST_INTERVAL, AtlasError, connect
+    from just_dna_enricher.locations import env_value
+
+    key = env_value("ALPHAGENOME_API_KEY")
+    if not key:
+        not_opened["no_key"] = "this server has no ALPHAGENOME_API_KEY"
+        return None
+    try:
+        return connect(key, gate=paced_gate("alphagenome", ATLAS_REQUEST_INTERVAL))
+    except AtlasError as exc:
+        not_opened["unreachable"] = str(exc)
+        return None
 
 
 def _litvar(spec_dir: Path, scrub: Callable[[str], str], offline: bool) -> LitvarCheck:

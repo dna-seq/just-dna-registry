@@ -350,11 +350,15 @@ length cannot separate a 17-word title from a 17-word sentence.
 
 **`?repeat_bands=`, `?drug_labels=`, `?variant_impact=` (0.40)** compare the module's own claims with one
 authority's snapshot: STRchive's repeat bands, the drug labels of five regulators, AlphaGenome's AVI scores. All three
-answer `{release, compared, not_checked, findings, withheld, withheld_count, unreachable, retired, warnings}`. Read `compared` first:
+answer `{release, compared, not_checked, findings, withheld, withheld_count, sides, side_counts, unreachable, retired, warnings}`. Read `compared` first:
 `0` beside empty `findings` found nothing out, and `not_checked` or `warnings` says why. `withheld` is what could not
 be compared, never an absence. `drug_labels` needs `declared_use`, and `commercial` is `422 license_refused`.
-`withheld` lists the first 500 and `withheld_count` counts all. `impact_threshold` (PHRED) makes `variant_impact` name
-the variants whose score is too close to it to decide; the server never asks AlphaGenome's Atlas about them.
+`withheld` lists the first 500 and `withheld_count` counts all. With `impact_threshold` (PHRED), `variant_impact` says in
+`sides` which side each allele is on: `{variant, side, tier, phred_lo, phred_hi, phred}`, `side` being `above`, `below` or
+`straddles` (the stored score is an interval that spans the threshold); `side_counts` counts all, `sides` lists the first
+500 (0.44). A straddling allele is asked of AlphaGenome's Atlas only on `offline=false`, where the operator opened it, and
+under **your own** `declared_use=non_commercial`: with none it stays `not_permitted`, `commercial` is `422 license_refused`,
+and the server's own declaration is never used. At most 20 are asked per request; over that none is.
 **`?litvar=` (0.40, online)** counts papers per locus, for at most 60 rsIDs (over that it asks nothing and says so): `tier`
 is `allele`, `position`, `absent` or `unchecked`, and a position's papers are never the allele's. It is coverage, not
 evidence. None of the four moves `would_publish`.
@@ -1694,12 +1698,13 @@ Each claim carries `module`, `version`, `kind` (`weight`, `pharm`, `heteroplasmy
 `neutral`, or null: not comparable; from `direction`, else an older module's `state`, never a weight's sign),
 `weight` (per-module scale, never comparable across modules), `trait_efo_id`, `clin_sig`, `gene`, and
 `haplotype` (0.32: a haplotype row's name, `*4`, `e4`; null for other kinds, and for a version projected
-before 0.32 until `registry project-claims` re-projects it).
+before 0.32 until `registry project-claims` re-projects it). `ref` (0.44) is the row's reference allele, null where the row has no
+position or was projected before 0.44: at a site with an insertion and a deletion, never match on rsID and genotype without it.
 
 **`conflicts`** is a fact about two modules' statements, never a verdict: a pair is listed only when two
 different modules give the **same effect allele**, genotype and non-null trait opposite directions. Every
 other pair is counted in `incomparable` by reason (`no_trait`, `other_trait`, `other_effect_allele`,
-`allele_not_orientable` for a possible strand flip, `no_effect_allele_or_direction`, `other_build`), beside
+`allele_not_orientable` for a possible strand flip, `no_effect_allele_or_direction`, `other_build`; 0.44: `other_reference_allele`, `no_reference_allele`), beside
 `compared`. **`not_projected`** counts visible modules with no recorded claims yet: their silence is not
 agreement. `?pgs_id=` on `GET /modules` keeps modules whose current version names that PGS Catalog score.
 Client: `RegistryClient.variant_claims(key)`, `gene_claims(symbol)`, `list_modules(pgs_id=)`;
