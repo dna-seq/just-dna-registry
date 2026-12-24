@@ -1461,7 +1461,7 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
    not the whole namespace, so featuring becomes per module: a flag on the module, `registry feature-module` /
    `unfeature-module` beside the namespace commands, honoured by the listing's featured-first order, `?group=featured`,
    the card and `catalog_index` (a field the store's reader answers, or names in `EXCLUDED_*`). The namespace flag is
-   cleared only after the ten module flags are set and `?group=featured` reads back exactly those ten.
+   cleared only after the ten module flags are set and `?group=featured` reads back exactly those ten. **Done in 0.43.3**: as of 2026-12-24 09:14 CET production runs 0.43.3 and `?group=featured` reads exactly the ten (checked by the pm).
 5. **The levers stay apart.** `storage_backend` and `REGISTRY_MODE` are read independently, and a test boots each mode
    on each backend. The index is written because the backend is `hf`, never because the mode is `prod`. One weld to
    remove: `hf_repo_id` defaults to `just-dna-seq/registry`, so a test box switched to `hf` would write into

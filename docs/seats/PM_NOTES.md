@@ -81,7 +81,7 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
 - **State 2026-12-24, 09:10 CET.** Both boxes run 0.43.2 (measured 09:05; the 0.42 sweep finished 33/33 and 64/64).
   0.43 is accounted for under D4 (948846b). D13 (per-module featuring, the ten Generation-I ports) is the lead's 0.43.3,
-  on its branch (3ec9816, 2363fea), not yet live: production still features the 20 of just-dna-seq, ETA 07:30 missed.
+  is live since 09:14 CET: production on 0.43.3, `?group=featured` reads exactly the ten (checked).
   Next patch: S46 (a) the `atlas` extra, plus RM659's inclusive interval cap, on the 0.13.1 lock. 0.44 (upstream 0.14)
   placed; sizing from PREVIEW_0_14 is the pm's next. S47 is withdrawn (desk #972, "A: 2"); just-dna-lite's 0.13-store
   question answered from it (654617351). Production's HF store waits on desk #988.
