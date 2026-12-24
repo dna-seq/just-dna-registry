@@ -27,7 +27,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `registry-polygon` (3655, `/home/seats/staging/just-dna-registry`, `--mode test`), git clones run as `uv run --no-sync
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
-  (`--apply` on stale). At v0.1.411 since 2026-12-24.
+  (`--apply` on stale). At v0.1.412 since 2026-12-24.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
@@ -72,8 +72,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   - **The whole suite on the preview**: d0a6381, 1330 passed, 14 skipped, one failure (`replayed`, now served). On bc7ad40 it runs on whale since
     11:18 CET, log `~/lead-preview-044-head.log`, ends with `EXIT`. To run again: push to `whale-seats:lead-preview-044` (branch
     `preview-044`), check out, the command in that log's process.
-  - Selected tests go to whale from the working tree, split over 8 processes: rsync to a folder, `~/lead-preview-044/.venv`, `PYTHONPATH=src`,
-    `JUST_DNA_PIPELINES_CACHE_DIR=~/lead-preview-cache`, `JUST_DNA_FORMAT_CHECKOUT=~/lead-preview-format`. october is too loaded (150).
+  - Selected tests: `sh scripts/whale-tests.sh tests/test_x.py ...` in the worktree (whale, 8 at a time). october is too loaded (150).
 - **0.43.2 is published, tagged (merge 532ce25; 1326 passed, 14 skipped) and live on both boxes** since about 05:59 CET. Counts are tallied and
   written by one thread: 240 of 240 page views counted on the polygon and 40 of 40 on production, where 0.43.1 counted 149 of 240.
   No operator step and no sweep. A box may move to the store from here on; what it waits for is desk #988.
