@@ -27,7 +27,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `registry-polygon` (3655, `/home/seats/staging/just-dna-registry`, `--mode test`), git clones run as `uv run --no-sync
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
-  (`--apply` on stale). At v0.1.409 since 2026-12-23.
+  (`--apply` on stale). At v0.1.411 since 2026-12-24.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
@@ -55,10 +55,24 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   RM601). It carries the `atlas` extra (S46 (a)) and RM659's inclusive interval. **Installing the extra is a step per box**, once:
   `REGISTRY_DEPLOY_EXTRAS="server compat atlas"` in `.env`, `uv sync --inexact --frozen --extra server --extra compat --extra atlas`, restart
   the unit. Done on both by 10:03 CET; a live lookup answered on each (20 bases, 60 rows), and later moves keep the extra.
-- **Next: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14", 11 items, sized by the pm), on a branch and venv `0.44`, against wheels
-  built from upstream `242dc246` (in `../just-dna-format`, read-only; the page is `docs/PREVIEW_0_14.md` at `99eb40de`). The wheels go
-  into the venv only: no git or path source in a tracked file, and those commits still report 0.13.0.
-- The kit's v0.1.410 is held for the daily batch, due 2026-12-24 15:02 CET: `move-to-tag.py --take` then.
+- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14", 11 items), branch `0.44`, worktree `.worktrees/0.44` (locked), venv
+  `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
+  - **Base: upstream `5cce8eb7`, not the page's `242dc246`**: the same species work with 0.13.1 merged in, so it meets our `~=0.13.1` pins and has
+    RM659. Source and wheels in `/just-dna-cache/preview-0.14/`. It still stamps itself 0.13.1, so a test that needs a 0.14 manifest stamps it by hand.
+  - **Done**: item 2 (species on cards, versions, index, client, console, `?species=`) and item 3 (a client whose `X-Format-Version` is below 0.14
+    is listed human modules only, else `409 client_format_too_old`; no header is served), 3fd1f2f; the draft `INTEGRATION_0_44.md`.
+  - **Buildable now**: 5's `meta_rules.parquet`, 1's warning codes, 8's `licence_sources`, `published_release` and `cause`, 9's `replayed` and
+    `spellable_deletions`, 10.
+  - **Not in these wheels, wait for upstream's merges**: 4 (`pass_species`, on `build/014-rm667`), 6 (RM533), 7 (`sides`, `declared_use`), the `pgs`
+    lane, `gwas_summary_stats`, `missing_ref_count`, RM665, RM642, RM625. Look at `origin/0.14` each day.
+  - **Item 10, half measured** (2026-12-24, both catalogs): every version is GRCh38; 6 of production's 34 current modules and 22 of the
+    polygon's 65 are closed. Upstream says that adding `species` reopens a closed module, so the pm's default (the sweep states 9606)
+    would drop those closures. Test it on a copy, then report which default to the pm.
+  - **Baseline of the whole suite on the preview** (d0a6381, before the species commit): whale, log `~/lead-preview-044-base.log`, results
+    `~/lead-run-preview-044/files/*/`. At 28 of 88 files one failure: `test_hint_proxy`'s field guard, for `replayed` (item 9). After it, run again on
+    the branch's head: push it to `whale-seats:lead-preview-044` (branch `preview-044`, a plain push), check out, same command.
+  - Not yet run on 3fd1f2f: `test_catalog`, `test_facet_scope`, `test_groups`, `test_migrations`, `test_format_06` (timed out here at load 218, no failure
+    seen), `test_client_sdk`, `test_store_reader`.
 - **0.43.2 is published, tagged (merge 532ce25; 1326 passed, 14 skipped) and live on both boxes** since about 05:59 CET. Counts are tallied and
   written by one thread: 240 of 240 page views counted on the polygon and 40 of 40 on production, where 0.43.1 counted 149 of 240.
   No operator step and no sweep. A box may move to the store from here on; what it waits for is desk #988.
@@ -107,7 +121,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     Left as a known limit: `declared_derivation_reason` gives a table of authored rows only no reason, so a future module
     of that shape with a `ref` would miss RM601's fill.
 - Waiting on others: the pm on V14's exemption (654055812).
-- Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`.
+- Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`; for the preview `~/lead-preview-{044,format,wheels}` and `~/lead-preview-cache` (23 GB, kept between runs).
 
 ## Open with the person
 
