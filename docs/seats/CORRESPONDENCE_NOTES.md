@@ -380,6 +380,16 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   `~/liaison-cache` (17 GB), **without which the sweep, replay and caches tests fail** (25 failed, 6 errors on
   2026-12-14, none the lock's), and leaves `N.rc` per shard: wait on those, never on `pgrep -f`, which matches its own
   shell. About 2 hours. The lock comes back by `scp`, the branch by `commit-tree`; then remove clone, cache and run folder.
+- **Bump of 2026-12-24, run here** (whale's route above predates the Intenso's reformat): `.worktrees/deps-2026-12-24`,
+  branch `deps/2026-12-24`, rebased on `d06672a`. `uv lock --upgrade` moved httpx2/httpcore2 2.18.1→2.18.2 **and the format
+  trio 0.13.0→0.13.1** (on PyPI 2026-12-24); the trio is the lead's integration (RM601 asks a re-derivation), so the lock
+  carries only `-P httpx2 -P httpcore2`. First suite run cut at 78 % by the session restart (one `F` at 65 %); rerun
+  detached (`depsuite1224`, output in the scratchpad's `deps-1224-suite.txt`). Then land on main if green (a failure
+  also red on main's lock is not the lock's), `done deps`, unlock.
+- **2026-12-24 relays**: 0.13.1 to lead and pm (654613359: RM601, RM664, RM659 with our cap's off-by-one at
+  `publish.py:793` read not run, RM662 and the rest). 0.14 preview page confirmed (654613558) and passed to pm and lead
+  (654613651). 0.43.2 to jmc (654613958) and the secretary for just-dna-lite (654614094). **S46 answered and archived**
+  (`d06672a`), jmc and pm told; **owed: tell jmc when the leg reads `open: true`** (the lead's `atlas` extra, next patch).
 
 - **Local-only files go to a remote** (the person, 2026-12-14, in the corrections file): this seat's are on the
   private overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/liaison/local` (`e2852a8`), from
