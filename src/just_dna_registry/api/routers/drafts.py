@@ -17,11 +17,17 @@ from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFi
 from just_dna_format.vocab import VALID_DECLARED_USE
 
 from just_dna_registry.api.deps import Account, rate_limit, require_account, settings_dep
-from just_dna_registry.api.routers.publish import _preflight_uploads, _publish_http_error, admit_dry_run
+from just_dna_registry.api.routers.publish import (
+    _preflight_uploads,
+    _publish_http_error,
+    admit_dry_run,
+    refuse_other_species,
+)
 from just_dna_registry.config import Settings
 from just_dna_registry.services import drafting as drafting_service
 from just_dna_registry.services import publish as publish_service
 from just_dna_registry.services.spec_budget import run_holding
+from just_dna_registry.services.species_gate import DRAFTERS
 
 router = APIRouter(prefix="/drafts", tags=["drafting"])
 
@@ -113,6 +119,7 @@ async def draft_spec(
         drafting_service.check_genes(chosen, gene)
 
         uploads = await _preflight_uploads(files, archive, settings)
+        await refuse_other_species(request, uploads, {source: DRAFTERS[source]})
         built = await run_holding(
             admit_dry_run(request, uploads), drafting_service.run_draft,
             settings=settings,

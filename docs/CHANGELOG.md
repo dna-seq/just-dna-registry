@@ -20,6 +20,11 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   a read of another module is `409 client_format_too_old`. A request that names no format (a browser, `curl`) is served, with the
   species beside the module.
 
+- **A human-only pass asked of a module about another organism is refused by name** (upstream RM667): `422 species_mismatch` from
+  `/check`, `/derived` and `/drafts`, with `passes` and the `species` stated, before anything is charged. `literature` answers for
+  any organism. A publish is never refused over it: `enrich` asks none of its human sources and says so. `/check` carries that as
+  `enrichment.declined`, because every empty list beside it means *not checked*; the console and `registry-client check` print it.
+  A sweep leaves such a module's `resolution.csv` alone.
 - **A check says when an rsID's state is an answer the server stored earlier** (upstream RM633): `replayed` beside `live_asked` on
   `stale_rsids` and `rsid_warnings`, `rsid_replayed` on `/hint/variant`. Through 0.43 a stored answer read as asked now.
 - **A check names every symbolic deletion that has a plain spelling** (upstream RM656): `spellable_deletions`, with the reference and

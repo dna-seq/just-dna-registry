@@ -34,15 +34,23 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
   than one base and `ref` is null: `T/T` can be a non-carrier or a homozygous deletion.
 - **`gwas_summary_stats.csv`** may arrive in a downloaded module's `derived/`, and its parquet beside the others.
 
+- **`422 species_mismatch`** where you name a human-only pass for a module that states another organism: `/check`'s options, `/derived`'s
+  `passes=`, a `/drafts` source. `passes` lists the ones to drop, `species` is the taxon stated; nothing ran and no token is spent.
+- **`enrichment.declined`** on `/check`: set for such a module, because `enrich` itself asked nothing. Read it before any empty list in
+  the report, which then means *not checked*.
+
 ## 3. Not built yet
 
-- `422 species_mismatch` where a human-only pass is asked of a non-human module (`/check`, `/derived`, `/drafts`).
+Nothing planned is missing.
 
-*Built against upstream branches not merged yet, so a name can still change*: `sides`, `gwas_summary_stats`, `ref`, the `pgs` lane (§ 2).
+*Built against upstream branches not merged yet, so a name can still change*: `species_mismatch` and `declined`, `sides`, `gwas_summary_stats`, `ref`, the `pgs` lane (§ 2).
 
 ## 4. Known limits
 
 - After this release's sweep a module older than 0.14 states `species: 9606`, unless its author closed it: a closed one keeps its
   closure and carries the warning `missing_species`. Read `species` on the card or version, which answers 9606 for both.
+- **State `species` on a module about another organism, even where its assembly says it.** The human-only gate reads the stated key
+  alone (upstream's rule): with `genome_build: ROS_Cfam_1.0` and no `species`, the card reads dog, and `enrich` and `/check?acmg=true`
+  still ask the human sources. Such a module carries the warning `missing_species`, which names the taxon to add.
 - `GET /variants` and `/genes/{symbol}/claims` name each claim's `genome_build` and not its species.
 - While upstream's preview is stamped 0.13, a module that does not state its species reads as human whatever its build. State it.

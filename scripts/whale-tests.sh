@@ -10,7 +10,7 @@ set -e
 W=$(git rev-parse --show-toplevel)
 R=lead-dev-$(date +%s)-$$
 rsync -a --delete --exclude=.git --exclude=.venv --exclude=node_modules --exclude=__pycache__ --exclude=/data "$W/" whale-seats:$R/
-cat <<'IN' | ssh whale-seats "R=$R FILES='$*' sh -s"
+cat <<'IN' | ssh whale-seats "R=$R FILES='$*' VENV=${VENV:-} CACHE=${CACHE:-} FORMAT=${FORMAT:-} sh -s"
 cd ~/$R; VENV=${VENV:-$HOME/lead-preview-044/.venv}; CACHE=${CACHE:-$HOME/lead-preview-cache}; FORMAT=${FORMAT:-$HOME/lead-preview-format}
 export PYTHONPATH=src JUST_DNA_PIPELINES_CACHE_DIR=$CACHE JUST_DNA_FORMAT_CHECKOUT=$FORMAT
 export PY=$VENV/bin/python O=$HOME/$R/.out; mkdir -p $O

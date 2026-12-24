@@ -60,6 +60,7 @@ from just_dna_registry.services.rebuild import (
     rebuild_verdict,
 )
 from just_dna_registry.services.reference import reference_state
+from just_dna_registry.services.species_gate import enrich_declines
 from just_dna_registry.specfiles import (
     PROVENANCE_FILE,
     RECOGNIZED_SPEC_FILES,
@@ -552,6 +553,9 @@ class VersionUpgradePlan(BaseModel):
     rederive_written_by: str | None = None
     #: Whether those reasons act on their own: some reason other than `cannot_say`, from an older enricher.
     rederive_acts: bool = False
+    #: The stored table had reasons to re-derive and they were set aside: `enrich()` has no source for the module's
+    #: organism (0.44, upstream RM667), so a re-derivation would hand the same table back. Said on the module's line.
+    rederive_declined: bool = False
 
     @property
     def contract_acts(self) -> bool:
@@ -966,6 +970,11 @@ def prepare_version_upgrade(
     written_by = table_written_by(files.get(VERIFICATION_FILE))
     if resolution:
         reasons = {**reasons, **declared_derivation_reason(resolution, written_by, installed_enricher())}
+    # A module about another organism: `enrich()` asks nothing and writes nothing (RM667), so a re-derivation would hand
+    # back the same table under the same stamp, and its reasons would mint a PATCH at every sweep.
+    declines = bool(reasons) and enrich_declines(files[SPEC_YAML])
+    if declines:
+        reasons = {}
     # The reasons always say *how* an acting re-publish enriches (M12); whether they act *alone* is
     # `reasons_act`.
     rederive = any(code != REDERIVE_CANNOT_SAY for code in reasons)
@@ -983,6 +992,7 @@ def prepare_version_upgrade(
         rederive_reasons=reasons,
         rederive_written_by=written_by,
         rederive_acts=reasons_act(reasons, written_by, installed_enricher()),
+        rederive_declined=declines,
     )
 
 

@@ -1825,6 +1825,12 @@ def check(
         typer.secho(f"  enrichment skipped: {report.skipped_reason}", fg=typer.colors.YELLOW)
     e = report.enrichment
     if e is not None:
+        # First, because it decides how every line after it reads: nothing was asked, so silence below is not clean.
+        if e.declined is not None:
+            typer.secho(
+                f"  ! not checked: the module states species {e.declined.species}, and {e.declined.source} cover human only",
+                fg=typer.colors.YELLOW,
+            )
         if e.unresolved:
             typer.secho(
                 f"  ! {len(e.unresolved)} variant(s) unresolved: {', '.join(e.unresolved[:5])}",

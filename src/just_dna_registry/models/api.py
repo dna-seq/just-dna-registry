@@ -1731,6 +1731,14 @@ class SpellableDeletionEntry(BaseModel):
     alt: str = Field(description="The anchor base alone")
 
 
+class SpeciesDeclined(BaseModel):
+    """What `enrich` did not ask because the module is about another organism (0.44, upstream RM667)."""
+
+    pass_name: str
+    source: str = Field(description="The sources not asked, as upstream names them")
+    species: int = Field(description="The NCBI taxon id the module states")
+
+
 class EnrichmentReport(BaseModel):
     """What the network tier found. Every entry is reported, never repaired.
 
@@ -1740,6 +1748,11 @@ class EnrichmentReport(BaseModel):
 
     mode: str = "best_effort"
     offline: bool = False
+    declined: SpeciesDeclined | None = Field(
+        None,
+        description="Set when the module states an organism these sources do not cover: none was asked, so every empty list "
+        "below means *not checked*. Null: they were asked",
+    )
     unresolved: list[str] = Field(default_factory=list)
     unreachable_rsids: list[str] = Field(
         default_factory=list,

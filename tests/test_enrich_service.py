@@ -506,6 +506,7 @@ class _Findings:
     stale_rsids: list = field(default_factory=list)
     par_twins_dropped: list = field(default_factory=list)
     unreachable_rsids: list = field(default_factory=list)
+    declined: object | None = None
 
 
 def _findings(**over) -> _Findings:

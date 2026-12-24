@@ -438,7 +438,8 @@ def run_draft(
             # for `/check` before enricher 0.6.2: an endpoint whose contract is to report, failing.
             raise PublishError(
                 "draft_failed",
-                errors=[str(exc)],
+                # The temporary folder's own path is in some of these sentences and is nobody's business outside.
+                errors=[str(exc).replace(f"{spec_dir}/", "")],
                 extra={"source": source.name, "error_type": type(exc).__name__},
             ) from exc
         return _pack(

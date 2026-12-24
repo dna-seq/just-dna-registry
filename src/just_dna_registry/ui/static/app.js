@@ -1046,6 +1046,8 @@
     ));
     if (e.notes.length) out.append(h("div", {}, e.notes.map((x) => h("div", { class: "finding info" }, h("span", { class: "mark" }, "·"), h("span", {}, x)))));
     out.append(passBox("Resolution", [
+      // 0.44: another organism. None of these sources was asked, so every zero below means not checked.
+      ...e.declined ? [["not checked", `species ${e.declined.species}: ${e.declined.source} cover human only`, true]] : [],
       ["unresolved", listOrNone(e.unresolved), n(e.unresolved) > 0],
       // A key with no position says nothing about whether anybody asked: an unanswered request is not an absence.
       ["unreachable (never answered)", listOrNone(e.unreachable_rsids), n(e.unreachable_rsids) > 0],

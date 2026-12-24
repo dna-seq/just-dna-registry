@@ -60,6 +60,7 @@ from just_dna_registry.models.api import (
     PlacementSummary,
     RefMismatchEntry,
     RsidWarningEntry,
+    SpeciesDeclined,
     SpecStats,
     SpellableDeletionEntry,
     SpellingSummary,
@@ -278,6 +279,9 @@ class EnrichOutcome:
     #: Whether this run re-derived (`enrich(rederive=True)`, M12): re-asked every recorded subject
     #: instead of filling gaps. Only `registry upgrade` asks for it; see `enrich_spec`.
     rederived: bool = False
+    #: The module states an organism `enrich()`'s sources do not cover, so it asked none of them (upstream RM667):
+    #: upstream's `SpeciesDecline`, or `None` when they were asked.
+    declined: Any = None
     #: The `variant_key`s this run named for asking again (`enrich_spec(fill=)`, 0.37): an `--online` fill of a
     #: kept offline re-derivation's snapshot misses. Empty when nothing was named, which is every other run.
     filled: list[str] = field(default_factory=list)
@@ -1372,6 +1376,14 @@ def offline_unreachable_sentence(rsids: list[str]) -> str:
     )
 
 
+def declined_sentence(declined: Any) -> str:
+    """Why every enrichment list beside this is empty: nothing was asked, which is not nothing being found."""
+    return (
+        f"the module states species {declined.species}, and {declined.source} cover human only, so none was asked: "
+        f"nothing was resolved, and no reference allele, rsID or classification was checked"
+    )
+
+
 def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     """Flatten an `EnrichmentResult`'s findings into one line each.
 
@@ -1385,7 +1397,7 @@ def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     For the same reason the unreachable-rsID line sits immediately above the stale-rsID ones: they are
     the two halves of what happened to an rsID, and one of them is "we never found out".
     """
-    notes: list[str] = []
+    notes: list[str] = [declined_sentence(result.declined)] if result.declined is not None else []
     for mismatch in result.ref_mismatches:
         shift = getattr(mismatch, "shift", None)
         detail = (
@@ -1692,6 +1704,7 @@ def enrich_spec(
         drift=dict(Counter(d.case for d in result.rederived or [])),
         drift_to_read=[str(d) for d in result.rederived or [] if d.case not in QUIET_DRIFT],
         own_checks=list(result.own_verification_records),
+        declined=result.declined,
     )
     if action is not None:
         action.add_success_fields(
@@ -1700,6 +1713,7 @@ def enrich_spec(
             enrich_sources=outcome.sources,
             resolution_rows=len(result.rows),
             unresolved=len(outcome.unresolved),
+            declined_species=outcome.declined.species if outcome.declined is not None else None,
             # In the audit log beside the unresolved count, not folded into it: an operator reading why
             # a publish refused needs to know whether the answer was "no locus" or "no reply", and the
             # second is a fact about this deployment's egress rather than about the module.
@@ -1800,6 +1814,11 @@ def unresolved_hint(outcome: EnrichOutcome, settings: Settings) -> str:
         return (
             f"no resolution table was produced ({outcome.skipped_reason}), so any variant authored "
             f"by rsID alone has no position."
+        )
+    if outcome.declined is not None:
+        return (
+            f"{len(outcome.unresolved)} variant(s) have no position, and {declined_sentence(outcome.declined)}. "
+            f"Author chrom, start and ref for them, or check the species if this module is about a person."
         )
     if outcome.unreachable_rsids and outcome.offline:
         return (
@@ -2292,7 +2311,9 @@ def _run_enrichment_passes(
     present = available_references(settings)
     missing = [name for name in RESOLUTION_REFERENCES if present[name] is None]
     notes: list[str] = []
-    if missing and offline:
+    if result.declined is not None:
+        notes.append(declined_sentence(result.declined))
+    elif missing and offline:
         notes.append(
             f"no local snapshot for {', '.join(missing)}, and this run is offline — nothing could be "
             f"resolved that the spec did not already carry. Run `registry warm-caches --apply`, or "
@@ -2330,6 +2351,7 @@ def _run_enrichment_passes(
     report = EnrichmentReport(
         mode=result.mode,
         offline=offline,
+        declined=SpeciesDeclined(**result.declined._asdict()) if result.declined is not None else None,
         unresolved=list(result.unresolved),
         unreachable_rsids=list(result.unreachable_rsids),
         **_withheld_states(result),

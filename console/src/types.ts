@@ -527,9 +527,16 @@ export interface SpellingSummary {
   findings: string[];
 }
 
+export interface SpeciesDeclined {
+  pass_name: string;
+  source: string;
+  species: number;
+}
+
 export interface EnrichmentReport {
   mode: string;
   offline: boolean;
+  declined: SpeciesDeclined | null;
   unresolved: string[];
   unreachable_rsids: string[];
   allele_mismatches: AlleleMismatchEntry[];

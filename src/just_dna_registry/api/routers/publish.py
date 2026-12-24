@@ -10,6 +10,7 @@ stores the compiled version, and indexes it. Guards run in order — auth (401),
 import asyncio
 import functools
 import tempfile
+from collections.abc import Mapping
 from contextlib import closing
 from pathlib import Path
 from typing import Annotated, Optional
@@ -54,6 +55,7 @@ from just_dna_registry.services import derived as derived_service
 from just_dna_registry.services import enrich as enrich_service
 from just_dna_registry.services import passes as passes_service
 from just_dna_registry.services import publish as publish_service
+from just_dna_registry.services import species_gate
 from just_dna_registry.services.lane_checks import LaneLegs
 from just_dna_registry.services.spec_budget import Permits, Releasable, run_holding
 from just_dna_registry.specfiles import REQUIRED_SPEC_FILES
@@ -241,6 +243,20 @@ def admit_dry_run(request: Request, uploads: dict[str, bytes]) -> Releasable:
             headers={"Retry-After": "60"},
         )
     return lease
+
+
+async def refuse_other_species(
+    request: Request, uploads: dict[str, bytes], asked: Mapping[str, tuple[str, ...]]
+) -> None:
+    """`422 species_mismatch` for a pass in `asked` that cannot answer for the module's organism, before a live leg is
+    charged or the enrichment permit taken; the route's token goes back. Parsed off the event loop, inside the spec budget."""
+    if not asked or not enrich_service.enricher_available():
+        return
+    try:
+        await run_holding(admit_dry_run(request, uploads), species_gate.refuse_other_species, uploads, asked)
+    except publish_service.PublishError:
+        refund_rate_charge(request)
+        raise
 
 
 class YankRequest(BaseModel):
@@ -645,6 +661,13 @@ async def check_spec(
                 ],
             )
         uploads = await _preflight_uploads(files, archive, settings)
+        chosen = {
+            "frequencies": frequencies, "literature": literature, "identifiers": identifiers, "acmg": acmg, "pgx": pgx,
+            "repeat_bands": repeat_bands, "drug_labels": drug_labels, "variant_impact": variant_impact, "litvar": litvar,
+        }
+        await refuse_other_species(
+            request, uploads, {name: fns for name, fns in species_gate.CHECK_PASSES.items() if chosen[name]}
+        )
 
         # Acquired here, in the coroutine, so queued callers do not each occupy an anyio worker and
         # exhaust the threadpool; released by the worker's own `finally`, because a run that blows
@@ -813,6 +836,8 @@ async def derived_tables(
     client_format = _client_format(request)
     try:
         uploads = await _preflight_uploads(files, archive, settings)
+        if passes and enrich_service.enricher_available():
+            await refuse_other_species(request, uploads, species_gate.derived_passes(passes))
         # A live leg is charged per upstream before it runs (0.30), as `/hint/*` is: a caller past their
         # allowance learns it before the work, from the same ledger and the same 429.
         if passes and not offline:

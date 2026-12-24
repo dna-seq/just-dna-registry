@@ -573,6 +573,9 @@ NULLs because upstream's assembly table grows. **A caller whose `X-Format-Versio
 (`deps.human_only`, `deps.knows_species`): a new read under `/modules/{ns}/{name}` takes `KnowsSpecies`, or `tests/test_species.py`
 fails. No header is served, with the species beside the module. The store's index cannot withhold per reader; its guard is the
 format check before a version's manifest. `artifact.digest` never tells species apart; `content_signature` does.
+**A human-only pass somebody named is refused, `enrich` declines** (`services/species_gate.py`): a route that runs an upstream pass over
+an uploaded spec calls `refuse_other_species` before it charges or takes a permit, and maps its option to upstream's function there
+(`tests/test_species_gate.py` holds the maps, and today's three workers, to it). `declined` beside an empty enrichment list is what keeps *not asked* from reading as clean.
 
 ## The caching proxy (0.25) — what this box holds, other people can borrow
 

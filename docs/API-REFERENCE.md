@@ -123,6 +123,7 @@ use an object.
 | `404` | `signing_not_configured` | `GET /pubkey` on a server that does not sign |
 | `503` | `{ "error": "enrichment_unavailable", "missing": [...] }` | `/check` on a server where the enrichment tier cannot run at all (e.g. `just-dna-enricher` not installed). **No `Retry-After`** — retrying does not help until an operator changes the deployment. A *missing snapshot* is **not** this: it degrades with a note in `enrichment.notes`, since an online run resolves via live Ensembl without one |
 | `422` | `license_refused` | `/check?pgx=true&declared_use=commercial` against a source that forbids sale — a contradiction, refused at acquisition, nothing fetched |
+| `422` | `{ "error": "species_mismatch", "passes": [...], "species": 9615, "errors": [...] }` | a pass you named answers for human only and the module states another organism (0.44): an optional `/check` pass, a `/derived` `passes=` command or a `/drafts` source. Nothing ran and no token is spent; ask again without the ones in `passes`. `literature` answers for any organism |
 | `503` | `enrichment_busy` | `/check` while `enrich_max_concurrency` runs are already in flight |
 | `503` | `{ "error": "spec_memory_busy", "errors": [...] }` | a dry run, `/derived` or `/drafts` (0.38.5) while other large specs are being read: their unpacked bytes together would pass `max_inflight_spec_bytes`. Nothing is wrong with the spec and no token is spent; send it again after `Retry-After`. A spec under 1 MiB is never refused this way, and a publish waits instead |
 | `504` | `enrichment_timeout` | `/check` exceeded `enrich_timeout_seconds` |
@@ -937,6 +938,9 @@ matches no taxon, human included. A taxon that is not a number is a `422`.
 **A client older than format 0.14** (by its `X-Format-Version`) is listed human modules only, because its format drops a
 manifest's species without a word. Every read under `/modules/{ns}/{name}` answers it `409 {"error": "client_format_too_old"}`
 for a module not known to be human. A request with no `X-Format-Version` is served, with the species beside the module.
+
+**`enrichment.declined` on `/check` (0.44)**: `{pass_name, source, species}` when the module states an organism `enrich` has no source
+for. None was asked, so every empty list in that report means *not checked*. `null`: they were asked.
 
 There is no `verification` filter and there will not be one — see *ModuleDetail*.
 

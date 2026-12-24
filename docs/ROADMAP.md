@@ -1546,8 +1546,8 @@ on a preview branch now and moved to the released floors at upstream's cut (D5).
 inbox holds from just-dna-lite. Sized by the pm on 2026-12-24 from that page; where `INTEGRATION_0_14` differs, it wins
 and this list is corrected.
 
-**State (the lead, 2026-12-24)**: every item is built on branch `0.44` but 4, which waits for upstream's `build/014-rm667` (it conflicts with
-their `0.14` in code). Items 5 to 9 are built against their branches before the merge, combined by us as `df014ab7`: `rm665` 3b0444aa, `rm642` 28d5fc30,
+**State (the lead, 2026-12-24)**: every item is built on branch `0.44`. Items 4 to 9 are built against upstream's branches before the
+merge, combined by us as `dc78b953`: `rm667` 085cba59 (its conflicts with the rest resolved by us, as a union of both sides), `rm665` 3b0444aa, `rm642` 28d5fc30,
 `rm625` d4f7eddc, `rm668` 6f46dbf5, `rm672` d865639d, `rm533` 237bf204, `rm609` 8b5737a2, `pgs` 7967e8c8, on `rm652`'s 5cce8eb7. When one lands, diff its tip
 here against `origin/0.14` before trusting what was built on it.
 
@@ -1570,6 +1570,9 @@ here against `origin/0.14` before trusting what was built on it.
    non-human module answers `422 species_mismatch` naming the pass, from its own arm above any `ValueError` arm (the
    subclass-order rule). At publish, the human-only passes are asked `require_species` first and reported skipped with
    the reason, never a refusal of the publish (a skip is not a gate).
+   **Built** (`services/species_gate.py`): asked once per request through upstream's `require_species`, before a charge or a permit, so no
+   pass arm has to catch it. At publish nothing human-only runs but `enrich`, which declines by itself: a refusal's
+   warnings and the audit log say so, and a `201` answers the manifest alone (as V20), whose `species` is the statement.
 5. **The new optional files are stored, attested, served and verified**: `meta_rules.parquet` (RM28, RM587; **done, no code
    needed**: `test_specfiles` drives upstream's `hart_2013` through publish, sweep and download) and
    `gwas_summary_stats.parquet` with its `.csv`, a derived table that travels in `derived/` (RM609). Check
@@ -1619,6 +1622,10 @@ RM266, codes on errors (RM378).
 
 ## Next registry version (post-0.11)
 
+- **`/check?acmg=true` prints this server's folder where the ACMG lane is missing** (found by the lead, 2026-12-24, on a test app;
+  owner: lead; severity low; **`unattended`**, a patch). `_acmg_check` passes upstream's `no_reference` sentence through as it is, and it
+  names the absolute snapshot path. Both boxes hold the lane, so neither says it today. Put every warning of the `/check` passes in
+  `services/enrich.py` through `PathScrubber`, as `lane_checks` does, with a test that reads the rendered body.
 - **0.39's D3 residuals** (the pm, 2026-12-23, from the re-check behind `INTEGRATION_LEDGER.md`'s "0.39 under D3";
   owner: lead; **done in 95b58e2 on branch `0.43`, residuals: none**: V23 stays fixed wording, `upgrade.py`'s inline
   import is the enricher exception; its suite is green). Four small things, none of them a consumer break:

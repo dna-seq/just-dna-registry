@@ -1170,6 +1170,8 @@ def _describe_upgrade(prep: VersionUpgradePlan, *, recompile: bool) -> str:
         bits.append(f"schema recompile, no content change ({prep.gap.describe()})")
     if prep.states_species:
         bits.append("states species 9606")
+    if prep.rederive_declined:
+        bits.append("resolutions kept: the enricher has no source for this organism")
     return ", ".join(bits)
 
 
