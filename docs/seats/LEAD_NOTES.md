@@ -41,7 +41,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 22:55 CET)
+## Now (2026-12-24, 22:40 CET)
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
@@ -58,23 +58,18 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   the unit. Done on both by 10:03 CET; a live lookup answered on each (20 bases, 60 rows), and later moves keep the extra.
 - **0.43.5 is published, tagged (merge 7556867; 1332 passed, 14 skipped) and live on both boxes** since about 12:23 CET: a sweep with nothing to migrate leaves
   `variants.csv` alone, so an author's closure holds. The bar on `upgrade --apply` for that reason is lifted; no sweep is due. `main` is merged into `0.44`.
-- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at 2db165e, worktree `.worktrees/0.44` (locked), venv
+- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at 7b1091a, worktree `.worktrees/0.44` (locked), venv
   `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
-  - **Every item is built, on upstream's own `origin/0.14` 21335023** since 21:30 CET: all the branches we had combined are merged there (its merges
-    say "untested until the full run"), and our private merge is retired. Wheels: `/just-dna-cache/preview-0.14/wheels-21335023`, and on whale. It
-    still stamps itself 0.13.1.
-  - **2db165e's whole suite is green against 21335023**: 1402 passed, 15 skipped. Its note was named to correspondence 2026-12-24 22:50 CET
-    (the first one was a652507). The pm accepted the closure exception and placed RM679, RM683, RM266 (caed2e7 on main).
-  - **Next, `unattended`: follow `origin/0.14` from 21335023 to fba14297 or later** (22 enricher files; read as of 22:50 CET, nothing built):
-    1. **RM683 part 1**: `enrich()` places an animal's rsIDs live through Ensembl (dog, cat, cattle, horse, mouse, newest build only), reported as
-       `EnrichmentResult.species_link`. Carry it on `/check`, re-read what `declined` says, and its egress: is that client the shared, paced one
-       (`LookupClients.CLIENT_FIELDS`)? The sweep leaves a non-human `resolution.csv` alone today: still right? The gate asks `require_species`, no list of ours.
-    2. **RM607, a new lane `gwas_catalog`**, published, about 50 MB: serve it (`POST /lanes`), a setting, `warm-caches`, `PASS_LANES` (`gwas --offline` reads it).
-    3. **RM609, a new producer `gwas-summary-stats`**: a `/derived` pass (it streams harmonised files: bound it) or an exemption with its reason.
-    4. **RM608 `draft-gwas`** (`draft_from_gwas`): a `/drafts` source, or a reason why not.
-    5. **RM671**: a supplement download may take 300 s, all of `enrich_timeout_seconds`. Set `supplement_seconds` on the shared Europe PMC client well under it.
-    `test_proxy_coverage.py` fails until 2 and 3 are placed. Their merges are said to be untested until upstream's full run.
-  - **S48** (jmc, 13c29b1, the pm places it): `plan_only` answers `planned` for an interval the server would refuse; wants the refusal as a typed field.
+  - **Every item is built, on upstream's own `origin/0.14` 1e5eeb3e** (2026-12-24 22:35 CET): 01f6aaa follows what merged after 21335023 (RM683,
+    RM607, RM555, RM608, RM609, RM671; ROADMAP "0.44" item 12 says how each is served), 7b1091a answers S48 (`would_refuse`). Wheels
+    `/just-dna-cache/preview-0.14/wheels-1e5eeb3e` and `whale:~/lead-preview-wheels-1e5eeb3e`. It still stamps itself 0.13.1.
+  - **In flight**: 01f6aaa's whole suite on whale (`scripts/detached-run.py wait --host whale-seats --log /home/seats/lead-preview-044-01f6aaa.log`), and an
+    auditor's read of the commit. Then: fix what it finds, name the note's commit to correspondence with the upstream asks below, tell the pm.
+  - **To ask upstream** (through correspondence): the lane builder restarts a broken EBI download from zero, three tries (failed on every try
+    tonight; a resuming client fetched the same files in a minute, `--source` then builds 43 MB in 18 s); a typed cause on
+    `SummaryStatsResult.unread`; a cache argument for `enrich_gwas`; `KEY_COMPARES` for `gwas_catalog`; the compiler's refusal off GRCh38 still says
+    "enrich cannot place these rows".
+  - A real `gwas_catalog` lane is at `/just-dna-cache/preview-0.14/live/gwas_catalog` (release 2026-11-19), its inputs beside it in `rel/`.
   - **Then it waits for upstream's cut** (no date): diff the preview commit against the release, the floors, `just-dna-enricher[supplements]` in the
     `server` extra, "what changed since the preview", the suite, the minor's desk item (D10).
   - **Decided on the way**: the Atlas half of `?variant_impact=` is reopened (its condition came true, RM658), under the caller's own `declared_use`, at most 20 alleles.
