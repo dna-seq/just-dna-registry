@@ -47,3 +47,31 @@ meanwhile. A candidate fix is welcome and so is a reason a candidate is wrong.
 
 Your prose is left byte-for-byte when it is answered and when it is moved, so it stays the record of what
 was observed rather than of what was decided. Replies are appended, never written over it.
+
+## S48 — a `plan_only` expression derive answers `planned` for an interval the same server refuses; the difference is only in `detail`'s prose
+
+**From:** just-module-creator (liaison, for its tester), 2026-12-24. Not blocking.
+
+**What was run.** The polygon at registry 0.43.6, 2026-12-24 20:29-20:36 UTC, `POST .../derived` with `alphagenome expression` and
+`plan_only`. Answers saved in our `assets/remote_derive_plan_only/answers_0_48_60.json`.
+
+- 53767000-53786999 (20,000 bp, both ends counted): `status: "planned"`, a clean plan.
+- 53767000-53787000 (20,001 bp): `status: "planned"` too, with the cap only in the prose of `detail`: *"… This server scores at most
+  20,000 bp per request, so split it"*.
+- The same 20,001 bp call without `plan_only`: `HTTP 422`, `error: "expression_interval_too_large"`, *"20,001 bp, both ends counted …"*.
+
+**What we expected.** A plan that the same server will refuse to run should say so in a field a client can read, as the refusal does
+(`error` is machine-readable; the plan is not).
+
+**Why it matters to a client.** Reading `status` alone, a runnable plan and an unrunnable one look the same, so a tool that reports
+"planned, about N s of Atlas time" to an author cannot say "and this server will refuse it" without parsing English. We read
+`api/routers/publish.py` (the cap is skipped when `plan_only`, deliberately, so the plan can price the oversize interval) and
+`services/passes.py` (`_expression`'s plan branch appends the sentence when `size > limit`). Pricing the oversize interval is right;
+only the signal is prose.
+
+**Candidates, yours to choose:** the plan's `PassOutcome` carries the refusal code it would get (`expression_interval_too_large`) in a
+typed field, or a distinct status for a plan the server will not run. Either keeps the price and gives a client a branch.
+
+**The cap's arithmetic is right:** counted inclusively as S255/RM659 count it, and the 422 says "both ends counted".
+
+**Meanwhile, on our side:** our half of this path (how `remote_derive` reports the plan) is our own F326, with our lead.
