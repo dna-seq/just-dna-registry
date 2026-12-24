@@ -1,6 +1,6 @@
 # Contract upgrades & the stale-module procedure
 
-## 0.43 — what a module was drafted from (operator note — one command per box; run on copies of both catalogs, **unrun on a live box**)
+## 0.43 — what a module was drafted from (operator note — one command per box; run on 2026-12-24)
 
 No sweep and no new module versions. After the move, on each box, from its deployment folder:
 
@@ -8,8 +8,8 @@ No sweep and no new module versions. After the move, on each box, from its deplo
 registry project-drafted
 ```
 
-It took 40 seconds for the polygon's 357 versions and 85 for production's 182, on copies, with none failing. It reads each
-published version's licensing ledger from storage and fills `drafted_from` on the module page. Until it has
+Run on both boxes on 2026-12-24, minutes after each move: 27 seconds for the polygon's 423 versions, 73 for production's 216,
+none failing. It reads each published version's licensing ledger from storage and fills `drafted_from` on the module page. Until it has
 run, every module published by an earlier release shows *Not known for this version*, 0.42's sweep included. It is logged and
 revertible, names any version it could not read (exit 1), and running it again finishes those.
 
