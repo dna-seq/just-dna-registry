@@ -55,6 +55,8 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
   value you do not know as not asked. `declined` stays set beside it, since nothing human was asked.
 - **To place an animal's rsIDs**, call `/derived?offline=false`, then copy `chrom`, `start`, `ref` and `alts` from `resolution.csv` into
   `variants.csv`. Upstream's compiler does not apply that table outside GRCh38, so a publish that relies on it is refused.
+- **`would_refuse`** on each entry of `check.json`'s `passes`: on a `planned` one, the `error` this server would answer without `plan_only`
+  (`expression_interval_too_large`), or `null` when it would run it. `status` is unchanged.
 - **`lane_unreachable`** (`503`) on the lane routes: the hub did not answer, re-run. A lane upstream has registered and not published is
   `404 lane_not_available`: today `gwas_catalog` and `gtex_eqtl`, on a server that has not built them.
 

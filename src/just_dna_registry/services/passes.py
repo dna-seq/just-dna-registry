@@ -141,6 +141,10 @@ class ExpressionInterval:
         return self.end - self.start + 1
 
 
+#: The `error` of an interval over `proxy_alphagenome_max_bp`: the route refuses with it, and a plan names it.
+INTERVAL_TOO_LARGE = "expression_interval_too_large"
+
+
 @dataclass
 class PassOutcome:
     """What one requested pass did: `ran`, `skipped` (it could not ask, with why), `unavailable` (it asked and the
@@ -151,6 +155,9 @@ class PassOutcome:
     status: str
     detail: str = ""
     tables: list[str] = field(default_factory=list)
+    #: On a `planned` outcome: the `error` this server answers when the same request is sent without `plan_only`, or
+    #: `None` when it would run it (0.44, S48). A field and not a status, so a reader of the six statuses is unchanged.
+    would_refuse: str | None = None
 
 
 def _unanswered(command: str, exc: BaseException, source: str | None = None) -> PassOutcome:
@@ -686,6 +693,7 @@ def _expression(
             f"{size:,} bp is {result.estimated_snvs:,} variants, about {result.estimated_seconds:,.0f} s of Atlas time; "
             f"nothing was asked"
             + (f". This server scores at most {limit:,} bp per request, so split it" if size > limit else ""),
+            would_refuse=INTERVAL_TOO_LARGE if size > limit else None,
         )
     return PassOutcome(
         "alphagenome expression", "ran",

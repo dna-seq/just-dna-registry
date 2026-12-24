@@ -65,6 +65,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `other_reference_allele` and `no_reference_allele` (an unplaced row with an allele longer than one base).
 - **A bound polygenic score's terms are kept once fetched** (upstream RM551), in the lane `pgs`, so a second run needs no network. The lane
   answers `POST /lanes/pgs/...` like any other. The size limit is upstream's own now (`REGISTRY_PGS_MAX_ROWS` still sets it).
+- **A plan says when this server would refuse to run it** (S48): `would_refuse` beside `status: planned` in `/derived`'s `check.json`, the same
+  `error` the request gets without `plan_only`. It was only in the sentence.
 - **A failed `alphagenome expression` pass says what it had found before it stopped** (upstream RM665).
 - **The reference-allele check says how many rows gave it nothing to compare** (upstream RM592): `missing_ref_count` on the detail's
   `verification.checks[]`, and a column in the console. The manifest also counts, per gene, the diplotype pairs that can be placed from

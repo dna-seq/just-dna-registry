@@ -582,6 +582,12 @@ def test_an_expression_plan_is_free_unbounded_and_asks_nothing(tmp_path, monkeyp
         [outcome] = json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"]
         assert outcome["status"] == "planned", outcome
         assert "30,003 variants" in outcome["detail"] and "at most 5,000 bp" in outcome["detail"]
+        # S48: the refusal this plan would meet, as a field, and it is the very code the real request gets.
+        real = _post_passes(client, _EXPR, offline=offline, **_INTERVAL)
+        assert real.status_code == 422 and outcome["would_refuse"] == real.json()["detail"]["error"], real.text
+        fits = _post_passes(client, _EXPR, offline=offline, plan_only="true", **{**_INTERVAL, "end": str(int(_INTERVAL["start"]) + 4_999)})
+        [runnable] = json.loads(_members(fits.content)[DERIVED_REPORT_FILE])["passes"]
+        assert runnable["status"] == "planned" and runnable["would_refuse"] is None, runnable
     assert "alphagenome" not in {up for (_who, up) in client.app.state.pace_ledger._entries}
 
     other = _post_passes(client, ("gwas",), plan_only="true")

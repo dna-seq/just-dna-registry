@@ -241,7 +241,8 @@ def _pack(
         # tables it produces. A pass not requested is not listed; a table in `files_absent` whose pass
         # is listed here says why it is absent.
         "passes": [
-            {"command": o.command, "status": o.status, "detail": o.detail, "tables": o.tables}
+            {"command": o.command, "status": o.status, "detail": o.detail, "tables": o.tables,
+             "would_refuse": o.would_refuse}
             for o in outcomes or []
         ],
     }

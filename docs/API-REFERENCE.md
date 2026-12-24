@@ -1638,7 +1638,7 @@ allowance). gnomAD's legs need `REGISTRY_HINT_ALLOW_GNOMAD`; `alphagenome expres
 `REGISTRY_PROXY_ALPHAGENOME_MAX_BP` bases). Errors added: `422 unknown_pass`, `422 expression_needs_interval`,
 `422 expression_interval_too_large`. `plan_only=true` (0.42) answers that pass with status `planned` and what the
 interval would cost: nothing is asked or charged, and any interval size is accepted (`422 plan_needs_expression` without
-that pass). `gwas-summary-stats` (0.44) reads the GWAS Catalog studies named by `study` (repeatable, `GCST[0-9]+`), `offline=false` only, and
+that pass). Its entry's `would_refuse` (0.44) is the `error` the same request gets without `plan_only`, or `null` when it would run. `gwas-summary-stats` (0.44) reads the GWAS Catalog studies named by `study` (repeatable, `GCST[0-9]+`), `offline=false` only, and
 writes `gwas_summary_stats.csv`: `422 summary_stats_needs_studies` without a study, with something else in its place, or with a study and no
 such pass; `422 summary_stats_too_large` past `REGISTRY_GWAS_SUMMARY_STATS_MAX_STUDIES` or `..._MAX_LOOKUPS` (studies times the module's
 variants). `gwas` offline answers from the `gwas_catalog` lane (0.44). For a module about an animal, `offline=false` also lets `enrich` ask

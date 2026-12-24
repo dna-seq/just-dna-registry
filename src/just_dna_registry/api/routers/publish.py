@@ -849,7 +849,7 @@ async def derived_tables(
             refund_rate_charge(request)
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail={"error": "expression_interval_too_large", "errors": [
+                detail={"error": passes_service.INTERVAL_TOO_LARGE, "errors": [
                     f"{interval.bases:,} bp, both ends counted; this server scores at most {settings.proxy_alphagenome_max_bp:,} "
                     f"bp per request (a gene with its flanks is ~50 minutes of Atlas time). Split the "
                     f"interval, or run just-dna-enricher's `alphagenome expression` on your own key."
