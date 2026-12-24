@@ -6,6 +6,14 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.43.6] — 2026-12-24
+
+**Client surface:** unchanged.
+
+- **`/check` no longer prints where a server keeps its snapshots.** With `acmg=true` on a server that has no ACMG list, the warning
+  named the folder it had looked in. Every optional pass's warnings now name the lane instead, as the lane checks do.
+  Both our servers hold the list, so neither printed it.
+
 ## [0.43.5] — 2026-12-24
 
 **Client surface:** unchanged.
