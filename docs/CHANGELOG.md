@@ -53,6 +53,7 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **The reference-allele check says how many rows gave it nothing to compare** (upstream RM592): `missing_ref_count` on the detail's
   `verification.checks[]`, and a column in the console. The manifest also counts, per gene, the diplotype pairs that can be placed from
   the module's files alone (`compilation.diplotype_pairs`, RM594).
+- **Weekly dependency bump of 2026-12-24**: httpx2 and httpcore2 2.18.2, a patch of each. Nothing else in the lock moves.
 
 ## [0.43.6] — 2026-12-24
 
