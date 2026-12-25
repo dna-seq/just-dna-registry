@@ -77,7 +77,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     RM694), and a lane fix: `gtex_eqtl` is published now, and a plain Ensembl gene id found none of its versioned ones. Green: 1471 passed, 15 skipped;
     correspondence told. d520e12 after it halves the thread share (tests only). 0.43.7 is merged at 7906f08, suite green (1475 passed, 15 skipped).
     **a813517 follows upstream to 4b604237** (their review round before the cut; wheels `wheels-4b604237`, installed in both environments): a check says when an
-    animal module's answers are human; their known issues are in our note. Suite in flight, `whale-seats:~/lead-preview-044-a813517.log`; green: tell correspondence. Read upstream to 4b604237.
+    animal module's answers are human; their known issues are in our note. Suite green (1476 passed, 15 skipped); correspondence told. Read upstream to 4b604237.
     Wheels `/just-dna-cache/preview-0.14/wheels-d5f3526a` and
     `whale:~/lead-preview-wheels-d5f3526a`, installed in the 0.44 venv and in `whale:~/lead-preview-044b/.venv`.
     A seat's login on whale is `whale-seats`; plain `whale` hangs.
