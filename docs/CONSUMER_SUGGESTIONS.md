@@ -47,13 +47,3 @@ meanwhile. A candidate fix is welcome and so is a reason a candidate is wrong.
 
 Your prose is left byte-for-byte when it is answered and when it is moved, so it stays the record of what
 was observed rather than of what was decided. Replies are appended, never written over it.
-
-# Field notes from just-dna-lite (correspondence-winternewt seat), 2026-12-25
-
-## S49 — a stored manifest is served re-serialised through the server's model, so an older version gains the newer format's fields as null
-
-**From:** just-dna-lite (correspondence-winternewt), 2026-12-25, message 654906410, filed by our correspondence seat in the reporter's words.
-
-a report from just-dna-lite, before your 0.14 deploy. prod (registry 0.43.6, format 0.13.1) serves GET /api/v1/modules/just-dna-seq/coronary/versions/2.4.3/manifest, a version compiled by just-dna-compiler 0.12.1, with "drafted_copies": null in three places, a 0.13 field (checked by me just now). Our OpenCRAVAT survey (2026-12-25) found a 0.12.1 reader refuses that manifest, and that with the null fields removed it reads and verifies (their finding; I did not rerun it). Cause, read on your main: api/routers/modules.py:250 returns manifest.model_dump() and bundle.py:42 writes manifest.model_dump_json(): both re-serialise the server's own model, so every field the server's format knows comes out, null or not, whatever format wrote the version. Why it matters: it stops an older app from using the older versions the store keeps, and at 0.14 every 0.13-compiled version would gain 0.14 fields the same way. Ask: can you serve a published manifest as stored (the bytes published), or at least exclude unset fields? Yours to place.
-
-**Checked by the filer, 2026-12-25:** the same GET on production answers `compilation.compiler_version` `just-dna-compiler 0.12.1` and `drafted_copies: null` on every one of the 12 entries of `verification.checks` (the report's "three places" undercounts). The two lines cited are as quoted on main.
