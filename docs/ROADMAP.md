@@ -38,6 +38,11 @@ deferred.
 
 ## Milestones
 
+**State (roadmap-check, the pm, 2026-12-25): history, closed.** The MVP shipped; the table below is as it stood in July. M4's HF
+commit and M5's HF redirect are done (production on HuggingFace since 2026-12-25, D9); M6's rate limiting shipped in 0.4. M1 is
+**canceled**: `just-dna-pipelines` is a sibling consumer, not this service's dependency (CLAUDE.md), so repointing it is that
+repository's own call.
+
 | # | Milestone | Scope | Status |
 |---|---|---|---|
 | **M0** | `just-dna-format` shared contract | Schema (DSL spec + manifest + integrity + identity) + reference compiler, as a 2-package uv workspace (§4–§6). **Blocks all publish/verify.** | ✅ **done** — 44 tests |
@@ -239,6 +244,11 @@ limiting (publish/download/search buckets, §7) — a simple in-memory token buc
 ---
 
 ## Deferred — nice-to-haves (post-MVP)
+
+**State (roadmap-check, the pm, 2026-12-25).** Done since: JWTs and orgs (0.4, 0.9), signing (0.5.0), featured and blacklisted
+namespaces (0.4). Dropped: the prebuilt trust-but-verify mode, the A5 backfill, S3/MinIO, and webui/Dagster integration (just-dna-lite's).
+**Parked** (owner: lead): presigned PUT upload, Postgres and FTS5, download analytics, OAuth, cross-version provenance aggregation;
+each reopens when a consumer asks for it in `docs/CONSUMER_SUGGESTIONS.md` or on the chat, checked at the pm's daily pass.
 
 - **Presigned PUT upload flow** (init → targets → finalize) for large parquet. MVP uses multipart.
 - **Full auth:** `POST /auth/tokens` issuing expiring JWTs; **org namespaces + member management**.
