@@ -28,7 +28,7 @@ import yaml
 
 from just_dna_registry.config import Settings
 from just_dna_registry.models.api import ProxyLiveLeg
-from just_dna_registry.services.enrich import paced_gate, shared_sequences
+from just_dna_registry.services.enrich import configured_caches, paced_gate, shared_sequences
 from just_dna_registry.services.publish import PublishError, normalize_spec
 
 logger = logging.getLogger("registry.passes")
@@ -443,6 +443,8 @@ def _gwas(spec_dir: Path, settings: Settings, offline: bool) -> PassOutcome:
         result = enrich_gwas(
             spec_dir, mode=settings.enrich_mode, offline=offline, write=True,
             declared_use=settings.declared_use, client=client,
+            # Upstream refuses the argument on a live run, which never reads the lane.
+            gwas_catalog_cache=configured_caches(settings)["gwas_catalog"] if offline else None,
         )
     except (GwasRetired, GwasNotFound) as exc:
         return _unanswered("gwas", exc)

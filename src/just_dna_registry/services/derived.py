@@ -162,6 +162,7 @@ def build_derived_tree(
                 errors=validation.errors,
                 warnings=validation.warnings,
                 info=validation.info,
+                extra={"errors_summary": validation.errors_summary},
             )
 
         # An animal's positions come from live Ensembl alone (upstream RM683), so the caller's `offline=false` is what

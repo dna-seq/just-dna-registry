@@ -12,11 +12,13 @@ import type { CheckReport, EnrichmentReport, ErrorDetail, ValidationReport, Vers
 // way to tell which lines are theirs goes looking for a mistake that is not there; this is the check
 // renderer's own "unchecked is not clean" rule pointed at the other half of a finding.
 export function findings(
-  report: Pick<ErrorDetail, "errors" | "warnings" | "info"> & { carried?: string[] },
+  report: Pick<ErrorDetail, "errors" | "errors_summary" | "warnings" | "info"> & { carried?: string[] },
 ): HTMLDivElement {
   const out = h("div");
   const carried = new Set(report.carried ?? []);
   for (const e of report.errors ?? []) out.append(h("div", { class: "finding err" }, h("span", { class: "mark" }, "✗"), h("span", {}, e)));
+  const codes = Object.entries(report.errors_summary ?? {});
+  if (codes.length) out.append(h("div", { class: "faint small" }, `error codes: ${codes.map(([code, n]) => `${code} ${n}`).join(", ")}`));
   for (const w of report.warnings ?? []) out.append(carried.has(w)
     ? h("div", { class: "finding info", title: "carried: no edit to the spec clears this" }, h("span", { class: "mark" }, "·"), h("span", {}, w))
     : h("div", { class: "finding warn" }, h("span", { class: "mark" }, "!"), h("span", {}, w)));

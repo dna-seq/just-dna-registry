@@ -990,6 +990,14 @@ class ValidationReport(BaseModel):
     valid: bool
     strict: bool = Field(description="The mode the findings were graded under")
     errors: list[str] = Field(default_factory=list)
+    errors_summary: dict[str, int] = Field(
+        default_factory=dict,
+        description=(
+            "`errors` counted by code (format 0.14, RM378): a member of the format's `VALID_ERROR_CODES`, or the "
+            "warning code of a finding `strict` raised to an error. Sums to `len(errors)`. Branch on it, never on an "
+            "error's wording, and treat a code you do not know as an error of a kind you cannot name"
+        ),
+    )
     warnings: list[str] = Field(default_factory=list)
     carried: list[str] = Field(
         default_factory=list,
@@ -2511,6 +2519,8 @@ class RunSweepItem(BaseModel):
     detail: list[str] = Field(default_factory=list)
     #: The successor's `compilation.warnings_summary`, for a module the sweep published.
     warnings_summary: dict[str, int] = Field(default_factory=dict)
+    #: The compiler's refusals counted by code, for a module it refused (0.44); empty in an earlier sweep.
+    errors_summary: dict[str, int] = Field(default_factory=dict)
     #: Recorded subjects an online re-derivation re-asked (or, in a dry run, would).
     online_subjects: int = 0
 

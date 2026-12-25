@@ -1221,6 +1221,12 @@ def _echo_findings(report, spec_dir: Path | None = None) -> None:
     carried = set(getattr(report, "carried", ()) or ())
     for line in report.errors:
         typer.secho(f"  ✗ {line}", fg=typer.colors.RED)
+    # Absent from a server older than 0.44, so read as the renderer reads `carried`.
+    if codes := getattr(report, "errors_summary", None):
+        typer.secho(
+            f"    error codes: {', '.join(f'{code} {n}' for code, n in sorted(codes.items()))}",
+            fg=typer.colors.BRIGHT_BLACK,
+        )
     for line in report.warnings:
         if line in carried:
             typer.secho(f"  · {line}", fg=typer.colors.BRIGHT_BLACK)

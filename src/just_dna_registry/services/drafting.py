@@ -292,7 +292,7 @@ DRAFT_SOURCES: dict[str, DraftSource] = {
     "cpic": DraftSource(
         name="cpic", lanes=("cpic",), genes="one",
         params=frozenset({"drugs", "alleles", "population"}),
-        run=_cpic, produces=("haplotypes.csv", "allele_function.csv", "diplotypes.csv"),
+        run=_cpic, produces=("haplotypes.csv", "haplotype_open_positions.csv", "allele_function.csv", "diplotypes.csv"),
     ),
     "strchive": DraftSource(
         name="strchive", lanes=("strchive",), genes="optional", params=frozenset(),

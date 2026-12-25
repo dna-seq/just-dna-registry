@@ -35,7 +35,7 @@ from just_dna_registry import cli
 from just_dna_registry.config import Settings, get_settings
 from just_dna_registry.db.repository import Repository
 from just_dna_registry.db.schema import connect
-from just_dna_registry.maintenance import SNAPSHOT_FILE, db_digest
+from just_dna_registry.maintenance import SNAPSHOT_FILE, SWEEP_FILE, db_digest, run_root
 from just_dna_registry.replay import SweepLines
 from just_dna_registry.services import enrich as enrich_service
 from just_dna_registry.services import held
@@ -450,7 +450,9 @@ def test_one_refusal_does_not_end_the_sweep(
 
     def refuse(**kwargs):
         attempted.append(kwargs["name"])
-        raise PublishError("compile_failed", errors=["rs1: strict refused the row"])
+        raise PublishError(
+            "compile_failed", errors=["rs1: strict refused the row"], extra={"errors_summary": {"unresolved_positions": 1}}
+        )
 
     monkeypatch.setattr(cli, "upgrade_version", refuse)
     monkeypatch.setattr(cli, "snapshot_not_current", lambda _s: None)
@@ -459,6 +461,8 @@ def test_one_refusal_does_not_end_the_sweep(
     assert out.count("✗ just-dna-seq/") == 2
     assert "2 refused" in out
     assert "by type: validation 2 (refused compile_failed 2)" in out
+    [kept] = run_root(settings).glob(f"*-upgrade/{SWEEP_FILE}")
+    assert [i["errors_summary"] for i in json.loads(kept.read_text())["items"]] == [{"unresolved_positions": 1}] * 2
 
 
 def test_the_terminal_gets_one_line_per_module_and_the_log_gets_the_rest(

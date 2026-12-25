@@ -68,6 +68,9 @@ TABLE_KIND_CSVS: tuple[str, ...] = (
     # Format 0.12's prediction-model terms (RM542). A table kind, so a module may carry it alone and it
     # counts as content; authored, so inside `content_signature`.
     "model_terms.csv",
+    # Format 0.14's open positions of a star allele (RM669): authored, beside `haplotypes.csv`, and the CPIC draft
+    # writes it. Missing here, a re-publish would drop it and a matcher would read each position as the reference base.
+    "haplotype_open_positions.csv",
 )
 
 #: The licensing/attribution ledger: one row per `(source, layer)`, saying where the bytes came from

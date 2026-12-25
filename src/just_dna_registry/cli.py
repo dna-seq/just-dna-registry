@@ -1574,7 +1574,7 @@ def _publish_one(
             kept = [f"kept; --accept-drift -m {todo.name} publishes it without re-deriving"]
         return SweepItem(
             label, REFUSED, exc.detail, f"✗ {label}: {exc.detail}", [*kept, *exc.errors],
-            online_subjects=todo.online_subjects,
+            errors_summary=dict(exc.extra.get("errors_summary") or {}), online_subjects=todo.online_subjects,
         )
     except Exception as exc:  # one module's failure is reported, not fatal
         return _failed(label, exc)

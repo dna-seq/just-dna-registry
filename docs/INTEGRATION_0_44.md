@@ -37,7 +37,7 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
 - **`compilation.diplotype_pairs`** in the manifest: per gene, how many diplotype pairs can be placed from the module's files alone
   (`placeable` of `total`). Below `total`, read the reference base from the VCF for the rest.
 - **`compilation.diplotype_ambiguities`** in the manifest: per gene, the groups of diplotype pairs an unphased file cannot tell apart, by
-  `kind` (`phase`, `identical`, `open`). Withhold a call between the pairs of any group. `open_complete: false` says the `open` groups
+  `kind` (`phase`, `identical`, `open`). The `open` groups come from `haplotype_open_positions.csv` (below). Withhold a call between the pairs of any group. `open_complete: false` says the `open` groups
   were too many to list, so an absence there says nothing.
 - **`unread_supplements`** on `/check?literature=true`: supplementary files the quote search did not read, with the reason. A quote not found
   on such an article is unchecked. A `literature.csv` may now say `quote_source: supplement`, which a 0.13 reader refuses.
@@ -57,6 +57,13 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
   `variants.csv`. Upstream's compiler does not apply that table outside GRCh38, so a publish that relies on it is refused.
 - **`would_refuse`** on each entry of `check.json`'s `passes`: on a `planned` one, the `error` this server would answer without `plan_only`
   (`expression_interval_too_large`), or `null` when it would run it. `status` is unchanged.
+- **`errors_summary`** beside `errors`, `{code: count}`: on `/validate`, on `/check`'s `validation`, and in the `422` body of a publish and of
+  `/derived` (`invalid_spec`, `compile_failed`). Branch on it instead of an error's wording. The codes are the format's
+  `VALID_ERROR_CODES` (upstream's `docs/COMPILER.md`, "Error codes"), or a warning's code where `strict` raised it; treat one you do not know
+  as an error of a kind you cannot name. On `compile_failed` this server may append a hint of its own to `errors`, which is not counted.
+- **`haplotype_open_positions.csv`** may arrive in a downloaded module and in a CPIC draft, with its parquet: positions where a named star
+  allele accepts any base in `allowed`, or no call. Read it beside `haplotypes.csv`. If you skip it you keep today's answer, which reads each such
+  position as the reference base. **If you keep your own list of authored file names, add this one**, or a re-upload loses it.
 - **`lane_unreachable`** (`503`) on the lane routes: the hub did not answer, re-run. A lane upstream has registered and not published is
   `404 lane_not_available`: today `gwas_catalog` and `gtex_eqtl`, on a server that has not built them, though `/caches` says `proxied: remote`.
 
@@ -69,8 +76,8 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
 
 Nothing planned is missing.
 
-*Built against upstream's `0.14` branch at e4e45ba6, not released.* New since the preview on 21335023: the animal positions, the two GWAS
-additions and the two lanes above.
+*Built against upstream's `0.14` branch at d5f3526a, not released.* New since the preview at 36f1858: `errors_summary`,
+`haplotype_open_positions.csv`, and a busy refusal on `/derived` that gives the daily allowance back.
 
 ## 4. Known limits
 

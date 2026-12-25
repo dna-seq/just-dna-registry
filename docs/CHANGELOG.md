@@ -79,6 +79,11 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   and waits at most 75 seconds per file: `REGISTRY_LITERATURE_SUPPLEMENT_SECONDS`.
 - **A species name that belongs to another taxon is refused, and so is a non-human module that states no `genome_build`** (upstream
   RM679), by `/validate`, `/check` and a publish alike. Two modules on `T2T-CHM13` and `T2T-CHM13v2.0` are on one build where claims are compared.
+- **Every refusal of a spec says why by code** (upstream RM378): `errors_summary` beside `errors`, counted by code, on `/validate` and
+  `/check`, on the `422` of a publish and of `/derived`, and per module in a sweep's record. The console and `registry-client` print it. A
+  wrong genome build is read by its code here too, where through 0.43 it was matched in the sentence.
+- **`haplotype_open_positions.csv` is carried, attested and served** (upstream RM669): the positions where a star allele accepts more than one
+  base. `/drafts?source=cpic` writes it, where it used to drop those positions. Its rows count toward the variant limits.
 - **Weekly dependency bump of 2026-12-24**: httpx2 and httpcore2 2.18.2, a patch of each. Nothing else in the lock moves.
 
 ## [0.43.6] — 2026-12-24

@@ -116,7 +116,7 @@ use an object.
 | `422` | `invalid_version` | version isn't SemVer `MAJOR.MINOR.PATCH` |
 | `422` | `invalid_install_id` / `invalid_account` | bad proof-of-work / account name at registration |
 | `422` | `lookup_needs_one_key` | `/modules/lookup` got neither or both of `digest`/`signature` |
-| `422` | `{ "error": "<code>", "errors": [...], "warnings": [...], "info": [...] }` | spec/import failure (see below) |
+| `422` | `{ "error": "<code>", "errors": [...], "warnings": [...], "info": [...] }` | spec/import failure (see below); `invalid_spec` and `compile_failed` add `errors_summary: {code: count}` (0.44), the compiler's errors by code |
 | `429` | `rate_limited` | token bucket exhausted. `Retry-After` is the bucket's own refill — seconds until one token is back, so ~720 on the 5/h `enrich` bucket and ~60 on the 60/h `validate` one — and `X-RateLimit-Bucket` names the bucket (both 0.26; through 0.25.2 every `429` said `Retry-After: 60`). The body stays the bare string, so `detail == "rate_limited"` keeps working |
 | `501` | `jwt_disabled` | `POST /auth/tokens` on a server with no `jwt_secret` |
 | `403` | `self_register_disabled` | `POST /auth/register` when the server has it off |
@@ -232,7 +232,7 @@ never rehearsed.
 ```json
 {
   "valid": true, "strict": true,
-  "errors": [], "warnings": [],
+  "errors": [], "errors_summary": {}, "warnings": [],
   "info": ["dropped registry-owned `module.namespace` (the registry stamps it on publish)"],
   "stats": {"variant_count": 42, "gene_count": 3, "genes": ["…"], "categories": ["…"]},
   "format_version": "0.6.6",
@@ -546,7 +546,7 @@ is unchanged, so a client branching on it is unaffected.
 
 The cap counts
 **enrichment subjects**, not `variants.csv` rows: the enricher also asks about `pharm_variants.csv`,
-`haplotypes.csv` and `heteroplasmy.csv`, so a PGx module with no `variants.csv` is not a module with
+`haplotypes.csv`, `haplotype_open_positions.csv` (0.44) and `heteroplasmy.csv`, so a PGx module with no `variants.csv` is not a module with
 nothing to enrich. It is an upper bound — subjects are de-duplicated by `variant_key` downstream, so a
 locus named in three tables counts three times here and is asked once.
 
@@ -1751,7 +1751,7 @@ snapshots: `upgrade`, `replay-upgrade`, `revalidate`, `warm-caches`. A run of an
   is the sweep keyed rather than worded: `counts` (modules per status), `problems` and `warnings` (the
   summary lines the terminal printed), `logged_warnings` (records upstream logged, by logger), and
   `items`, one per module: `label`, `status`, `code`, `problem_type`, `head`, `detail[]`,
-  `warnings_summary`, `online_subjects`. Kept for sweeps from 0.28.3 on; an earlier run has `sweep: null`
+  `warnings_summary`, `errors_summary` (0.44: a refused module's errors by code), `online_subjects`. Kept for sweeps from 0.28.3 on; an earlier run has `sweep: null`
   and the same blocks in its log.
 - **`GET /admin/runs/{run_id}/log`** → `text/plain`, the whole `run.log`, or its last `tail` lines.
 

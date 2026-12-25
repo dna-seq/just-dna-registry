@@ -101,13 +101,16 @@ def test_a_lane_registered_before_it_is_published_is_not_a_500(tmp_path, monkeyp
         assert answered.status_code == status and answered.json()["detail"]["error"] == code, answered.text
 
 
-def test_the_pass_and_the_lookup_read_one_copy(tmp_path, monkeypatch) -> None:
-    """`enrich_gwas` takes no path, so the setting reaches it only through the lane's own variable."""
-    monkeypatch.delenv(_LANE_VAR, raising=False)
-    monkeypatch.setitem(__import__("os").environ, _LANE_VAR, "")
-    exported = enrich.export_lane_locations(Settings(gwas_catalog_cache=tmp_path / "gwas"))
-    assert exported[_LANE_VAR] == str(tmp_path / "gwas")
-    assert enrich.configured_caches(Settings(gwas_catalog_cache=tmp_path / "gwas"))["gwas_catalog"] == tmp_path / "gwas"
+@needs_slice
+def test_the_pass_reads_the_copy_the_setting_names(tmp_path, lane: Path, monkeypatch) -> None:
+    """`serve` exports no lane variable, so through the preview a box that set only `REGISTRY_GWAS_CATALOG_CACHE` ran
+    the pass against no lane. The setting is handed over since `enrich_gwas` takes it (upstream RM608)."""
+    monkeypatch.delenv(_LANE_VAR)
+    resp = _app(tmp_path, gwas_catalog_cache=lane).post(
+        _DERIVED, params={"passes": "gwas"}, files=_parts(variants=_hfe_variants()), headers=_AUTH
+    )
+    outcome = json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"][0]
+    assert outcome["status"] == "ran" and "trails the live Catalog" in outcome["detail"], outcome
 
 
 # ── the `gwas` pass, offline ───────────────────────────────────────────────────

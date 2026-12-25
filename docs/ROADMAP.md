@@ -1616,7 +1616,7 @@ holding the cut).
 11. **D4: our note `INTEGRATION_0_44.md`**, the API reference's stamp, `console/src/types.ts`, and the `Client surface:`
     line (`list_modules` gains `species`).
 
-12. **What upstream merged after 21335023, read at e4e45ba6** (the lead, 2026-12-24; `unattended`, all **built**):
+12. **What upstream merged after 21335023, read at d5f3526a** (the lead, 2026-12-24; `unattended`, all **built**):
     - RM683 part 1: `species_link` on `/check` and `/derived`. `declined` stays set when positions were found. `/derived?offline=false` is what
       asks, because both boxes enrich offline and no snapshot covers an animal. The compiler applies no table off GRCh38, so the
       publish still refuses and the hint sends the author to `variants.csv`; a test fails when that changes. The sweep still leaves such a
@@ -1626,10 +1626,12 @@ holding the cut).
     - Read by an auditor the same evening, 14 findings, all fixed but one: `/caches` says `proxied: remote` for a lane registered and not yet published (goes when
       upstream publishes).
     - RM685 (e4e45ba6): a run declined for its species skips the PGS Catalog too. Nothing to code.
+    - Read at d5f3526a (2026-12-25): RM669, `haplotype_open_positions.csv` carried and drafted; no claim is projected from it, because an open
+      position states no allele. RM378, `errors_summary` on the reports, the refusals and the sweep's record, and the build refusal read by its
+      code. The offline `gwas` pass is handed the configured lane, which upstream's new argument allows: `serve` exports no lane variable, so
+      a box that set only our setting read no lane.
     - **Waits on upstream**: the two snapshots' publication; `KEY_COMPARES` for `gwas_catalog`, so a gene key folds case; a typed cause on
-      `SummaryStatsResult.unread` (a re-run helps, or never); a cache argument for `enrich_gwas`.
-
-Not built upstream, nothing to code: RM669, codes on errors (RM378).
+      `SummaryStatsResult.unread` (a re-run helps, or never).
 
 - **Readers move first.** A 0.13 reader refuses a 0.14 manifest (it lacks `species` and carries new warning codes), so
   both boxes and `registry-client` are on 0.14 before anything is compiled with it: the minor, then its sweep, the same

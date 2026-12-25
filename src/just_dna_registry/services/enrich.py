@@ -1259,6 +1259,7 @@ def vrs_coverage(mint: Any) -> VrsCoverage:
 FALLBACK_SUBJECT_TABLES: tuple[str, ...] = (
     "pharm_variants.csv",
     "haplotypes.csv",
+    "haplotype_open_positions.csv",
     "heteroplasmy.csv",
     "studies.csv",
 )
@@ -1939,18 +1940,15 @@ def unresolved_hint(outcome: EnrichOutcome, settings: Settings) -> str:
     return f"{hint} Of these, the sources answered but the answer was withheld for " + "; ".join(said) + "."
 
 
-#: The phrase of the one strict-only refusal that is about the module rather than its rows: the recorded
-#: build disagreement (`compiler.build_disagreement_error`). Published as API by upstream's RM377 (their
-#: COMPILER.md, *The refusals only `strict` adds*, pinned by their `test_strict_refusal_phrases.py`) and
-#: emitted verbatim by the installed compiler; `errors` carry no code until their RM378 (format 0.9).
-#: Match this fragment and **never widen it**: the sentence around it is upstream's to reword, as with
-#: `UNJOINABLE_PHRASE` in `db/facets.py`. Move to the code when RM378 ships.
-BUILD_DISAGREEMENT_PHRASE: str = "whose coordinates the enricher diagnosed as another assembly's"
+#: The code of the one strict-only refusal that is about the module rather than its rows: the recorded build
+#: disagreement (`compiler.build_disagreement_error`). Through 0.43 it was read off a phrase, since errors had no code
+#: before format 0.14 (upstream RM378).
+BUILD_DISAGREEMENT_CODE: str = "genome_build_disagreement"
 
 
-def refuses_module_under_strict(errors: list[str]) -> bool:
-    """Whether a strict grade's errors include the one strict-only refusal about the module itself."""
-    return any(BUILD_DISAGREEMENT_PHRASE in error for error in errors)
+def refuses_module_under_strict(errors_summary: dict[str, int]) -> bool:
+    """Whether a strict grade's errors, counted by code, include the one strict-only refusal about the module itself."""
+    return BUILD_DISAGREEMENT_CODE in errors_summary
 
 
 def validation_report(
@@ -2031,6 +2029,7 @@ def validation_report(
         valid=result.valid,
         strict=strict,
         errors=list(result.errors),
+        errors_summary=dict(result.errors_summary),
         warnings=list(result.warnings) + list(extra_warnings or []),
         # **The compiler's own channel, never the concatenation above.** `carried` and
         # `warnings_summary` are computed by `validate_spec` over the findings it emitted, each of
@@ -2239,13 +2238,13 @@ def _dry_run_inner(
         # **But strict is not only a change of severity** (upstream RM218 corrected the docstring that
         # said so). It adds two refusals of its own, and one of them is about the module, not a row:
         # the verification record says the module's rows are another assembly's than its declared
-        # `genome_build`. That one flips the field (the liaison's C11), read off its published phrase,
-        # never widened (see `BUILD_DISAGREEMENT_PHRASE`). The other, rows left without a position, is
+        # `genome_build`. That one flips the field (the liaison's C11), read by its code
+        # (`BUILD_DISAGREEMENT_CODE`). The other, rows left without a position, is
         # per-row and leaves the field alone.
         validation = graded.model_copy(
             update={
                 "would_publish_module_level": gate.would_publish_module_level
-                and not refuses_module_under_strict(graded.errors)
+                and not refuses_module_under_strict(graded.errors_summary)
             }
         )
     return CheckReport(

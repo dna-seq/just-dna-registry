@@ -439,19 +439,19 @@ def test_the_cli_does_not_call_another_accounts_module_your_own(
     assert "already published as" not in result.output
 
 
-def _strict_errors(spec: Path) -> list[str]:
+def _strict(spec: Path):
     from just_dna_compiler.compiler import validate_spec
 
     from just_dna_registry.services.enrich import IDENTITY_AUTHORITY_KEYS
 
-    return validate_spec(spec, IDENTITY_AUTHORITY_KEYS, strict=True).errors
+    return validate_spec(spec, IDENTITY_AUTHORITY_KEYS, strict=True)
 
 
 def test_a_recorded_build_disagreement_is_module_level_under_strict(tmp_path: Path) -> None:
     """C11: strict adds two refusals of its own (upstream RM218), and the recorded build disagreement is
     about the module: its rows contradict its declared `genome_build`. It turns `would_publish_module_level`
     false; the per-row one (rows left without a position) does not. Both are produced here by the real
-    compiler, on upstream's own case for each, so the published phrase is checked against what is emitted."""
+    compiler, on upstream's own case for each, so the code read is checked against what is emitted."""
     from just_dna_compiler.compiler import BUILD_AGREEMENT_CHECK
     from just_dna_enricher.verification import record_verification
     from just_dna_format.manifest import VerificationRecord
@@ -473,9 +473,9 @@ def test_a_recorded_build_disagreement_is_module_level_under_strict(tmp_path: Pa
         [VerificationRecord(check=BUILD_AGREEMENT_CHECK, subjects=1, findings=1, source="ensembl-grch37")],
         build, error=RuntimeError,
     )
-    build_errors = _strict_errors(build)
-    assert build_errors, "the strict grade raised nothing: the case no longer provokes the refusal"
-    assert refuses_module_under_strict(build_errors)
+    build_graded = _strict(build)
+    assert build_graded.errors, "the strict grade raised nothing: the case no longer provokes the refusal"
+    assert refuses_module_under_strict(build_graded.errors_summary)
 
     rows = tmp_path / "rows"
     rows.mkdir()
@@ -483,10 +483,10 @@ def test_a_recorded_build_disagreement_is_module_level_under_strict(tmp_path: Pa
     (rows / "variants.csv").write_text(
         "rsid,genotype,state,conclusion\nrs4244285,A/G,risk,het\n"
     )
-    row_errors = _strict_errors(rows)
-    # The haystack is the per-row refusal itself (upstream's other published phrase), not some other error.
-    assert any("have unresolved genomic positions after resolution" in e for e in row_errors), row_errors
-    assert not refuses_module_under_strict(row_errors)
+    row_graded = _strict(rows)
+    # The haystack is the per-row refusal itself (upstream's other strict-only one), not some other error.
+    assert "unresolved_positions" in row_graded.errors_summary, row_graded.errors
+    assert not refuses_module_under_strict(row_graded.errors_summary)
 
 
 def test_the_module_level_verdict_composes_the_three_gates(tmp_path: Path) -> None:

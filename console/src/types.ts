@@ -271,6 +271,7 @@ export interface ValidationReport {
   valid: boolean;
   strict: boolean;
   errors: string[];
+  errors_summary: Record<string, number>;
   warnings: string[];
   carried: string[];
   warnings_summary: Record<string, number>;
@@ -691,6 +692,7 @@ export interface ReadmeResult { namespace: string; name: string; version: string
 export interface ErrorDetail {
   error?: string;
   errors?: string[];
+  errors_summary?: Record<string, number>;
   warnings?: string[];
   info?: string[];
   format_advisory?: string | null;
