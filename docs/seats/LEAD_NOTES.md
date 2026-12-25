@@ -28,7 +28,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `registry-polygon` (3655, `/home/seats/staging/just-dna-registry`, `--mode test`), git clones run as `uv run --no-sync
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
-  (`--apply` on stale). At v0.1.412 since 2026-12-24.
+  (`--apply` on stale). At v0.1.418 since 2026-12-25.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
@@ -41,112 +41,43 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 22:40 CET)
+## Now (2026-12-25, 10:30 CET)
 
-- **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
-  versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
-- **0.43.1 is published, tagged (merge 6ecf689; 1321 passed, 14 skipped) and live on both boxes** since 04:03 CET: one database
-  connection per request. Every release before it ran all requests on one, so requests running together read each other's rows: 500s, false
-  404s, another module's page, and a key read as another account's with nothing raised. Same burst on the polygon before and after: 56 errors
-  and 3 wrong pages of 217, then none of 641. No trace of harm in either catalog (every recorded publisher had the rights); a wrong read
-  leaves none. No operator step and no sweep.
-- **0.43.3 is published, tagged and live on both boxes** since about 09:11 CET (1330 passed, 14 skipped): modules are featured by name. **D13 is
-  carried out** on production: `?group=featured` answers exactly the ten Generation-I ports, the namespace flag cleared (09:14 CET).
-- **0.43.4 is published, tagged and live on both boxes** since about 09:50 CET (format 0.13.1; no sweep: the next one re-derives `resolution.csv` for
-  RM601). It carries the `atlas` extra (S46 (a)) and RM659's inclusive interval. **Installing the extra is a step per box**, once:
-  `REGISTRY_DEPLOY_EXTRAS="server compat atlas"` in `.env`, `uv sync --inexact --frozen --extra server --extra compat --extra atlas`, restart
-  the unit. Done on both by 10:03 CET; a live lookup answered on each (20 bases, 60 rows), and later moves keep the extra.
-- **0.43.5 is published, tagged (merge 7556867; 1332 passed, 14 skipped) and live on both boxes** since about 12:23 CET: a sweep with nothing to migrate leaves
-  `variants.csv` alone, so an author's closure holds. The bar on `upgrade --apply` for that reason is lifted; no sweep is due. `main` is merged into `0.44`.
-- **0.43.7 is published, tagged (merge d99cd31; 1343 passed, 14 skipped) and live on both boxes** since about 07:00 CET, 2026-12-25: S49, a stored manifest is
-  handed on as stored (`stored_manifest.py`). Checked from outside: coronary 2.4.3 is read by format 0.12.1 again. No operator step, no sweep.
-- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at a813517, worktree `.worktrees/0.44` (locked), venv
-  `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
-  - **Every item is built, on upstream's own `origin/0.14` 1e5eeb3e** (2026-12-24 22:35 CET): 01f6aaa follows what merged after 21335023 (RM683,
-    RM607, RM555, RM608, RM609, RM671; ROADMAP "0.44" item 12 says how each is served), 7b1091a answers S48 (`would_refuse`), 36f1858 fixes what an auditor found in 01f6aaa. Wheels
-    `/just-dna-cache/preview-0.14/wheels-1e5eeb3e` and `whale:~/lead-preview-wheels-1e5eeb3e`. It still stamps itself 0.13.1.
-  - **36f1858's whole suite is green** against 1e5eeb3e (1454 passed, 15 skipped, 2026-12-24 23:15 CET). Its note went to all three
-    subscribers pinned to 36f1858 (2026-12-25), so "what changed since the preview" counts from there; S48 is answered and archived (9e20f7e).
-  - **6472426** reads upstream at e4e45ba6 (RM685: nothing to code) and gives a busy refusal's upstream units back. Its suite is
-    green (1456 passed, 15 skipped); correspondence told. 0.44 waits for upstream's next merge or its cut (read at 2026-12-25 00:03 CET: none newer).
-  - **9f084a5 follows upstream to d5f3526a** (2026-12-25; their merge says "untested until full run 3"): RM378's `errors_summary`, RM669's
-    `haplotype_open_positions.csv`, the build refusal read by its code, the offline `gwas` pass handed the configured lane (ROADMAP "0.44" item 12).
-    **Its whole suite is green** (1465 passed, 15 skipped, 2026-12-25 03:40 CET); correspondence told, pinned to 9f084a5 + d5f3526a. Upstream's next merges,
-    read to b72dd555, touch nothing of ours (one refusal reworded, as we asked). It waits for their next merge or their cut.
-    **78aa9fe** (2026-12-25 06:20 CET) adds the test thread cap from main (`tests/thread_cap.py`, the person's rule), the note's narrowed open-positions advice (their
-    RM694), and a lane fix: `gtex_eqtl` is published now, and a plain Ensembl gene id found none of its versioned ones. Green: 1471 passed, 15 skipped;
-    correspondence told. d520e12 after it halves the thread share (tests only). 0.43.7 is merged at 7906f08, suite green (1475 passed, 15 skipped).
-    **a813517 follows upstream to 4b604237** (their review round before the cut; wheels `wheels-4b604237`, installed in both environments): a check says when an
-    animal module's answers are human; their known issues are in our note. Suite green (1476 passed, 15 skipped); correspondence told. Read upstream to 4b604237.
-    Wheels `/just-dna-cache/preview-0.14/wheels-d5f3526a` and
-    `whale:~/lead-preview-wheels-d5f3526a`, installed in the 0.44 venv and in `whale:~/lead-preview-044b/.venv`.
-    A seat's login on whale is `whale-seats`; plain `whale` hangs.
-  - **Asked of upstream** (correspondence is drafting them, not filed yet, 2026-12-25): the lane builder restarts a broken EBI download from zero, three tries (failed on every try
-    tonight; a resuming client fetched the same files in a minute, `--source` then builds 43 MB in 18 s); a typed cause on
-    `SummaryStatsResult.unread`; `KEY_COMPARES` for `gwas_catalog`; a deadline for one summary-statistics run (8 attempts of 60 s per request); the compiler's refusal off GRCh38 still says
-    "enrich cannot place these rows".
-  - A real `gwas_catalog` lane is at `/just-dna-cache/preview-0.14/live/gwas_catalog` (release 2026-11-19), its inputs beside it in `rel/`.
-  - **Then it waits for upstream's cut** (no date): diff the preview commit against the release, the floors, `just-dna-enricher[supplements]` in the
-    `server` extra, "what changed since the preview", the suite, the minor's desk item (D10).
-  - **Decided on the way**: the Atlas half of `?variant_impact=` is reopened (its condition came true, RM658), under the caller's own `declared_use`, at most 20 alleles.
-    A claim's `ref` needs `registry project-claims` once per box after the move. The AVI tests run only on october (whale has no copy).
-    A dog assembly with no stated `species` still asks the human sources: upstream's decision (they infer no species from a build), in our note's known limits.
-  - Selected tests: `VENV=/home/seats/lead-preview-044b/.venv sh scripts/whale-tests.sh tests/test_x.py ...` in the worktree (whale, 8 at a time);
-    that environment holds the same wheels and is free while the suite uses its own. october is too loaded (150 to 200).
-- **0.43.6 is published, tagged (merge 1cd064d; 1333 passed, 14 skipped) and live on both boxes** since about 13:44 CET: `/check`'s optional passes no
-  longer print the server's snapshot folders. No operator step and no sweep. `main` is merged into `0.44`; its worktree is unlocked.
-- **0.43.2 is published, tagged (merge 532ce25; 1326 passed, 14 skipped) and live on both boxes** since about 05:59 CET. Counts are tallied and
-  written by one thread: 240 of 240 page views counted on the polygon and 40 of 40 on production, where 0.43.1 counted 149 of 240.
-  No operator step and no sweep. A box may move to the store from here on; what it waits for is desk #988.
-- Desk #921's guard is on main (31054e5): release-tail refuses a worktree whose `.venv` is another checkout's.
-
-- **0.42 is done on both boxes**: 0.42.0 live since 20:52 CET, straight from 0.39.3; 64 of 64 and 33 of 33 republished, nothing held;
-  `/upgrade/status` reads every module current on 0.13.0. `mitomap_miss` rebuilt after the sweeps (its old build is kept beside it).
-  Minutes and commands: UPGRADE.md "0.42". #949, #963 and #964 are closed. My rehearsal folders on whale are removed.
-- **D9 item 4 is done**: `just-dna-seq` is featured on production, 19 modules in `group=featured` (run `20261223T221616.129072Z-feature`).
-- 0.43.0 is published and tagged (merge 905d6e9; 1314 passed, 14 skipped). S46 half (b) is in it (`closed_because`); half (a),
-  the `[atlas]` extra, is the pm's to weigh.
-- `/data` on october is very slow (654422633): `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`, and an absolute
-  `UV_PROJECT_ENVIRONMENT` for `release-tail.py`, which runs the client from the main checkout.
-- Short names serve since 2026-12-23: `registry.just-dna.life` and `polygon.just-dna.life`; the long ones stay (sysadmin, 654399403). The docs on `0.43` use them.
-- october is back since 14:41 CET.
-- **No sweep for 0.40.1, and none may be run casually after it**: enricher 0.12.3 declares `resolution.csv` derived
-  differently (RM631), and that reason acts alone, so the next plain `upgrade --apply` re-publishes nearly every module.
-  Leave it for the 0.13 adoption's sweep, which would do it anyway.
-- **D9, the HuggingFace store: branch `0.41`**, worktree `.worktrees/0.41` (unlocked, all merged), venv `/just-dna-cache/venvs/0.41`. The
-  design is in that branch's ROADMAP, under the item. **Everything is built**: index, keeper, offline reader, and since
-  6a835a5 the commit per version (item 1) and the move, `registry fill-store` (item 8). Its dry run over a copy of
-  production's catalog: 182 versions whole, no stored manifest unlike the catalog's, 1.45 GB, 33 commits.
-  - **0.41.0 is published** and tagged (merge 9a51091); correspondence told (654343954). **Deploy: desk #963**, tonight, no sweep
-    of its own.
-  - **The live rehearsal (item 7) passed** on 2026-12-24 (desk #965), every step, the undo included. No box moves before 0.43.2.
-- The pm accepted the one departure, the index in a commit of its own (654383965).
-- **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any
-  Ensembl pull** (`warm-caches --lane ensembl_rsid_index --apply` from 0.40): it pins the core, and a stale one is a silent
-  return to the 17 s scan.
-- **`docs/ROUTES.md` is on main** (3b059a4): generated, a test holds it. A route added on any branch regenerates it.
-- **Main's `.venv` is empty** (since 2026-12-23 00:16, cause not found): run main's tests with the 0.40 venv and `PYTHONPATH=src`.
-- The weekly dependency bump is done (e5573ee on main, 2026-12-24, and on `0.44`; unreleased); next bump about 2026-12-31. duckdb 2 waits until both servers run one
-  release that locks 2.x (ROADMAP).
-- **What 0.42's sweep night rests on:**
-  - **Signature merges (RM545): none on either box**, run over copies (polygon 356 versions, 225 move; production 182, 102 move).
-    No desk item is needed for it.
-  - **Coordinate-only haplotype sites (row 3): nothing to leave out, measured 2026-12-23 15:40.** The six `test-sheep` modules
-    (49 sites; production has none) author no `ref` on any of those sites, and RM601 fills only a site with one
-    (`enrich/subjects.py`, `_haplotype_alts`). All six re-derived on copies with enricher 0.13.0: selected
-    (`declared_derivation` acts, through RM631 in 0.12.3, since both boxes' tables are 0.12.1's), no drift, no ALT gained. So
-    the sweep takes every module, on 0.13.0 or 0.13.1 alike; the empty 0.13.0 record costs these catalogs nothing.
-    Left as a known limit: `declared_derivation_reason` gives a table of authored rows only no reason, so a future module
-    of that shape with a `ref` would miss RM601's fill.
+- **Live: 0.43.7 on both boxes**, format 0.13.1, tagged (merge d99cd31). Nothing is in flight and no sweep is due. **No casual `upgrade --apply`**: enricher
+  0.13.1's RM601 would re-derive `resolution.csv` for nearly every module; 0.44's sweep does it anyway. (0.43.0 to 0.43.7: the changelog; the longer
+  account of each is this file at 18ce0a6 and before.)
+- **Production stores on HuggingFace since 2026-12-25 09:50 CET** (`just-dna-seq/registry`, desk #988, D9, D14, the grant in LEAD.md). 35 modules, 221
+  versions, 2.0 GB, a second fill `0 to send`. Checked from outside: a `302` to the hub, a client before 0.41 gets the bytes, and download, archive and the store
+  alone verify. The key is `HF_TOKEN` in production's `.env` (Anton's, `write` role). The disk's copy stays (`data/artifacts`): deleting it is the person's.
+  **Back to disk** is `REGISTRY_STORAGE_BACKEND=local` and one restart, clean only while nothing was published since. A `registry` run from before the switch
+  can no longer be reverted. The polygon stays on disk.
+- **0.44, the preview, waits for upstream's cut** (started 2026-12-25, no date). Branch `0.44` at a813517, pushed, worktree `.worktrees/0.44` (locked). Green on
+  upstream 4b604237 (1476 passed, 15 skipped); the subscribers have the note at a813517. Upstream's 9916efc4 since then only renames a private logger.
+  ROADMAP "0.44: adopting upstream 0.14" holds each item and what still waits on upstream (`gwas_catalog` unpublished; our asks are RM690 to RM693, 0.15).
+  - **At the cut:** diff 4b604237 against the release; floors `~=0.14.0` on all three; `just-dna-enricher[supplements]` in the `server` extra; `uv lock` on whale; the note's
+    "built against" line and "what changed since the preview" (from a813517); stamp by hand; the suite by `release-tail.py suite`; merge `--no-ff`; publish; the minor's
+    desk item, default deploy (`--minor`) and sweep at the first 03:00 CET after it (D10). After the move, once per box: `registry project-claims`.
+    UPGRADE.md on branch `0.44` has the draft. The sweep on production now writes to the hub: rehearse that on a copy first, never yet done there.
+  - **Following upstream before the cut:** `git archive` their commit, `uv build --wheel` for schema, compiler, enricher into `/just-dna-cache/preview-0.14/wheels-SHA`,
+    `uv pip install --no-deps --reinstall` into `/just-dna-cache/venvs/0.44` and `whale-seats:~/lead-preview-044b/.venv`, their commits to
+    `whale-seats:~/lead-preview-format` by bundle. Selected tests: `VENV=/home/seats/lead-preview-044b/.venv sh scripts/whale-tests.sh tests/test_x.py ...` in the
+    worktree. Whole suite: bundle `0.44` to `~/lead-preview-044`, copy `~/lead-preview-044-a813517.sh` with the new SHA, `detached-run.py start`.
+    A plain `uv sync` or `uv run` puts PyPI's wheels back. The AVI tests run only on october.
+- **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
+- **Machine facts:** a seat's login on whale is `whale-seats` (plain `whale` hangs). october runs at load 150 to 250 and `/data` there is slow:
+  `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`. Main's `.venv` is empty (cause not found): `release-tail.py publish` runs with
+  `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.43.5 PYTHONPATH=src`; run main's tests with that venv too.
+- **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any Ensembl pull**
+  (`warm-caches --lane ensembl_rsid_index --apply`): a stale one is a silent return to the 17 s scan.
+- **The `atlas` extra is installed on both boxes** (`REGISTRY_DEPLOY_EXTRAS="server compat atlas"`), and later moves keep it.
+- **Known limit from 0.42's sweep:** `declared_derivation_reason` gives a table of authored rows only no reason, so a module of coordinate-only haplotype sites
+  with a `ref` would miss RM601's fill (none exists today).
+- Weekly dependency bump next about 2026-12-31; duckdb 2 waits until both servers run one release that locks 2.x (ROADMAP).
 - Waiting on others: the pm on V14's exemption (654055812).
-- Scratch on whale, mine: `~/lead-0392`, `~/lead-0392-old`, `~/lead-0392-run`; for the preview `~/lead-preview-{044,format,wheels}` and `~/lead-preview-cache` (23 GB, kept between runs), `~/lead-preview-wheels-{df014ab7,dc78b953}`, `~/lead-preview-044b`, `~/lead-preview-src-dc78b953`.
+- Scratch on whale, mine: `~/lead-0392*`, `~/lead-preview-*` (`~/lead-preview-cache` is 23 GB, kept between runs), `~/lead-run-*`, `~/lead-fill-store-production*.log`.
 
 ## Open with the person
 
-- **Production stores on HuggingFace since 2026-12-25 09:50 CET** (`just-dna-seq/registry`, desk #988, D9, D14, the grant in LEAD.md). 35 modules, 221
-  versions, 2.0 GB, a second fill `0 to send`; checked from outside: a `302` to the hub, a client before 0.41 gets the bytes, download, archive and the store alone
-  verify. The disk's copy stays (`data/artifacts`): deleting it is the person's. **Back to disk** is `REGISTRY_STORAGE_BACKEND=local` and one restart, clean only while
-  nothing was published since. A `registry` run from before the switch can no longer be reverted. The polygon stays on disk.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;
   the script is `/data/seats/lead-org/make_org.py` on whale. Its older shared keys still work. No command turns a user account
