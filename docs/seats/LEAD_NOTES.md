@@ -58,7 +58,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   the unit. Done on both by 10:03 CET; a live lookup answered on each (20 bases, 60 rows), and later moves keep the extra.
 - **0.43.5 is published, tagged (merge 7556867; 1332 passed, 14 skipped) and live on both boxes** since about 12:23 CET: a sweep with nothing to migrate leaves
   `variants.csv` alone, so an author's closure holds. The bar on `upgrade --apply` for that reason is lifted; no sweep is due. `main` is merged into `0.44`.
-- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at 6472426, worktree `.worktrees/0.44` (locked), venv
+- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at 9f084a5, worktree `.worktrees/0.44` (locked), venv
   `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
   - **Every item is built, on upstream's own `origin/0.14` 1e5eeb3e** (2026-12-24 22:35 CET): 01f6aaa follows what merged after 21335023 (RM683,
     RM607, RM555, RM608, RM609, RM671; ROADMAP "0.44" item 12 says how each is served), 7b1091a answers S48 (`would_refuse`), 36f1858 fixes what an auditor found in 01f6aaa. Wheels
@@ -67,19 +67,15 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     subscribers pinned to 36f1858 (2026-12-25), so "what changed since the preview" counts from there; S48 is answered and archived (9e20f7e).
   - **6472426** reads upstream at e4e45ba6 (RM685: nothing to code) and gives a busy refusal's upstream units back. Its suite is
     green (1456 passed, 15 skipped); correspondence told. 0.44 waits for upstream's next merge or its cut (read at 2026-12-25 00:03 CET: none newer).
-  - **NEXT, nothing coded yet: follow upstream to d5f3526a** (read 2026-12-25 02:35 CET; their merge says "untested until full run 3"; stopped by the usage limit).
-    Wheels are built: `/just-dna-cache/preview-0.14/wheels-d5f3526a`, not installed anywhere, not on whale. By reading, not run:
-    1. RM669, the authored table `haplotype_open_positions.csv`, last in `TABLE_KINDS`: add it to `specfiles.TABLE_KIND_CSVS`, to cpic's `produces`
-       in `drafting.py`, to `enrich.FALLBACK_SUBJECT_TABLES`. `upgrade.py` follows by itself. No claim is projected from it (it defines no allele).
-    2. RM378, `errors_summary`: on `ValidationReport` (`/validate`, `/check`) beside `warnings_summary`, on the publish and `/derived` `422 invalid_spec` and compile
-       refusals (count only upstream's own errors, not our appended hint), `types.ts`, the CLI's findings.
-    3. `refuses_module_under_strict` reads the code `genome_build_disagreement` in place of `BUILD_DISAGREEMENT_PHRASE`; CLAUDE.md's sentence with it.
-    4. `gwas_draft` lost its `lane=` seam and reads RM607's reader; we pass `reference=`, so run `test_gwas_lane.py` and `test_draft_api.py`.
-    5. Docs: CHANGELOG, INTEGRATION_0_44 (its "built against" line too), API-REFERENCE, ROADMAP "0.44" item 12 (it still says RM669 and RM378 are not built upstream).
-    Whale's login for a seat is `whale-seats`; plain `whale` hangs.
+  - **9f084a5 follows upstream to d5f3526a** (2026-12-25; their merge says "untested until full run 3"): RM378's `errors_summary`, RM669's
+    `haplotype_open_positions.csv`, the build refusal read by its code, the offline `gwas` pass handed the configured lane (ROADMAP "0.44" item 12).
+    Its new and changed tests pass. **The whole suite is in flight**: `whale-seats:~/lead-preview-044-9f084a5.log`, ends with `EXIT n`. Green: tell
+    correspondence (the note's "new since 36f1858" line is current), the daily line. Wheels `/just-dna-cache/preview-0.14/wheels-d5f3526a` and
+    `whale:~/lead-preview-wheels-d5f3526a`, installed in the 0.44 venv and in `whale:~/lead-preview-044b/.venv`.
+    A seat's login on whale is `whale-seats`; plain `whale` hangs.
   - **Asked of upstream** (correspondence is drafting them, not filed yet, 2026-12-25): the lane builder restarts a broken EBI download from zero, three tries (failed on every try
     tonight; a resuming client fetched the same files in a minute, `--source` then builds 43 MB in 18 s); a typed cause on
-    `SummaryStatsResult.unread`; a cache argument for `enrich_gwas`; `KEY_COMPARES` for `gwas_catalog`; a deadline for one summary-statistics run (8 attempts of 60 s per request); the compiler's refusal off GRCh38 still says
+    `SummaryStatsResult.unread`; `KEY_COMPARES` for `gwas_catalog`; a deadline for one summary-statistics run (8 attempts of 60 s per request); the compiler's refusal off GRCh38 still says
     "enrich cannot place these rows".
   - A real `gwas_catalog` lane is at `/just-dna-cache/preview-0.14/live/gwas_catalog` (release 2026-11-19), its inputs beside it in `rel/`.
   - **Then it waits for upstream's cut** (no date): diff the preview commit against the release, the floors, `just-dna-enricher[supplements]` in the
