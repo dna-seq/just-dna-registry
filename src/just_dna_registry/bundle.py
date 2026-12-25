@@ -7,6 +7,8 @@ from collections.abc import Callable
 
 from just_dna_format.manifest import ModuleManifest
 
+from just_dna_registry.stored_manifest import manifest_file
+
 
 def _entries(manifest: ModuleManifest) -> dict[str, str | None]:
     return {
@@ -28,8 +30,8 @@ def attested_files(manifest: ModuleManifest) -> dict[str, str | None]:
     return files
 
 
-def pack_version(manifest: ModuleManifest, read: Callable[[str], bytes | None]) -> bytes:
-    """A `tar.gz` of the whole version: `manifest.json` as given, then every file it attests that `read` finds
+def pack_version(manifest: ModuleManifest, raw: str, read: Callable[[str], bytes | None]) -> bytes:
+    """A `tar.gz` of the whole version: `manifest.json` as stored (`raw`), then every file it attests that `read` finds
     (`None` skips one: a log or an input may not have been kept). The provenance document is not in it. No mtimes."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
@@ -39,7 +41,7 @@ def pack_version(manifest: ModuleManifest, read: Callable[[str], bytes | None]) 
             info.size = len(data)
             tar.addfile(info, io.BytesIO(data))
 
-        _add("manifest.json", manifest.model_dump_json(indent=2).encode("utf-8") + b"\n")
+        _add("manifest.json", manifest_file(raw))
         for name in _entries(manifest):
             data = read(name)
             if data is not None:

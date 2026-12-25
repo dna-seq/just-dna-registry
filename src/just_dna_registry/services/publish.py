@@ -85,6 +85,7 @@ from just_dna_registry.specfiles import (
     plan_layout,
 )
 from just_dna_registry.storage.base import StorageBackend, version_key
+from just_dna_registry.stored_manifest import amend_manifest, manifest_file
 from just_dna_registry.testdata import (
     accepted_anyway,
     duplicate_scope_account,
@@ -1163,18 +1164,16 @@ def amend_logo(
     raw = repo.get_manifest_json(namespace, name, version)
     if raw is None:
         raise PublishError("version_not_found")
-    manifest = ModuleManifest.model_validate_json(raw)
-
     logo_name = f"logo.{ext}"
-    manifest.logo = FileEntry(name=logo_name, sha256=sha256_bytes(data), size=len(data))
+    changed = amend_manifest(raw, {"logo": FileEntry(name=logo_name, sha256=sha256_bytes(data), size=len(data))})
 
     key = version_key(namespace, name, version)
     commit = storage.store_module(
         key,
-        {logo_name: data, "manifest.json": manifest.model_dump_json(indent=2).encode("utf-8") + b"\n"},
+        {logo_name: data, "manifest.json": manifest_file(changed)},
     )
-    repo.set_version_manifest(namespace, name, version, manifest, store_commit=commit)
-    return manifest
+    repo.set_version_manifest(namespace, name, version, changed, store_commit=commit)
+    return ModuleManifest.model_validate_json(changed)
 
 
 def amend_readme(
@@ -1210,20 +1209,18 @@ def amend_readme(
     raw = repo.get_manifest_json(namespace, name, version)
     if raw is None:
         raise PublishError("version_not_found")
-    manifest = ModuleManifest.model_validate_json(raw)
-
     data = text.encode("utf-8")
-    manifest.readme = FileEntry(name=README_FILE, sha256=sha256_bytes(data), size=len(data))
+    changed = amend_manifest(raw, {"readme": FileEntry(name=README_FILE, sha256=sha256_bytes(data), size=len(data))})
 
     key = version_key(namespace, name, version)
     commit = storage.store_module(
         key,
         {
             README_FILE: data,
-            "manifest.json": manifest.model_dump_json(indent=2).encode("utf-8") + b"\n",
+            "manifest.json": manifest_file(changed),
         },
     )
-    repo.set_version_manifest(namespace, name, version, manifest, store_commit=commit)
+    repo.set_version_manifest(namespace, name, version, changed, store_commit=commit)
     repo.set_module_readme(namespace, name, text)
     return text
 

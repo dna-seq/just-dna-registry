@@ -90,7 +90,7 @@ def _seed(app, namespace: str, name: str, version: str, **kwargs) -> None:
         "manifest.json": manifest.model_dump_json(indent=2).encode(), "README.md": prose, "logo.png": logo,
         "variants.csv": f"{namespace}/{name}@{version}:inputs".encode(),
     })
-    repo.set_version_manifest(namespace, name, version, manifest)
+    repo.set_version_manifest(namespace, name, version, manifest.model_dump_json())
     repo.set_module_readme(namespace, name, prose.decode())
 
 

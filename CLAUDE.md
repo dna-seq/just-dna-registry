@@ -1268,6 +1268,9 @@ The rules that keep it a consumer rather than a second API:
   0.11.3 needed one: the pre-0.6 branch is the 0.5 rule unchanged, asserted exhaustively over the
   24-shape pre-0.6 space in `tests/test_format_06.py`. Verdicts move only as versions are recompiled by
   `registry upgrade`.
+- **A stored manifest is handed on as stored, never dumped from the model** (0.43.7, S49): the installed model names every field
+  its own format has, so a dump adds the newer ones as `null` and an older reader refuses the document. Serve `get_manifest_json`,
+  write files with `stored_manifest.manifest_file`, and change a field with `amend_manifest`. Parse only to read.
 - **Immutability + yank**: never mutate a published version's bytes. Yank sets `yanked=true` (drops it
   from default listings and `latest`) but keeps the manifest + artifact fetchable so existing installs
   keep verifying. Un-yank is allowed.
