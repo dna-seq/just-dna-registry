@@ -63,11 +63,11 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   - **Every item is built, on upstream's own `origin/0.14` 1e5eeb3e** (2026-12-24 22:35 CET): 01f6aaa follows what merged after 21335023 (RM683,
     RM607, RM555, RM608, RM609, RM671; ROADMAP "0.44" item 12 says how each is served), 7b1091a answers S48 (`would_refuse`), 36f1858 fixes what an auditor found in 01f6aaa. Wheels
     `/just-dna-cache/preview-0.14/wheels-1e5eeb3e` and `whale:~/lead-preview-wheels-1e5eeb3e`. It still stamps itself 0.13.1.
-  - **36f1858's whole suite is green** against 1e5eeb3e (1454 passed, 15 skipped, 2026-12-24 23:15 CET). Its note, the upstream asks below and S48's
-    commit were sent to correspondence, the pm told.
+  - **36f1858's whole suite is green** against 1e5eeb3e (1454 passed, 15 skipped, 2026-12-24 23:15 CET). Its note went to all three
+    subscribers pinned to 36f1858 (2026-12-25), so "what changed since the preview" counts from there; S48 is answered and archived (9e20f7e).
   - **6472426** reads upstream at e4e45ba6 (RM685: nothing to code) and gives a busy refusal's upstream units back. Its suite is
     green (1456 passed, 15 skipped); correspondence told. 0.44 waits for upstream's next merge or its cut (read at 2026-12-25 00:03 CET: none newer).
-  - **Asked of upstream** (through correspondence, 2026-12-24): the lane builder restarts a broken EBI download from zero, three tries (failed on every try
+  - **Asked of upstream** (correspondence is drafting them, not filed yet, 2026-12-25): the lane builder restarts a broken EBI download from zero, three tries (failed on every try
     tonight; a resuming client fetched the same files in a minute, `--source` then builds 43 MB in 18 s); a typed cause on
     `SummaryStatsResult.unread`; a cache argument for `enrich_gwas`; `KEY_COMPARES` for `gwas_catalog`; a deadline for one summary-statistics run (8 attempts of 60 s per request); the compiler's refusal off GRCh38 still says
     "enrich cannot place these rows".
