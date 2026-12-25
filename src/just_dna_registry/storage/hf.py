@@ -22,7 +22,14 @@ from pathlib import Path
 # long before the `>=0.34.0` floor. The private module path was an implementation detail we
 # happened to import, and a relock that swept 1.31 → 1.32 turned every server import into an
 # `ImportError` at collection time.
-from huggingface_hub import CommitOperationAdd, CommitOperationCopy, HfApi, HfFileSystem, RepoFile
+from huggingface_hub import (
+    CommitOperationAdd,
+    CommitOperationCopy,
+    CommitOperationDelete,
+    HfApi,
+    HfFileSystem,
+    RepoFile,
+)
 from huggingface_hub.errors import EntryNotFoundError, HfHubHTTPError, RepositoryNotFoundError
 from pydantic import ValidationError
 
@@ -227,16 +234,19 @@ class HfStorage:
             return []
         return sorted(path[len(base) + 1 :] for path in found if path.startswith(base + "/"))
 
-    def remove_file(self, key: str, name: str) -> None:
-        # Unlike `remove`, not suppressed: a revert reads its result back, and an error it cannot see
-        # would read as a file restored. An absent file is the one failure that means "done".
-        if not self.exists(key, name):
+    def restore(self, key: str, files: Mapping[str, bytes | None]) -> None:
+        # Unlike `remove`, nothing is suppressed: a revert reads its result back, and an error it cannot see would
+        # read as a file restored. The hub refuses to delete a file that is not there, so those are left out.
+        held = set(self.list_files(key)) if None in files.values() else set()
+        operations: list[CommitOperationAdd | CommitOperationDelete] = [
+            CommitOperationDelete(path_in_repo=self._repo_path(key, name)) if data is None
+            else CommitOperationAdd(path_in_repo=self._repo_path(key, name), path_or_fileobj=data)
+            for name, data in sorted(files.items()) if data is not None or name in held
+        ]
+        if not operations:
             return
         with self._writing():
-            self._api.delete_file(
-                path_in_repo=self._repo_path(key, name),
-                repo_id=self.repo_id,
-                repo_type="dataset",
-                revision=self.revision,
-                commit_message=f"revert {key}/{name}",
+            self._api.create_commit(
+                repo_id=self.repo_id, repo_type="dataset", operations=operations,
+                commit_message=f"revert {key}", revision=self.revision,
             )

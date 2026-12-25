@@ -48,8 +48,9 @@ class StorageBackend(Protocol):
         is about to delete, so the removal can be reverted (`maintenance.JournaledStorage`)."""
         ...
 
-    def remove_file(self, key: str, name: str) -> None:
-        """Delete one file under `key`. Idempotent. Used to revert a file a maintenance run added."""
+    def restore(self, key: str, files: Mapping[str, bytes | None]) -> None:
+        """Make each named file under `key` what it was: these bytes, or absent for `None`. Idempotent. What a revert
+        calls, a version at a time: on HuggingFace that is one commit, and the hub limits commits."""
         ...
 
     def copy_module(self, src: str, dst: str, overrides: Mapping[str, bytes]) -> str | None:

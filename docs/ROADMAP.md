@@ -1469,7 +1469,7 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
 6. **The repo is public**, or `resolve` URLs need a token. `validate_hf_access` creates the repo with the hub's default
    visibility (`create_repo(exist_ok=True)`); it states `private=False` and refuses to boot over a private repo.
 7. **Rehearse live first.** Neither box has run on `HfStorage` (both `local` as of 2026-12-22), and
-   `copy_module`, `list_files` and `remove_file` came after the 0.4 test against a real repo. A test-mode instance on a
+   `copy_module`, `list_files` and `remove_file` (`restore` since 0.43.8) came after the 0.4 test against a real repo. A test-mode instance on a
    scratch repo publishes, re-publishes, yanks, renames, reverts a run and reads every result back through the
    offline reader, before production moves.
 8. **The move is a `registry` command**, so a maintenance run with a row in `test_maintenance_commands.py`: it copies

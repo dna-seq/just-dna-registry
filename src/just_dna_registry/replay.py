@@ -139,9 +139,10 @@ class OverlayStorage:
         names = sorted({*self.list_files(src), *overrides})
         return self.store_module(dst, {n: overrides[n] if n in overrides else self.read_file(src, n) for n in names})
 
-    def remove_file(self, key: str, name: str) -> None:
-        self.scratch.remove_file(key, name)
-        self._tombstones.add(self._path(key, name))
+    def restore(self, key: str, files: Mapping[str, bytes | None]) -> None:
+        self.scratch.restore(key, files)
+        for name, data in files.items():
+            (self._tombstones.add if data is None else self._tombstones.discard)(self._path(key, name))
 
     def remove(self, key: str) -> None:
         for name in self.base.list_files(key):
