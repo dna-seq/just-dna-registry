@@ -67,6 +67,16 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     subscribers pinned to 36f1858 (2026-12-25), so "what changed since the preview" counts from there; S48 is answered and archived (9e20f7e).
   - **6472426** reads upstream at e4e45ba6 (RM685: nothing to code) and gives a busy refusal's upstream units back. Its suite is
     green (1456 passed, 15 skipped); correspondence told. 0.44 waits for upstream's next merge or its cut (read at 2026-12-25 00:03 CET: none newer).
+  - **NEXT, nothing coded yet: follow upstream to d5f3526a** (read 2026-12-25 02:35 CET; their merge says "untested until full run 3"; stopped by the usage limit).
+    Wheels are built: `/just-dna-cache/preview-0.14/wheels-d5f3526a`, not installed anywhere, not on whale. By reading, not run:
+    1. RM669, the authored table `haplotype_open_positions.csv`, last in `TABLE_KINDS`: add it to `specfiles.TABLE_KIND_CSVS`, to cpic's `produces`
+       in `drafting.py`, to `enrich.FALLBACK_SUBJECT_TABLES`. `upgrade.py` follows by itself. No claim is projected from it (it defines no allele).
+    2. RM378, `errors_summary`: on `ValidationReport` (`/validate`, `/check`) beside `warnings_summary`, on the publish and `/derived` `422 invalid_spec` and compile
+       refusals (count only upstream's own errors, not our appended hint), `types.ts`, the CLI's findings.
+    3. `refuses_module_under_strict` reads the code `genome_build_disagreement` in place of `BUILD_DISAGREEMENT_PHRASE`; CLAUDE.md's sentence with it.
+    4. `gwas_draft` lost its `lane=` seam and reads RM607's reader; we pass `reference=`, so run `test_gwas_lane.py` and `test_draft_api.py`.
+    5. Docs: CHANGELOG, INTEGRATION_0_44 (its "built against" line too), API-REFERENCE, ROADMAP "0.44" item 12 (it still says RM669 and RM378 are not built upstream).
+    Whale's login for a seat is `whale-seats`; plain `whale` hangs.
   - **Asked of upstream** (correspondence is drafting them, not filed yet, 2026-12-25): the lane builder restarts a broken EBI download from zero, three tries (failed on every try
     tonight; a resuming client fetched the same files in a minute, `--source` then builds 43 MB in 18 s); a typed cause on
     `SummaryStatsResult.unread`; a cache argument for `enrich_gwas`; `KEY_COMPARES` for `gwas_catalog`; a deadline for one summary-statistics run (8 attempts of 60 s per request); the compiler's refusal off GRCh38 still says
