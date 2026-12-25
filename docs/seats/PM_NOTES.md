@@ -79,15 +79,15 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
-- **State 2026-12-25, 18:15 CET.** Registry 0.44.0 on PyPI (`v0.44.0`, merge 322ca13), format 0.14.0; cut checked (D3/D4,
+- **State 2026-12-25, 18:04 CET.** Registry 0.44.0 on PyPI (`v0.44.0`, merge 322ca13), format 0.14.0; cut checked (D3/D4,
   a797f2e): note complete, `Client surface:` line present, 0_14 ledger closed (gaps fixed in 8e606c9, the rest is roadmap 0.44
   item 13 for 0.45). Both boxes run 0.43.8; production on the HF store since 09:50 CET (D9, D14). Move at 03:00 CET 2026-12-26
   (desk #1315), then the sweeps; correspondence posts switch, sweep end and any slip to just-dna-lite (64fce04). Owed by me:
   verify both boxes on 0.44.0 / format 0.14.0 after the move, and record it in the ledger. Kit v0.8.3 gives the pm the duties
   roadmap-check (D406, a pass at the first idle turn of each day) and ownership-calls (D407); the Grant covers owner/state/ETA
   of plan items and DECISIONS.md since 6d87c92 (builder's line, 655053154): I land those myself. First pass
-  done 18:40 CET (29b8311, 96c6b21): 9 stale states fixed, parks checked by my daily pass, 5 owner-none items to the lead; ETAs
-  asked of the lead in one wait: (655054644, reply-by 19:10; unanswered items stay my to-do). Left for the next pass: the
+  done 18:11 CET (29b8311, 96c6b21): 9 stale states fixed, parks checked by my daily pass, 5 owner-none items to the lead; ETAs
+  asked of the lead in one wait: (655054644, reply-by 18:41; unanswered items stay my to-do). Left for the next pass: the
   pre-0.11 lists (L1-345, ~15 stale or done rows, one closing note), the person's parks (site-admin key L819, disk retirement,
   signing), and the parks with no query (diplotype shapes, D11 scoring, RM467, drafted-source currency). Rival-watch due after 2026-12-26.
 - **State 2026-12-25, 05:30 CET (superseded).** 0.44 green at 9f084a5 on upstream d5f3526a (RM669, RM378 codes in); note sent to all three
