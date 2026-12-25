@@ -219,3 +219,11 @@ Production uses the HuggingFace key already in its settings for the store, and t
 store's move needs no step of the person's. Rejected: a new fine-grained key for that folder alone (desk #988's option 1),
 which would narrow what a leaked production key reaches, at the cost of a browser step and a key more to keep; and making the
 folder in the browser, which a command does.
+
+## D15 — 0.44 moves both servers at once, not at 03:00 CET; amends D10 for this move (2026-12-26)
+
+The person, 2026-12-26 at 00:00 CET, in the pm's session, after asking whether production ran format 0.14 (it ran 0.43.8 on
+0.13.1): "move both now". That is desk #1315's option 1 (the polygon first, then production once it is right, each with its
+sweep) taken three hours early, relayed to #1315 as the answer. D10's 03:00 slot exists so a move lands while nobody is
+using the boxes; the person chose the shorter refusal window for 0.44 clients over that. Rejected: waiting for 03:00 as D10
+would have it. D10 stands for later minors.
