@@ -1,6 +1,6 @@
 # Contract upgrades & the stale-module procedure
 
-## 0.44 — format 0.14 (operator note — one lane, one projection, one sweep per box; unrun)
+## 0.44 — format 0.14 (operator note — one lane, one projection, one sweep per box; rehearsed, not yet run on a box)
 
 A coordinated cut: all three tiers at 0.14.0. A 0.13 reader refuses 0.14 output, so move both boxes, and let clients move, before
 anything is compiled with it: the release, then its sweep, the same night, polygon first (`docs/DECISIONS.md` D1, D10). On the box, from its
@@ -24,9 +24,13 @@ registry upgrade --apply
 4. **The sweep** makes one PATCH per module. It re-derives `resolution.csv` where a release corrected it (upstream RM601 in 0.13.0, RM602 in 0.13.1).
    **It never re-derives `gwas_effects.csv`**, whose order of traits 0.14 corrects (RM607): the author deletes that file and runs `/derived?passes=gwas`
    again. On 2026-12-25 one polygon test module carried it, `test-sheep/test_hfe_hemochromatosis`, and none on production. The sweep **states `species: 9606`** in each module it re-publishes, except one its author closed, which keeps its
-   closure and the warning `missing_species`: 6 of production's 34 modules and 22 of the polygon's 65 on 2026-12-24.
+   closure and the warning `missing_species`.
    On a box that stores on HuggingFace the sweep makes one commit a module, and so does its revert (0.43.8). HuggingFace limits
    commits per hour, 100 to 128 by third parties' word, so leave an hour between a sweep of production and its revert.
+
+Rehearsed on 2026-12-25 on copies of both catalogs, on a disk and not on HuggingFace: 66 of 66 polygon modules in 9 minutes and 35 of 35 of
+production's in 66, none refused or held, no signature moved in 449 and 221 versions. 32 and 9 of them are closed and keep the warning.
+`project-claims` took 1 and 5 minutes, and `rederive-signatures`, which reads every version's inputs, 1 and 14.
 
 ## 0.43 — what a module was drafted from (operator note — one command per box; run on 2026-12-24)
 
