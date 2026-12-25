@@ -2620,7 +2620,7 @@ condition is ETA none and asked of its owner.
   declared authoring finished, not who. An Ed25519 signature over it would add a *who*, and that is
   worth revisiting only if signed closures start appearing in the wild.
 
-- **A successful publish drops its enrichment findings.** `EnrichOutcome.notes` is read in exactly one
+- **A successful publish drops its enrichment findings.** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; ETA asked) `EnrichOutcome.notes` is read in exactly one
   place — a *failed* compile's `warnings` (`services/publish.py`) — so on the happy path the ref-allele
   result, the non-fatal stale rsIDs, the PAR drops and the new `clin_sig_not_checked` reason are
   computed and discarded. The publisher is told least when the publish worked, which is backwards, and
@@ -2662,8 +2662,8 @@ condition is ETA none and asked of its owner.
   again, because it is a promise to keep across package releases and nobody has asked since S2:
   `grep -n -i -E 'contract (v1|version)' docs/CONSUMER_SUGGESTIONS.md docs/CONSUMER_SUGGESTIONS_HISTORY.md` finds
   only S2 itself and S3, which is about `/version` (run 2026-12-16).
-- **Retire Eliot → stdlib `logging`.** (Carried over; still pending.)
-- **Redis-backed limiter *and* concurrency gate.** Both are process-local today, so with two replicas
+- **Retire Eliot → stdlib `logging`.** (Carried over; still pending.) (owner: lead, assigned by the pm's roadmap-check 2026-12-25; ETA asked)
+- **Redis-backed limiter *and* concurrency gate.** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; ETA asked) Both are process-local today, so with two replicas
   every limit is 2× — and gnomAD pacing in particular does not survive horizontal scaling without a
   shared gate. The gate is the newer half of that problem and the easier one to forget.
 - **An async job queue for `/check`**, if the synchronous form proves too slow in practice. Deferred
@@ -2684,7 +2684,7 @@ condition is ETA none and asked of its owner.
   says, which is the failure 0.13 was fixing. **State (the pm, 2026-12-16): `after` the job route and the
   `/check` queue above**, whose first user it is; the rule for what a clean sample licenses is settled when it is
   sized, not before.
-- **gnomAD gene-constraint enrichment** (`enrich_gene_metrics`) on the publish path, once the
+- **gnomAD gene-constraint enrichment** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; ETA asked) (`enrich_gene_metrics`) on the publish path, once the
   constraint snapshot is routinely provisioned.
 - **`licensing.csv` is dropped silently, and the card then advertises a permissive licence**
   (**fixed in 0.16.2** — found 2026-08-12 while running the suite for S8/S9, not reported by anyone).
@@ -2722,7 +2722,7 @@ condition is ETA none and asked of its owner.
   `just_dna_format.layout.SIDECAR_SPELLINGS`, so the next sidecar rename arrives with a floor bump
   instead of an incident.
 
-- **Decide what to do about `httpx2` before starlette makes it not a choice.** The suite emits one
+- **Decide what to do about `httpx2` before starlette makes it not a choice.** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; ETA asked) The suite emits one
   warning and has since before 0.17: starlette 1.6 deprecates driving `TestClient` with `httpx` and
   points at `httpx2`. It is *not* ours to fix in a hurry — nothing in `src/` touches the test client,
   and the warning is about how the tests reach the app rather than about the app — but the SDK's own
