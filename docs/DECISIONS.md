@@ -208,3 +208,14 @@ the admin CLI, read by the listing, `?group=featured` and the store's `index.jso
 featured until the module flags are set, so the starter set never reads empty meanwhile. "Then we'll see" leaves the set
 open to change. Rejected: moving the other ten to another namespace, which a rename makes an alias for good and which
 spends their names for a listing choice; leaving the namespace featured, which is not what was asked.
+
+## D14 — production's HuggingFace store writes with the key it already holds; amends D9 (2026-12-25)
+
+The person, in the pm's session, 2026-12-25, of desk #988 (a public `just-dna-seq/registry` dataset, and a new key that
+writes to it alone, through a move script): "what is this manual labor? hf cli is already invented", then "question not
+understood. Token is in .env since forever".
+
+Production uses the HuggingFace key already in its settings for the store, and the folder is made by command, so the
+store's move needs no step of the person's. Rejected: a new fine-grained key for that folder alone (desk #988's option 1),
+which would narrow what a leaked production key reaches, at the cost of a browser step and a key more to keep; and making the
+folder in the browser, which a command does.

@@ -1571,7 +1571,10 @@ holding the cut).
 2. **Species, read through `module_species`, never the raw key** (RM652, RM666, RM667). The card, the version list and
    the listing carry `species`, its `source` (`stated`, `pre_0_14_default`, `genome_build`, `unknown`) and the build;
    `GET /modules` gains `?species=` (a taxon id), where `unknown` matches nothing; `catalog_index` carries the field or
-   names it in `EXCLUDED_*` (D9); the console shows species beside the build. A duplicate is still told by
+   names it in `EXCLUDED_*` (D9); the console shows species beside the build. Since RM679 (upstream `525e218c`) the card
+   reads species through upstream's `species_from_fields`, never a reading of ours, and T2T-CHM13v2.0 is a human build;
+   the preflights and the publish meet RM679's new refusals (a known name on the wrong taxon, a non-human spec with no
+   build) as `422` findings, like any other. A duplicate is still told by
    `content_signature` (stating `9606` leaves it alone; a stated dog taxon moves it), never by `artifact.digest`.
 3. **A non-human module is withheld from a client older than 0.14** (upstream: a 0.13 reader drops the species without a
    word). The guarded calls already refuse a 0.13 client; what stays to decide is the unguarded routes and a request
@@ -1602,7 +1605,9 @@ holding the cut).
 9. **Smaller reads.** `RsidStatus.replayed` (RM633) turns the *cannot say* in the 0.39 replay note into an answer;
    `EnrichmentResult.spellable_deletions` (RM656) reaches `/check`; `ExpressionError.result` (RM665) is read in
    `services/passes.py`; `CpicRecommendation.activity_score` is text or `None` (RM642) and no skip text is matched
-   (RM625); `draft-model-terms`' new flags (RM626, RM620) pass through `/drafts` where it offers that drafter.
+   (RM625); `draft-model-terms`' new flags (RM626, RM620) pass through `/drafts` where it offers that drafter;
+   `compilation.diplotype_ambiguities` (RM266, merged on `0.14`) reaches the card or `EXCLUDED_*` beside
+   `diplotype_pairs`.
 10. **The sweep and an unstated species.** Recompiled by 0.14, every pre-0.14 module would carry `missing_species` in an
     immutable manifest. The pm's default: the sweep states `species: 9606` where `module_species` read
     `pre_0_14_default`, only if a test shows `content_signature` unchanged by it (upstream measured that); else the
@@ -1612,6 +1617,7 @@ holding the cut).
     have dropped the closure of every closed module, 6 and 22. So the sweep states it only on a module nobody closed, on a
     human build (`upgrade.stating_human`). Rejected: stating it everywhere, which discards 28 people's or tools' word that a
     module is finished for a fact every reader already assumes; stating it nowhere, which leaves the warning on the other 71.
+    Accepted by the pm.
     Found on the way and fixed: the sweep re-serialized a `variants.csv` it had nothing to change in, and that alone dropped closures.
 11. **D4: our note `INTEGRATION_0_44.md`**, the API reference's stamp, `console/src/types.ts`, and the `Client surface:`
     line (`list_modules` gains `species`).
@@ -1621,7 +1627,8 @@ holding the cut).
       asks, because both boxes enrich offline and no snapshot covers an animal. The compiler applies no table off GRCh38, so the
       publish still refuses and the hint sends the author to `variants.csv`; a test fails when that changes. The sweep still leaves such a
       table alone: its rows are dated by live Ensembl, and our reasons compare with this box's human releases.
-    - RM607 and RM555: the lanes `gwas_catalog` and `gtex_eqtl`, by keyed lookup. Neither is published, and that was a `500` here.
+    - RM607 and RM555: the lanes `gwas_catalog` and `gtex_eqtl`, by keyed lookup. An unpublished lane was a `500` here. `gtex_eqtl` was published on
+      2026-12-25 and tried live: a plain Ensembl gene id found nothing, because GTEx stores versioned ones; compared by the stable id since, as upstream's reader does.
     - RM608: `/drafts?source=gwas`. RM609: the pass `gwas-summary-stats`, bounded per request. RM671: 75 s per supplement.
     - Read by an auditor the same evening, 14 findings, all fixed but one: `/caches` says `proxied: remote` for a lane registered and not yet published (goes when
       upstream publishes).
@@ -1630,7 +1637,7 @@ holding the cut).
       position states no allele. RM378, `errors_summary` on the reports, the refusals and the sweep's record, and the build refusal read by its
       code. The offline `gwas` pass is handed the configured lane, which upstream's new argument allows: `serve` exports no lane variable, so
       a box that set only our setting read no lane.
-    - **Waits on upstream**: the two snapshots' publication; `KEY_COMPARES` for `gwas_catalog`, so a gene key folds case; a typed cause on
+    - **Waits on upstream**: the `gwas_catalog` snapshot's publication; `KEY_COMPARES` for `gwas_catalog`, so a gene key folds case; a typed cause on
       `SummaryStatsResult.unread` (a re-run helps, or never).
 
 - **Readers move first.** A 0.13 reader refuses a 0.14 manifest (it lacks `species` and carries new warning codes), so

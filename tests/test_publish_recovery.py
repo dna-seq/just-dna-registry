@@ -118,14 +118,28 @@ def test_a_version_that_landed_with_other_tables_is_not_claimed(
     assert "variants.csv differ" in "\n".join(lost.value.__notes__)
 
 
+class _Clock:
+    """The recovery's own clock: only its sleeps pass time, so a loaded box cannot spend the deadline on one poll."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def monotonic(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+
 def test_a_version_that_never_appears_gives_up_at_the_deadline_and_says_so(
-    client: TestClient, api_key: str, tmp_path: Path
+    client: TestClient, api_key: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sdk, transport = _sdk(client, api_key, deliver=False)
-    started = time.monotonic()
+    clock = _Clock()
+    monkeypatch.setattr("just_dna_registry.client.time", clock)
     with pytest.raises(httpx.RemoteProtocolError) as lost:
         sdk.publish("just-dna-seq", "coronary", "1.0.0", _spec(tmp_path / "spec"), recover_within=0.3)
-    assert time.monotonic() - started >= 0.3 and transport.polls >= 2
+    assert clock.now == pytest.approx(0.3) and transport.polls >= 2
     assert "gave up after 0.3s" in "\n".join(lost.value.__notes__)
 
 

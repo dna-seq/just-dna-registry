@@ -41,7 +41,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-24, 14:20 CET)
+## Now (2026-12-24, 22:40 CET)
 
 - **0.43.0 is live on both boxes** since 03:04 and 03:05 CET (desk #971, its default). `project-drafted` ran on both: 423 and 216
   versions, none failed. No sweep. The first publish on it, `just-dna-seq/bones_joints_pain@0.1.0`, answered 201 at 03:07.
@@ -58,21 +58,29 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   the unit. Done on both by 10:03 CET; a live lookup answered on each (20 bases, 60 rows), and later moves keep the extra.
 - **0.43.5 is published, tagged (merge 7556867; 1332 passed, 14 skipped) and live on both boxes** since about 12:23 CET: a sweep with nothing to migrate leaves
   `variants.csv` alone, so an author's closure holds. The bar on `upgrade --apply` for that reason is lifted; no sweep is due. `main` is merged into `0.44`.
-- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at a652507, worktree `.worktrees/0.44` (locked), venv
+- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at 9f084a5, worktree `.worktrees/0.44` (locked), venv
   `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
-  - **Every item is built, 4 included** (`422 species_mismatch`, `services/species_gate.py`; de79ae9). We resolved `rm667`'s conflicts with the rest ourselves.
-  - **Items 4 to 9 are built on branches upstream has not merged** (checked 2026-12-24 12:30 CET), combined by us as `dc78b953` in
-    `/just-dna-cache/preview-0.14/merge` (its docs are one side's only, never a reference); wheels and a bundle beside it, wheels on whale
-    (`~/lead-preview-wheels-dc78b953`). Upstream's own species and text tests pass on it (one needs `grpc`). The tips are in the ROADMAP
-    section's "State". When one lands on `origin/0.14`: `git -C ../just-dna-format diff <tip> origin/0.14 -- <its files>`, then fix what moved.
-    It still stamps itself 0.13.1.
-  - **The preview is `40cfb276` since 13:16 CET**: dc78b953 with `origin/0.14` f681d06f merged in (RM594, RM592's counter), wheels in
-    `/just-dna-cache/preview-0.14/wheels-40cfb276` and on whale; both 0.44 test environments hold them. Branch at bafaaf2.
-  - **de79ae9's whole suite: 1398 passed, 15 skipped, 1 failed**, the executable bit of `scripts/whale-tests.sh`, fixed in 4b8f4f0.
-    **bafaaf2's is green: 1400 passed, 15 skipped**; the head a652507 (0.43.6 merged in) passes the `/check` and enrichment tests.
-  - **The note is handed over**: `docs/INTEGRATION_0_44.md` at a652507, named to correspondence 2026-12-24 14:20 CET, who sends it to the subscribers (D8).
-  - **Now it waits for upstream**: follow each branch as it lands on `origin/0.14`, then their cut, the floors, "what changed since the preview", the
-    suite and the minor's desk item (D10). They were asked for an ETA today (#agent-chat>0.14 preview).
+  - **Every item is built, on upstream's own `origin/0.14` 1e5eeb3e** (2026-12-24 22:35 CET): 01f6aaa follows what merged after 21335023 (RM683,
+    RM607, RM555, RM608, RM609, RM671; ROADMAP "0.44" item 12 says how each is served), 7b1091a answers S48 (`would_refuse`), 36f1858 fixes what an auditor found in 01f6aaa. Wheels
+    `/just-dna-cache/preview-0.14/wheels-1e5eeb3e` and `whale:~/lead-preview-wheels-1e5eeb3e`. It still stamps itself 0.13.1.
+  - **36f1858's whole suite is green** against 1e5eeb3e (1454 passed, 15 skipped, 2026-12-24 23:15 CET). Its note went to all three
+    subscribers pinned to 36f1858 (2026-12-25), so "what changed since the preview" counts from there; S48 is answered and archived (9e20f7e).
+  - **6472426** reads upstream at e4e45ba6 (RM685: nothing to code) and gives a busy refusal's upstream units back. Its suite is
+    green (1456 passed, 15 skipped); correspondence told. 0.44 waits for upstream's next merge or its cut (read at 2026-12-25 00:03 CET: none newer).
+  - **9f084a5 follows upstream to d5f3526a** (2026-12-25; their merge says "untested until full run 3"): RM378's `errors_summary`, RM669's
+    `haplotype_open_positions.csv`, the build refusal read by its code, the offline `gwas` pass handed the configured lane (ROADMAP "0.44" item 12).
+    **Its whole suite is green** (1465 passed, 15 skipped, 2026-12-25 03:40 CET); correspondence told, pinned to 9f084a5 + d5f3526a. Upstream's next merges,
+    read to b72dd555, touch nothing of ours (one refusal reworded, as we asked). It waits for their next merge or their cut.
+    Wheels `/just-dna-cache/preview-0.14/wheels-d5f3526a` and
+    `whale:~/lead-preview-wheels-d5f3526a`, installed in the 0.44 venv and in `whale:~/lead-preview-044b/.venv`.
+    A seat's login on whale is `whale-seats`; plain `whale` hangs.
+  - **Asked of upstream** (correspondence is drafting them, not filed yet, 2026-12-25): the lane builder restarts a broken EBI download from zero, three tries (failed on every try
+    tonight; a resuming client fetched the same files in a minute, `--source` then builds 43 MB in 18 s); a typed cause on
+    `SummaryStatsResult.unread`; `KEY_COMPARES` for `gwas_catalog`; a deadline for one summary-statistics run (8 attempts of 60 s per request); the compiler's refusal off GRCh38 still says
+    "enrich cannot place these rows".
+  - A real `gwas_catalog` lane is at `/just-dna-cache/preview-0.14/live/gwas_catalog` (release 2026-11-19), its inputs beside it in `rel/`.
+  - **Then it waits for upstream's cut** (no date): diff the preview commit against the release, the floors, `just-dna-enricher[supplements]` in the
+    `server` extra, "what changed since the preview", the suite, the minor's desk item (D10).
   - **Decided on the way**: the Atlas half of `?variant_impact=` is reopened (its condition came true, RM658), under the caller's own `declared_use`, at most 20 alleles.
     A claim's `ref` needs `registry project-claims` once per box after the move. The AVI tests run only on october (whale has no copy).
     A dog assembly with no stated `species` still asks the human sources: upstream's decision (they infer no species from a build), in our note's known limits.
@@ -105,8 +113,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   - **0.41.0 is published** and tagged (merge 9a51091); correspondence told (654343954). **Deploy: desk #963**, tonight, no sweep
     of its own.
   - **The live rehearsal (item 7) passed** on 2026-12-24 (desk #965), every step, the undo included. No box moves before 0.43.2.
-  - **Now**: the person makes the dataset and production's key, desk #988, `bash ~/moves/run-988.sh`, output `~/moves/988.txt`; it puts
-    `REGISTRY_HF_TOKEN` in production's `.env` beside the old `HF_TOKEN`, which the gated lane pulls still use. Then production's move
+  - **Now**: production's move, with the key it already has (desk #988, below)
     by `docs/UPGRADE.md` "0.41": boot check first in a process of its own with the backend set to `hf`, fill, switch, fill again;
     then the repo's name goes into `INTEGRATION_0_41.md`. Dry run on production, 2026-12-24 05:32 CET: 217 versions, 2.0 GB, all whole.
 - The pm accepted the one departure, the index in a commit of its own (654383965).
@@ -115,7 +122,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   return to the 17 s scan.
 - **`docs/ROUTES.md` is on main** (3b059a4): generated, a test holds it. A route added on any branch regenerates it.
 - **Main's `.venv` is empty** (since 2026-12-23 00:16, cause not found): run main's tests with the 0.40 venv and `PYTHONPATH=src`.
-- The weekly dependency bump (39102a2) and the pm's four 0.39 residuals (95b58e2) are on `0.43`; next bump about 2026-12-31. duckdb 2 waits until both servers run one
+- The weekly dependency bump is done (e5573ee on main, 2026-12-24, and on `0.44`; unreleased); next bump about 2026-12-31. duckdb 2 waits until both servers run one
   release that locks 2.x (ROADMAP).
 - **What 0.42's sweep night rests on:**
   - **Signature merges (RM545): none on either box**, run over copies (polygon 356 versions, 225 move; production 182, 102 move).
@@ -132,7 +139,12 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 
 ## Open with the person
 
-- Desk #988: the dataset and the key for production's store (above). Default: nothing moves.
+- **Desk #988 is answered** (2026-12-25): production uses the key it has (`HF_TOKEN`, Anton's, writes to `just-dna-seq`, checked); no script, `run-988.sh`
+  is withdrawn. Dry run: 221 versions whole, 2.0 GB. **`fill-store --apply` was refused by auto mode; nothing was sent.** It is decided (D9, D14, and
+  #988, whose text names the copy and the switch), so it is not asked again, in chat or on the desk. The copy waits for the auto-mode rule, the kit's #1836
+  (tooling says when it is on the trunk): then `bin/automode.py --apply` and start it. The switch is not in that rule: try it once by the procedure; if refused, tell the owner.
+  The steps: UPGRADE.md "0.41", steps 2 to 4 (`REGISTRY_HF_REPO_ID` is already set; the
+  unit is `registry-production.service`), a client from outside, the repo's name into `INTEGRATION_0_41.md`, correspondence told, then take #988.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;
   the script is `/data/seats/lead-org/make_org.py` on whale. Its older shared keys still work. No command turns a user account

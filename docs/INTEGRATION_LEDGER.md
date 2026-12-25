@@ -73,3 +73,18 @@ model (`models/api.py`), the console's types and `API-REFERENCE.md`'s 0.43 stamp
 0.43.2 move no client surface and need none; the request-isolation fault 0.43.1 fixes reaches self-hosted servers, and
 correspondence relays the move to them. Per-module featuring (D13, 0.43.3) adds a flag on a field the card already has;
 it needs a line in the next note only if the card or `catalog_index` gains a field.
+
+**0.43.3 to 0.43.5: no note owed** (2026-12-24, from the lead's release posts, checked by the pm). Each says `Client
+surface:` unchanged. 0.43.3 kept the card's `featured` field and moved what sets it (D13, verified on production at 09:14
+CET). 0.43.4 opened the AlphaGenome leg on both boxes (S46 (a)), which is proxy parity under D3: `/caches` reads it
+`open: true` and a live interval answered on each (the lead, 10:03 CET), and RM659's inclusive interval changes which
+requests a server accepts, not the shape of any answer. 0.43.5 changes sweep behaviour only. The next note is 0.44's (D4).
+
+**0.44 preview, subscriber reports (D8), as of 2026-12-24 evening.** just-module-creator ran the preview note at `2db165e`
+against upstream 0.14 at `21335023`: 1691 passed, 16 failed, every failure one of their own field guards meeting a new
+field (`declined`, `spellable_deletions`, `sides`, `replayed`, `gwas_summary_stats`, lane fields); "nothing in the note
+blocks us". Triage: **blocks nothing**, their adoption is theirs. Their S48 (a `plan_only` expression derive over the cap
+answered `planned`, the refusal only in prose) is built on `0.44` (7b1091a), so it ships with the cut. Their second run,
+at `36f1858` against upstream `1e5eeb3e` (their 3932efe4, 2026-12-25): 1704 passed, 22 red, all their own guards on new
+fields and the GWAS surface plus one upstream behaviour change (AlphaGenome's Atlas needs a declared use); "no registry
+defect found". Triage: **blocks nothing**. just-dna-lite has not reported on this preview yet.
