@@ -227,3 +227,16 @@ The person, 2026-12-26 at 00:00 CET, in the pm's session, after asking whether p
 sweep) taken three hours early, relayed to #1315 as the answer. D10's 03:00 slot exists so a move lands while nobody is
 using the boxes; the person chose the shorter refusal window for 0.44 clients over that. Rejected: waiting for 03:00 as D10
 would have it. D10 stands for later minors.
+
+## D16 — a minor deploys right after it is published, not at 03:00 CET; amends D1 and D10 (2026-12-26)
+
+The person, 2026-12-26 shortly after 00:00 CET, in the pm's session, after D15: "Remove rule to defer deployment til 3AM,
+deploy right after build is published. Night upgrade makes sense load-wise, but it stalls downstream from publishin modules
+with new version".
+
+A registry minor is deployed to both boxes, polygon first and production once the polygon is right, each with the release's
+catalog sweep (`docs/UPGRADE.md`), as soon as PyPI serves it, as a patch already is (D1). The 03:00 CET slot (D1, D10) is
+gone, and with it the desk item due 02:59 that existed only to offer a hold before that slot (the pm's reading: with no wait
+there is no window to hold in; the release post says the move). D10's other half stands: minors waiting together all go,
+in version order, never one a night. A major stays the person's. Why: subscribers cannot publish modules on a new format
+until the registry serves it, so a night's wait stalls them; the night's lighter load was the rejected alternative.
