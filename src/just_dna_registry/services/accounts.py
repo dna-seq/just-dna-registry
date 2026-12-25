@@ -8,7 +8,6 @@ import logging
 import sqlite3
 
 from just_dna_format.identity import is_valid_namespace
-from just_dna_format.manifest import ModuleManifest
 
 from just_dna_registry.backup import create_backup
 from just_dna_registry.config import Settings
@@ -18,6 +17,7 @@ from just_dna_registry.models.api import AccountMerge, AccountRename
 from just_dna_registry.services.ingest import now_iso
 from just_dna_registry.services.namespaces import NamespaceRenameRefused, rename_namespace
 from just_dna_registry.storage.base import StorageBackend, version_key
+from just_dna_registry.stored_manifest import amend_manifest, manifest_file
 from just_dna_registry.testdata import accepted_anyway, override_hint, test_data_refusal
 
 logger = logging.getLogger("registry.auth")
@@ -234,17 +234,15 @@ def amend_owner(
         raw = repo.get_manifest_json(v["namespace"], v["name"], v["version"])
         if raw is None:  # deleted since the listing
             continue
-        manifest = ModuleManifest.model_validate_json(raw)
-        manifest.owner = new
-        body = manifest.model_dump_json(indent=2).encode("utf-8") + b"\n"
+        changed = amend_manifest(raw, {"owner": new})
         try:
             commit = storage.store_module(version_key(v["namespace"], v["name"], v["version"]),
-                                          {"manifest.json": body})
+                                          {"manifest.json": manifest_file(changed)})
         except Exception as exc:  # noqa: BLE001 - any backend failure is one version's, reported
             logger.warning("owner -> %s: %s not amended: %s", new, where, exc)
             failed.append(f"{where}: {type(exc).__name__}")
             continue
-        repo.set_version_manifest(v["namespace"], v["name"], v["version"], manifest, store_commit=commit)
+        repo.set_version_manifest(v["namespace"], v["name"], v["version"], changed, store_commit=commit)
         touched.add((v["namespace"], v["name"]))
         amended += 1
     for namespace, name in sorted(touched):

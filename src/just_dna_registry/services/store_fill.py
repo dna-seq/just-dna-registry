@@ -27,6 +27,7 @@ from just_dna_registry.db.repository import Repository
 from just_dna_registry.storage.base import version_key
 from just_dna_registry.storage.hf import HfStorage, StoredFile
 from just_dna_registry.storage.local import LocalStorage
+from just_dna_registry.stored_manifest import manifest_file
 
 logger = logging.getLogger(__name__)
 
@@ -76,14 +77,16 @@ def _holds(stored: StoredFile | None, data: bytes) -> bool:
 
 
 def _manifest_to_send(
-    manifest: ModuleManifest, key: str, disk: LocalStorage, store: HfStorage, stored: StoredFile | None
+    raw: str, key: str, disk: LocalStorage, store: HfStorage, stored: StoredFile | None
 ) -> tuple[bytes | None, bool]:
     """The `manifest.json` the store needs, or `None` when its own says what the catalog says; and whether the disk's
     differs. The disk's bytes go where they say the same, so a version's files arrive as they were published."""
-    def says_the_same(raw: bytes) -> bool:
-        return ModuleManifest.model_validate_json(raw).model_dump() == manifest.model_dump()
+    manifest = ModuleManifest.model_validate_json(raw)
 
-    body, differs = manifest.model_dump_json(indent=2).encode("utf-8") + b"\n", False
+    def says_the_same(held: bytes) -> bool:
+        return ModuleManifest.model_validate_json(held).model_dump() == manifest.model_dump()
+
+    body, differs = manifest_file(raw), False
     if disk.exists(key, MANIFEST):
         on_disk = disk.read_file(key, MANIFEST)
         differs = not says_the_same(on_disk)
@@ -97,7 +100,7 @@ def _plan(row: Any, disk: LocalStorage, store: HfStorage, held: dict[str, Stored
     key = version_key(row["namespace"], row["name"], row["version"])
     plan = VersionPlan(label=f"{row['namespace']}/{row['name']}@{row['version']}", key=key, row=row)
     manifest = ModuleManifest.model_validate_json(row["manifest_json"])
-    body, plan.manifest_differs = _manifest_to_send(manifest, key, disk, store, held.get(f"{key}/{MANIFEST}"))
+    body, plan.manifest_differs = _manifest_to_send(row["manifest_json"], key, disk, store, held.get(f"{key}/{MANIFEST}"))
     if body is not None:
         plan.send[MANIFEST] = body
 

@@ -1,5 +1,6 @@
 """`registry fill-store`: a box's stored versions copied to its HuggingFace store before the box moves to it (D9)."""
 
+import json
 import re
 
 import pytest
@@ -62,7 +63,7 @@ def test_every_version_arrives_whole_with_the_catalogs_manifest_and_a_second_run
     # The catalog's manifest was amended and the disk's was not; and a table no manifest names, as before format 0.6.
     amended = ModuleManifest.model_validate_json(repo.get_manifest_json(_NS, "lipid", "1.0.0"))
     amended.owner = "renamed"
-    repo.set_version_manifest(_NS, "lipid", "1.0.0", amended)
+    repo.set_version_manifest(_NS, "lipid", "1.0.0", amended.model_dump_json())
     disk.store_module(f"{_NS}/apoe/1.0.0", {"resolution.csv": b"rsid\nrs1\n"})
 
     dry = _run()
@@ -143,3 +144,14 @@ def test_after_the_move_a_version_only_the_store_has_is_left_as_it_is(app, hub) 
     app.state.storage.store_module(f"{_NS}/lipid/1.0.0", {"weights.parquet": b"stale"})
     done = _run("--apply")
     assert done.exit_code == 0 and "0 to send" in done.output and hub.files == before, done.output
+
+
+def test_a_manifest_the_catalog_amended_goes_as_the_catalog_stored_it(app, box, hub) -> None:
+    """S49: the row differs from the disk's file, so the row is what is sent, without the fields a newer model adds."""
+    repo = app.state.repo
+    document = json.loads(repo.get_manifest_json(_NS, "lipid", "1.0.0"))
+    document["owner"] = "somebody-else"
+    del document["derived"]
+    repo.set_version_manifest(_NS, "lipid", "1.0.0", json.dumps(document))
+    assert _run("--apply").exit_code == 0
+    assert json.loads(hub.files[f"data/{_NS}/lipid/1.0.0/manifest.json"]) == document

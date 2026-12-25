@@ -1379,7 +1379,7 @@ class Repository:
         )
 
     def set_version_manifest(
-        self, namespace: str, name: str, version: str, manifest: ModuleManifest, *,
+        self, namespace: str, name: str, version: str, manifest_json: str, *,
         store_commit: str | None = None,
     ) -> bool:
         """Replace a version's stored manifest_json projection. Used by out-of-digest amendments
@@ -1390,7 +1390,7 @@ class Repository:
             return False
         cur = self.conn.execute(
             "UPDATE versions SET manifest_json = ?, store_commit = ? WHERE module_id = ? AND version = ?",
-            (manifest.model_dump_json(), store_commit, module["id"], version),
+            (manifest_json, store_commit, module["id"], version),
         )
         self.conn.commit()
         return cur.rowcount > 0
