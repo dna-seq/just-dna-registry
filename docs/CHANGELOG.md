@@ -52,7 +52,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   associates with it, for a person to finish, and the published effects in `gwas_effects.csv`.
 - **An offline `gwas` pass answers from a dated GWAS Catalog release** (upstream RM607) where the server holds the new lane `gwas_catalog`;
   through 0.43 it only said it was offline. `POST /lanes/gwas_catalog/...` answers by `rsid` in both tables. The lane `gtex_eqtl`
-  (GTEx v8 eQTLs, upstream RM555) answers by `chrom` and `start`, and by `gene_id`. Upstream has published neither snapshot yet.
+  (GTEx v8 eQTLs, upstream RM555) answers by `chrom` and `start`, and by `gene_id`, an Ensembl id with or without its version. Upstream has published `gtex_eqtl` and
+  not yet `gwas_catalog`.
 - **A lane whose snapshot is not published yet answers `404 lane_not_available`**, and a hub that does not answer `503 lane_unreachable`.
   Both were a `500`.
 - **An animal module's rsIDs get positions from Ensembl's own species** (upstream RM683): dog, cat, cattle, horse and mouse, on the assembly

@@ -67,6 +67,9 @@ _RSID_KEY = re.compile(r"(?:rs)?([0-9]{1,18})", re.IGNORECASE)
 RSID_COLUMNS: tuple[str, ...] = ("linked_rsid", "rs_id")
 #: How an `rsid` key is compared with that column, in words.
 RS_COMPARE = "as the rsID's number, with or without the `rs` prefix"
+#: How a text `gene_id` is compared, in words: GTEx stores `ENSG00000134222.16`, and upstream's own reader
+#: (`gtex_eqtl._scope`) drops the version from both sides. Whole, a plain id found nothing, which read as no eQTL.
+GENE_ID_COMPARE = "by the Ensembl id without its version, case-insensitively"
 #: The position column under its spellings: a `start` key reads whichever one a table carries.
 POSITION_COLUMNS: tuple[str, ...] = ("start", "pos", "position")
 #: A shard or chromosome suffix on a file name, collapsed so one table is one name.
@@ -483,6 +486,10 @@ def _parquet_rows(
         elif column == "chrom":
             forms = [v for c in values for v in _chrom_forms(str(c))]
             clause, compares[column] = pl.col(column).cast(pl.String).is_in(forms), CHROM_COMPARE
+        elif column == "gene_id" and schema[column] == pl.String:
+            stable = [str(v).strip().split(".")[0].upper() for v in values]
+            clause = pl.col(column).str.split(".").list.first().str.to_uppercase().is_in(stable).fill_null(False)
+            compares[column] = GENE_ID_COMPARE
         elif column in POSITION_COLUMNS:
             clause, compares[column] = pl.col(column).is_in([int(v) for v in values]), "exactly"
         else:

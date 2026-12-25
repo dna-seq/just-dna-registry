@@ -63,9 +63,13 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
   as an error of a kind you cannot name. On `compile_failed` this server may append a hint of its own to `errors`, which is not counted.
 - **`haplotype_open_positions.csv`** may arrive in a downloaded module and in a CPIC draft, with its parquet: positions where a named star
   allele accepts any base in `allowed`, or no call. Read it beside `haplotypes.csv`. If you skip it you keep today's answer, which reads each such
-  position as the reference base. **If you keep your own list of authored file names, add this one**, or a re-upload loses it.
+  position as the reference base, **but only while the module's `haplotypes.csv` keeps its rows** (upstream RM694). A module whose author deleted a
+  defining row to take the open one changes your answer: with CYP2C19 `*2` at rs3758581 you would rule a G/G carrier out. **If you publish such a
+  module, do it only once its consumers read this table.**
+  **If you keep your own list of authored file names, add this one**, or a re-upload loses it.
 - **`lane_unreachable`** (`503`) on the lane routes: the hub did not answer, re-run. A lane upstream has registered and not published is
-  `404 lane_not_available`: today `gwas_catalog` and `gtex_eqtl`, on a server that has not built them, though `/caches` says `proxied: remote`.
+  `404 lane_not_available`: today `gwas_catalog`, on a server that has not built it, though `/caches` says `proxied: remote`. `gtex_eqtl` is
+  published and answers; its `gene_id` is an Ensembl id, with or without the version.
 
 - **`422 species_mismatch`** where you name a human-only pass for a module that states another organism: `/check`'s options, `/derived`'s
   `passes=`, a `/drafts` source. `passes` lists the ones to drop, `species` is the taxon stated; nothing ran and no token is spent.

@@ -75,12 +75,17 @@ def test_the_eqtl_lanes_tables_can_all_be_asked(tmp_path, monkeypatch) -> None:
 
     data = tmp_path / "gtex" / "data"
     data.mkdir(parents=True)
-    pl.DataFrame({"gene_id": ["ENSG1", "ENSG2"], "tissue": ["Liver"] * 2, "chrom": ["1"] * 2, "tss": [10, 20]}).write_parquet(data / "tested_genes.parquet")
+    pl.DataFrame({"gene_id": ["ENSG1.4", "ENSG2.16"], "tissue": ["Liver"] * 2, "chrom": ["1"] * 2, "tss": [10, 20]}).write_parquet(data / "tested_genes.parquet")
     pl.DataFrame({"chrom": ["1"], "start": [15], "ref": ["A"], "alt": ["G"]}).write_parquet(data / "tested_variants.parquet")
     monkeypatch.setattr(lanes, "lane_presence", lambda settings: {"gtex_eqtl": tmp_path / "gtex"})
     _, tables = lanes.lane_tables("gtex_eqtl", Settings())
     assert {t["table"]: t["keys"] for t in tables} == {"tested_genes": ["gene_id"], "tested_variants": ["chrom", "start"]}
-    assert [r["tss"] for r in lanes.lookup("gtex_eqtl", "tested_genes", {"gene_id": ["ENSG2"]}, Settings()).rows] == [20]
+    # GTEx stores a versioned id: asked whole, the plain one found nothing and read as a gene with no eQTL.
+    for asked in ("ENSG2", "ensg2", "ENSG2.16", "ENSG2.3"):
+        found = lanes.lookup("gtex_eqtl", "tested_genes", {"gene_id": [asked]}, Settings())
+        assert [r["tss"] for r in found.rows] == [20], asked
+        assert "without its version" in found.compares["gene_id"]
+    assert lanes.lookup("gtex_eqtl", "tested_genes", {"gene_id": ["ENSG"]}, Settings()).rows == []
 
 
 @pytest.mark.parametrize(
