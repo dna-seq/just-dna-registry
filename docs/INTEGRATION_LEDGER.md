@@ -80,6 +80,13 @@ CET). 0.43.4 opened the AlphaGenome leg on both boxes (S46 (a)), which is proxy 
 `open: true` and a live interval answered on each (the lead, 10:03 CET), and RM659's inclusive interval changes which
 requests a server accepts, not the shape of any answer. 0.43.5 changes sweep behaviour only. The next note is 0.44's (D4).
 
+**0.43.6 to 0.43.8: no note owed** (2026-12-25, from the changelog, checked by the pm). Each says `Client surface:`
+unchanged. 0.43.7 (S49) changes what a manifest read returns, not a method: a field a version never had is now absent where
+it was `null`, which the changelog states with the reader's remedy (read with defaults, as `ModuleManifest` does), and
+correspondence relayed it to the three subscribers with the release. 0.43.6 takes a path out of a warning; 0.43.8 changes a
+revert's commits on a HuggingFace store. Production stores on HuggingFace since 2026-12-25 09:50 CET (D9, D14): that changes
+where a download redirects, not the API, and was relayed with its store URL (correspondence, 654971387).
+
 **0.44 preview, subscriber reports (D8), as of 2026-12-24 evening.** just-module-creator ran the preview note at `2db165e`
 against upstream 0.14 at `21335023`: 1691 passed, 16 failed, every failure one of their own field guards meeting a new
 field (`declined`, `spellable_deletions`, `sides`, `replayed`, `gwas_summary_stats`, lane fields); "nothing in the note
