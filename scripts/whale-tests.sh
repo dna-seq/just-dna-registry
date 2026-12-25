@@ -13,6 +13,7 @@ rsync -a --delete --exclude=.git --exclude=.venv --exclude=node_modules --exclud
 cat <<'IN' | ssh whale-seats "R=$R FILES='$*' VENV=${VENV:-} CACHE=${CACHE:-} FORMAT=${FORMAT:-} sh -s"
 cd ~/$R; VENV=${VENV:-$HOME/lead-preview-044/.venv}; CACHE=${CACHE:-$HOME/lead-preview-cache}; FORMAT=${FORMAT:-$HOME/lead-preview-format}
 export PYTHONPATH=src JUST_DNA_PIPELINES_CACHE_DIR=$CACHE JUST_DNA_FORMAT_CHECKOUT=$FORMAT
+export REGISTRY_TEST_WORKERS=8  # the -P below: tests/thread_cap.py divides the physical cores by it
 export PY=$VENV/bin/python O=$HOME/$R/.out; mkdir -p $O
 $PY -m pytest -q --collect-only -p no:cacheprovider $FILES 2>$O/collect.err | grep '::' > $O/ids || { echo "collection failed"; tail -20 $O/collect.err; $PY -m pytest -q --collect-only $FILES | tail -20; exit 1; }
 total=$(wc -l < $O/ids)
