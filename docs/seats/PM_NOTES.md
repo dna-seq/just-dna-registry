@@ -91,6 +91,8 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   Eliot 2027-01-15; gene constraint at publish canceled. Pre-0.11 lists closed (e976371). Left for the next pass: the person's
   parks (site-admin key L819, disk retirement, signing) and the parks with no query (diplotype shapes, D11 scoring, RM467,
   drafted-source currency).
+  Upstream 0.15 preview (11806eca, 22:00 UTC): placed as ROADMAP "0.45: adopting upstream 0.15" (d29ac99); ETA asked of the
+  lead and six upstream questions handed to correspondence (655119229). At its cut: write docs/integration-ledger/0_15.md (D3).
 - **State 2026-12-25, 05:30 CET (superseded).** 0.44 green at 9f084a5 on upstream d5f3526a (RM669, RM378 codes in); note sent to all three
   subscribers; jmc's two preview runs triaged, block nothing (ddfdbfd, cfcd93b); just-dna-lite has not reported. Desk #988
   answered: production's existing key, folder by command (D14, 20dcc67). The lead's `fill-store --apply` on production was
