@@ -59,7 +59,9 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   3. `upgrade --apply` by `detached-run.py start`, the polygon first and read whole before production's. **Production's is the first sweep that writes to HuggingFace**: about 36 commits, limit about
      100 an hour; read its slower reads as normal. After it: `/health` index `current`, one download checked by hash, the store's `index.json`.
   4. Tell correspondence when both boxes serve, and when the sweeps end (just-dna-lite and just-module-creator wait on both). Withdraw #1315 as `default applied:`.
-- **0.45** starts from ROADMAP "0.44", item 13, and our asks upstream (RM690 to RM693).
+- **ETAs given the pm on 2026-12-25** (its daily roadmap-check, kit D406; the roadmap holds them): 0.44.1 on 12-27 (RM647's text, RM583's groups, the `lanes.py` docstring);
+  0.45 on 2027-01-05 (`lookup_eqtl`; C5, unblocked since upstream 0.9; enrichment findings on a successful publish); duckdb 2 on its own night, 01-08; Eliot 01-15.
+  I proposed canceling gene constraint at publish; the pm decides. Our asks upstream (RM690 to RM693) wait on enricher 0.15.
 - **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
 - **october is off 2026-12-28 and 12-29, 07:50 to about 12:00 CET** (planned power cuts; october-mx/sysadmin, 655012377): no run or 03:00 job may reach into those hours.
 - **Machine facts:** a seat's login on whale is `whale-seats` (plain `whale` hangs). october runs at load 150 to 250 and `/data` there is slow:
