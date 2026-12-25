@@ -1,8 +1,8 @@
 """Which organism a module is about (0.44, format 0.14's RM652): served, filtered on, and never told as human to a reader
 that cannot tell.
 
-The upstream preview these ran on stamps itself 0.13.1, so a manifest that has to look compiled by 0.14 is stamped by
-hand here: `module_species` reads an unstated species as human only below 0.14."""
+A manifest is stamped by hand with the compiler it has to look compiled by: `module_species` reads an unstated species
+as human only below 0.14."""
 
 import pytest
 from conftest import _make_manifest
@@ -150,8 +150,6 @@ def test_an_existing_catalog_is_filled_at_start_and_an_unknown_is_asked_again(ke
 
 def test_the_client_filters_by_taxon(client: TestClient, kennel: Repository) -> None:
     with RegistryClient("http://testserver", transport=sdk_transport(client), check_version=False) as sdk:
-        # The preview's format still says 0.13, so this client is itself one that is shown human modules only.
-        sdk._http.headers["X-Format-Version"] = "0.14.0"
         assert {m["name"] for m in sdk.list_modules(species=DOG)["items"]} == {"dog_stated", "dog_build"}
 
 

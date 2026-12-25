@@ -1,23 +1,31 @@
 # Contract upgrades & the stale-module procedure
 
-## 0.44 — format 0.14 (operator note — a draft, unrun: upstream has not cut 0.14)
+## 0.44 — format 0.14 (operator note — one lane, one projection, one sweep per box; unrun)
 
-A coordinated cut: all three tiers at 0.14.0. A 0.13 reader refuses 0.14 output, so both boxes and `registry-client` move before
-anything is compiled with it: the release, then its sweep, the same night. Unrun; the commands and their times are filled in from
-the rehearsal. What is known now:
+A coordinated cut: all three tiers at 0.14.0. A 0.13 reader refuses 0.14 output, so move both boxes, and let clients move, before
+anything is compiled with it: the release, then its sweep, the same night, polygon first (`docs/DECISIONS.md` D1, D10). On the box, from its
+deployment folder, right after the move (a git clone uses `uv run --no-sync registry --mode test|prod`):
 
-- **The sweep states `species: 9606`** in each module it re-publishes, except one its author closed, which keeps its closure and the
-  warning `missing_species`. On 2026-12-24 that was 6 of production's 34 modules and 22 of the polygon's 65.
-- **A closure survives this sweep where the rows did not change.** Through 0.43.4 a sweep rewrote every `variants.csv` it carried, and
-  the closure went with it.
-- **`registry project-claims` runs once per box after the move**: claims gain their reference allele, and an older projection has none.
-- **Two new lanes, neither published by upstream yet**: `gwas_catalog` (43 MB) is what an offline `gwas` pass and `/drafts?source=gwas` read;
-  without it both say so. Once published: `registry warm-caches --apply --lane gwas_catalog`. Until then it can be built,
-  `just-dna-enricher gwas-catalog-build`, but the EBI host breaks off long downloads and that command starts each file again, up to three
-  times (it failed on every try on 2026-12-24): fetch the three files with a resuming client and give it the folder with `--source`.
-  `gtex_eqtl` (about 1 GB) serves only the keyed lookup.
-- **Whether signatures move is not known yet.** Read upstream's note at the cut; if they do, `registry rederive-signatures` runs
-  before the sweep, as in 0.42.
+```
+registry project-claims
+registry warm-caches --apply --lane gwas_catalog
+registry warm-caches --verify
+registry rederive-signatures
+registry upgrade --dry-run --compile
+registry upgrade --apply
+```
+
+1. **Claims gain their reference allele**: a projection made before 0.44 has none.
+2. **The new lane `gwas_catalog`** (43 MB, published) is what an offline `gwas` pass and `/drafts?source=gwas` read; without it both say so. Both
+   boxes share one cache, so one of them pulls it and verifies the lanes. `gtex_eqtl` (about 1 GB) is read from the hub, so pull it only to
+   answer with the hub down.
+3. **No signature should move**: upstream measured none on its 24 reference modules. The command only reports; if it lists any, run it with
+   `--apply` before the sweep, as in 0.42.
+4. **The sweep** makes one PATCH per module. It re-derives `gwas_effects.csv` where a module carries one (upstream RM607), and what 0.13.1's RM601
+   corrected in `resolution.csv`. It **states `species: 9606`** in each module it re-publishes, except one its author closed, which keeps its
+   closure and the warning `missing_species`: 6 of production's 34 modules and 22 of the polygon's 65 on 2026-12-24.
+   On a box that stores on HuggingFace the sweep makes one commit a module, and so does its revert (0.43.8). HuggingFace limits
+   commits per hour, 100 to 128 by third parties' word, so leave an hour between a sweep of production and its revert.
 
 ## 0.43 — what a module was drafted from (operator note — one command per box; run on 2026-12-24)
 

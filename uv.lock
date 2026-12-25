@@ -396,6 +396,15 @@ wheels = [
 ]
 
 [[package]]
+name = "et-xmlfile"
+version = "2.0.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/d3/38/af70d7ab1ae9d4da450eeec1fa3918940a5fafb9055e934af8d6eb0c2313/et_xmlfile-2.0.0.tar.gz", hash = "sha256:dab3f4764309081ce75662649be815c4c9081e88f0837825f90fd28317d4da54", size = 17234, upload-time = "2024-10-25T17:25:40.039Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl", hash = "sha256:7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa", size = 18059, upload-time = "2024-10-25T17:25:39.051Z" },
+]
+
+[[package]]
 name = "fastapi"
 version = "0.168.4"
 source = { registry = "https://pypi.org/simple" }
@@ -627,7 +636,7 @@ wheels = [
 
 [[package]]
 name = "just-dna-compiler"
-version = "0.13.1"
+version = "0.14.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "just-dna-format" },
@@ -635,9 +644,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/76/ae/be4b99607b804dc22a34cc2c00f57b3ef52d6a4cd67702d6d0c80d61ef39/just_dna_compiler-0.13.1.tar.gz", hash = "sha256:e8990f8042b531c29cdcdafaefa8d51f98688521cb0b7cb1b8172c8a843bfed9", size = 362297, upload-time = "2026-12-24T07:44:09.059Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/71/36/b6139ac14b27ce22c2e5555d6d662961bda8f508e1d349516b0f1d839c0b/just_dna_compiler-0.14.0.tar.gz", hash = "sha256:9e0a6d5abc14b85948dd01c884d0ebba5c2613665683f180fa72eaf2f2a50cd5", size = 382508, upload-time = "2026-12-25T10:14:43.108Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ea/2a/61cacaa91d3190d4fc19856af91366b45376ef2c1db328ac42113b0856cb/just_dna_compiler-0.13.1-py3-none-any.whl", hash = "sha256:fc0dc44c409736776ff7cf4059763e492cec3b647b3fee6c9e7b649dcda92564", size = 390192, upload-time = "2026-12-24T07:44:07.794Z" },
+    { url = "https://files.pythonhosted.org/packages/d4/89/ab1fd8b7c5eec2d76da988093d03a2c5da09b432715c174ef4d8378baf95/just_dna_compiler-0.14.0-py3-none-any.whl", hash = "sha256:2a31b5c0b36a65e93dfae14ff343ecab5ef5b4ba74a38f05615a65d82fbdfc49", size = 410267, upload-time = "2026-12-25T10:14:41.645Z" },
 ]
 
 [package.optional-dependencies]
@@ -647,7 +656,7 @@ compat = [
 
 [[package]]
 name = "just-dna-enricher"
-version = "0.13.1"
+version = "0.14.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "duckdb" },
@@ -661,9 +670,9 @@ dependencies = [
     { name = "tenacity" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ff/d3/ae82ef5366948356ffff713e8f1ee5d56e5efdad8de0cac830a25304eb3e/just_dna_enricher-0.13.1.tar.gz", hash = "sha256:b752ee71e6ac53df5477bc6620b2f4abdb932dff867532d4706178e88692af39", size = 1286760, upload-time = "2026-12-24T07:44:13.43Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d2/fb/5c4fc7d75c9a96e3dafb3f598aa4f3ccf8d7bd873477312d5c233684e115/just_dna_enricher-0.14.0.tar.gz", hash = "sha256:ba13360083875503d65ac52312cabe5ee71d0a3da6632f840a9d27ad04bae005", size = 1389761, upload-time = "2026-12-25T10:14:47.313Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0c/6b/43a4b6bc3056facf8c8b5a6acaf6eb4d037c149e632709104b7291d62afc/just_dna_enricher-0.13.1-py3-none-any.whl", hash = "sha256:868d3a62eeb32898d8fd189436c3b0878b205e795707495c5a8699d2bf17bcb2", size = 1397974, upload-time = "2026-12-24T07:44:11.631Z" },
+    { url = "https://files.pythonhosted.org/packages/05/f3/f5ab79e6c08d1aed53c44944cb60851beefe6f9e88d774fd3665dfa0bf8a/just_dna_enricher-0.14.0-py3-none-any.whl", hash = "sha256:c891cbdc66cbb66827356948dd1d93bc29c21a114de40720d935fe9555141092", size = 1510773, upload-time = "2026-12-25T10:14:45.742Z" },
 ]
 
 [package.optional-dependencies]
@@ -671,23 +680,27 @@ atlas = [
     { name = "grpcio" },
     { name = "protobuf" },
 ]
+supplements = [
+    { name = "openpyxl" },
+    { name = "pypdf" },
+]
 
 [[package]]
 name = "just-dna-format"
-version = "0.13.1"
+version = "0.14.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/39/46/88492e640a5cd34e15fc8cbd7d0364fde1aea8c307a70d384f3ae6c4425b/just_dna_format-0.13.1.tar.gz", hash = "sha256:c210d7ec5651a6fc367ae9b34cdbe1da1577a81ffe98b0577a10fe47f8d27932", size = 388533, upload-time = "2026-12-24T07:44:05.663Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/47/41/dcf5f4807119fc2eaec969328e9c6cce732d431077c2f991576c3c80feda/just_dna_format-0.14.0.tar.gz", hash = "sha256:02885d1d1f0584845260d49b6194d99d42b6c9444cd17ebf2b733c740b2a94b6", size = 404303, upload-time = "2026-12-25T10:14:39.511Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/81/f8/104a54ce86992783632c2e062d39d2e8ab9ef16ea44e589822271c42ee2e/just_dna_format-0.13.1-py3-none-any.whl", hash = "sha256:5c007a22776844d9a035f2bf5ca1c7dcc882e08922777b714e5fe73abba87f41", size = 424589, upload-time = "2026-12-24T07:44:04.53Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/c6/9cfe987aa72835975c93912356963c5db45ca4985667316e29df3980c4c1/just_dna_format-0.14.0-py3-none-any.whl", hash = "sha256:a000a6be24045d08b784081c7b54f4e5b38c9802bd4434840f78d2d38001283a", size = 440120, upload-time = "2026-12-25T10:14:38.329Z" },
 ]
 
 [[package]]
 name = "just-dna-registry"
-version = "0.43.8"
+version = "0.44.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
@@ -712,7 +725,7 @@ server = [
     { name = "fastapi" },
     { name = "huggingface-hub" },
     { name = "just-dna-compiler" },
-    { name = "just-dna-enricher" },
+    { name = "just-dna-enricher", extra = ["supplements"] },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
@@ -736,12 +749,12 @@ requires-dist = [
     { name = "fastapi", marker = "extra == 'server'", specifier = ">=0.139.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "huggingface-hub", marker = "extra == 'server'", specifier = ">=0.34.0" },
-    { name = "just-dna-compiler", marker = "extra == 'compiler'", specifier = "~=0.13.1" },
-    { name = "just-dna-compiler", marker = "extra == 'server'", specifier = "~=0.13.1" },
-    { name = "just-dna-compiler", extras = ["compat"], marker = "extra == 'compat'", specifier = "~=0.13.1" },
-    { name = "just-dna-enricher", marker = "extra == 'server'", specifier = "~=0.13.1" },
-    { name = "just-dna-enricher", extras = ["atlas"], marker = "extra == 'atlas'", specifier = "~=0.13.1" },
-    { name = "just-dna-format", specifier = "~=0.13.1" },
+    { name = "just-dna-compiler", marker = "extra == 'compiler'", specifier = "~=0.14.0" },
+    { name = "just-dna-compiler", marker = "extra == 'server'", specifier = "~=0.14.0" },
+    { name = "just-dna-compiler", extras = ["compat"], marker = "extra == 'compat'", specifier = "~=0.14.0" },
+    { name = "just-dna-enricher", extras = ["atlas"], marker = "extra == 'atlas'", specifier = "~=0.14.0" },
+    { name = "just-dna-enricher", extras = ["supplements"], marker = "extra == 'server'", specifier = "~=0.14.0" },
+    { name = "just-dna-format", specifier = "~=0.14.0" },
     { name = "pydantic", marker = "extra == 'server'", specifier = ">=2.13.4" },
     { name = "pydantic-settings", marker = "extra == 'server'", specifier = ">=2.7.0" },
     { name = "pyjwt", marker = "extra == 'server'", specifier = ">=2.10.0" },
@@ -780,6 +793,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d6/54/cfe61301667036ec958cb99bd3efefba235e65cdeb9c84d24a8293ba1d90/mdurl-0.1.2.tar.gz", hash = "sha256:bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba", size = 8729, upload-time = "2022-08-14T12:40:10.846Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl", hash = "sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8", size = 9979, upload-time = "2022-08-14T12:40:09.779Z" },
+]
+
+[[package]]
+name = "openpyxl"
+version = "3.1.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "et-xmlfile" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/3d/f9/88d94a75de065ea32619465d2f77b29a0469500e99012523b91cc4141cd1/openpyxl-3.1.5.tar.gz", hash = "sha256:cf0e3cf56142039133628b5acffe8ef0c12bc902d2aadd3e0fe5878dc08d1050", size = 186464, upload-time = "2024-06-28T14:03:44.161Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl", hash = "sha256:5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2", size = 250910, upload-time = "2024-06-28T14:03:41.161Z" },
 ]
 
 [[package]]
@@ -1030,6 +1055,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/43/ea/5194e52748b0da83d71e082d75496eaec6e58f419f5e184786ded517e6a9/pyjwt-2.15.1.tar.gz", hash = "sha256:4f259e80cdfb6b3fc18a7de51fd1ef9ec79652f25019bae68975ca2468a34df8", size = 121252, upload-time = "2026-09-28T18:40:42.598Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/50/ca/44de4e75f8aadc457f0634be3b542815078ded46dca30efb960edeecad6e/pyjwt-2.15.1-py3-none-any.whl", hash = "sha256:42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193", size = 33860, upload-time = "2026-09-28T18:40:41.429Z" },
+]
+
+[[package]]
+name = "pypdf"
+version = "7.4.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/34/eb/29d0fc2724ebf0d78be78e6d3f48b2eb3bb44440136b666a0becc2ce99b9/pypdf-7.4.2.tar.gz", hash = "sha256:f1051628b0743fbbb547b7d2a2cfac8a66dafd038605502b8a0f5fd815ce9f59", size = 7301874, upload-time = "2026-12-19T09:25:11.256Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/22/9e/d1dfa9f3fe72390050fff365c34137aab93f9d46771046fdd33ba0281ada/pypdf-7.4.2-py3-none-any.whl", hash = "sha256:50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7", size = 441183, upload-time = "2026-12-19T09:25:08.781Z" },
 ]
 
 [[package]]

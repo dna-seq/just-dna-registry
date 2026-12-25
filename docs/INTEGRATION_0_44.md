@@ -1,7 +1,7 @@
 # Integrating registry 0.44 — what changes against 0.43
 
-**A draft, while 0.44 is built on upstream's uncut 0.14.** For **just-dna-lite**, **just-module-creator** and anyone else who calls
-the REST API or `RegistryClient`. A section marked *not built yet* says what is planned; do not code to it.
+**Complete for the release**, built on format 0.14.0. For **just-dna-lite**, **just-module-creator** and anyone else who calls
+the REST API or `RegistryClient`. § 3 says what changed since the preview.
 
 ## 1. What you must change
 
@@ -69,20 +69,23 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
   module, do it only once its consumers read this table.**
   **If you keep your own list of authored file names, add this one**, or a re-upload loses it.
 - **`lane_unreachable`** (`503`) on the lane routes: the hub did not answer, re-run. A lane upstream has registered and not published is
-  `404 lane_not_available`: today `gwas_catalog`, on a server that has not built it, though `/caches` says `proxied: remote`. `gtex_eqtl` is
-  published and answers; its `gene_id` is an Ensembl id, with or without the version.
+  `404 lane_not_available`; none is today. `gwas_catalog` answers by `rsid`, and `gtex_eqtl` by position or by `gene_id`, an Ensembl id
+  with or without the version.
 
 - **`422 species_mismatch`** where you name a human-only pass for a module that states another organism: `/check`'s options, `/derived`'s
   `passes=`, a `/drafts` source. `passes` lists the ones to drop, `species` is the taxon stated; nothing ran and no token is spent.
 - **`enrichment.declined`** on `/check`: set for such a module, because `enrich` itself asked nothing. Read it before any empty list in
   the report, which then means *not checked*.
 
-## 3. Not built yet
+## 3. What changed since the preview
 
-Nothing planned is missing.
+Since the note at a813517, which was built on upstream's branch at 4b604237:
 
-*Built against upstream's `0.14` branch at 4b604237, not released.* New since the preview at 36f1858: `errors_summary`,
-`haplotype_open_positions.csv`, and a busy refusal on `/derived` that gives the daily allowance back.
+- **It floors at the released 0.14.0** of all three packages, so install from PyPI and drop any preview wheel. No field of ours moved.
+- **A module that states no `species` reads by its `genome_build`**, or as `unknown`. The preview's packages were stamped 0.13, so every such module
+  read as human.
+- **`gwas_catalog` is published.** An offline `gwas` pass and `/drafts?source=gwas` need no build of the lane any more.
+- 0.43.7 and 0.43.8 are in it: a manifest is served as it was stored, so a field a version never had is absent and not `null`.
 
 ## 4. Known limits
 
@@ -95,4 +98,3 @@ Nothing planned is missing.
   still ask the human sources. Such a module carries the warning `missing_species`, which names the taxon to add, and `enrichment.notes` on
   `/check` and `/derived` says that what was looked up is human.
 - `GET /variants` and `/genes/{symbol}/claims` name each claim's `genome_build` and not its species.
-- While upstream's preview is stamped 0.13, a module that does not state its species reads as human whatever its build. State it.

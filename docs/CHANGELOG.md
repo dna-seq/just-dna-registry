@@ -6,7 +6,7 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
-## [0.44.0] — unreleased
+## [0.44.0] — 2026-12-25
 
 **Client surface:** `list_modules` gains `species=`, `derived` gains `study=`, `draft` gains `trait=`, `include_flank=`, `max_p=` and
 `max_variants=`; every existing call is unchanged.
@@ -52,8 +52,7 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   associates with it, for a person to finish, and the published effects in `gwas_effects.csv`.
 - **An offline `gwas` pass answers from a dated GWAS Catalog release** (upstream RM607) where the server holds the new lane `gwas_catalog`;
   through 0.43 it only said it was offline. `POST /lanes/gwas_catalog/...` answers by `rsid` in both tables. The lane `gtex_eqtl`
-  (GTEx v8 eQTLs, upstream RM555) answers by `chrom` and `start`, and by `gene_id`, an Ensembl id with or without its version. Upstream has published `gtex_eqtl` and
-  not yet `gwas_catalog`.
+  (GTEx v8 eQTLs, upstream RM555) answers by `chrom` and `start`, and by `gene_id`, an Ensembl id with or without its version. Upstream has published both.
 - **A lane whose snapshot is not published yet answers `404 lane_not_available`**, and a hub that does not answer `503 lane_unreachable`.
   Both were a `500`.
 - **A check of a module on an animal's assembly that states no species says its answers are about humans**, in `enrichment.notes` on `/check`
