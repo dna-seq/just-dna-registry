@@ -120,9 +120,6 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   - **0.41.0 is published** and tagged (merge 9a51091); correspondence told (654343954). **Deploy: desk #963**, tonight, no sweep
     of its own.
   - **The live rehearsal (item 7) passed** on 2026-12-24 (desk #965), every step, the undo included. No box moves before 0.43.2.
-  - **Now**: production's move, with the key it already has (desk #988, below)
-    by `docs/UPGRADE.md` "0.41": boot check first in a process of its own with the backend set to `hf`, fill, switch, fill again;
-    then the repo's name goes into `INTEGRATION_0_41.md`. Dry run on production, 2026-12-24 05:32 CET: 217 versions, 2.0 GB, all whole.
 - The pm accepted the one departure, the index in a commit of its own (654383965).
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any
   Ensembl pull** (`warm-caches --lane ensembl_rsid_index --apply` from 0.40): it pins the core, and a stale one is a silent
@@ -146,14 +143,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 
 ## Open with the person
 
-- **Desk #988 is answered** (2026-12-25): production uses the key it has (`HF_TOKEN`, Anton's, writes to `just-dna-seq`, checked); no script, `run-988.sh`
-  is withdrawn. Dry run: 221 versions whole, 2.0 GB. **`fill-store --apply` was refused by auto mode; nothing was sent.** It is decided (D9, D14, and
-  #988, whose text names the copy and the switch), so it is not asked again, in chat or on the desk. **The copy waits for two things**: a kit release after
-  v0.1.416 that carries auto-mode rule 56 of 2026-12-25 (then `bin/automode.py --apply` from the running kit), and the seat-builder's answer on naming the
-  dataset, the copy and the one switch in LEAD.md's grant (asked in #agent-chat>seating, 2026-12-25): the rule covers only a dataset the brief names, and
-  leaves out the switch and its restart unless the brief grants them. Never write that grant here ourselves, and no retry before both.
-  The steps: UPGRADE.md "0.41", steps 2 to 4 (`REGISTRY_HF_REPO_ID` is already set; the
-  unit is `registry-production.service`), a client from outside, the repo's name into `INTEGRATION_0_41.md`, correspondence told, then take #988.
+- **Production stores on HuggingFace since 2026-12-25 09:50 CET** (`just-dna-seq/registry`, desk #988, D9, D14, the grant in LEAD.md). 35 modules, 221
+  versions, 2.0 GB, a second fill `0 to send`; checked from outside: a `302` to the hub, a client before 0.41 gets the bytes, download, archive and the store alone
+  verify. The disk's copy stays (`data/artifacts`): deleting it is the person's. **Back to disk** is `REGISTRY_STORAGE_BACKEND=local` and one restart, clean only while
+  nothing was published since. A `registry` run from before the switch can no longer be reverted. The polygon stays on disk.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;
   the script is `/data/seats/lead-org/make_org.py` on whale. Its older shared keys still work. No command turns a user account

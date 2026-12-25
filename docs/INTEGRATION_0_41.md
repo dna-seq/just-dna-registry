@@ -3,11 +3,12 @@
 For **just-dna-lite**, **just-module-creator** and anyone else who calls the REST API or `RegistryClient`. Section 5 is what
 changed since the preview.
 
-**No public store exists yet.** Production still keeps its files on its own disk. Everything here is tested against a
-stand-in for the hub, not yet against HuggingFace itself; the first live trial comes before production's move. Build on
-the names, and do not rely on the fallback until this note names the repo.
+**The public store is `just-dna-seq/registry`** (https://huggingface.co/datasets/just-dna-seq/registry), since 2026-12-25:
+production's files live there and its index is written after every change. `RegistryClient("hf://datasets/just-dna-seq/registry")`
+reads it with no registry, and `store="just-dna-seq/registry"` beside the registry's address is the fallback. Where an example below
+says `ORG/REPO`, that is the name.
 
-**What 0.41 is.** Production's artifact store can move to a public HuggingFace dataset repo, and that repo be read as
+**What 0.41 is.** Production's artifact store is a public HuggingFace dataset repo, and that repo is read as
 a catalog when no registry answers: list the modules, find each one's latest version, download it and verify it. It is
 read-only; nothing is published through it. The format contract stays 0.12 and no module is recompiled.
 

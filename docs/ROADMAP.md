@@ -1509,7 +1509,8 @@ index can lag by one commit and never names a file that is not there, which is t
   **The live rehearsal (item 7)
   passed on 2026-12-24** (desk #965, `scripts/store-rehearsal.py`, run by the person since auto mode refused it the lead): every step, the undo
   included, shown by the store within 1 to 5 s. Before a box moves: 0.43.2 (counts written by one thread; the index keeper no longer
-  drops the process's database locks). **Next**: the dataset and production's own key, the person's (desk #988), then the move by UPGRADE.md.
+  drops the process's database locks). **Done 2026-12-25**: production's files are at
+  `just-dna-seq/registry`, 221 versions, written with the key it already held (D14), and it serves from there.
 
 Step 7 needs no new token (read 2026-12-23 through each box's settings: both name one with the `write` role on the
 `just-dna-seq` org; `just-dna-seq/registry` does not exist yet). **The key, decided by the

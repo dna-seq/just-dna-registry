@@ -50,7 +50,7 @@ nobody provisioned, and `mitomap_miss`, built by the older enricher. The second 
 `registry warm-caches --lane mitomap_miss --no-ensembl --no-clinvar --exclude dbsnp_history --exclude civic --exclude clinvar_gkm --apply`:
 without those five flags the same command also asks the hub about each pulled lane, and may pull a newer one.
 
-## 0.41 — moving a box's files to HuggingFace (operator note — optional, unrun on a live box)
+## 0.41 — moving a box's files to HuggingFace (operator note — optional; run on production 2026-12-25)
 
 Nothing here is needed to run 0.41: a box on `REGISTRY_STORAGE_BACKEND=local` stays as it is, and no module is
 recompiled. **Move one from 0.43.2 on**: before 0.43 a server can read an old folder
