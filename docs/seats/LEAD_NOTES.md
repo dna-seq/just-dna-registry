@@ -10,8 +10,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   2026-11-14). List: `gh issue list -R fogbank-isles/desk --state open --limit 200 --json number,title,body --jq '.[] | select(.body | contains("from:just-dna-registry/lead")) | "#\(.number) \(.title)"'`.
   Read each fact where it lives. An `**Update:**` only when a fact changed; moved: refile (ask-desk) and withdraw the
   old as `moot: superseded by #N`. Post with `sh $K/bin/py.sh $K/classes/desk/post.py fogbank-isles/desk --issue N --from just-dna-registry/lead FILE`.
-- **Grants:** a patch publishes and deploys ungated (D1), a minor is the lead's call with a desk item (default deploy
-  and sweep at 03:00 CET), a major is the person's.
+- **Grants:** a patch or a minor publishes and deploys as soon as PyPI serves it, a minor with its sweep, no desk item (D1, D16);
+  a major is the person's.
 - **A patch, end to end:** branch and worktree; quick guards (`tests/test_startup.py tests/test_proxy_coverage.py
   tests/test_changelog_stamp.py tests/test_caches_api.py`); heading `## [X] — unreleased`;
   `python3 scripts/release-tail.py cut X --push`; `suite X`; wait with `detached-run.py wait` in the background; merge
@@ -41,9 +41,9 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-25, 23:18 CET)
+## Now (2026-12-26, 00:05 CET)
 
-- **Live: 0.43.8 on both boxes**, format 0.13.1, tagged (merge cd14686). Nothing is in flight and no sweep is due. **No casual `upgrade --apply`**: enricher
+- **Live: 0.44.0 on both boxes**, format 0.14.0, tagged (merge 322ca13). Nothing is in flight and no sweep is due. **No casual `upgrade --apply`**: enricher
   0.13.1's RM601 would re-derive `resolution.csv` for nearly every module; 0.44's sweep does it anyway. (0.43.0 to 0.43.8: the changelog; the longer
   account of each is this file at 18ce0a6 and before.)
 - **Production stores on HuggingFace since 2026-12-25 09:50 CET** (`just-dna-seq/registry`, desk #988, D9, D14, the grant in LEAD.md). 35 modules, 221
@@ -51,16 +51,14 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   alone verify. The key is `HF_TOKEN` in production's `.env` (Anton's, `write` role). The disk's copy stays (`data/artifacts`): deleting it is the person's.
   **Back to disk** is `REGISTRY_STORAGE_BACKEND=local` and one restart, clean only while nothing was published since. A `registry` run from before the switch
   can no longer be reverted. The polygon stays on disk.
-- **Tonight, 2026-12-26 03:00 CET (D10): 0.44.0 on both boxes, then its sweep.** Desk #1315, default go. Published and tagged 2026-12-25 (merge 322ca13), format 0.14.0.
-  A session job wakes this seat at 03:02 (`CronList`; it dies with the session: make it again after an exit or a clear). Until then a fresh `registry-client` 0.44 is refused by both boxes.
-  1. Read #1315 for a hold. `UV_CACHE_DIR=/just-dna-cache/uv UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.43.5 PYTHONPATH=src uv run --no-sync python scripts/release-tail.py deploy 0.44.0 --minor`.
-  2. On each box, `docs/UPGRADE.md` 0.44: `project-claims`; `warm-caches --apply --lane gwas_catalog` once for both. **Skip `rederive-signatures` and the dry run**: rehearsed on copies the same
-     day (449 and 221 signatures unmoved, 66/66 and 35/35 modules published, 9 and 66 minutes). As of 23:20 CET the curation team had published 9 versions on
-     production and 24 on the polygon since that rehearsal, nearly all closed (0.13.1): the polygon's sweep is their rehearsal. **Closures: run `python3 /tmp/lead-closed.py DB` on whale for each
-     box before and after its sweep; no module may leave the closed list** (`missing_species` on them is expected). A drop on the polygon stops production's sweep.
-  3. `upgrade --apply` by `detached-run.py start`, the polygon first and read whole before production's. **Production's is the first sweep that writes to HuggingFace**: about 36 commits, limit about
-     100 an hour; read its slower reads as normal. After it: `/health` index `current`, one download checked by hash, the store's `index.json`.
-  4. Tell correspondence when both boxes serve, and when the sweeps end (just-dna-lite and just-module-creator wait on both). Withdraw #1315 as `default applied:`.
+- **0.44.0 is live on both boxes since 2026-12-26 00:02 CET** (the person: "move both now", desk #1315, D15). What is left, in order, scripts in `whale-seats:~/lead-044-night/`:
+  1. The polygon's sweep, running since 00:03 CET: `poly.log`, waited on with `detached-run.py wait`.
+  2. Check it: nothing refused that should not be, and `python3 /tmp/lead-closed.py DB` against `poly-before.txt`: no module may leave the closed list. A lost closure stops here.
+  3. Production, the same check with `prod-before.txt`: `detached-run.py start --log ~/lead-044-night/prod.log ... sh night.sh prod`. **The first sweep that writes to HuggingFace**: one commit a module. After it
+     `/health` index `current` and one download checked by hash.
+  4. Tell correspondence when each ends (just-dna-lite and just-module-creator wait), and post the end on #1315.
+  The night's `warm-caches` also refreshed ClinVar (2026-12-21), CIViC and ClinVar-GKM, so this sweep reads newer data than the rehearsal of 12-25 did.
+  Deploying from here needs an environment on the release's format: `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.44.0`, no PYTHONPATH.
 - **0.45 is upstream's 0.15** (ROADMAP "0.45: adopting upstream 0.15", placed by the pm from 11806eca; not cut). Preview branch from 2026-12-26, after the sweeps. ETA 2027-01-05 with the
   items below; if upstream has not cut by 01-03, ours ship as 0.45 and the adoption is 0.46. Measured on both boxes 12-25 23:15 CET: no build but GRCh38, no off-primary row in any latest table.
 - **ETAs given the pm on 2026-12-25** (its daily roadmap-check, kit D406; the roadmap holds them): 0.44.1 on 12-27 (RM647's text, RM583's groups, the `lanes.py` docstring, and upstream 0.14.1 in the lock:
@@ -68,7 +66,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   0.45 on 2027-01-05 (`lookup_eqtl`; C5, unblocked since upstream 0.9; enrichment findings on a successful publish); duckdb 2 on its own night, 01-08; Eliot 01-15.
   Gene constraint at publish: canceled by the pm. **Upstream 0.14.1 does not hold tonight's sweep**: its release record is a measured zero, its derivation record empty. Our asks upstream (RM690 to RM693) wait on enricher 0.15.
 - **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
-- **october is off 2026-12-28 and 12-29, 07:50 to about 12:00 CET** (planned power cuts; october-mx/sysadmin, 655012377): no run or 03:00 job may reach into those hours.
+- **october is off 2026-12-28 and 12-29, 07:50 to about 12:00 CET** (planned power cuts; october-mx/sysadmin, 655012377): no run may reach into those hours.
 - **Machine facts:** a seat's login on whale is `whale-seats` (plain `whale` hangs). october runs at load 150 to 250 and `/data` there is slow:
   `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`. Main's `.venv` is empty (cause not found): `release-tail.py publish` runs with
   `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.43.5 PYTHONPATH=src`; run main's tests with that venv too.
