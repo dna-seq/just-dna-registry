@@ -1684,7 +1684,11 @@ lead's 0.45 items (0.44 item 13's `lookup_eqtl`, C5, a successful publish's drop
 upstream's cut is later than they are ready, they ship as 0.45 without it and this becomes 0.46 (the lead's call). Sized by the
 pm on 2026-12-25 from that page, checked against our code at main (0.44.0); where `INTEGRATION_0_15` at the cut differs, it wins.
 Nothing in upstream's 0.14.x line carries the RM706 refusal (main still warns, checked 2026-12-25), so our `~=0.14.0` pins are
-safe until then. **ETA**: asked of the lead.
+safe until then. **ETA 2027-01-05** (the lead, 2026-12-25): the preview branch starts 2026-12-26 after the 0.44 sweeps,
+item 3 first; if upstream has not cut by 2027-01-03, the lead's own items ship as 0.45 and this becomes 0.46. **Measured** (the
+lead, both boxes, read only, as of 23:15 CET 2026-12-25): every version (230 and 472) is GRCh38 with no species stated, so
+RM706 refuses none in a sweep; no latest `resolution.csv` (35 and 68 modules) has a row off the primary contigs, so RM707
+moves none. Both are measured again before the sweep, since modules are published daily.
 
 1. **The cut: a lockstep, readers first.** All six pins move to `~=0.15.0` (`pyproject.toml:132,184,190,193,467,470`) with
    `uv lock`; extras unchanged. Six new closed members a 0.14 reader refuses (warnings `breed_on_human_module`,
