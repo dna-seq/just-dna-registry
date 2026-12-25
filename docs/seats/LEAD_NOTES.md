@@ -58,7 +58,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   the unit. Done on both by 10:03 CET; a live lookup answered on each (20 bases, 60 rows), and later moves keep the extra.
 - **0.43.5 is published, tagged (merge 7556867; 1332 passed, 14 skipped) and live on both boxes** since about 12:23 CET: a sweep with nothing to migrate leaves
   `variants.csv` alone, so an author's closure holds. The bar on `upgrade --apply` for that reason is lifted; no sweep is due. `main` is merged into `0.44`.
-- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at 9f084a5, worktree `.worktrees/0.44` (locked), venv
+- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at 78aa9fe, worktree `.worktrees/0.44` (locked), venv
   `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
   - **Every item is built, on upstream's own `origin/0.14` 1e5eeb3e** (2026-12-24 22:35 CET): 01f6aaa follows what merged after 21335023 (RM683,
     RM607, RM555, RM608, RM609, RM671; ROADMAP "0.44" item 12 says how each is served), 7b1091a answers S48 (`would_refuse`), 36f1858 fixes what an auditor found in 01f6aaa. Wheels
@@ -71,6 +71,9 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     `haplotype_open_positions.csv`, the build refusal read by its code, the offline `gwas` pass handed the configured lane (ROADMAP "0.44" item 12).
     **Its whole suite is green** (1465 passed, 15 skipped, 2026-12-25 03:40 CET); correspondence told, pinned to 9f084a5 + d5f3526a. Upstream's next merges,
     read to b72dd555, touch nothing of ours (one refusal reworded, as we asked). It waits for their next merge or their cut.
+    **78aa9fe** (2026-12-25 06:20 CET) adds the test thread cap from main (`tests/thread_cap.py`, the person's rule), the note's narrowed open-positions advice (their
+    RM694), and a lane fix: `gtex_eqtl` is published now, and a plain Ensembl gene id found none of its versioned ones. Suite in flight,
+    `whale-seats:~/lead-preview-044-78aa9fe.log`; green: tell correspondence. Before the cap 9f084a5 took 25 min there: compare. Read upstream to 3553ff68.
     Wheels `/just-dna-cache/preview-0.14/wheels-d5f3526a` and
     `whale:~/lead-preview-wheels-d5f3526a`, installed in the 0.44 venv and in `whale:~/lead-preview-044b/.venv`.
     A seat's login on whale is `whale-seats`; plain `whale` hangs.
