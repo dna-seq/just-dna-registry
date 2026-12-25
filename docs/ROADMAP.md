@@ -1318,14 +1318,14 @@ sweep stays as is and the three re-published modules are correct. Closed.
 **Done means**: the suite passes on whale against the published 0.12.0; a spec with each new table round-trips through
 publish, download and sweep with the table kept; a test shows the estimate charging gnomAD for model terms; a sweep
 on a box without the dbSNP lane still refuses to re-derive; both boxes swept, with the forecast checked against it.
-Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is taken if it is out by then.
+Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is taken if it is out by then. **Taken** in 0.39 (floor 0.12.1).
 **And, since 2026-12-21 (`docs/DECISIONS.md` D3, D4)**: every item of upstream's `INTEGRATION_0_12.md` at v0.12.1 is
 accounted for in `docs/INTEGRATION_LEDGER.md`, with what is missing filed; and `docs/INTEGRATION_0_39.md` tells our
 consumers what 0.39 asks of them and offers.
 
 ## 0.42: adopting upstream 0.13 (sized by the pm, 2026-12-23, from the preview at d537508f, D5 and D6) ✅
 
-**State (roadmap-check, the pm, 2026-12-25): done**: 0.42.0 published 2026-12-23 and served by both boxes since that evening; both run 0.43.8 as of 2026-12-25. The open-looking lines below (the RM605/RM601 question, the signature filing, the pre-deploy `rederive-signatures --dry-run`, re-keying `content_hash`) are asked of the lead in `#just-dna-registry>roadmap-check` for whether each ran or was decided.
+**State (roadmap-check, the pm, 2026-12-25): done**: 0.42.0 published 2026-12-23 and served by both boxes since that evening; both run 0.43.8 as of 2026-12-25. The lead, 2026-12-25: `rederive-signatures` ran dry, then with `--apply`, on both boxes on 2026-12-23, so the re-keying was decided and done (the 0.44 rehearsal found 0 of 221 and 0 of 449 left to move); RM651 fixed in 0.13.1, ours since 0.43.4; RM569 taken in 0.39.
 
 The lead owns it. It is **`unattended`**: the release after 0.41, built from the preview on an adoption branch before upstream cuts, and moved to the released floors at their cut. Correspondence's probe (2dfe4ea) ran our suite on 9ebfd412: 1 failure, the deploy test's git-pin artefact. So 0.13 adds no lane, producer or `enrich()` parameter that we must name. Under D4 and D8 the release writes `INTEGRATION_0_42.md`: the client contract moves with the format floor, and just-module-creator is waiting on this preview.
 
@@ -1429,7 +1429,7 @@ the two disagree). Upstream cut `v0.13.0`, so size the floors against the cut, n
   - RM642 cannot reach us (`_cpic` drafts from the snapshot only), and RM647 is fixed at the cut and already guarded.
   - **RM633 is live here**: `client_cli.py:1337` and `:1857` print a replayed `live_asked` as a live answer. Label it
     *cannot say* until upstream ships `replayed` (0.14).
-  - RM651, a known issue at the cut, touches our `unreachable` reporting; upstream's next patch fixes it.
+  - RM651, a known issue at the cut, touches our `unreachable` reporting; upstream's next patch fixes it. **Done**: fixed in 0.13.1, ours since 0.43.4.
 
 **Done means:**
 - every row of upstream's note is accounted for in `docs/integration-ledger/0_13.md` (D3; the pm's read, which follows this sizing);
@@ -1656,9 +1656,10 @@ holding the cut).
     - Read at 4b604237 (2026-12-25, their review round before the cut): S1, an animal build with no stated species is asked of human sources and
       only logged there, so `human_answers_note` says it in the report. F1, F2, C1 and C2: nothing to code; their known issues are in our note.
     - **Waits on upstream**: `KEY_COMPARES` for `gwas_catalog`, so a gene key folds case; a typed cause on
-      `SummaryStatsResult.unread` (a re-run helps, or never).
+      `SummaryStatsResult.unread` (a re-run helps, or never). Filed as our S274 (their RM692) and S273 (RM691) by correspondence on
+      2026-12-25, both placed in upstream's 0.15. **Parked** until just-dna-enricher 0.15.0 is on PyPI, checked at the pm's daily pass.
 
-13. **Left for 0.45 from the pm's reading of the released note** (`docs/integration-ledger/0_14.md`, 2026-12-25; owner: lead, `unattended`): the
+13. **Left for 0.45 from the pm's reading of the released note** (`docs/integration-ledger/0_14.md`, 2026-12-25; owner: lead, `unattended`; **ETA**: RM647's text, RM583's groups and the docstring as 0.44.1 on 2026-12-27, `lookup_eqtl` in 0.45 on 2027-01-05, ETA from the lead, roadmap-check 2026-12-25): the
     comparison text of a numeric rsID key from upstream's `lane_compare` (RM647); `gtex_eqtl` through `lookup_eqtl`, which tells *tested, none* from
     *untested*; `snapshot_group_terms` in a lane's `licence` (RM583); and `services/lanes.py`'s docstring naming `gwas_catalog` as unpublished.
 
@@ -1698,7 +1699,7 @@ condition is ETA none and asked of its owner.
   Also seen in passing: `services/upgrade.py:596` imports `LINKS_WITHOUT_A_RELEASE` inside a function. If that is not
   the enricher lazy-import exception, move it to the top level.
 
-- **duckdb 2, as its own step** (owner: lead; severity low; capped at `duckdb<2` in 0.40.1, 2026-12-23). The first
+- **duckdb 2, as its own step** (owner: lead; severity low; capped at `duckdb<2` in 0.40.1, 2026-12-23; **ETA 2027-01-08**, one night of its own, nothing upstream blocks it, ETA from the lead, roadmap-check 2026-12-25). The first
   reason for the cap is gone: enricher 0.12.3 runs on 2.x (upstream RM629), and it is our floor. What is left is that
   duckdb 1.x cannot open a database file 2.x wrote, and both servers read one cache folder. **State: `waits until`
   both servers run one release that locks 2.x**, moved in one night: lift the cap, relock, deploy both, and only then
@@ -1736,7 +1737,7 @@ condition is ETA none and asked of its owner.
 - **Integration ledger 2026-12-21, box checks** (owner: lead; **`unattended`**, read-only on both boxes): U1, a
   catalog query for stored `overrides.csv` `suppress` keys ending `:None`; U2, the HLA allele names in the haplotype
   and diplotype tables of the HLA-gene modules (if any, `ipd_imgt_hla` is built on whale); V5's cause, read from the
-  2026-12-21 `warm-caches` run log. Each answer goes into the ledger's table.
+  2026-12-21 `warm-caches` run log. Each answer goes into the ledger's table. **Done** (the lead, 2026-12-25): U1 and U2 ran; V5 settled, its `warm-caches` half in 0.39.1, its `/caches` half in 0.40.
 
 - **Integration notes for our own consumers: written** (`docs/DECISIONS.md` D4, D7): `docs/INTEGRATION_0_36.md` and
   `docs/INTEGRATION_0_37.md` on 2026-12-23, 0.39's (the baseline) with its release, 0.40's on its branch. From here on
@@ -2272,7 +2273,7 @@ condition is ETA none and asked of its owner.
     `revalidate --check-pmids` misses PMIDs in `pharm_variants.csv` and the binning kinds; use upstream's
     `compiler.load_citing_rows` / `table_citations`. About an hour.
 
-- **Read what upstream made public instead of mirroring it** (**C13 and C15 built, 612b059 and b2ed6db, and folded into 0.32.0 (merged to main at e2e172b, 2026-11-15); C5 waits on upstream S154**: `caches.lane_status()` takes no per-lane location, so composing it would read the env/default directory, not the configured one; filed by the liaison 2026-11-14) (**severity low, unattended, after the 0.27.x
+- **Read what upstream made public instead of mirroring it** (**C13 and C15 built, 612b059 and b2ed6db, and folded into 0.32.0 (merged to main at e2e172b, 2026-11-15); C5 no longer waits: S154 shipped in upstream 0.9 (`lane_status(lanes, locations)`), ours since 0.35; **C5 ETA 0.45, 2027-01-05**, ETA from the lead, roadmap-check 2026-12-25**: `caches.lane_status()` takes no per-lane location, so composing it would read the env/default directory, not the configured one; filed by the liaison 2026-11-14) (**severity low, unattended, after the 0.27.x
   patches**, owner: lead; the liaison's **C5**, **C13** and **C15**). `caches.lane_status()` (RM204) does what
   our `lane_status(settings)` loop does, with `occupied` for our `partial`: compose it and keep the
   `declared_use` licence skip and the path scrub, one word for the third state. `GET /caches` can then say what a
@@ -2630,7 +2631,7 @@ condition is ETA none and asked of its owner.
   declared authoring finished, not who. An Ed25519 signature over it would add a *who*, and that is
   worth revisiting only if signed closures start appearing in the wild.
 
-- **A successful publish drops its enrichment findings.** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; ETA asked) `EnrichOutcome.notes` is read in exactly one
+- **A successful publish drops its enrichment findings.** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; **ETA 0.45, 2027-01-05**) `EnrichOutcome.notes` is read in exactly one
   place — a *failed* compile's `warnings` (`services/publish.py`) — so on the happy path the ref-allele
   result, the non-fatal stale rsIDs, the PAR drops and the new `clin_sig_not_checked` reason are
   computed and discarded. The publisher is told least when the publish worked, which is backwards, and
@@ -2672,8 +2673,8 @@ condition is ETA none and asked of its owner.
   again, because it is a promise to keep across package releases and nobody has asked since S2:
   `grep -n -i -E 'contract (v1|version)' docs/CONSUMER_SUGGESTIONS.md docs/CONSUMER_SUGGESTIONS_HISTORY.md` finds
   only S2 itself and S3, which is about `/version` (run 2026-12-16).
-- **Retire Eliot → stdlib `logging`.** (Carried over; still pending.) (owner: lead, assigned by the pm's roadmap-check 2026-12-25; ETA asked)
-- **Redis-backed limiter *and* concurrency gate.** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; ETA asked) Both are process-local today, so with two replicas
+- **Retire Eliot → stdlib `logging`.** (Carried over; still pending.) (owner: lead, assigned by the pm's roadmap-check 2026-12-25; **ETA 2027-01-15**)
+- **Redis-backed limiter *and* concurrency gate.** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; **parked** until one box runs a second `registry serve` process, `pgrep -fa "registry serve"` on the box showing one per port today, checked at the pm's daily pass) Both are process-local today, so with two replicas
   every limit is 2× — and gnomAD pacing in particular does not survive horizontal scaling without a
   shared gate. The gate is the newer half of that problem and the easier one to forget.
 - **An async job queue for `/check`**, if the synchronous form proves too slow in practice. Deferred
@@ -2694,8 +2695,9 @@ condition is ETA none and asked of its owner.
   says, which is the failure 0.13 was fixing. **State (the pm, 2026-12-16): `after` the job route and the
   `/check` queue above**, whose first user it is; the rule for what a clean sample licenses is settled when it is
   sized, not before.
-- **gnomAD gene-constraint enrichment** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; ETA asked) (`enrich_gene_metrics`) on the publish path, once the
-  constraint snapshot is routinely provisioned.
+- ~~**gnomAD gene-constraint enrichment** (`enrich_gene_metrics`) on the publish path, once the
+  constraint snapshot is routinely provisioned.~~ **Canceled** (the pm, 2026-12-25, on the lead's reading): its condition is met, but
+  `/derived?passes=gene-metrics` already gives the table to an author who asks, and at publish it would add a table nobody authored.
 - **`licensing.csv` is dropped silently, and the card then advertises a permissive licence**
   (**fixed in 0.16.2** — found 2026-08-12 while running the suite for S8/S9, not reported by anyone).
   Upstream's RM51 made `licensing.csv` the spelling of `sources.csv` and the PGx reference example was
@@ -2732,7 +2734,7 @@ condition is ETA none and asked of its owner.
   `just_dna_format.layout.SIDECAR_SPELLINGS`, so the next sidecar rename arrives with a floor bump
   instead of an incident.
 
-- **Decide what to do about `httpx2` before starlette makes it not a choice.** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; ETA asked) The suite emits one
+- **Decide what to do about `httpx2` before starlette makes it not a choice.** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; the tests already use it; for the client, **parked** until upstream's enricher moves to it, `grep httpx` in its `pyproject.toml`, checked at the pm's daily pass) The suite emits one
   warning and has since before 0.17: starlette 1.6 deprecates driving `TestClient` with `httpx` and
   points at `httpx2`. It is *not* ours to fix in a hurry — nothing in `src/` touches the test client,
   and the warning is about how the tests reach the app rather than about the app — but the SDK's own
