@@ -203,10 +203,19 @@ class Settings(BaseSettings):
     # is true. An operator who wants the check turns it on and accepts the unmetered requests.
     enrich_verify_datasets: bool = False
     # The most terms an online enrichment may fetch for one bound polygenic score (0.39, format 0.12's RM542).
-    # Upstream sets no limit before its RM574, and a score can hold millions (PGS000013: 6.6 million, about
-    # 14 GB to parse by extrapolation). Over it the score stays unverifiable with the reason and the terms the
-    # spec carries are kept (`services/pgs_limit.py`). A starting value, to be settled on the box.
+    # A score can hold millions (PGS000013: 6.6 million, about 14 GB to parse by extrapolation). Over it the score stays
+    # unverifiable with the reason and the terms the spec carries are kept; `None` upstream means no limit, so it is always
+    # passed (`enrich(max_score_terms=)`, their RM574).
     pgs_max_rows: int = 1_000_000
+    # The most bytes of one article's supplementary files the literature pass downloads, and again unpacks, to look for a
+    # quote its body lacks (0.44, format 0.14's RM496). Upstream's own default is 100 MB, for a run on the author's machine.
+    # Here the files are held in memory and the run holds the one enrichment permit, so it is lower. An article over it is
+    # reported unread (`size cap`), never as lacking the quote.
+    literature_supplement_max_bytes: int = Field(default=20_000_000, ge=1)
+    # Seconds one supplement download may take, its retries included (0.44, upstream RM671); one read may overrun it.
+    # Upstream's 300 is all of `enrich_timeout_seconds`, and the archive route's first byte took 10 to 65 s in its own
+    # probe, so this is just over the slowest of those. It bounds one file, never the article or the run.
+    literature_supplement_seconds: float = Field(default=75, gt=0)
     enrich_keep_par_twin: bool = False  # record a pseudoautosomal locus once, on X
 
     # The local GRCh38 reference FASTA (0.36; upstream 0.10's RM385 and our S166). A re-derivation that
@@ -245,6 +254,10 @@ class Settings(BaseSettings):
     # The Open Targets lane (0.30): the caching proxy runs `opentargets enrich` from it. `None` follows the
     # lane's own ladder (`JUST_DNA_OPENTARGETS_CACHE`, the shared cache base), as every unset lane does.
     opentargets_cache: Path | None = None
+    # The GWAS Catalog lane (0.44, upstream RM607): one dated release, about 50 MB. An offline `gwas` pass and
+    # `/drafts?source=gwas` read it. `enrich_gwas` takes no path for it, so boot exports this into the lane's own
+    # variable (`export_lane_locations`), which is how the pass and the drafter read one copy.
+    gwas_catalog_cache: Path | None = None
     # The licence-gated PGx snapshots (enricher 0.5.1 / RM38). Only the `?pgx=` check reads these, so
     # a deployment that never uses it needs none of them — but a *hosted* one that does needs all
     # three, because the alternative is fetching a gated source live, per request, on the operator's
@@ -517,6 +530,14 @@ class Settings(BaseSettings):
     # minute), because a gene with its flanks is ~50 minutes and would hold a worker for all of it.
     proxy_alphagenome: bool = False
     proxy_alphagenome_max_bp: int = 20_000
+    # The `gwas-summary-stats` pass (0.44, upstream RM609) reads named studies' files from EBI's FTP host, live only.
+    # Per request: how many studies, how many lookups (studies times the module's variants, one paced request each at
+    # two a second, so 300 is 150 s of pacing), and how many MB of files with no index are streamed, the studies sharing it. Upstream's own
+    # stream limit is 1,000 MB, for an author's machine; here a run holds the one enrichment permit. A file over it
+    # comes back unread with its size, never as a study without the variant (GCST006696 is 473 MB).
+    gwas_summary_stats_max_studies: int = Field(default=5, ge=1)
+    gwas_summary_stats_max_lookups: int = Field(default=300, ge=1)
+    gwas_summary_stats_max_stream_mb: int = Field(default=200, ge=1)
     # Keyed lane lookups (0.30, `POST /lanes/{lane}/{table}`): per-request bounds, so no request
     # enumerates a lane ("any subslice is a derivative work"; the whole snapshot is never served), and a
     # remote table bigger than this many bytes needs a position key to bound its read.

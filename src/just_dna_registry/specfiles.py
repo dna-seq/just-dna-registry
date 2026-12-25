@@ -68,6 +68,9 @@ TABLE_KIND_CSVS: tuple[str, ...] = (
     # Format 0.12's prediction-model terms (RM542). A table kind, so a module may carry it alone and it
     # counts as content; authored, so inside `content_signature`.
     "model_terms.csv",
+    # Format 0.14's open positions of a star allele (RM669): authored, beside `haplotypes.csv`, and the CPIC draft
+    # writes it. Missing here, a re-publish would drop it and a matcher would read each position as the reference base.
+    "haplotype_open_positions.csv",
 )
 
 #: The licensing/attribution ledger: one row per `(source, layer)`, saying where the bytes came from
@@ -137,6 +140,9 @@ FACT_CSVS: tuple[str, ...] = (
     # Catalog's weights with `pgs.csv`'s `scoring_digest`, which is inside it). Unlisted, a sweep would
     # drop it and the compile would then refuse the bound score.
     "catalog_score_terms.csv",
+    # Format 0.14's harmonised GWAS tests, null results included (RM609). The author supplies the table until upstream's
+    # pass that fills it lands (`producers.TABLES_AWAITING_A_PRODUCER`), and a sweep must not drop it meanwhile.
+    "gwas_summary_stats.csv",
 )
 
 # The rsid↔coordinate table. Produced by the enricher (the only tier permitted to fetch) and

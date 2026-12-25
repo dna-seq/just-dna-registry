@@ -27,7 +27,7 @@ import pytest
 from fastapi.testclient import TestClient
 from just_dna_enricher.enrich import SubjectDrift
 from just_dna_enricher.enrich.rederive_words import DRIFT_CASES
-from just_dna_format.manifest import ModuleManifest
+from just_dna_format.manifest import ModuleManifest, VerificationDoc
 from just_dna_format.resolution import ResolutionRow
 from typer.testing import CliRunner
 
@@ -35,7 +35,7 @@ from just_dna_registry import cli
 from just_dna_registry.config import Settings, get_settings
 from just_dna_registry.db.repository import Repository
 from just_dna_registry.db.schema import connect
-from just_dna_registry.maintenance import SNAPSHOT_FILE, db_digest
+from just_dna_registry.maintenance import SNAPSHOT_FILE, SWEEP_FILE, db_digest, run_root
 from just_dna_registry.replay import SweepLines
 from just_dna_registry.services import enrich as enrich_service
 from just_dna_registry.services import held
@@ -74,6 +74,13 @@ _VARIANTS = (
 _STUDIES = (
     "rsid,pmid,population,p_value,conclusion,study_design\n"
     "rs4244285,29165669,T,0.05,E,U\nrs1801133,29165669,T,0.05,E,U\n"
+)
+
+
+#: A stored table from before 0.8: no row names a `source_release`.
+_OLD_TABLE = (
+    "variant_key,rsid,chrom,start,ref,alts,genome_build,source\n"
+    "rs4244285,rs4244285,10,94781859,G,A,ROS_Cfam_1.0,ensembl\n"
 )
 
 
@@ -443,7 +450,9 @@ def test_one_refusal_does_not_end_the_sweep(
 
     def refuse(**kwargs):
         attempted.append(kwargs["name"])
-        raise PublishError("compile_failed", errors=["rs1: strict refused the row"])
+        raise PublishError(
+            "compile_failed", errors=["rs1: strict refused the row"], extra={"errors_summary": {"unresolved_positions": 1}}
+        )
 
     monkeypatch.setattr(cli, "upgrade_version", refuse)
     monkeypatch.setattr(cli, "snapshot_not_current", lambda _s: None)
@@ -452,6 +461,8 @@ def test_one_refusal_does_not_end_the_sweep(
     assert out.count("✗ just-dna-seq/") == 2
     assert "2 refused" in out
     assert "by type: validation 2 (refused compile_failed 2)" in out
+    [kept] = run_root(settings).glob(f"*-upgrade/{SWEEP_FILE}")
+    assert [i["errors_summary"] for i in json.loads(kept.read_text())["items"]] == [{"unresolved_positions": 1}] * 2
 
 
 def test_the_terminal_gets_one_line_per_module_and_the_log_gets_the_rest(
@@ -1526,3 +1537,42 @@ def test_one_online_run_re_derives_is_refused_fills_and_publishes(
     log = _changelog(app, "1.0.1")
     assert "Resolutions re-derived" in log and "Snapshot misses asked again online: 1 subject(s)" in log
     assert held.find(settings, _NS, _NAME, "1.0.0") is None
+
+
+def test_a_module_enrich_declines_is_not_re_derived_at_every_sweep(
+    client: TestClient, api_key: str, app, settings: Settings
+) -> None:
+    """`enrich()` writes nothing for another organism (upstream RM667), so its table never gains the release a
+    re-derivation is for, nor a newer `producer`: the reason acted alone at every sweep, a PATCH each time."""
+    dog = _YAML.replace("GRCh38", "ROS_Cfam_1.0\nspecies: 9615")
+    resp = client.post(
+        f"/api/v1/modules/{_NS}/{_NAME}/versions", data={"version": "1.0.0"},
+        files=[("files", (name, text.encode(), "text/plain")) for name, text in (
+            ("module_spec.yaml", dog), ("variants.csv", _VARIANTS), ("studies.csv", _STUDIES), (RESOLUTION_CSV, _OLD_TABLE),
+        )],
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    assert resp.status_code == 201, resp.text
+    manifest, version, minted = ModuleManifest.model_validate(resp.json()), "1.0.0", []
+    # The table an older enricher wrote, which is what lets a reason act by itself.
+    attested = VerificationDoc(
+        module_hash="sha256:" + "0" * 64, signature="sha256:" + "0" * 64, difficulty=1, nonce=0,
+        producer="just-dna-enricher 0.8.4", records=[],
+    )
+    app.state.storage.store_module(
+        version_key(_NS, _NAME, version), {"verification.json": attested.model_dump_json().encode()}
+    )
+    for _ in range(3):
+        prep = prepare_version_upgrade(app.state.storage, _NS, _NAME, version, manifest)
+        assert prep is not None and prep.rederive_declined and not prep.rederive and prep.rederive_reasons == {}
+        if not prep.would_act(recompile=False):
+            break
+        done = upgrade_version(
+            repo=app.state.repo, storage=app.state.storage, settings=settings,
+            namespace=_NS, name=_NAME, version=version, manifest=manifest,
+        )
+        assert done is not None
+        version, manifest = done
+        minted.append(version)
+    # One, for the 0.3 back-population this `variants.csv` is due; unpatched it was one at each of the three.
+    assert minted == ["1.0.1"] and not prep.would_act(recompile=False)

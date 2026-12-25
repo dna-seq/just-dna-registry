@@ -25,7 +25,7 @@ import io
 import json
 import tarfile
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -40,11 +40,13 @@ from just_dna_registry.services.enrich import (
 from just_dna_registry.services.hints import HintScrubber
 from just_dna_registry.services.passes import PassOutcome, run_passes
 from just_dna_registry.services.publish import PublishError, normalize_spec
+from just_dna_registry.services.species_gate import enrich_declines
 from just_dna_registry.specfiles import (
     DERIVED_DIR,
     DERIVED_FILES,
     DERIVED_NOTE_FILE,
     DERIVED_REPORT_FILE,
+    SPEC_YAML,
 )
 from just_dna_registry.testdata import duplicate_scope_account
 
@@ -118,6 +120,7 @@ def build_derived_tree(
     passes: list[str] | None = None,
     offline: bool = True,
     interval: Any = None,
+    studies: list[str] | None = None,
 ) -> DerivedArchive:
     """Normalize, validate, enrich, and hand the derived tables back as a `.tar.gz`.
 
@@ -159,9 +162,13 @@ def build_derived_tree(
                 errors=validation.errors,
                 warnings=validation.warnings,
                 info=validation.info,
+                extra={"errors_summary": validation.errors_summary},
             )
 
-        enrichment = enrich_spec(spec_dir, settings)
+        # An animal's positions come from live Ensembl alone (upstream RM683), so the caller's `offline=false` is what
+        # asks; for a human module `enrich` stays on this box's own setting, whose snapshots answer it.
+        ask_species = not offline and enrich_declines((spec_dir / SPEC_YAML).read_bytes())
+        enrichment = enrich_spec(spec_dir, settings, offline=False if ask_species else None)
         # Upstream's other passes (0.30), after `enrich`, whose `resolution.csv` two of them read.
         # The caller decides, as on `/hint/*` (0.30.1): `enrich_offline` governs this box's own publish
         # enrichment, not the proxy, whose live legs are charged per caller and gated per source
@@ -170,7 +177,7 @@ def build_derived_tree(
         offline_run = offline
         outcomes = run_passes(
             spec_dir, settings, passes or [], offline=offline_run,
-            clients=None if offline_run else shared_lookup_clients(), interval=interval,
+            clients=None if offline_run else shared_lookup_clients(), interval=interval, studies=studies,
         ) if passes else []
         scrub = HintScrubber.build(settings)
         for outcome in outcomes:
@@ -226,6 +233,8 @@ def _pack(
             "fully_resolved": enrichment.fully_resolved,
             "unresolved": enrichment.unresolved,
             "notes": enrichment.notes,
+            # What was asked of an animal module's own species at Ensembl, as `/check` reports it; null for a human one.
+            "species_link": asdict(enrichment.species_link) if enrichment.species_link is not None else None,
         },
         "files": listing,
         "files_absent": absent,
@@ -233,7 +242,8 @@ def _pack(
         # tables it produces. A pass not requested is not listed; a table in `files_absent` whose pass
         # is listed here says why it is absent.
         "passes": [
-            {"command": o.command, "status": o.status, "detail": o.detail, "tables": o.tables}
+            {"command": o.command, "status": o.status, "detail": o.detail, "tables": o.tables,
+             "would_refuse": o.would_refuse}
             for o in outcomes or []
         ],
     }

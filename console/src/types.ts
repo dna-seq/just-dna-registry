@@ -84,6 +84,7 @@ export interface VerificationCheck {
   independence: string | null;
   undecided: number | null;
   drafted_copies: number | null;
+  missing_ref_count: number | null;
   agreement_is_evidence: boolean | null;
   written_here: boolean | null;
 }
@@ -130,6 +131,7 @@ export interface ModuleCard {
   logo_url: string | null;
   latest_version: string | null;
   genome_build: string;
+  species: SpeciesInfo;
   license: string | null;
   owner: string | null;
   stats: CardStats;
@@ -150,10 +152,18 @@ export interface ModuleCard {
   facts: FactTablesInfo;
 }
 
+export interface SpeciesInfo {
+  species: number | null;
+  name: string | null;
+  source: string;
+}
+
 export interface VersionSummary {
   version: string;
   artifact_digest: string;
   content_signature: string | null;
+  genome_build: string | null;
+  species: SpeciesInfo;
   compile_success: boolean;
   yanked: boolean;
   signed: boolean;
@@ -261,6 +271,7 @@ export interface ValidationReport {
   valid: boolean;
   strict: boolean;
   errors: string[];
+  errors_summary: Record<string, number>;
   warnings: string[];
   carried: string[];
   warnings_summary: Record<string, number>;
@@ -302,6 +313,7 @@ export interface StaleRsidEntry {
   current: string | null;
   fatal: boolean;
   live_asked: boolean | null;
+  replayed: boolean | null;
 }
 
 export interface RsidWarningEntry {
@@ -310,6 +322,7 @@ export interface RsidWarningEntry {
   code: string | null;
   warning: string;
   live_asked: boolean | null;
+  replayed: boolean | null;
 }
 
 export interface HlaAssignmentSummary {
@@ -369,11 +382,21 @@ export interface LiteratureCheck {
   citations_without_pmid: number;
   doi_citations: DoiCitationEntry[];
   fulltext_misses: string[];
+  unread_supplements: Record<string, Record<string, string[]>>;
   titles_as_quotes: string[];
   skipped_offline: boolean;
   unreachable: string[];
   retired: string[];
   warnings: string[];
+}
+
+export interface ThresholdSideEntry {
+  variant: string;
+  side: string;
+  tier: string;
+  phred_lo: number;
+  phred_hi: number;
+  phred: number | null;
 }
 
 export interface LaneAgreementCheck {
@@ -383,6 +406,8 @@ export interface LaneAgreementCheck {
   findings: string[];
   withheld: string[];
   withheld_count: number;
+  sides: ThresholdSideEntry[];
+  side_counts: Record<string, number>;
   unreachable: string[];
   retired: string[];
   warnings: string[];
@@ -490,6 +515,14 @@ export interface PlacementSummary {
   notes: string[];
 }
 
+export interface SpellableDeletionEntry {
+  chrom: string;
+  start: number;
+  token: string;
+  ref: string;
+  alt: string;
+}
+
 export interface SpellingSummary {
   checked: number;
   unknown: number;
@@ -497,9 +530,24 @@ export interface SpellingSummary {
   findings: string[];
 }
 
+export interface SpeciesDeclined {
+  pass_name: string;
+  source: string;
+  species: number;
+}
+
+export interface SpeciesLinkReport {
+  species: string;
+  genome_build: string;
+  served: string | null;
+  outcome: string;
+}
+
 export interface EnrichmentReport {
   mode: string;
   offline: boolean;
+  declined: SpeciesDeclined | null;
+  species_link: SpeciesLinkReport | null;
   unresolved: string[];
   unreachable_rsids: string[];
   allele_mismatches: AlleleMismatchEntry[];
@@ -508,6 +556,8 @@ export interface EnrichmentReport {
   reference_rejected_loci: string[];
   placement: PlacementSummary | null;
   spelling: SpellingSummary | null;
+  spellable_deletions: SpellableDeletionEntry[];
+  spellable_deletions_not_checked: string | null;
   ref_mismatches: RefMismatchEntry[];
   clin_sig_conflicts: ClinSigConflictEntry[];
   clin_sig_not_checked: string | null;
@@ -572,6 +622,8 @@ export interface CacheLaneStatus {
   route_reason: string | null;
   build_command: string | null;
   licence_gated: boolean;
+  licence: Record<string, string | boolean | null>[] | null;
+  licence_reason: string | null;
   licence_skip: string | null;
   read_here: boolean;
   readers: string[] | null;
@@ -640,6 +692,7 @@ export interface ReadmeResult { namespace: string; name: string; version: string
 export interface ErrorDetail {
   error?: string;
   errors?: string[];
+  errors_summary?: Record<string, number>;
   warnings?: string[];
   info?: string[];
   format_advisory?: string | null;

@@ -48,14 +48,14 @@ from typing import Any
 
 from just_dna_registry.config import Settings
 from just_dna_registry.proxy_coverage import EXEMPT_LANES
-from just_dna_registry.services.enrich import cache_lanes, lane_presence, lane_release
+from just_dna_registry.services.enrich import cache_lanes, lane_licence, lane_presence, lane_release
 
 logger = logging.getLogger("registry.lanes")
 
 #: Columns a lookup may key on: identifiers, never a category. `chrom` only together with `start`; `start` alone only
 #: on a table with no `chrom` column (S44).
 KEY_COLUMNS: tuple[str, ...] = (
-    "rsid", "id", "gene", "genes", "symbol", "variant_id", "variation_id", "pmid", "allele",
+    "rsid", "id", "gene", "gene_id", "genes", "symbol", "variant_id", "variation_id", "pmid", "allele",
     "study_locus_id", "chrom", "start",
 )
 #: The numeric rsID column (`dbsnp_history`, `ensembl_rsid_index`): the digits after `rs`, as an integer. A table
@@ -63,8 +63,13 @@ KEY_COLUMNS: tuple[str, ...] = (
 #: for the caller, and the column's own spelling is not.
 RS_COLUMN = "rs"
 _RSID_KEY = re.compile(r"(?:rs)?([0-9]{1,18})", re.IGNORECASE)
+#: The rsID column under the GWAS Catalog lane's two spellings (0.44, upstream RM607): text, so compared as an rsID.
+RSID_COLUMNS: tuple[str, ...] = ("linked_rsid", "rs_id")
 #: How an `rsid` key is compared with that column, in words.
 RS_COMPARE = "as the rsID's number, with or without the `rs` prefix"
+#: How a text `gene_id` is compared, in words: GTEx stores `ENSG00000134222.16`, and upstream's own reader
+#: (`gtex_eqtl._scope`) drops the version from both sides. Whole, a plain id found nothing, which read as no eQTL.
+GENE_ID_COMPARE = "by the Ensembl id without its version, case-insensitively"
 #: The position column under its spellings: a `start` key reads whichever one a table carries.
 POSITION_COLUMNS: tuple[str, ...] = ("start", "pos", "position")
 #: A shard or chromosome suffix on a file name, collapsed so one table is one name.
@@ -137,6 +142,9 @@ class LaneTerms:
     #: `SourceTerms` as a mapping, field for field (licence, URL, attribution, notice, the three axes), or
     #: `None` where the lane records no terms. Not re-typed here: a field upstream adds arrives with it.
     terms: dict[str, Any] | None
+    #: Every source's terms the lane is read under, or why none is stated (0.44, `enrich.lane_licence`).
+    licence: list[dict[str, Any]]
+    licence_reason: str | None
     #: The lane's `unpublished` reason (why no snapshot of it is published: `refused: ...`,
     #: `unestablished: ...`), or `None` where its snapshot is published.
     unpublished: str | None
@@ -145,9 +153,9 @@ class LaneTerms:
 def lane_terms(lane: str) -> LaneTerms:
     found = cache_lanes().get(lane)
     if found is None:
-        return LaneTerms(None, None)
+        return LaneTerms(None, [], None, None)
     terms = dataclasses.asdict(found.terms) if found.terms is not None else None
-    return LaneTerms(terms, found.unpublished)
+    return LaneTerms(terms, *lane_licence(found), found.unpublished)
 
 
 def _table_name(stem: str) -> str:
@@ -186,6 +194,29 @@ def _remote_files(repo: str) -> RemoteListing:
         ],
         release_file=f"hf://{root}release.json" if f"{root}release.json" in found else None,
     )
+
+
+def _published(lane: str, repo: str) -> RemoteListing:
+    """`_remote_files`, with the hub's two refusals in our words: a repo it does not serve, and a hub that did not answer.
+
+    A lane can be registered as published before its snapshot is (0.44: `gwas_catalog`, `gtex_eqtl`), and the hub
+    answers 401 for a repo that does not exist, which read as a 500 here."""
+    import httpx
+    from huggingface_hub.errors import HfHubHTTPError, RepositoryNotFoundError
+
+    try:
+        return _remote_files(repo)
+    except RepositoryNotFoundError as exc:
+        raise LaneLookupError(
+            "lane_not_available",
+            f"this box does not hold {lane}, and the hub serves no public {repo}: its snapshot is not published yet",
+            status=404,
+        ) from exc
+    except (HfHubHTTPError, httpx.HTTPError) as exc:
+        logger.warning("could not list %s for %s: %s", repo, lane, exc)
+        raise LaneLookupError(
+            "lane_unreachable", f"this box does not hold {lane}, and the hub did not answer for {repo}: re-run", status=503
+        ) from exc
 
 
 def _remote_release(lane: str, release_file: str | None) -> tuple[str | None, bool]:
@@ -228,7 +259,7 @@ def lane_source(lane: str, settings: Settings) -> LaneSource:
         served_from, listed = "local", _local_files(Path(where))
         release, unreadable = lane_release(cache_lanes()[lane], Path(where))
     elif (repo := _repo(lane)) is not None:
-        remote = _remote_files(repo)
+        remote = _published(lane, repo)
         served_from, listed, revision = f"remote:{repo}", remote.files, remote.revision
         release, unreadable = _remote_release(lane, remote.release_file)
     else:
@@ -260,7 +291,7 @@ def lane_tables(lane: str, settings: Settings) -> tuple[LaneSource, list[dict[st
     for table in source.tables.values():
         columns = _parquet_columns(table) if table.kind == "parquet" else []
         keys = [c for c in KEY_COLUMNS if c in columns]
-        if RS_COLUMN in columns and "rsid" not in columns:
+        if "rsid" not in columns and any(c in columns for c in (RS_COLUMN, *RSID_COLUMNS)):
             keys.insert(0, "rsid")
         # The listing offers what `lookup` answers. A `chrom` with no position beside it (V52, CPIC's `genes`) is
         # refused, so it is not listed; a position is listed with or without a `chrom` column (S44).
@@ -396,7 +427,7 @@ def _parquet_rows(
     lane: str, table: LaneTable, keys: dict[str, list[Any]], settings: Settings, *, remote: bool
 ) -> tuple[list[dict], dict[str, str]]:
     import polars as pl
-    from just_dna_enricher.key_compare import lane_compare
+    from just_dna_enricher.key_compare import KeyCompare, lane_compare
 
     files = table.files
     if "chrom" in keys:
@@ -426,7 +457,8 @@ def _parquet_rows(
         if position is not None:
             keys = {(position if k == "start" else k): v for k, v in keys.items()}
     by_number = "rsid" in keys and "rsid" not in columns and RS_COLUMN in columns
-    missing = sorted(set(keys) - columns - ({"rsid"} if by_number else set()))
+    rsid_column = "rsid" if "rsid" in columns else next((c for c in RSID_COLUMNS if c in columns), "rsid")
+    missing = sorted(set(keys) - columns - ({"rsid"} if by_number or rsid_column in columns else set()))
     if missing:
         raise LaneLookupError("unknown_key", f"{table.name} has no column {', '.join(missing)}")
     condition = None
@@ -447,9 +479,17 @@ def _parquet_rows(
     for column, values in keys.items():
         if column == "rsid" and by_number:
             clause, compares[column] = pl.col(RS_COLUMN).is_in(_rs_numbers(values)), RS_COMPARE
+        elif column == "rsid" and rsid_column != "rsid":
+            clause, compares[column] = _key_clause(
+                rsid_column, schema[rsid_column], KeyCompare(rsid=True), list(values)
+            )
         elif column == "chrom":
             forms = [v for c in values for v in _chrom_forms(str(c))]
             clause, compares[column] = pl.col(column).cast(pl.String).is_in(forms), CHROM_COMPARE
+        elif column == "gene_id" and schema[column] == pl.String:
+            stable = [str(v).strip().split(".")[0].upper() for v in values]
+            clause = pl.col(column).str.split(".").list.first().str.to_uppercase().is_in(stable).fill_null(False)
+            compares[column] = GENE_ID_COMPARE
         elif column in POSITION_COLUMNS:
             clause, compares[column] = pl.col(column).is_in([int(v) for v in values]), "exactly"
         else:

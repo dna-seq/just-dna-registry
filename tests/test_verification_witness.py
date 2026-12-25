@@ -50,6 +50,20 @@ def test_the_detail_view_carries_the_witness_and_reads_independence_by_member() 
     ]
 
 
+def test_the_rows_stating_no_reference_base_are_served_and_never_as_a_zero_nobody_reported() -> None:
+    """0.44 (format 0.14, RM592). Three histories: some rows lacked one, none of them stated one, nobody counted."""
+    info = verification(_with([
+        VerificationRecord(check="reference_allele", subjects=4, missing_ref_count=2),
+        VerificationRecord(check="reference_allele", skipped="nothing_to_check", missing_ref_count=6),
+        VerificationRecord(check="reference_allele", subjects=4, missing_ref_count=0),
+        VerificationRecord(check="reference_allele", subjects=4),  # written before 0.14
+    ]))
+    assert info is not None
+    assert [(c.skipped, c.missing_ref_count) for c in info.checks] == [
+        (None, 2), ("nothing_to_check", 6), (None, 0), (None, None),
+    ]
+
+
 def test_a_record_is_ours_only_when_our_run_wrote_that_whole_record() -> None:
     """0.42 (RM613). The upload's `ran` record under a check our run skipped shares the check's name and nothing else."""
     ours = VerificationRecord(check="reference_allele", subjects=4, findings=0)

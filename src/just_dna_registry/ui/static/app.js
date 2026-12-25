@@ -610,6 +610,10 @@
       ));
     }
     if (lane.route_reason) notes.push(h("div", { class: "note" }, lane.route_reason));
+    for (const l of lane.licence ?? []) {
+      notes.push(h("div", { class: "note" }, h("b", {}, `${l.source}: `), String(l.license ?? "licence not named"), l.attribution ? ` · ${l.attribution}` : ""));
+    }
+    if (lane.licence_reason) notes.push(h("div", { class: "note" }, h("b", {}, "no licence stated: "), lane.licence_reason));
     if (lane.licence_skip) {
       notes.push(h("div", { class: "note warn" }, h("b", {}, "licence: "), lane.licence_skip));
     }
@@ -728,6 +732,7 @@
     ["category", "category"],
     ["gene", "gene"],
     ["clin_sig", "ClinVar tier"],
+    ["species", "species (taxon id)"],
     ["genome_build", "build"],
     ["owner", "owner"],
     ["license", "license"]
@@ -848,7 +853,7 @@
     } else {
       put(grid, items.map(cardView));
     }
-    const seen = { category: /* @__PURE__ */ new Set(), gene: /* @__PURE__ */ new Set(), clin_sig: /* @__PURE__ */ new Set(), genome_build: /* @__PURE__ */ new Set(), owner: /* @__PURE__ */ new Set(), license: /* @__PURE__ */ new Set(), namespace: /* @__PURE__ */ new Set() };
+    const seen = { category: /* @__PURE__ */ new Set(), gene: /* @__PURE__ */ new Set(), clin_sig: /* @__PURE__ */ new Set(), species: /* @__PURE__ */ new Set(), genome_build: /* @__PURE__ */ new Set(), owner: /* @__PURE__ */ new Set(), license: /* @__PURE__ */ new Set(), namespace: /* @__PURE__ */ new Set() };
     for (const it of items) {
       Object.entries(it.stats.clin_sig_variant_counts ?? {}).forEach(([tier, n2]) => {
         if (n2 > 0) seen["clin_sig"]?.add(tier);
@@ -856,6 +861,7 @@
       it.stats.categories.forEach((x) => seen["category"]?.add(x));
       it.stats.genes.forEach((x) => seen["gene"]?.add(x));
       seen["genome_build"]?.add(it.genome_build);
+      if (it.species.species !== null) seen["species"]?.add(String(it.species.species));
       if (it.owner) seen["owner"]?.add(it.owner);
       if (it.license) seen["license"]?.add(it.license);
       seen["namespace"]?.add(it.namespace);
@@ -881,7 +887,8 @@
         "div",
         { class: "flags" },
         m.featured ? badge("info", "featured", "featured by the operators") : null,
-        m.curated ? badge("good", "curated", "has an owner-highlighted review") : null
+        m.curated ? badge("good", "curated", "has an owner-highlighted review") : null,
+        speciesBadge(m.species)
       ),
       h(
         "div",
@@ -909,6 +916,18 @@
         trustBadge(m.resolution),
         h("span", { title: m.updated_at }, ago(m.updated_at))
       )
+    );
+  }
+  function speciesText(s) {
+    if (s.species === null) return "unknown";
+    return s.name ?? (s.species === 9606 ? "human" : `taxon ${s.species}`);
+  }
+  function speciesBadge(s) {
+    if (s.species === 9606) return null;
+    return badge(
+      "warn",
+      speciesText(s) === "unknown" ? "species unknown" : speciesText(s),
+      s.species === null ? "the module names no organism and its genome build is not one the format knows: match it against no genome" : `about taxon ${s.species}, not human`
     );
   }
   function trustBadge(r) {
@@ -948,6 +967,8 @@
     const out = h("div");
     const carried = new Set(report.carried ?? []);
     for (const e of report.errors ?? []) out.append(h("div", { class: "finding err" }, h("span", { class: "mark" }, "✗"), h("span", {}, e)));
+    const codes = Object.entries(report.errors_summary ?? {});
+    if (codes.length) out.append(h("div", { class: "faint small" }, `error codes: ${codes.map(([code, n2]) => `${code} ${n2}`).join(", ")}`));
     for (const w of report.warnings ?? []) out.append(carried.has(w) ? h("div", { class: "finding info", title: "carried: no edit to the spec clears this" }, h("span", { class: "mark" }, "·"), h("span", {}, w)) : h("div", { class: "finding warn" }, h("span", { class: "mark" }, "!"), h("span", {}, w)));
     for (const i of report.info ?? []) out.append(h("div", { class: "finding info" }, h("span", { class: "mark" }, "·"), h("span", {}, i)));
     if (!out.childElementCount) out.append(h("div", { class: "faint small" }, "no findings"));
@@ -1015,7 +1036,7 @@
     return list.length ? h("span", { title: list.join("\n") }, `${list.length}: ${list.slice(0, 6).join(", ")}${list.length > 6 ? "…" : ""}`) : "0";
   }
   var notChecked = (reason) => reason ? [badge("warn", reason), true] : ["— (checked)", false];
-  var byHistory = (s) => s.live_asked === false ? " (from the history: live dbSNP did not answer)" : "";
+  var byHistory = (s) => s.live_asked === false ? " (from the history: live dbSNP did not answer)" : s.replayed ? " (stored earlier, for the dbSNP build in force)" : "";
   function enrichmentView(e) {
     const out = h("div", { class: "stack" });
     out.append(h(
@@ -1027,6 +1048,10 @@
     ));
     if (e.notes.length) out.append(h("div", {}, e.notes.map((x) => h("div", { class: "finding info" }, h("span", { class: "mark" }, "·"), h("span", {}, x)))));
     out.append(passBox("Resolution", [
+      // 0.44: another organism. None of these sources was asked, so every zero below means not checked.
+      ...e.declined ? [["not checked", `species ${e.declined.species}: ${e.declined.source} cover human only`, true]] : [],
+      // Beside it, never instead: whether Ensembl's own species was asked where the rsIDs sit (upstream RM683).
+      ...e.species_link ? [["Ensembl, own species", `${e.species_link.species} on ${e.species_link.genome_build}: ${e.species_link.outcome}${e.species_link.served ? ` (serves ${e.species_link.served})` : ""}`, e.species_link.outcome !== "asked"]] : [],
       ["unresolved", listOrNone(e.unresolved), n(e.unresolved) > 0],
       // A key with no position says nothing about whether anybody asked: an unanswered request is not an absence.
       ["unreachable (never answered)", listOrNone(e.unreachable_rsids), n(e.unreachable_rsids) > 0],
@@ -1062,6 +1087,12 @@
       ["could not settle", fmtInt(sp.unknown), sp.unknown > 0],
       ["fills left-aligned", listOrNone(sp.respelled)],
       ["authored spelling differs", listOrNone(sp.findings), n(sp.findings) > 0]
+    ]));
+    const del = e.spellable_deletions ?? [];
+    const delUnread = e.spellable_deletions_not_checked ?? null;
+    if (del.length || delUnread) out.append(passBox("Symbolic deletions the reference spells", [
+      ["author as plain alleles", listOrNone(del.map((d) => `${d.chrom}:${d.start} ${d.token} is ${d.ref}>${d.alt}`)), n(del) > 0],
+      ["not all checked", delUnread ?? "—", delUnread !== null]
     ]));
     const vrs = e.vrs;
     const unmintable = Object.entries(vrs.unmintable_reasons);
@@ -1123,6 +1154,8 @@
         ["quotes found", l.quotes_checked === void 0 ? `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_authored)} authored` : `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_checked)} checked (${fmtInt(l.quotes_authored)} authored)`],
         ["quotes unchecked", `${fmtInt(l.quotes_unchecked)}${l.quotes_unexamined ? ` (${fmtInt(l.quotes_unexamined)} never read by any run)` : ""}`, l.quotes_unchecked > 0],
         ["full text lacks the quote", listOrNone(l.fulltext_misses ?? []), n(l.fulltext_misses ?? []) > 0],
+        // 0.44: a quote not found on an article with unread files is unchecked. No names is upstream's "not even the list".
+        ["supplementary files unread", listOrNone(Object.entries(l.unread_supplements ?? {}).flatMap(([cite, why]) => Object.entries(why).map(([reason, files]) => `${cite}: ${reason}${files.length ? ` (${fmtInt(files.length)})` : ""}`))), Object.keys(l.unread_supplements ?? {}).length > 0],
         ["cited by DOI alone", `${fmtInt(l.citations_without_pmid ?? 0)} (${fmtInt(l.quotes_without_pmid ?? 0)} with a quote)`],
         ["DOIs no agency knows", listOrNone((l.doi_citations ?? []).filter((c) => c.exists === false).map((c) => c.doi)), (l.doi_citations ?? []).some((c) => c.exists === false)],
         // A title appears in its own fulltext, so the quote check cannot fail on one: found == authored and nothing was grounded.
@@ -1159,6 +1192,7 @@
           ["compared", fmtInt(leg.compared), leg.compared === 0],
           ["differences", listOrNone(leg.findings), n(leg.findings) > 0],
           ["not comparable", leg.withheld_count > leg.withheld.length ? h("span", {}, `${fmtInt(leg.withheld_count)}, the first `, listOrNone(leg.withheld)) : listOrNone(leg.withheld), leg.withheld_count > 0],
+          ...Object.keys(leg.side_counts ?? {}).length ? [["threshold", listOrNone(Object.entries(leg.side_counts).map(([side, count]) => `${side} ${fmtInt(count)}`)), (leg.side_counts.straddles ?? 0) > 0]] : [],
           ["release", leg.release ?? "—"]
         ],
         { warnings: leg.warnings, unreachable: leg.unreachable, retired: leg.retired, skipped: leg.not_checked ? `not checked: ${leg.not_checked}` : null }
@@ -1643,6 +1677,7 @@
             { class: "row small muted", style: "margin-top:8px" },
             m.owner ? h("span", {}, "owner ", h("a", { href: `#/${qs({ owner: m.owner })}` }, m.owner)) : null,
             m.license ? h("span", {}, "license ", h("b", {}, m.license)) : null,
+            h("span", { title: `taxon ${m.species.species ?? "?"}, read from: ${m.species.source}` }, "species ", h("b", {}, speciesText(m.species))),
             h("span", {}, "build ", h("b", {}, m.genome_build)),
             h("span", {}, "published ", fmtDate(m.created_at), " · updated ", ago(m.updated_at)),
             authorFunding ? h("a", { href: authorFunding, target: "_blank", rel: "noopener nofollow" }, "♥ support the author") : null,
@@ -1928,7 +1963,7 @@
             v.checks.length ? h(
               "table",
               { class: "grid small" },
-              h("thead", {}, h("tr", {}, ["check", "written by", "subjects", "copies left out", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
+              h("thead", {}, h("tr", {}, ["check", "written by", "subjects", "copies left out", "no reference base", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
               h("tbody", {}, v.checks.map((c2) => h(
                 "tr",
                 {},
@@ -1936,6 +1971,7 @@
                 h("td", { class: "small" }, writtenByCell(c2)),
                 h("td", {}, fmtInt(c2.subjects)),
                 h("td", { title: "Rows copied from the release they would be compared with" }, c2.drafted_copies === null ? h("span", { class: "faint" }, "—") : fmtInt(c2.drafted_copies)),
+                h("td", { title: "Located rows that state no reference base, so there was nothing to compare" }, c2.missing_ref_count === null ? h("span", { class: "faint" }, "—") : fmtInt(c2.missing_ref_count)),
                 h("td", {}, fmtInt(c2.findings)),
                 h("td", {}, c2.skipped ? badge("warn", c2.skipped, c2.detail ?? "") : h("span", { class: "faint" }, "—")),
                 h("td", { class: "small" }, sourceCell(c2)),

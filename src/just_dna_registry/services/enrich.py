@@ -29,10 +29,11 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+import yaml
 from just_dna_compiler.compiler import content_signature, validate_spec
 from just_dna_compiler.hints import DERIVED_TABLE_MODELS
 from just_dna_format.layout import sidecar_key
@@ -60,7 +61,10 @@ from just_dna_registry.models.api import (
     PlacementSummary,
     RefMismatchEntry,
     RsidWarningEntry,
+    SpeciesDeclined,
+    SpeciesLinkReport,
     SpecStats,
+    SpellableDeletionEntry,
     SpellingSummary,
     StaleRsidEntry,
     ValidationReport,
@@ -68,8 +72,9 @@ from just_dna_registry.models.api import (
     VrsCoverage,
 )
 from just_dna_registry.services.reference import reference_state
+from just_dna_registry.specfiles import SPEC_YAML
 from just_dna_registry.testdata import duplicate_scope_account
-from just_dna_registry.version import VersionInfo, installed_enricher, schema_gap_advisory
+from just_dna_registry.version import HUMAN, VersionInfo, installed_enricher, schema_gap_advisory
 
 logger = logging.getLogger("registry.enrich")
 
@@ -142,9 +147,9 @@ REFERENCE_NAMES: tuple[str, ...] = (
 #: path was exported into the lane's own variable at boot.
 ENRICH_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind", "civic", "clinvar_gkm", "dbsnp_history")
 
-#: Lanes `enrich()` opens with no parameter for their path (the HLA name check): `lane_readers` tags them
-#: `publish`, so `drop-caches` says what a drop costs. Boot's `export_lane_locations` is what aims them.
-AMBIENT_ENRICH_LANES: tuple[str, ...] = ("ipd_imgt_hla",)
+#: Lanes `enrich()` opens with no parameter for their path (the HLA name check, and since 0.44 a bound score's terms,
+#: which it also stores there as it fetches them): `lane_readers` tags them `publish`, so `drop-caches` says what a drop costs. Boot's `export_lane_locations` is what aims them.
+AMBIENT_ENRICH_LANES: tuple[str, ...] = ("ipd_imgt_hla", "pgs")
 
 #: The lanes a re-derivation must not run without (0.38), named rather than read off `ENRICH_LANES`: a
 #: re-derivation stamps the installed enricher into `verification.json`, so a table written without one of
@@ -277,6 +282,12 @@ class EnrichOutcome:
     #: Whether this run re-derived (`enrich(rederive=True)`, M12): re-asked every recorded subject
     #: instead of filling gaps. Only `registry upgrade` asks for it; see `enrich_spec`.
     rederived: bool = False
+    #: The module states an organism `enrich()`'s sources do not cover, so it asked none of them (upstream RM667):
+    #: upstream's `SpeciesDecline`, or `None` when they were asked.
+    declined: Any = None
+    #: What was asked of the module's own species at Ensembl in place of those (upstream RM683): its `SpeciesLink`, or
+    #: `None` when there was nothing to ask. `declined` stays set beside it: the human sources were still not asked.
+    species_link: Any = None
     #: The `variant_key`s this run named for asking again (`enrich_spec(fill=)`, 0.37): an `--online` fill of a
     #: kept offline re-derivation's snapshot misses. Empty when nothing was named, which is every other run.
     filled: list[str] = field(default_factory=list)
@@ -412,7 +423,9 @@ def shared_lookup_clients(settings: Settings | None = None) -> Any:
                 _shared_clients = LookupClients(
                     gnomad=GnomadClient(settings=GnomadSettings(**given)),
                     eutils=EutilsClient(settings=EutilsSettings(**given)),
-                    europepmc=EuropePmcClient(**given),
+                    europepmc=EuropePmcClient(
+                        **given, supplement_seconds=resolved.literature_supplement_seconds
+                    ),
                     crossref=CrossrefClient(**given),
                     ontology=OntologyClient(**given),
                     # The local reference for one-sided indel anchors (enricher 0.10, our S166); `None`
@@ -457,11 +470,11 @@ def shared_lookup_clients(settings: Settings | None = None) -> Any:
 _pgs_gate: Any = None
 
 
-def pgs_catalog_client(settings: Settings | None = None) -> Any:
+def pgs_catalog_client() -> Any:
     """A fresh PGS Catalog client for one check or one enrichment, paced by the process's one gate.
 
-    Since 0.39 it is `pgs_limit.BoundedPgsCatalogClient`, which refuses a scoring file over `pgs_max_rows`
-    (format 0.12: an online `enrich()` fetches a bound score's terms through it).
+    The most terms one score may hold is `pgs_max_rows`, handed to `enrich()` as `max_score_terms`: since 0.14 (RM574)
+    upstream refuses a score over it before the download where the record states its size, else while reading.
 
     The pace is shared the way `shared_lookup_clients` shares it, so N concurrent checks wait on one
     spacing rather than egressing N times as fast. The client itself is not shared: upstream calls its
@@ -474,14 +487,12 @@ def pgs_catalog_client(settings: Settings | None = None) -> Any:
     from just_dna_enricher import pgs
     from just_dna_enricher.net import PacingGate
 
-    from just_dna_registry.services.pgs_limit import BoundedPgsCatalogClient
-
     global _pgs_gate
     if _pgs_gate is None:
         with _clients_lock:
             if _pgs_gate is None:
                 _pgs_gate = PacingGate(pgs._REQUEST_INTERVAL)
-    return BoundedPgsCatalogClient(gate=_pgs_gate, max_rows=(settings or get_settings()).pgs_max_rows)
+    return pgs.PgsCatalogClient(gate=_pgs_gate)
 
 
 _leg_gates: dict[str, Any] = {}
@@ -567,6 +578,7 @@ def configured_caches(settings: Settings) -> dict[str, Path | None]:
         "clinvar_gkm": settings.clinvar_gkm_cache,
         "constraint": settings.constraint_cache,
         "opentargets": settings.opentargets_cache,
+        "gwas_catalog": settings.gwas_catalog_cache,
         "cpic": settings.cpic_cache,
         "pharmvar": settings.pharmvar_cache,
         "clinpgx": settings.clinpgx_cache,
@@ -1044,6 +1056,16 @@ def lane_release(lane: Any, where: Path) -> tuple[str | None, bool]:
     return release or None, unreadable
 
 
+def lane_licence(lane: Any) -> tuple[list[dict[str, Any]], str | None]:
+    """`(licence, licence_reason)`: every source's terms a lane is read under, or upstream's reason there are none (0.44).
+
+    From `CacheLane.licence_sources` (upstream RM583, our S219): keys into upstream's own terms registry, so a lane
+    joined over two sources carries both. `CacheLane.terms` is the declared-use gate and answers another question."""
+    from just_dna_enricher.licensing import TERMS_BY_SOURCE
+
+    return [asdict(TERMS_BY_SOURCE[source]) for source in lane.licence_sources], lane.no_licence_sources_reason
+
+
 def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> CacheStatusReport:
     """Every snapshot lane, its state, and for an absent one the reason and the route it would take.
 
@@ -1142,7 +1164,10 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
         else:
             route, reason = "none", lane.unbuilt
 
+        licence, licence_reason = lane_licence(lane)
         statuses.append(CacheLaneStatus(
+            licence=licence,
+            licence_reason=licence_reason,
             name=name,
             serves=lane.serves,
             state=state,
@@ -1236,6 +1261,7 @@ def vrs_coverage(mint: Any) -> VrsCoverage:
 FALLBACK_SUBJECT_TABLES: tuple[str, ...] = (
     "pharm_variants.csv",
     "haplotypes.csv",
+    "haplotype_open_positions.csv",
     "heteroplasmy.csv",
     "studies.csv",
 )
@@ -1360,6 +1386,63 @@ def offline_unreachable_sentence(rsids: list[str]) -> str:
     )
 
 
+def declined_sentence(declined: Any, link: Any = None) -> str:
+    """Why the enrichment lists beside this are empty: the human sources were not asked, which is not nothing being found.
+
+    `link` is what happened at Ensembl's own species (upstream RM683), read by its `outcome` member. An outcome upstream
+    adds later is named as it is, never read as asked."""
+    human = f"the module states species {declined.species}, and {declined.source} cover human only, so none was asked"
+    unchecked = "no reference allele, rsID or classification was checked"
+    if link is None:
+        return f"{human}: nothing was resolved, and {unchecked}"
+    if link.outcome == "asked":
+        return (
+            f"{human}; Ensembl's {link.species} was asked where each rsID sits on {link.served}, and {unchecked}. "
+            f"The compiler does not apply those positions: copy them from resolution.csv into variants.csv"
+        )
+    why = {
+        "other_build": f"Ensembl serves {link.species} on {link.served}, not on this module's {link.genome_build}",
+        "not_asked": f"this run was offline, and only live Ensembl knows {link.species}",
+        "unreachable": f"Ensembl did not say which assembly it serves {link.species} on",
+    }.get(link.outcome, f"Ensembl's {link.species}: {link.outcome}")
+    return f"{human}: nothing was resolved ({why}), and {unchecked}"
+
+
+def _place_another_organism(link: Any) -> str:
+    """What the author of a non-human module does about a variant with no position.
+
+    Writing it into `variants.csv` is the only thing that compiles: the compiler applies `resolution.csv` on GRCh38
+    alone, placed rows included (measured 2026-12-24 on upstream 1e5eeb3e; its own refusal says the table is not read)."""
+    author = "Author chrom, start and ref for them in variants.csv: the compiler reads no resolution table for this build"
+    if link is None:
+        return f"{author}. Or check the species if this module is about a person."
+    ask = "`registry-client derived --online` hands Ensembl's positions back in resolution.csv, to copy from"
+    if link.outcome == "other_build":
+        return f"{author}. Ensembl can place them only on {link.served}, for a module on that assembly."
+    if link.outcome == "unreachable":
+        return f"{author}. {ask}; Ensembl did not answer this time, so re-run."
+    return f"{author}. {ask}."
+
+
+def human_answers_note(spec_dir: Path) -> str | None:
+    """Said where a module names an animal's assembly and no species: upstream asks the human sources all the same and says
+    so in its log alone (their 0.14 review S1), so the rows and checks beside this read as facts about the animal."""
+    from just_dna_format.spelling import ASSEMBLIES
+
+    try:
+        stated = yaml.safe_load((spec_dir / SPEC_YAML).read_bytes())
+    except (OSError, yaml.YAMLError, UnicodeDecodeError):
+        return None  # the validation's to say, in its own words
+    build = stated.get("genome_build") if isinstance(stated, dict) else None
+    assembly = ASSEMBLIES.get(build) if isinstance(build, str) else None
+    if assembly is None or assembly.taxon == HUMAN or stated.get("species") is not None:
+        return None
+    return (
+        f"every answer here is about humans: genome_build {build} is an assembly of NCBI taxon {assembly.taxon} and the module "
+        f"states no species, so the human sources were asked. Add `species: {assembly.taxon}` to {SPEC_YAML}"
+    )
+
+
 def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     """Flatten an `EnrichmentResult`'s findings into one line each.
 
@@ -1373,7 +1456,7 @@ def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     For the same reason the unreachable-rsID line sits immediately above the stale-rsID ones: they are
     the two halves of what happened to an rsID, and one of them is "we never found out".
     """
-    notes: list[str] = []
+    notes: list[str] = [declined_sentence(result.declined, result.species_link)] if result.declined is not None else []
     for mismatch in result.ref_mismatches:
         shift = getattr(mismatch, "shift", None)
         detail = (
@@ -1428,7 +1511,7 @@ def rsid_warning_entries(statuses: Iterable[Any]) -> list[RsidWarningEntry]:
     return [
         RsidWarningEntry(
             rsid=s.rsid, state=s.state, code=getattr(s.warning, "code", None), warning=str(s.warning),
-            live_asked=s.live_asked,
+            live_asked=s.live_asked, replayed=s.replayed,
         )
         for s in statuses
         if s.warning is not None
@@ -1527,6 +1610,7 @@ def enrich_spec(
     action: Any | None = None,
     rederive: bool = False,
     fill: Collection[str] | None = None,
+    offline: bool | None = None,
 ) -> EnrichOutcome:
     """Produce `resolution.csv` in `spec_dir`, ahead of the compile. Never raises on findings.
 
@@ -1569,7 +1653,8 @@ def enrich_spec(
     from just_dna_enricher.enrich import EnrichmentError, enrich
 
     caches = configured_caches(settings)
-    offline = settings.enrich_offline
+    # `offline` is the caller's word, given only by `/derived` for an organism no snapshot here covers.
+    offline = settings.enrich_offline if offline is None else offline
     refs = available_references(settings)
     if offline and refs["ensembl"] is None and refs["clinvar"] is None:
         # Not fatal here: a spec that authors its own coordinates needs no resolution at all, and
@@ -1595,8 +1680,8 @@ def enrich_spec(
     # dataset half waits for upstream's RM419 (the same class beyond NCBI).
     serialized = not offline and settings.enrich_verify_datasets
     # Format 0.12 (RM542): an online run fetches a bound score's terms. Our client, so the fetch is paced on the
-    # process's one PGS gate and refused over `pgs_max_rows`; built per run, since its score cache is per-run state.
-    pgs_client = None if offline else pgs_catalog_client(settings)
+    # process's one PGS gate; built per run, since its score cache is per-run state.
+    pgs_client = None if offline else pgs_catalog_client()
     if serialized:
         _UNSHARED_EGRESS.acquire()
 
@@ -1613,6 +1698,7 @@ def enrich_spec(
             clients=clients,
             resolver=clients.ensembl if clients else None,
             pgs_client=pgs_client,
+            max_score_terms=settings.pgs_max_rows,
             gnomad_client=clients.gnomad if clients else None,
             # The wrong-build diagnosis asks the GRCh37 service. Left out through 0.28.1, so every
             # online run built its own `Grch37Client` with a fresh `PacingGate` beside the bundle's:
@@ -1672,13 +1758,15 @@ def enrich_spec(
         allele_mismatches=[m.rsid for m in result.allele_mismatches],
         strand_flipped=[m.rsid for m in result.allele_mismatches if m.strand_flip],
         sources=list(result.sources),
-        notes=_render_notes(result, offline=offline),
+        notes=[*filter(None, [human_answers_note(spec_dir)]), *_render_notes(result, offline=offline)],
         vrs=result.vrs,
         rederived=rederive,
         filled=sorted(fill) if fill else [],
         drift=dict(Counter(d.case for d in result.rederived or [])),
         drift_to_read=[str(d) for d in result.rederived or [] if d.case not in QUIET_DRIFT],
         own_checks=list(result.own_verification_records),
+        declined=result.declined,
+        species_link=result.species_link,
     )
     if action is not None:
         action.add_success_fields(
@@ -1687,6 +1775,7 @@ def enrich_spec(
             enrich_sources=outcome.sources,
             resolution_rows=len(result.rows),
             unresolved=len(outcome.unresolved),
+            declined_species=outcome.declined.species if outcome.declined is not None else None,
             # In the audit log beside the unresolved count, not folded into it: an operator reading why
             # a publish refused needs to know whether the answer was "no locus" or "no reply", and the
             # second is a fact about this deployment's egress rather than about the module.
@@ -1698,6 +1787,15 @@ def enrich_spec(
             ),
         )
     return outcome
+
+
+def _species_link(result: Any) -> SpeciesLinkReport | None:
+    link = result.species_link
+    if link is None:
+        return None
+    return SpeciesLinkReport(
+        species=link.species, genome_build=link.genome_build, served=link.served, outcome=link.outcome
+    )
 
 
 def _withheld_states(result: Any) -> dict[str, list[str]]:
@@ -1746,6 +1844,14 @@ def _spelling_summary(result: Any) -> SpellingSummary | None:
     )
 
 
+def _spellable_deletions(result: Any) -> list[SpellableDeletionEntry]:
+    """The symbolic deletions the reference spells (upstream RM656), every one of them: its warning names a few."""
+    return [
+        SpellableDeletionEntry(chrom=d.chrom, start=d.start, token=d.token, ref=d.ref, alt=d.alt)
+        for d in result.spellable_deletions
+    ]
+
+
 def _could_not_ask(source: str, exc: BaseException) -> tuple[list[str], list[str], str]:
     """`(unreachable, retired, remedy)` for a source a pass could not ask (format 0.8, RM361).
 
@@ -1779,6 +1885,19 @@ def unresolved_hint(outcome: EnrichOutcome, settings: Settings) -> str:
         return (
             f"no resolution table was produced ({outcome.skipped_reason}), so any variant authored "
             f"by rsID alone has no position."
+        )
+    if outcome.declined is not None:
+        if outcome.unreachable_rsids:
+            # Asked and not answered, for some or all: the author has nothing to fix until a re-run.
+            return (
+                f"Ensembl did not answer for {len(outcome.unreachable_rsids)} rsID(s) "
+                f"({', '.join(outcome.unreachable_rsids[:5])}), so nothing is known of where they sit: re-run first. "
+                f"{_place_another_organism(outcome.species_link)}"
+            )
+        placed = "Ensembl placed every rsID" if not outcome.unresolved else f"{len(outcome.unresolved)} variant(s) have no position"
+        return (
+            f"{placed}, and "
+            f"{declined_sentence(outcome.declined, outcome.species_link)}. {_place_another_organism(outcome.species_link)}"
         )
     if outcome.unreachable_rsids and outcome.offline:
         return (
@@ -1842,18 +1961,15 @@ def unresolved_hint(outcome: EnrichOutcome, settings: Settings) -> str:
     return f"{hint} Of these, the sources answered but the answer was withheld for " + "; ".join(said) + "."
 
 
-#: The phrase of the one strict-only refusal that is about the module rather than its rows: the recorded
-#: build disagreement (`compiler.build_disagreement_error`). Published as API by upstream's RM377 (their
-#: COMPILER.md, *The refusals only `strict` adds*, pinned by their `test_strict_refusal_phrases.py`) and
-#: emitted verbatim by the installed compiler; `errors` carry no code until their RM378 (format 0.9).
-#: Match this fragment and **never widen it**: the sentence around it is upstream's to reword, as with
-#: `UNJOINABLE_PHRASE` in `db/facets.py`. Move to the code when RM378 ships.
-BUILD_DISAGREEMENT_PHRASE: str = "whose coordinates the enricher diagnosed as another assembly's"
+#: The code of the one strict-only refusal that is about the module rather than its rows: the recorded build
+#: disagreement (`compiler.build_disagreement_error`). Through 0.43 it was read off a phrase, since errors had no code
+#: before format 0.14 (upstream RM378).
+BUILD_DISAGREEMENT_CODE: str = "genome_build_disagreement"
 
 
-def refuses_module_under_strict(errors: list[str]) -> bool:
-    """Whether a strict grade's errors include the one strict-only refusal about the module itself."""
-    return any(BUILD_DISAGREEMENT_PHRASE in error for error in errors)
+def refuses_module_under_strict(errors_summary: dict[str, int]) -> bool:
+    """Whether a strict grade's errors, counted by code, include the one strict-only refusal about the module itself."""
+    return BUILD_DISAGREEMENT_CODE in errors_summary
 
 
 def validation_report(
@@ -1934,6 +2050,7 @@ def validation_report(
         valid=result.valid,
         strict=strict,
         errors=list(result.errors),
+        errors_summary=dict(result.errors_summary),
         warnings=list(result.warnings) + list(extra_warnings or []),
         # **The compiler's own channel, never the concatenation above.** `carried` and
         # `warnings_summary` are computed by `validate_spec` over the findings it emitted, each of
@@ -2142,13 +2259,13 @@ def _dry_run_inner(
         # **But strict is not only a change of severity** (upstream RM218 corrected the docstring that
         # said so). It adds two refusals of its own, and one of them is about the module, not a row:
         # the verification record says the module's rows are another assembly's than its declared
-        # `genome_build`. That one flips the field (the liaison's C11), read off its published phrase,
-        # never widened (see `BUILD_DISAGREEMENT_PHRASE`). The other, rows left without a position, is
+        # `genome_build`. That one flips the field (the liaison's C11), read by its code
+        # (`BUILD_DISAGREEMENT_CODE`). The other, rows left without a position, is
         # per-row and leaves the field alone.
         validation = graded.model_copy(
             update={
                 "would_publish_module_level": gate.would_publish_module_level
-                and not refuses_module_under_strict(graded.errors)
+                and not refuses_module_under_strict(graded.errors_summary)
             }
         )
     return CheckReport(
@@ -2224,7 +2341,7 @@ def _run_enrichment_passes(
     # Only reached online: with `offline=True` the enricher constructs neither a resolver nor a
     # gnomAD client, so there is nothing to share and nothing to pace.
     clients = None if offline else shared_lookup_clients()
-    pgs_client = None if offline else pgs_catalog_client(settings)  # as in `enrich_spec`
+    pgs_client = None if offline else pgs_catalog_client()  # as in `enrich_spec`
 
     try:
         result = enrich(
@@ -2235,6 +2352,7 @@ def _run_enrichment_passes(
             clients=clients,  # as in `enrich_spec`
             resolver=clients.ensembl if clients else None,
             pgs_client=pgs_client,
+            max_score_terms=settings.pgs_max_rows,
             gnomad_client=clients.gnomad if clients else None,
             grch37_client=clients.grch37 if clients else None,  # as in `enrich_spec`
             **{f"{lane}_cache": caches[lane] for lane in ENRICH_LANES},  # as in `enrich_spec`: never omit a lane
@@ -2269,8 +2387,10 @@ def _run_enrichment_passes(
     # for want of a CPIC snapshot. The `?pgx=` check reports its own sources itself.
     present = available_references(settings)
     missing = [name for name in RESOLUTION_REFERENCES if present[name] is None]
-    notes: list[str] = []
-    if missing and offline:
+    notes: list[str] = [*filter(None, [human_answers_note(spec_dir)])]
+    if result.declined is not None:
+        notes.append(declined_sentence(result.declined, result.species_link))
+    elif missing and offline:
         notes.append(
             f"no local snapshot for {', '.join(missing)}, and this run is offline — nothing could be "
             f"resolved that the spec did not already carry. Run `registry warm-caches --apply`, or "
@@ -2308,6 +2428,8 @@ def _run_enrichment_passes(
     report = EnrichmentReport(
         mode=result.mode,
         offline=offline,
+        declined=SpeciesDeclined(**result.declined._asdict()) if result.declined is not None else None,
+        species_link=_species_link(result),
         unresolved=list(result.unresolved),
         unreachable_rsids=list(result.unreachable_rsids),
         **_withheld_states(result),
@@ -2320,6 +2442,8 @@ def _run_enrichment_passes(
         ],
         placement=_placement_summary(result),
         spelling=_spelling_summary(result),
+        spellable_deletions=_spellable_deletions(result),
+        spellable_deletions_not_checked=result.spellable_deletions_not_checked,
         sources=list(result.sources),
         ref_mismatches=[
             RefMismatchEntry(
@@ -2342,7 +2466,8 @@ def _run_enrichment_passes(
         clin_sig_comparison=_clin_sig_comparison(result.clin_sig_comparison),
         stale_rsids=[
             StaleRsidEntry(
-                rsid=s.rsid, state=s.state, current=s.current, fatal=s.is_fatal, live_asked=s.live_asked
+                rsid=s.rsid, state=s.state, current=s.current, fatal=s.is_fatal, live_asked=s.live_asked,
+                replayed=s.replayed,
             )
             for s in result.stale_rsids
         ],
@@ -2367,7 +2492,7 @@ def _run_enrichment_passes(
     if frequencies:
         report.frequencies = _frequency_check(spec_dir, offline, clients)
     if literature:
-        report.literature = _literature_check(spec_dir, offline, clients)
+        report.literature = _literature_check(spec_dir, settings, offline, clients)
     if identifiers:
         report.identifiers = _identifiers_check(spec_dir, offline, clients)
     if acmg:
@@ -2492,7 +2617,7 @@ def _frequency_check(spec_dir: Path, offline: bool, clients: Any) -> FrequencyCh
     )
 
 
-def _literature_check(spec_dir: Path, offline: bool, clients: Any) -> LiteratureCheck:
+def _literature_check(spec_dir: Path, settings: Settings, offline: bool, clients: Any) -> LiteratureCheck:
     """Citation existence (PubMed), identifier agreement (Crossref) and quote grounding (Europe PMC).
 
     `quotes_found` and `quotes_unchecked` are kept apart because a hit and a miss are not
@@ -2511,6 +2636,7 @@ def _literature_check(spec_dir: Path, offline: bool, clients: Any) -> Literature
             mode="best_effort",
             offline=offline,
             write=False,
+            supplement_max_bytes=settings.literature_supplement_max_bytes,
             eutils=clients.eutils if clients else None,
             europepmc=clients.europepmc if clients else None,
             crossref=clients.crossref if clients else None,
@@ -2547,6 +2673,7 @@ def _literature_check(spec_dir: Path, offline: bool, clients: Any) -> Literature
             for c in result.doi_citations
         ],
         fulltext_misses=[row.pmid for row in result.fulltext_misses],
+        unread_supplements=result.unread_supplements,
         # Enricher 0.6.6 / RM118. `quotes_found` counts a title as a found quote, correctly — it *is*
         # in the fulltext — so on a module whose quotes are all titles the three counters above agree
         # with each other and establish nothing. This is the sibling field that says which of the two

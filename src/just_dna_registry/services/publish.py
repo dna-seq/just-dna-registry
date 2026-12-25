@@ -757,6 +757,7 @@ def _finalize(
                 # renamed and whose spec then failed for an unrelated reason should not have to guess
                 # which of the two happened.
                 info=normalization.info + validation.info,
+                extra={"errors_summary": dict(validation.errors_summary)},
             )
 
         # Production refuses test data by default (0.12), and since 0.14 the refusal is overridable
@@ -898,9 +899,12 @@ def _finalize(
                 # reason was an offline enrichment against an unprovisioned snapshot. Supply that
                 # half, so whichever of the two people can act — publisher or operator — can.
                 errors = list(result.errors)
-                if enriched.unresolved or not enriched.ran:
+                # An animal's placed rows are refused too (the compiler applies no table off GRCh38), so where Ensembl was
+                # to place some, the hint does not wait for an unresolved key.
+                if enriched.unresolved or not enriched.ran or enriched.species_link is not None:
                     errors.append(unresolved_hint(enriched, settings))
-                extra: dict[str, Any] = {}
+                # Upstream's own refusals, counted by code; the hint appended above is ours and is not in it.
+                extra: dict[str, Any] = {"errors_summary": dict(result.errors_summary)}
                 if keep_as is not None and enriched.filled:
                     # The fill asked live Ensembl; keep what it answered, so the next `--online` run asks only
                     # what is still worth asking (`held.HeldRederivation.fill_subjects`).
@@ -923,7 +927,7 @@ def _finalize(
                         fill_retry=sorted(set(enriched.filled) - answered),
                     )
                     action.log(message_type="kept_on_compile_failed", held=kept.path.name)
-                    extra = {"held": kept.path.name, "held_reason": held.COMPILE_FAILED}
+                    extra |= {"held": kept.path.name, "held_reason": held.COMPILE_FAILED}
                 elif keep_as is not None and enriched.rederived:
                     # A gate after an expensive step keeps that step's result: an online re-derivation
                     # can be a day and a half of paced requests, and the compiler is what the retry waits
@@ -937,7 +941,7 @@ def _finalize(
                         reason=held.COMPILE_FAILED, snapshots=keep_snapshots,
                     )
                     action.log(message_type="kept_on_compile_failed", held=kept.path.name)
-                    extra = {"held": kept.path.name, "held_reason": held.COMPILE_FAILED}
+                    extra |= {"held": kept.path.name, "held_reason": held.COMPILE_FAILED}
                 raise PublishError(
                     "compile_failed",
                     errors=errors,

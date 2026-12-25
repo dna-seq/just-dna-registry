@@ -103,6 +103,13 @@ def _no_answer_store(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _no_real_score_lane(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """No test stores a PGS Catalog score in the real lane (0.44, upstream RM551): an online `enrich()` writes each bound
+    score it fetches there, and a developer's `.env` points the cache base at the lanes other work reads."""
+    monkeypatch.setenv("JUST_DNA_PGS_CACHE", str(tmp_path / "pgs-lane"))
+
+
+@pytest.fixture(autouse=True)
 def _no_httpfs_download(monkeypatch: pytest.MonkeyPatch) -> None:
     """No test fetches duckdb's `httpfs` extension (0.39.3): `warm-caches --apply` installs it where it is missing, and
     duckdb downloads in C++, past every socket fence here, into the home folder of whoever runs the suite."""

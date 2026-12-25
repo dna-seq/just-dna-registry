@@ -10,9 +10,10 @@ from pathlib import Path
 
 import pytest
 import yaml
+from conftest import _make_manifest
 from fastapi.testclient import TestClient
 from format_checkout import FORMAT_CHECKOUT
-from just_dna_compiler.compiler import _FACT_TABLES, _INPUT_FILES, TABLE_KINDS, close_module
+from just_dna_compiler.compiler import _FACT_TABLES, _INPUT_FILES, TABLE_KINDS
 from just_dna_format.concordance import ClinSigAuthorityCallRow, ClinSigConcordanceRow
 from just_dna_format.expression import ExpressionEffectRow
 from just_dna_format.identity import parse_version
@@ -46,6 +47,7 @@ from just_dna_registry.services.upgrade import (
     offending_yaml_keys,
     plan_variants_upgrade,
     prepare_version_upgrade,
+    stating_human,
     trim_unknown_columns,
     trim_unknown_yaml_keys,
     upgrade_version,
@@ -1183,36 +1185,82 @@ def test_a_declared_correction_reaches_only_a_module_that_carries_what_it_requir
     assert declared_movement("0.6.6", "0.7.0", both).corrections == everything.corrections
 
 
-# ── 0.43.5: a sweep that has nothing to migrate leaves the author's bytes, so their closure holds ───────
 
-_CURRENT_VARIANTS = (  # on the 0.3 columns already, so the sweep has no authored row to edit
+# ── 0.44: the sweep states `species: 9606` on a module older than the field, unless somebody closed it ───────
+
+_CURRENT_VARIANTS = (  # on the 0.3 columns already, so the sweep edits no authored row and only the yaml can move
     "rsid,chrom,start,ref,alts,genotype,weight,state,conclusion,gene,category,direction,stat_significance\n"
     "rs4244285,10,94781859,G,A,A/G,-0.8,risk,het,CYP2C19,cyp2c19,risk,significant\n"
 )
 
 
-def test_the_sweep_keeps_a_closed_module_closed(client, api_key, app, tmp_path) -> None:
-    """The closure is a person's word over the exact bytes of the authored files."""
-    spec = tmp_path / "spec"
-    spec.mkdir()
-    (spec / "module_spec.yaml").write_text(_YAML)
-    (spec / "variants.csv").write_text(_CURRENT_VARIANTS)
-    (spec / "studies.csv").write_text("\n".join(_STUDIES.splitlines()[:2]) + "\n")
-    assert close_module(spec, closed_by="an author").closed
+def _spec_dir(root: Path) -> Path:
+    root.mkdir()
+    (root / "module_spec.yaml").write_text("# the author's comment\n" + _YAML)
+    (root / "variants.csv").write_text(_CURRENT_VARIANTS)
+    (root / "studies.csv").write_text(_STUDIES.splitlines()[0] + "\n" + _STUDIES.splitlines()[1] + "\n")
+    return root
+
+
+def _publish_and_sweep(client: TestClient, key: str, app, spec: Path) -> tuple[ModuleManifest, ModuleManifest, str]:
     published = client.post(
         "/api/v1/modules/just-dna-seq/coronary/versions", data={"version": "1.0.0"},
         files=[("files", (p.name, p.read_bytes(), "text/plain")) for p in sorted(spec.iterdir())],
-        headers={"Authorization": f"Bearer {api_key}"},
+        headers={"Authorization": f"Bearer {key}"},
     )
     assert published.status_code == 201, published.text
     first = ModuleManifest.model_validate(published.json())
-    assert first.verification is not None and first.verification.closure is not None, "the publish dropped it"
+    # As a module published before 0.14 is stamped, whichever compiler this suite runs on.
+    first.compilation.compiler_version = "just-dna-compiler 0.13.1"
     state = app.state
     swept = upgrade_version(
         repo=state.repo, storage=state.storage, settings=state.settings, namespace="just-dna-seq", name="coronary",
         version="1.0.0", manifest=first, recompile=True,
     )
     assert swept is not None
-    assert swept[1].verification is not None and swept[1].verification.closure is not None, "the sweep dropped it"
-    stored = state.storage.read_file(version_key("just-dna-seq", "coronary", swept[0]), "variants.csv")
-    assert stored == _CURRENT_VARIANTS.encode()
+    stored = state.storage.read_file(version_key("just-dna-seq", "coronary", swept[0]), SPEC_YAML)
+    return first, swept[1], stored.decode()
+
+
+def test_the_sweep_states_human_on_a_module_older_than_the_field(client, api_key, app, tmp_path) -> None:
+    """Compiled by 0.14 with nothing stated, every old module would carry `missing_species` for good."""
+    first, second, stored = _publish_and_sweep(client, api_key, app, _spec_dir(tmp_path / "spec"))
+    assert first.species is None and "missing_species" in first.compilation.warnings_summary
+    assert second.species == 9606 and "missing_species" not in second.compilation.warnings_summary
+    assert second.content_signature == first.content_signature, "stating human must not claim a new identity"
+    assert stored.startswith("# the author's comment\n") and stored.endswith("\nspecies: 9606\n")
+    # It converges: the successor states it, so the next plan writes nothing.
+    second.compilation.compiler_version = "just-dna-compiler 0.13.1"
+    assert stating_human(stored, second) is None
+
+
+def test_the_sweep_keeps_a_closed_module_closed(client, api_key, app, tmp_path) -> None:
+    """The closure is a person's word over the exact bytes. One added line would drop it, so the warning stays."""
+    from just_dna_compiler.compiler import close_module
+
+    spec = _spec_dir(tmp_path / "spec")
+    assert close_module(spec, closed_by="an author").closed
+    first, second, stored = _publish_and_sweep(client, api_key, app, spec)
+    assert first.verification is not None and first.verification.closure is not None, "the publish dropped it"
+    assert second.verification is not None and second.verification.closure is not None, "the sweep dropped it"
+    assert "species" not in stored and "missing_species" in second.compilation.warnings_summary
+
+
+@pytest.mark.parametrize(
+    ("yaml_text", "build", "stamp", "states"),
+    [
+        (_YAML, "GRCh38", "just-dna-compiler 0.13.1", True),
+        (_YAML, "GRCh38", "just-dna-compiler 0.14.0", False),  # its author was warned, and says nothing
+        (_YAML, "ROS_Cfam_1.0", "just-dna-compiler 0.13.1", False),  # a dog's assembly: human would be a guess
+        (_YAML, "MadeUp_1", "just-dna-compiler 0.13.1", False),
+        (_YAML + "species: 9615\n", "GRCh38", "just-dna-compiler 0.13.1", False),
+        ("{schema_version: '1.0', module: {name: x}}\n", "GRCh38", "just-dna-compiler 0.13.1", False),  # not appendable
+    ],
+)
+def test_only_an_old_module_on_a_human_build_is_stated_human(
+    yaml_text: str, build: str, stamp: str, states: bool
+) -> None:
+    manifest, _ = _make_manifest("ns1", "m", "1.0.0", genes=["G"], categories=["x"])
+    manifest = manifest.model_copy(update={"species": None, "genome_build": build})
+    manifest.compilation.compiler_version = stamp
+    assert (stating_human(yaml_text, manifest) is not None) is states

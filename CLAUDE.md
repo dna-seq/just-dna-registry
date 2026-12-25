@@ -326,9 +326,8 @@ stale wrapper.
     than the compile it precedes, the one disagreement direction the parity rule forbids. And
     `would_publish_module_level` is carried from the modeless gate, with one exception: strict is not
     only a change of severity (upstream RM218), it adds two refusals, and the recorded build
-    disagreement is about the module, so it turns the field `false`. Read it off the phrase upstream
-    published as API (`BUILD_DISAGREEMENT_PHRASE`, their RM377), never widened, and move to the code
-    when their RM378 ships one. The other strict-only refusal is per-row and leaves the field alone.
+    disagreement is about the module, so it turns the field `false`. Read it by its code in
+    `errors_summary` (`BUILD_DISAGREEMENT_CODE`, format 0.14's RM378), never off the sentence. The other strict-only refusal is per-row and leaves the field alone.
   - **A validation finding is a `200`, not a `422`.** `/validate` and `/check` return `valid: false`
     with the reasons in the body; only a request no spec dir can be built from is a 4xx. Publish is
     the opposite. Getting this backwards makes the endpoints useless to the CI jobs they exist for.
@@ -565,6 +564,18 @@ per-person annotation service.
 stamp, `registry project-drafted` backfills). It is the publisher's word and shows no verdict: whether a source has
 published since was measured and declined (docs/ROADMAP.md, "Measured 2026-12-23").
 
+## Species (0.44) — a module may not be human, and a reader may not know
+
+`manifest_views.species` is the one reader, over upstream's `module_species` and never the raw key: an unstated organism is human
+only below compiler 0.14. **NULL is *cannot say* and matches nothing**, so `versions.species` has no default, and boot re-reads its
+NULLs because upstream's assembly table grows. **A caller whose `X-Format-Version` predates 0.14 is shown human modules only**
+(`deps.human_only`, `deps.knows_species`): a new read under `/modules/{ns}/{name}` takes `KnowsSpecies`, or `tests/test_species.py`
+fails. No header is served, with the species beside the module. The store's index cannot withhold per reader; its guard is the
+format check before a version's manifest. `artifact.digest` never tells species apart; `content_signature` does.
+**A human-only pass somebody named is refused, `enrich` declines** (`services/species_gate.py`): a route that runs an upstream pass over
+an uploaded spec calls `refuse_other_species` before it charges or takes a permit, and maps its option to upstream's function there
+(`tests/test_species_gate.py` holds the maps, and today's three workers, to it). `declined` beside an empty enrichment list is what keeps *not asked* from reading as clean.
+
 ## The caching proxy (0.25) — what this box holds, other people can borrow
 
 **Since 0.30 it is defined by lane and by pass, and two guards hold it to upstream's rosters** (the
@@ -582,7 +593,8 @@ checkable reason. **Keyed, always, and bounded per request**: serving is handing
 keyed lookup is a derivative (the person), so no route enumerates any lane whatever its terms. Live legs
 are charged per upstream before they run; gnomAD (`REGISTRY_HINT_ALLOW_GNOMAD`) and AlphaGenome's Atlas
 (`REGISTRY_PROXY_ALPHAGENOME`, one bounded interval) are operator switches, off by default. The caller's
-`offline` decides a proxy pass, never `enrich_offline`, which is this box's publish enrichment (0.30.1).
+`offline` decides a proxy pass, never `enrich_offline`, which is this box's publish enrichment (0.30.1); since 0.44 it
+decides `/derived`'s own `enrich` too for an animal module, whose rsIDs only live Ensembl can place.
 
 **A thin client's cache miss is answered by the registry, and the registry's own miss is answered by
 the remote source.** The enricher's snapshot lanes are artifacts running to tens of

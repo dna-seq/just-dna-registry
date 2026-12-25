@@ -2,7 +2,7 @@
  * and — signed in — manage). The version picker drives the per-version tabs; `?tab=` deep-links. */
 
 import { api, qs, route, ROUTES, errorText } from "./api";
-import { iconTile, trustBadge } from "./catalog";
+import { iconTile, speciesText, trustBadge } from "./catalog";
 import { ago, badge, chipList, copyText, fmtBytes, fmtDate, fmtInt, h, httpUrl, kv, put, shortHash, spinner, tile, toast, yesNo, type Child } from "./dom";
 import { jsonTree } from "./json";
 import { managePanel } from "./manage";
@@ -54,6 +54,7 @@ export async function viewModule(root: HTMLElement, ns: string, name: string, pa
         h("div", { class: "row small muted", style: "margin-top:8px" },
           m.owner ? h("span", {}, "owner ", h("a", { href: `#/${qs({ owner: m.owner })}` }, m.owner)) : null,
           m.license ? h("span", {}, "license ", h("b", {}, m.license)) : null,
+          h("span", { title: `taxon ${m.species.species ?? "?"}, read from: ${m.species.source}` }, "species ", h("b", {}, speciesText(m.species))),
           h("span", {}, "build ", h("b", {}, m.genome_build)),
           h("span", {}, "published ", fmtDate(m.created_at), " · updated ", ago(m.updated_at)),
           authorFunding ? h("a", { href: authorFunding, target: "_blank", rel: "noopener nofollow" }, "♥ support the author") : null,
@@ -235,9 +236,10 @@ function trustPanel(m: ModuleDetail): HTMLDivElement {
         v ? h("div", { class: "stack" },
           kv([["closed", yesNo(v.closed)], ["closed by", v.closed_by], ["closed at", v.closed_at], ["producer", v.producer], ["produced at", v.produced_at]]),
           v.checks.length
-            ? h("table", { class: "grid small" }, h("thead", {}, h("tr", {}, ["check", "written by", "subjects", "copies left out", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
+            ? h("table", { class: "grid small" }, h("thead", {}, h("tr", {}, ["check", "written by", "subjects", "copies left out", "no reference base", "findings", "skipped", "source", "agreement"].map((x) => h("th", {}, x)))),
               h("tbody", {}, v.checks.map((c) => h("tr", {}, h("td", { class: "mono" }, c.check), h("td", { class: "small" }, writtenByCell(c)), h("td", {}, fmtInt(c.subjects)),
-                h("td", { title: "Rows copied from the release they would be compared with" }, c.drafted_copies === null ? h("span", { class: "faint" }, "—") : fmtInt(c.drafted_copies)), h("td", {}, fmtInt(c.findings)),
+                h("td", { title: "Rows copied from the release they would be compared with" }, c.drafted_copies === null ? h("span", { class: "faint" }, "—") : fmtInt(c.drafted_copies)),
+                h("td", { title: "Located rows that state no reference base, so there was nothing to compare" }, c.missing_ref_count === null ? h("span", { class: "faint" }, "—") : fmtInt(c.missing_ref_count)), h("td", {}, fmtInt(c.findings)),
                 h("td", {}, c.skipped ? badge("warn", c.skipped, c.detail ?? "") : h("span", { class: "faint" }, "—")),
                 h("td", { class: "small" }, sourceCell(c)),
                 h("td", { class: "small" }, agreementCell(c))))))

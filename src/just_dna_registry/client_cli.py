@@ -14,6 +14,7 @@ import tarfile
 import time
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import httpx
 import typer
@@ -26,10 +27,11 @@ from just_dna_registry.client import RegistryClient, RegistryError, sent_input_h
 from just_dna_registry.errors import StoreCannotAnswer
 from just_dna_registry.installid import generate_install_id
 from just_dna_registry.lane_tags import reader_tag
+from just_dna_registry.models.api import RsidWarningEntry, StaleRsidEntry
 from just_dna_registry.specfiles import DERIVED_NOTE_FILE, DERIVED_REPORT_FILE, DRAFT_REPORT_FILE
 from just_dna_registry.store import STORE_SCHEME
 from just_dna_registry.ui import standalone
-from just_dna_registry.version import VersionInfo, compatibility_error
+from just_dna_registry.version import HUMAN, VersionInfo, compatibility_error
 
 # Pick up REGISTRY_URL / REGISTRY_TOKEN from the `.env` where the command runs. `usecwd=True` is the
 # whole point: a bare `load_dotenv()` walks up from *this file*, so through 0.27.0 it found the `.env`
@@ -219,6 +221,8 @@ def cache_status(
             tag = reader_tag(lane.readers, where="there")
         else:
             tag = f"[{lane.group}]" if lane.group else "[not read there]"
+        if lane.licence:  # 0.44; null from an older server
+            tag += f" ({', '.join(str(one.get('license') or 'licence not named') for one in lane.licence)})"
         if lane.state == "present":
             # The release is printed beside the state rather than instead of it, and an unreadable
             # `release.json` says so: present-and-unprovenanced is a real state, and it is not absent.
@@ -439,6 +443,16 @@ def deploy_command(
             raise typer.Exit(1)
 
 
+def _species_note(species: dict[str, Any] | None) -> str:
+    """Nothing for a human module; otherwise which organism, so a listing never passes a dog module off as human. A
+    server older than 0.44 says nothing, and every module it holds is human."""
+    if species is None or species["species"] == HUMAN:
+        return ""
+    if species["species"] is None:
+        return "  [species unknown]"
+    return f"  [{species['name'] or 'species'}, taxon {species['species']}]"
+
+
 @app.command("list")
 def list_modules(
     q: str | None = typer.Option(None, help="Full-text query"),
@@ -448,6 +462,7 @@ def list_modules(
         None, "--clin-sig", help="ClinVar tier, e.g. pathogenic (modules compiled on format 0.8)"
     ),
     genome_build: str | None = typer.Option(None, "--genome-build"),
+    species: int | None = typer.Option(None, help="NCBI taxon id: 9606 human, 9615 dog"),
     namespace: str | None = typer.Option(None),
     owner: str | None = typer.Option(None),
     license: str | None = typer.Option(None),
@@ -462,7 +477,7 @@ def list_modules(
     with _client(url, None) as c:
         body = c.list_modules(
             q=q, gene=gene, category=category, clin_sig=clin_sig, genome_build=genome_build,
-            namespace=namespace,
+            species=species, namespace=namespace,
             owner=owner, license=license, featured=featured, group=group, sort=sort,
             page=page, per_page=per_page,
         )
@@ -472,6 +487,7 @@ def list_modules(
             f"  {item['namespace']}/{item['name']}@{item['latest_version']}"
             f"  [{item['stats']['variant_count']} variants, {item['stats']['gene_count']} genes]"
             f"  ↓{'?' if item['downloads'] is None else item['downloads']}  — {item['title']}"
+            f"{_species_note(item.get('species'))}"
         )
 
 
@@ -822,6 +838,7 @@ def variant(
             f"  {claim['module']:<40} {claim['kind']:<12} {claim.get('genotype') or '-':<8} "
             f"{claim.get('direction') or '-':<11} {claim.get('trait_efo_id') or '-':<14} {claim.get('gene') or ''}"
             + (f" {claim['haplotype']}" if claim.get("haplotype") else "")
+            + (f" ref {claim['ref']}" if len(claim.get("ref") or "") > 1 else "")
         )
     conflicts = found["conflicts"]
     for pair in conflicts["pairs"]:
@@ -901,8 +918,9 @@ def _lane_terms_lines(found: dict) -> list[str]:
     terms = found["terms"]
     if terms is None:
         lines = [
-            "terms: no declared-use gate in the lane registry (its licence is not shown here; "
-            "not a statement that the lane is unrestricted)"
+            "terms: no declared-use gate in the lane registry ("
+            + ("" if found.get("licence") is not None else "its licence is not shown here; ")
+            + "not a statement that the lane is unrestricted)"
         ]
     else:
         axes = ", ".join(
@@ -912,6 +930,13 @@ def _lane_terms_lines(found: dict) -> list[str]:
         lines = [f"terms: {terms.get('license') or 'unnamed licence'} ({axes})"]
         if terms.get("notice"):
             lines.append(f"  {terms['notice']}")
+    # 0.44: the licence of each source read, gate or no gate. The attribution is a duty, so it is printed.
+    for source in found.get("licence") or []:
+        lines.append(f"licence of {source['source']}: {source.get('license') or 'not named'}")
+        if source.get("attribution"):
+            lines.append(f"  attribution: {source['attribution']}")
+    if found.get("licence_reason"):
+        lines.append(f"licence: none stated: {found['licence_reason']}")
     if found.get("unpublished"):
         lines.append(f"snapshot not published: {found['unpublished']}")
     return lines
@@ -1196,6 +1221,12 @@ def _echo_findings(report, spec_dir: Path | None = None) -> None:
     carried = set(getattr(report, "carried", ()) or ())
     for line in report.errors:
         typer.secho(f"  ✗ {line}", fg=typer.colors.RED)
+    # Absent from a server older than 0.44, so read as the renderer reads `carried`.
+    if codes := getattr(report, "errors_summary", None):
+        typer.secho(
+            f"    error codes: {', '.join(f'{code} {n}' for code, n in sorted(codes.items()))}",
+            fg=typer.colors.BRIGHT_BLACK,
+        )
     for line in report.warnings:
         if line in carried:
             typer.secho(f"  · {line}", fg=typer.colors.BRIGHT_BLACK)
@@ -1351,6 +1382,8 @@ def hint_variant(
         # 0.39: the live batch failed and the history lane answered; the state may be older than dbSNP's.
         typer.secho("  rsID state from the dbSNP history lane: the live dbSNP batch did not answer",
                     fg=typer.colors.YELLOW)
+    elif report.rsid_replayed:
+        typer.echo("  rsID state from an answer the server stored earlier, for the dbSNP build in force")
     if report.rsid_warning:
         typer.secho(f"  ! {report.rsid_warning}", fg=typer.colors.YELLOW)
     if len(report.rsid_history_targets) > 1:
@@ -1476,9 +1509,9 @@ def draft(
     spec_dir: Path,
     source: str = typer.Option(
         ..., "--source",
-        help="clinvar | pubmind | civic | mitomap-miss | clinpgx | cpic | strchive",
+        help="clinvar | pubmind | civic | mitomap-miss | clinpgx | cpic | strchive | gwas",
     ),
-    gene: list[str] = typer.Option([], "--gene", "-g", help="Repeatable. CPIC takes exactly one"),
+    gene: list[str] = typer.Option([], "--gene", "-g", help="Repeatable. cpic takes exactly one, gwas one or --trait"),
     drug: list[str] = typer.Option([], "--drug", help="Repeatable (clinpgx, cpic)"),
     allele: list[str] = typer.Option([], "--allele", help="Repeatable (cpic)"),
     population: str | None = typer.Option(None, "--population", help="cpic only"),
@@ -1487,6 +1520,14 @@ def draft(
     max_citations: int | None = typer.Option(None, "--max-citations", help="clinvar only"),
     min_confidence: int | None = typer.Option(None, "--min-confidence", help="pubmind only"),
     min_evidence_level: str | None = typer.Option(None, "--min-evidence-level", help="clinpgx only"),
+    trait: str | None = typer.Option(None, "--trait", help="gwas only: one ontology id, e.g. EFO_0004611"),
+    include_flank: bool = typer.Option(
+        False, "--include-flank", help="gwas only: also variants between genes whose closest gene is this one"
+    ),
+    max_p: float | None = typer.Option(None, "--max-p", help="gwas only: leave out associations above this p-value"),
+    max_variants: int | None = typer.Option(
+        None, "--max-variants", help="gwas only: over this many variants nothing is written (default 200)"
+    ),
     use: str | None = typer.Option(
         None, "--use", help="Declared use: unstated | non_commercial | commercial"
     ),
@@ -1515,6 +1556,7 @@ def draft(
             spec_dir, source=source, gene=gene, drug=drug, allele=allele, population=population,
             clin_sig=clin_sig, min_review_stars=min_review_stars, max_citations=max_citations,
             min_confidence=min_confidence, min_evidence_level=min_evidence_level,
+            trait=trait, include_flank=include_flank, max_p=max_p, max_variants=max_variants,
             declared_use=use, dry_run=dry_run, pack=pack,
         )
 
@@ -1578,6 +1620,14 @@ def _echo_draft(report: dict, *, dry_run: bool) -> None:
                     f"      differs on {name}: authored {pair.get('authored')!r} vs source "
                     f"{pair.get('source')!r} (left unchanged)"
                 )
+    effects = report.get("gwas_effects")
+    if effects is not None:
+        if effects.get("error"):
+            typer.secho(f"  gwas_effects.csv: not written: {effects['error']}", fg=typer.colors.RED)
+        elif effects.get("rows") is None:
+            typer.echo("  gwas_effects.csv: not asked for")
+        else:
+            typer.secho(f"  gwas_effects.csv: {effects['rows']} row(s) in the table, with {effects.get('dataset')}", fg=typer.colors.GREEN)
     for key, label in (("withheld", "held back"), ("withheld_brackets", "rated in a bracket the drafter does not map")):
         for reason, count in sorted((report.get(key) or {}).items()):
             if count is None:
@@ -1613,10 +1663,11 @@ def derived(
         [], "--pass",
         help="Also run an upstream pass by its command name (gwas, opentargets enrich, assertions, "
              "frequencies, gene-metrics, dosage, gene-validity, strchive-validity, ld-pairs, literature, "
-             "alphagenome expression); repeatable",
+             "alphagenome expression, gwas-summary-stats); repeatable",
     ),
     online: bool = typer.Option(
-        False, "--online", help="Let a pass's live leg run, charged to you per upstream (default: snapshots only)"
+        False, "--online", help="Let a pass's live leg run, and place an animal module's rsIDs through Ensembl; charged to you per upstream "
+        "(default: snapshots only)"
     ),
     gene: str | None = typer.Option(None, "--gene", help="alphagenome expression: the gene"),
     chrom: str | None = typer.Option(None, "--chrom", help="alphagenome expression: the chromosome"),
@@ -1624,6 +1675,9 @@ def derived(
     end: int | None = typer.Option(None, "--end", help="alphagenome expression: interval end"),
     plan_only: bool = typer.Option(
         False, "--plan-only", help="alphagenome expression: say what the interval would cost, ask the Atlas nothing"
+    ),
+    study: list[str] = typer.Option(
+        [], "--study", help="gwas-summary-stats: a GWAS Catalog study to read, e.g. GCST90448601; repeatable, needs --online"
     ),
     url: str | None = UrlOpt,
     token: str | None = TokenOpt,
@@ -1645,7 +1699,7 @@ def derived(
     with _client(url, token, need_token=True) as c:
         blob = c.derived(
             namespace, name, spec_dir, pack=pack, passes=passes, offline=not online,
-            gene=gene, chrom=chrom, start=start, end=end, plan_only=plan_only,
+            gene=gene, chrom=chrom, start=start, end=end, plan_only=plan_only, study=study,
         )
 
     if out is not None:
@@ -1674,12 +1728,16 @@ def derived(
         typer.secho(f"  {entry}", fg=typer.colors.GREEN)
     # A table missing from the archive is nothing to say or a pass that could not ask; only the report tells (0.40).
     if DERIVED_REPORT_FILE in written:
-        for outcome in json.loads((spec_dir / DERIVED_REPORT_FILE).read_text(encoding="utf-8")).get("passes") or []:
-            if outcome.get("status") != "ran":
-                typer.secho(
-                    f"  · {outcome.get('command')}: {outcome.get('status')} — {outcome.get('detail')}",
-                    fg=typer.colors.YELLOW,
-                )
+        report = json.loads((spec_dir / DERIVED_REPORT_FILE).read_text(encoding="utf-8"))
+        # What was asked of an animal module's species, and why a table is short of what its author expected (0.44).
+        for note in (report.get("enrichment") or {}).get("notes") or []:
+            typer.secho(f"  · {note}", fg=typer.colors.YELLOW)
+        for outcome in report.get("passes") or []:
+            # Every pass, a `ran` one too: its detail is where a partly answered run says what it could not learn (0.44).
+            typer.secho(
+                f"  · {outcome.get('command')}: {outcome.get('status')} — {outcome.get('detail')}",
+                fg=None if outcome.get("status") == "ran" else typer.colors.YELLOW,
+            )
     typer.echo(
         f"{len(written)} file(s) into {spec_dir}. Read {DERIVED_NOTE_FILE} before the next "
         f"upload — a derived licensing.csv beside an authored sources.csv is refused, not merged."
@@ -1688,6 +1746,14 @@ def derived(
 
 #: dbSNP was out and the history lane gave the state (0.40, V12).
 _HISTORY_SPOKE = " (from the dbSNP history: live dbSNP did not answer)"
+_STORED_ANSWER = " (an answer the server stored earlier, for the dbSNP build in force)"
+
+
+def _answered_by(entry: StaleRsidEntry | RsidWarningEntry) -> str:
+    """Where an rsID's state came from, when it was not a live answer of this run; empty otherwise."""
+    if entry.live_asked is False:
+        return _HISTORY_SPOKE
+    return _STORED_ANSWER if entry.replayed else ""
 
 
 @app.command()
@@ -1790,6 +1856,19 @@ def check(
         typer.secho(f"  enrichment skipped: {report.skipped_reason}", fg=typer.colors.YELLOW)
     e = report.enrichment
     if e is not None:
+        # First, because it decides how every line after it reads: nothing was asked, so silence below is not clean.
+        if e.declined is not None:
+            typer.secho(
+                f"  ! not checked: the module states species {e.declined.species}, and {e.declined.source} cover human only",
+                fg=typer.colors.YELLOW,
+            )
+        if e.species_link is not None:
+            link = e.species_link
+            typer.secho(
+                f"  · Ensembl {link.species}, for this module's {link.genome_build}: {link.outcome}"
+                + (f" (it serves {link.served})" if link.served else ""),
+                fg=None if link.outcome == "asked" else typer.colors.YELLOW,
+            )
         if e.unresolved:
             typer.secho(
                 f"  ! {len(e.unresolved)} variant(s) unresolved: {', '.join(e.unresolved[:5])}",
@@ -1851,6 +1930,18 @@ def check(
         if e.spelling is not None:
             for line in e.spelling.findings:
                 typer.secho(f"  ! {line}", fg=typer.colors.YELLOW)
+        for d in e.spellable_deletions:
+            typer.secho(
+                f"  ! {d.chrom}:{d.start} {d.token} is {d.ref}>{d.alt} in plain alleles, which a VCF states; "
+                "check the position is the anchor base",
+                fg=typer.colors.YELLOW,
+            )
+        if e.spellable_deletions_not_checked:
+            typer.secho(
+                f"  ! symbolic deletions: not all could be checked ({e.spellable_deletions_not_checked}), so the "
+                "ones listed are not the whole answer",
+                fg=typer.colors.YELLOW,
+            )
         for m in e.ref_mismatches:
             shift = f" — likely a wrong `start`, off by {m.shift:+d}" if m.shift else ""
             typer.secho(
@@ -1875,11 +1966,11 @@ def check(
             )
         for stale in e.stale_rsids:
             colour = typer.colors.RED if stale.fatal else typer.colors.YELLOW
-            by = _HISTORY_SPOKE if getattr(stale, "live_asked", None) is False else ""
+            by = _answered_by(stale)
             typer.secho(f"  {'✗' if stale.fatal else '!'} rsID {stale.rsid} is {stale.state}{by}", fg=colour)
         # 0.39 (format 0.12): served or still placed, with a warning that does not refuse. Absent from an older server.
         for warned in getattr(e, "rsid_warnings", None) or []:
-            by = _HISTORY_SPOKE if getattr(warned, "live_asked", None) is False else ""
+            by = _answered_by(warned)
             typer.secho(f"  ! rsID {warned.rsid} ({warned.state}): {warned.warning}{by}", fg=typer.colors.YELLOW)
         # 0.40 (V9): asked of every module that names an HLA allele. Not compared is not clean.
         if (hla := getattr(e, "hla_assignment", None)) is not None:
@@ -1945,6 +2036,15 @@ def check(
                 f"  ! the full text was read and lacks the quote: PMID {', '.join(e.literature.fulltext_misses[:5])}"
                 f"{'…' if len(e.literature.fulltext_misses) > 5 else ''}", fg=typer.colors.YELLOW,
             )
+        # 0.44: the files nobody read are why a quote stays unchecked, so they are said beside the count.
+        if e.literature is not None and e.literature.unread_supplements:
+            left = [
+                f"{cite} ({', '.join(sorted(why))})" for cite, why in sorted(e.literature.unread_supplements.items())
+            ]
+            typer.secho(
+                f"  ! supplementary files not read, so a quote not found there is unchecked: {'; '.join(left[:5])}"
+                f"{'; …' if len(left) > 5 else ''}", fg=typer.colors.YELLOW,
+            )
         if e.literature is not None and e.literature.citations_without_pmid:
             absent = [c.doi for c in e.literature.doi_citations if c.exists is False]
             typer.secho(
@@ -1970,6 +2070,11 @@ def check(
                 f"  {label}: {said.compared} compared{f' with {said.release}' if said.release else ''}{why}, "
                 f"{len(said.findings)} difference(s), {said.withheld_count} not comparable"
             )
+            if counts := getattr(said, "side_counts", None):  # 0.44: only with a threshold
+                typer.echo("    threshold: " + ", ".join(f"{count} {side}" for side, count in counts.items()))
+                for s in said.sides:
+                    if s.tier == "atlas":
+                        typer.echo(f"    {s.variant}: {s.side}, PHRED {s.phred} (asked live)")
             for line in said.findings:
                 typer.secho(f"  ! {line}", fg=typer.colors.YELLOW)
             for line in said.warnings:

@@ -251,6 +251,12 @@ class VerificationCheck(BaseModel):
         "compared with (format 0.13): outside `subjects`. 0 = none were copies; null = not reported, which is every "
         "record written before 0.13 and every skipped check.",
     )
+    missing_ref_count: int | None = Field(
+        default=None,
+        description="On `reference_allele` alone (format 0.14): located rows that state no reference base, so nothing "
+        "could be compared; outside `subjects`. It also stands beside `skipped: nothing_to_check`, where no row stated "
+        "one. 0 = every located row states one; null = not reported.",
+    )
     agreement_is_evidence: bool | None = Field(
         default=None,
         description="Ours, read off `independence`: true when the witness is independent of where the "
@@ -396,6 +402,24 @@ class FactTablesInfo(BaseModel):
     weighting_declared: bool = False
 
 
+class SpeciesInfo(BaseModel):
+    """Which organism a version is about (0.44, format 0.14), as `just_dna_format.manifest.module_species` reads it."""
+
+    species: int | None = Field(
+        default=None,
+        description="NCBI taxon id. `null` means it cannot be said: match such a module against no genome",
+    )
+    name: str | None = Field(default=None, description="The author's label for the taxon, e.g. `Canis lupus familiaris`")
+    source: str = Field(
+        default="unknown",
+        description=(
+            "Where the taxon comes from: `stated` (the module names it), `pre_0_14_default` (compiled before format "
+            "0.14 and says nothing, so human), `genome_build` (read off a build upstream knows) or `unknown`. A value "
+            "not named here is one a later format added"
+        ),
+    )
+
+
 class ModuleCard(BaseModel):
     """One entry in the list/search grid (SPEC §8.2)."""
 
@@ -422,6 +446,7 @@ class ModuleCard(BaseModel):
     logo_url: str | None = None  # served logo, when the module ships one; else fall back to icon
     latest_version: str | None
     genome_build: str
+    species: SpeciesInfo = Field(default_factory=SpeciesInfo)
     license: str | None
     owner: str | None
     stats: CardStats
@@ -463,6 +488,8 @@ class VersionSummary(BaseModel):
             "pre-0.5 manifest that carries none."
         ),
     )
+    genome_build: str | None = Field(default=None, description="The assembly this version's coordinates are on")
+    species: SpeciesInfo = Field(default_factory=SpeciesInfo)
     compile_success: bool
     yanked: bool
     signed: bool = False  # carries an Ed25519 signature over artifact.digest (SPEC §5)
@@ -968,6 +995,14 @@ class ValidationReport(BaseModel):
     valid: bool
     strict: bool = Field(description="The mode the findings were graded under")
     errors: list[str] = Field(default_factory=list)
+    errors_summary: dict[str, int] = Field(
+        default_factory=dict,
+        description=(
+            "`errors` counted by code (format 0.14, RM378): a member of the format's `VALID_ERROR_CODES`, or the "
+            "warning code of a finding `strict` raised to an error. Sums to `len(errors)`. Branch on it, never on an "
+            "error's wording, and treat a code you do not know as an error of a kind you cannot name"
+        ),
+    )
     warnings: list[str] = Field(default_factory=list)
     carried: list[str] = Field(
         default_factory=list,
@@ -1110,6 +1145,14 @@ class StaleRsidEntry(BaseModel):
             "out, so the state may be older than dbSNP's; `null` is no live batch asked"
         ),
     )
+    replayed: bool | None = Field(
+        default=None,
+        description=(
+            "Whether this server's stored answer supplied it (0.44): `true` is an answer kept from an earlier run "
+            "under the dbSNP build NCBI reported this time, `false` was asked now, `null` is no completed live batch, "
+            "or it cannot be said"
+        ),
+    )
 
 
 class RsidWarningEntry(BaseModel):
@@ -1127,6 +1170,14 @@ class RsidWarningEntry(BaseModel):
         description=(
             "Whether a live dbSNP batch gave this state (0.40): `false` is the history lane answering while dbSNP was "
             "out, so the state may be older than dbSNP's; `null` is no live batch asked"
+        ),
+    )
+    replayed: bool | None = Field(
+        default=None,
+        description=(
+            "Whether this server's stored answer supplied it (0.44): `true` is an answer kept from an earlier run "
+            "under the dbSNP build NCBI reported this time, `false` was asked now, `null` is no completed live batch, "
+            "or it cannot be said"
         ),
     )
 
@@ -1269,6 +1320,12 @@ class LiteratureCheck(BaseModel):
         default_factory=list,
         description="PMIDs whose full text was read and lacks an authored quote (0.40): the claim to look at first",
     )
+    unread_supplements: dict[str, dict[str, list[str]]] = Field(
+        default_factory=dict,
+        description="Supplementary files this run did not read (0.44): citation, then upstream's reason (`size cap`, "
+        "`unsupported type`, `could not fetch`, ...), then the file names, empty where even the names were not to be "
+        "had. A quote not found on such an article is unchecked, never missing",
+    )
     titles_as_quotes: list[str] = Field(
         default_factory=list,
         description=(
@@ -1347,6 +1404,17 @@ class FunctionConflictEntry(BaseModel):
     source: str
 
 
+class ThresholdSideEntry(BaseModel):
+    """Which side of the caller's PHRED threshold one allele's AVI score is on (0.44, upstream RM658)."""
+
+    variant: str
+    side: str = Field(description="`above`, `below`, or `straddles`: the stored interval spans the threshold, undecided")
+    tier: str = Field(description="What decided it: `snapshot` (this server's rounded copy) or `atlas` (asked live)")
+    phred_lo: float
+    phred_hi: float
+    phred: float | None = Field(default=None, description="The Atlas's own score; `null` when it was not asked")
+
+
 class LaneAgreementCheck(BaseModel):
     """What one authority's snapshot says beside the module's own claims (0.40). A difference between two authorities,
     never a defect: it does not move `would_publish`. Shared by `repeat_bands`, `drug_labels` and `variant_impact`."""
@@ -1365,6 +1433,14 @@ class LaneAgreementCheck(BaseModel):
         description="Claims nothing could be compared with, and why (the first 500). Never an absence",
     )
     withheld_count: int = Field(default=0, description="How many claims nothing could be compared with")
+    sides: list[ThresholdSideEntry] = Field(
+        default_factory=list,
+        description="`variant_impact` with an `impact_threshold`: which side each scored allele is on (the first 500). "
+        "Empty without a threshold, and for the other two checks",
+    )
+    side_counts: dict[str, int] = Field(
+        default_factory=dict, description="How many alleles are `above`, `below` or `straddles`, all of them counted"
+    )
     unreachable: list[str] = Field(
         default_factory=list,
         description="Sources asked that never answered. Non-empty means part of this is unchecked, never clean",
@@ -1670,6 +1746,37 @@ class SpellingSummary(BaseModel):
     )
 
 
+class SpellableDeletionEntry(BaseModel):
+    """A symbolic deletion (`<DEL:N>`) and the plain alleles the reference gives it (0.44, upstream RM656)."""
+
+    chrom: str
+    start: int = Field(description="The position as authored, read as a VCF anchor (1-based)")
+    token: str = Field(description="The symbolic allele as authored")
+    ref: str = Field(description="The reference bases at that anchor, the deleted ones included")
+    alt: str = Field(description="The anchor base alone")
+
+
+class SpeciesDeclined(BaseModel):
+    """What `enrich` did not ask because the module is about another organism (0.44, upstream RM667)."""
+
+    pass_name: str
+    source: str = Field(description="The sources not asked, as upstream names them")
+    species: int = Field(description="The NCBI taxon id the module states")
+
+
+class SpeciesLinkReport(BaseModel):
+    """What `enrich` did with the module's own species at Ensembl, in place of the human sources (0.44, upstream RM683)."""
+
+    species: str = Field(description="Ensembl's name for the species, e.g. `canis_lupus_familiaris`")
+    genome_build: str = Field(description="The module's assembly")
+    served: str | None = Field(description="The assembly Ensembl serves this species on; null when it was not learned")
+    outcome: str = Field(
+        description="`asked`: each rsID was looked up on the module's assembly. `other_build`: Ensembl serves another "
+        "assembly, so nothing was asked and nothing is lifted. `not_asked`: the run was offline, and no snapshot covers "
+        "an animal. `unreachable`: Ensembl did not answer, re-run"
+    )
+
+
 class EnrichmentReport(BaseModel):
     """What the network tier found. Every entry is reported, never repaired.
 
@@ -1679,6 +1786,17 @@ class EnrichmentReport(BaseModel):
 
     mode: str = "best_effort"
     offline: bool = False
+    declined: SpeciesDeclined | None = Field(
+        None,
+        description="Set when the module states an organism these sources do not cover: none was asked, so every empty list "
+        "below means *not checked*, positions excepted where `species_link` says `asked`. Null: they were asked",
+    )
+    species_link: SpeciesLinkReport | None = Field(
+        None,
+        description="Beside `declined`, never in place of it: whether Ensembl's own species was asked where the module's "
+        "rsIDs sit. Null: a human module, a species Ensembl does not serve, or no rsID without a position. A position "
+        "found this way still has to be authored: the compiler applies no resolution table outside GRCh38",
+    )
     unresolved: list[str] = Field(default_factory=list)
     unreachable_rsids: list[str] = Field(
         default_factory=list,
@@ -1732,6 +1850,21 @@ class EnrichmentReport(BaseModel):
     )
     spelling: SpellingSummary | None = Field(
         default=None, description="The spelling pass (format 0.8); null on an older enricher"
+    )
+    spellable_deletions: list[SpellableDeletionEntry] = Field(
+        default_factory=list,
+        description=(
+            "Symbolic deletions the reference can spell as plain alleles, which a VCF states and a symbolic one "
+            "does not match (0.44). Check the position is the anchor base, then author the alleles; nothing is rewritten"
+        ),
+    )
+    spellable_deletions_not_checked: str | None = Field(
+        default=None,
+        description=(
+            "Why some symbolic deletion could not be checked, or null when every one was. When set, "
+            "`spellable_deletions` is **partial**, not necessarily empty: `no_reference` (at least one window of the "
+            "reference could not be read) or `unsupported` (no reference is readable for this build; the list is empty)"
+        ),
     )
     ref_mismatches: list[RefMismatchEntry] = Field(default_factory=list)
     clin_sig_conflicts: list[ClinSigConflictEntry] = Field(default_factory=list)
@@ -1925,6 +2058,18 @@ class CacheLaneStatus(BaseModel):
     licence_gated: bool = Field(
         default=False,
         description="Acquiring this lane applies `declared_use`, because its source restricts use",
+    )
+    licence: list[dict[str, Any]] | None = Field(
+        default=None,
+        description=(
+            "Each source's terms this lane is read under (0.44): `source`, `license`, `license_url`, `attribution`, `notice` "
+            "and the three axes, as the enricher states them. A derived lane carries every source it joins. `[]` has "
+            "its reason in `licence_reason`; `null` means the server predates the field. Ensembl's is its core's: a "
+            "group of its snapshot can carry terms of its own"
+        ),
+    )
+    licence_reason: str | None = Field(
+        default=None, description="Why `licence` is empty, in upstream's words; `null` where it is not (0.44)"
     )
     licence_skip: str | None = Field(
         default=None,
@@ -2128,6 +2273,14 @@ class VariantHintReport(BaseModel):
             "completed live batch, `false` the live batch failed and the dbSNP history lane answered "
             "instead (an outage), `null` no live batch was asked (an offline lookup). The same state "
             "from two opposite histories, so this is its sibling."
+        ),
+    )
+    rsid_replayed: bool | None = Field(
+        default=None,
+        description=(
+            "Whether this server's stored answer supplied it (0.44): `true` is an answer kept from an earlier run "
+            "under the dbSNP build NCBI reported this time, `false` was asked now, `null` is no completed live batch, "
+            "or it cannot be said"
         ),
     )
     rsid_warning: str | None = Field(
@@ -2371,6 +2524,8 @@ class RunSweepItem(BaseModel):
     detail: list[str] = Field(default_factory=list)
     #: The successor's `compilation.warnings_summary`, for a module the sweep published.
     warnings_summary: dict[str, int] = Field(default_factory=dict)
+    #: The compiler's refusals counted by code, for a module it refused (0.44); empty in an earlier sweep.
+    errors_summary: dict[str, int] = Field(default_factory=dict)
     #: Recorded subjects an online re-derivation re-asked (or, in a dry run, would).
     online_subjects: int = 0
 

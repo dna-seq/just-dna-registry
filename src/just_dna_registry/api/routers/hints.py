@@ -91,6 +91,11 @@ def _resolve_offline(settings: Settings, account: Account | None, offline: bool)
     return False
 
 
+def refund_meter(request: Request, charges: dict[str, int]) -> None:
+    """Give back what `meter` committed, for a request turned away before any upstream was asked."""
+    request.app.state.pace_ledger.refund(_rate_identity(request), charges)
+
+
 async def meter(request: Request, settings: Settings, charges: dict[str, int]) -> HintCost:
     """Commit the charge, then absorb a short wait here or refuse a long one.
 

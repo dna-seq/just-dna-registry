@@ -122,6 +122,8 @@ class SweepItem:
     detail: list[str] = field(default_factory=list)
     #: The successor's `compilation.warnings_summary`, for a published module.
     warnings_summary: dict[str, int] = field(default_factory=dict)
+    #: The compiler's refusals by code (`PublishError.extra`), for a module it refused.
+    errors_summary: dict[str, int] = field(default_factory=dict)
     #: Recorded subjects an online re-derivation re-asked (or, in a dry run, would): its egress budget.
     online_subjects: int = 0
     #: A published re-derivation's subjects in an arm worth reading (`enrich.QUIET_DRIFT`'s complement),
@@ -220,6 +222,7 @@ class SweepResult:
                     "label": item.label, "status": item.status, "code": item.code,
                     "problem_type": item.problem_type, "head": item.head, "detail": list(item.detail),
                     "warnings_summary": dict(item.warnings_summary),
+                    "errors_summary": dict(item.errors_summary),
                     "online_subjects": item.online_subjects,
                     "drift_to_read": item.drift_to_read,
                 }

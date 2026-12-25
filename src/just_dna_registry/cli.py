@@ -1168,6 +1168,10 @@ def _describe_upgrade(prep: VersionUpgradePlan, *, recompile: bool) -> str:
         bits.append(prep.verdict.describe())
     if not bits:  # only a forced schema recompile is left
         bits.append(f"schema recompile, no content change ({prep.gap.describe()})")
+    if prep.states_species:
+        bits.append("states species 9606")
+    if prep.rederive_declined:
+        bits.append("resolutions kept: no snapshot here covers this organism")
     return ", ".join(bits)
 
 
@@ -1570,7 +1574,7 @@ def _publish_one(
             kept = [f"kept; --accept-drift -m {todo.name} publishes it without re-deriving"]
         return SweepItem(
             label, REFUSED, exc.detail, f"✗ {label}: {exc.detail}", [*kept, *exc.errors],
-            online_subjects=todo.online_subjects,
+            errors_summary=dict(exc.extra.get("errors_summary") or {}), online_subjects=todo.online_subjects,
         )
     except Exception as exc:  # one module's failure is reported, not fatal
         return _failed(label, exc)
@@ -2317,6 +2321,9 @@ def warm_caches(
                 f"  ✗ {name} {tag}: not provisioned — {forecast}", fg=typer.colors.YELLOW
             )
             missing.append(name)
+        elif lane_obj.on_demand:
+            # 0.44 (upstream RM551): nothing to provision, so never a cross. An online run stores each score it fetches.
+            typer.echo(f"  – {name} {tag}: empty; {lane_obj.unbuilt}")
         elif lane_obj.named_only is not None and name not in lane:
             typer.echo(f"  – {name} {tag}: not provisioned; built only when named: `--lane {name}`")
         elif lane_obj.named_only is not None:
@@ -2353,7 +2360,7 @@ def warm_caches(
             colour = typer.colors.RED if bad else typer.colors.YELLOW if unsure or not rows else None
             typer.secho(f"  {'✗' if bad else '?' if unsure or not rows else '✓'} {name}: {said}", fg=colour)
             for row in [*bad, *unsure][:20]:
-                typer.secho(f"      {row.path}: {row.answer} — {row.reason}", fg=colour)
+                typer.secho(f"      {row.path}: {row.answer}{f' ({row.cause})' if row.cause else ''} — {row.reason}", fg=colour)
             if len(bad) + len(unsure) > 20:
                 typer.secho(f"      and {len(bad) + len(unsure) - 20} more", fg=colour)
             if bad:

@@ -326,12 +326,11 @@ def test_every_client_enrich_accepts_is_the_shared_bundles_own(
             assert seen.get(name) is not None, f"{name} is not passed, so enrich() builds an unpaced one"
             if name == "pgs_client":
                 # 0.39 (format 0.12): deliberately not a bundle member, since its score cache is per-run state;
-                # one per run, paced on the process's one PGS gate, and bounded (`pgs_limit`).
+                # one per run, paced on the process's one PGS gate, and the size limit goes beside it.
                 from just_dna_registry.services import enrich as enrich_service
-                from just_dna_registry.services.pgs_limit import BoundedPgsCatalogClient
 
-                assert isinstance(seen[name], BoundedPgsCatalogClient), type(seen[name])
                 assert seen[name]._gate is enrich_service._pgs_gate
+                assert seen["max_score_terms"] == Settings().pgs_max_rows == 1_000_000
                 continue
             assert any(seen[name] is member for member in members), f"{name} is not the bundle's client"
     finally:
@@ -507,6 +506,7 @@ class _Findings:
     stale_rsids: list = field(default_factory=list)
     par_twins_dropped: list = field(default_factory=list)
     unreachable_rsids: list = field(default_factory=list)
+    declined: object | None = None
 
 
 def _findings(**over) -> _Findings:
@@ -1102,7 +1102,7 @@ def test_a_quote_that_is_its_own_articles_title_survives_the_adapter(
         )
 
     monkeypatch.setattr(literature, "enrich_literature", all_quotes_are_titles)
-    check = _literature_check(spec, offline=False, clients=None)
+    check = _literature_check(spec, Settings(), offline=False, clients=None)
 
     assert check.titles_as_quotes == ["31427789"]
     # The point of the field: every counter beside it reads as a clean, complete grounding.
@@ -1131,7 +1131,7 @@ def test_the_literature_counts_keep_their_denominators(tmp_path: Path, monkeypat
     from just_dna_registry.models.api import LiteratureCheck
     from just_dna_registry.services.enrich import _literature_check
 
-    upstream = {f.name for f in dataclasses.fields(literature.LiteratureResult)}
+    upstream = {f.name for f in dataclasses.fields(literature.LiteratureResult) if not f.name.startswith("_")}
     assert upstream - set(LiteratureCheck.model_fields) == _LITERATURE_NOT_CARRIED
 
     result = literature.LiteratureResult(
@@ -1140,8 +1140,17 @@ def test_the_literature_counts_keep_their_denominators(tmp_path: Path, monkeypat
         doi_citations=[literature.DoiCitation("10.1/x", exists=False, crossref_asked=True)],
         fulltext_misses=[LiteratureRow(pmid="31427789")],
     )
-    monkeypatch.setattr(literature, "enrich_literature", lambda *_a, **_k: result)
-    check = _literature_check(tmp_path, offline=False, clients=None)
+    # Built by upstream's own report, so the shape served is the one it really hands back (0.44, RM496).
+    result._supplement_reports["31427789"] = literature._SupplementReport(remaining=1)
+    result._supplement_reports["31427789"]._skip("table_s1.xlsx", "size cap")
+    result._supplement_reports["1"] = literature._SupplementReport(remaining=1)  # read whole: not in the list
+    asked: dict = {}
+    monkeypatch.setattr(literature, "enrich_literature", lambda *_a, **k: asked.update(k) or result)
+    check = _literature_check(
+        tmp_path, Settings(literature_supplement_max_bytes=7), offline=False, clients=None
+    )
+    assert asked["supplement_max_bytes"] == 7 < literature.DEFAULT_SUPPLEMENT_MAX_BYTES
+    assert check.unread_supplements == {"31427789": {"size cap": ["table_s1.xlsx"]}}
     assert (check.quotes_found, check.quotes_checked, check.quotes_unexamined) == (1, 2, 1)
     assert (check.quotes_without_pmid, check.citations_without_pmid) == (1, 2)
     assert check.fulltext_misses == ["31427789"]

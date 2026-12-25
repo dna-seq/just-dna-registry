@@ -345,7 +345,7 @@ def test_the_snapshot_passes_run_from_this_boxs_snapshots_with_no_egress(tmp_pat
 
 _ALL_PASSES = (
     "gwas", "opentargets enrich", "assertions", "frequencies", "gene-metrics", "dosage", "gene-validity",
-    "strchive-validity", "ld-pairs", "literature",
+    "strchive-validity", "ld-pairs", "literature", "gwas-summary-stats",
 )
 
 
@@ -353,7 +353,7 @@ def test_every_served_pass_answers_offline_with_no_egress_and_says_what_it_did(t
     """Offline (the default, the free tier) every pass either answers from a snapshot or says it could not
     ask; none reads as ran-with-nothing when it never asked. `no_network` fails any socket."""
     client = _app(tmp_path, opentargets_cache=tmp_path / "no-cache")
-    resp = _post_passes(client, _ALL_PASSES)
+    resp = _post_passes(client, _ALL_PASSES, study="GCST90448601")
     assert resp.status_code == 200, resp.text
     outcomes = {p["command"]: p for p in json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"]}
     assert set(outcomes) == set(_ALL_PASSES)
@@ -448,6 +448,29 @@ def test_an_online_pass_is_charged_before_it_runs(tmp_path, monkeypatch) -> None
     ledger = client.app.state.pace_ledger
     spent = {up: e.spent for (who, up), e in ledger._entries.items()}
     assert spent.get("gwas_catalog") == 1 and spent.get("clingen") == 1 and spent.get("gencc") == 1, spent
+
+
+@pytest.mark.parametrize("busy", ["gate", "memory"])
+def test_a_request_turned_away_busy_costs_no_allowance(tmp_path, monkeypatch, busy: str) -> None:
+    """The charge is taken before the gate is asked, so three busy refusals used to cost three runs' units."""
+    client = _app(tmp_path)
+    if busy == "gate":
+        assert client.app.state.enrichment_gate.try_acquire()
+    else:
+        # Room for the species question, which is asked before the charge, and none for the run, asked after it.
+        budget, real, asked = client.app.state.spec_budget, client.app.state.spec_budget.try_acquire, []
+
+        def every_other(size: int):
+            asked.append(size)
+            return real(size) if len(asked) % 2 else None
+
+        monkeypatch.setattr(budget, "try_acquire", every_other)
+    for _ in range(3):
+        refused = _post_passes(client, ("gwas", "gene-validity"), offline="false")
+        assert refused.status_code == 503, refused.text
+    entries = client.app.state.pace_ledger._entries
+    assert entries, "the charge was never taken, so nothing was given back"
+    assert not sum(e.spent for e in entries.values()), entries
 
 
 def test_gnomad_stays_shut_to_the_proxy_unless_the_operator_opened_it(tmp_path) -> None:
@@ -548,6 +571,26 @@ def test_an_opened_atlas_runs_the_pass_and_reports_upstreams_result(tmp_path, mo
     assert spent.get("alphagenome") == 1, spent
 
 
+def test_a_failed_expression_keeps_what_the_pass_had_said(tmp_path, monkeypatch) -> None:
+    """Upstream RM665 (0.14): the error carries the result, whose warnings explain how far the pass got."""
+    import just_dna_enricher.expression as expression
+
+    from just_dna_registry.services import derived as derived_service
+
+    result = expression.ExpressionResult(gene="CYP2C19", warnings=["the interval misses the MANE transcript's start"])
+
+    def atlas(*_a, **_kw):
+        raise expression.ExpressionError("no Atlas client, so nothing was queried", result=result)
+
+    monkeypatch.setattr(expression, "enrich_expression", atlas)
+    monkeypatch.setattr(expression, "ATLAS_CLIENT_AVAILABLE", True)
+    monkeypatch.setattr(derived_service, "shared_lookup_clients", lambda *a, **k: None)
+    resp = _post_passes(_app(tmp_path, proxy_alphagenome=True), _EXPR, offline="false", **_INTERVAL)
+    [outcome] = json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"]
+    assert outcome["status"] == "failed"
+    assert outcome["detail"] == "no Atlas client, so nothing was queried; the interval misses the MANE transcript's start"
+
+
 def test_an_expression_plan_is_free_unbounded_and_asks_nothing(tmp_path, monkeypatch) -> None:
     """Upstream RM610, through upstream's own planning code: the `atlas` extra is not in the test install, so the
     client's presence is all that is faked, and any call it received would raise."""
@@ -562,6 +605,12 @@ def test_an_expression_plan_is_free_unbounded_and_asks_nothing(tmp_path, monkeyp
         [outcome] = json.loads(_members(resp.content)[DERIVED_REPORT_FILE])["passes"]
         assert outcome["status"] == "planned", outcome
         assert "30,003 variants" in outcome["detail"] and "at most 5,000 bp" in outcome["detail"]
+        # S48: the refusal this plan would meet, as a field, and it is the very code the real request gets.
+        real = _post_passes(client, _EXPR, offline=offline, **_INTERVAL)
+        assert real.status_code == 422 and outcome["would_refuse"] == real.json()["detail"]["error"], real.text
+        fits = _post_passes(client, _EXPR, offline=offline, plan_only="true", **{**_INTERVAL, "end": str(int(_INTERVAL["start"]) + 4_999)})
+        [runnable] = json.loads(_members(fits.content)[DERIVED_REPORT_FILE])["passes"]
+        assert runnable["status"] == "planned" and runnable["would_refuse"] is None, runnable
     assert "alphagenome" not in {up for (_who, up) in client.app.state.pace_ledger._entries}
 
     other = _post_passes(client, ("gwas",), plan_only="true")

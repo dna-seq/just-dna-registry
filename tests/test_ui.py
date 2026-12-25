@@ -163,7 +163,7 @@ def test_the_cache_renderer_keeps_the_three_states_apart() -> None:
     script = _source("caches.ts")
     for field in (
         "partial", "absent", "present", "stale", "stale_reason",
-        "licence_skip", "route_reason", "release_unreadable", "build_command",
+        "licence_skip", "route_reason", "release_unreadable", "build_command", "licence", "licence_reason",
         "enricher_available", "read_here", "configured", "parents",
     ):
         assert re.search(rf"\b{field}\b", script), f"the cache renderer no longer reads `{field}`"
@@ -181,6 +181,7 @@ def test_the_check_renderer_reads_every_unchecked_sibling() -> None:
         "quotes_checked", "quotes_unexamined", "fulltext_misses", "doi_citations", "hla_assignment", "answer_usage", "live_asked", "repeat_bands", "drug_labels", "variant_impact", "litvar", "withheld", "without_rsid",
         "quotes_unchecked", "titles_as_quotes", "skipped_offline", "skipped_reason",
         "format_version", "format_advisory", "unanchored_rsids", "not_checked", "single_witness", "retired", "allele_mismatches", "recorded_use", "pgs_not_checked", "unreadable_tables",
+        "replayed", "unread_supplements", "spellable_deletions_not_checked", "side_counts", "declined",
     ):
         assert re.search(rf"\b{field}\b", script), f"the check renderer no longer reads `{field}`"
 

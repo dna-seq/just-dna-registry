@@ -12,6 +12,7 @@ import csv
 import json
 from pathlib import Path
 
+import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 from format_checkout import FORMAT_CHECKOUT
@@ -752,6 +753,95 @@ def test_the_prediction_model_tables_survive_publish_download_and_sweep(pgx_clie
             assert (dest / table).with_suffix(".parquet").is_file(), (version, table)
         assert {"model_terms.csv", "score_references.csv"} <= {e.name for e in manifest.inputs}
         assert "catalog_score_terms.csv" in {e.name for e in manifest.derived or []}
+
+
+_RULES_EXAMPLE = FORMAT_CHECKOUT / "reference_examples" / "hart_2013"
+#: 0.14 (upstream RM28, RM587): written only by a module whose `meta.csv` states prediction rules.
+_RULES_PARQUET = "meta_rules.parquet"
+
+
+def test_a_modules_prediction_rules_are_stored_attested_and_served(pgx_client, tmp_path) -> None:
+    """The rules file is optional, so nothing here may name it: it reaches a downloader because the manifest attests it,
+    survives the sweep, and an altered copy fails the check a download makes."""
+    from just_dna_registry.services.upgrade import upgrade_version
+
+    rules = _RULES_EXAMPLE / "meta.csv"
+    if not rules.is_file() or "rule_set" not in rules.read_text(encoding="utf-8").splitlines()[0]:
+        pytest.skip("just-dna-format's hart_2013 example, with its rules, is not checked out")
+    authored = len(list(csv.DictReader(rules.read_text(encoding="utf-8").splitlines())))
+    published = pgx_client.post(
+        "/api/v1/modules/just-dna-seq/hart_2013/versions",
+        data={"version": "1.0.0"},
+        files=[
+            ("files", (p.name, p.read_bytes(), "text/plain"))
+            for p in sorted(_RULES_EXAMPLE.iterdir()) if p.suffix in (".csv", ".yaml", ".md")
+        ],
+        headers={"Authorization": "Bearer mk_live_testkey"},
+    )
+    assert published.status_code == 201, published.text
+    first = ModuleManifest.model_validate(published.json())
+    assert _RULES_PARQUET in {entry.name for entry in first.artifact.files}
+
+    state = pgx_client.app.state
+    swept = upgrade_version(
+        repo=state.repo, storage=state.storage, settings=state.settings,
+        namespace="just-dna-seq", name="hart_2013", version="1.0.0", manifest=first, recompile=True,
+    )
+    assert swept is not None
+    sdk = RegistryClient("http://testserver", transport=sdk_transport(pgx_client))
+    for version in ("1.0.0", swept[0]):
+        dest = tmp_path / version
+        sdk.download("just-dna-seq", "hart_2013", version, dest)
+        assert pl.read_parquet(dest / _RULES_PARQUET).height == authored, version
+
+    manifest = swept[1]
+    stored = state.storage.root / "just-dna-seq" / "hart_2013" / swept[0] / _RULES_PARQUET
+    stored.write_bytes(stored.read_bytes() + b"x")
+    with pytest.raises(Exception, match=_RULES_PARQUET):
+        sdk.download("just-dna-seq", "hart_2013", manifest.identity.version, tmp_path / "altered")
+
+
+def test_gwas_summary_statistics_are_stored_attested_and_verified(client, api_key, app, tmp_path) -> None:
+    """RM609 (0.14): a derived table the author supplies until upstream's pass exists. Sent in `derived/`, it survives the
+    publish and a sweep, compiles to its parquet, and reaches a downloader with both checked."""
+    from just_dna_registry.services.upgrade import upgrade_version
+
+    stats = ("study_accession,variant_key,effect_allele,other_allele,beta,p_value,p_value_num,source\n"
+             "GCST90002357,rs4244285,A,G,0.01,0.62,0.62,gwas_catalog\n")
+    parts = {
+        "module_spec.yaml": 'schema_version: "1.0"\nmodule:\n  name: stats\n  title: T\n  description: D\n'
+                            '  report_title: R\n  icon: heart\n  color: "#21ba45"\ngenome_build: GRCh38\nspecies: 9606\n',
+        # On the 0.3 columns already, so the sweep migrates no row and the signature can be held still.
+        "variants.csv": "rsid,chrom,start,ref,alts,genotype,weight,state,conclusion,gene,category,direction,stat_significance\n"
+                        "rs4244285,10,94781859,G,A,A/G,-0.8,risk,het,CYP2C19,c,risk,significant\n",
+        "studies.csv": "rsid,pmid,conclusion\nrs4244285,19706858,c\n",
+        "derived/gwas_summary_stats.csv": stats,
+    }
+    published = client.post(
+        "/api/v1/modules/just-dna-seq/stats/versions", data={"version": "1.0.0"},
+        files=[("files", (name, text.encode(), "text/plain")) for name, text in parts.items()],
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    assert published.status_code == 201, published.text
+    first = ModuleManifest.model_validate(published.json())
+    swept = upgrade_version(
+        repo=app.state.repo, storage=app.state.storage, settings=app.state.settings,
+        namespace="just-dna-seq", name="stats", version="1.0.0", manifest=first, recompile=True,
+    )
+    assert swept is not None
+    sdk = RegistryClient("http://testserver", transport=sdk_transport(client))
+    for manifest in (first, swept[1]):
+        assert manifest.gwas_summary_stats is not None and manifest.gwas_summary_stats.row_count == 1
+        assert "gwas_summary_stats.csv" in {entry.name for entry in manifest.derived or []}
+        dest = tmp_path / manifest.identity.version
+        sdk.download("just-dna-seq", "stats", manifest.identity.version, dest, include_inputs=True)
+        assert pl.read_parquet(dest / "gwas_summary_stats.parquet")["p_value"].to_list() == ["0.62"]
+        assert next(dest.rglob("gwas_summary_stats.csv")).read_text().splitlines()[0].startswith("study_accession,")
+    assert first.content_signature == swept[1].content_signature
+    stored = app.state.storage.root / "just-dna-seq" / "stats" / "1.0.0" / "gwas_summary_stats.parquet"
+    stored.write_bytes(stored.read_bytes() + b"x")
+    with pytest.raises(Exception, match=r"gwas_summary_stats\.parquet"):
+        sdk.download("just-dna-seq", "stats", "1.0.0", tmp_path / "altered")
 
 
 #: A PGx module that genuinely joins to nothing: rsID-keyed haplotypes with no coordinate column at

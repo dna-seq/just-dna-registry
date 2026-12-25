@@ -246,7 +246,7 @@ def test_every_route_that_reads_a_spec_is_bounded(tmp_path: Path) -> None:
     }
     assert {"publish.py", "drafts.py"} <= set(readers), "the scan found the routes it should"
     publish = readers["publish.py"]
-    assert publish.count("admit_dry_run(request, uploads)") == 3, "validate, check, derived"
+    assert publish.count("admit_dry_run(request, uploads)") == 4, "validate, check, derived, the species gate"
     assert publish.count("await _queue_publish(") == 2, "publish, import"
     assert "admit_dry_run(request, uploads)" in readers["drafts.py"]
 

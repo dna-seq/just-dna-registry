@@ -14,6 +14,7 @@ from pathlib import Path
 from just_dna_format.manifest import ModuleManifest
 
 from just_dna_registry.db.facets import UNJOINABLE_PHRASE, is_trusted, version_facets
+from just_dna_registry.manifest_views import species
 
 logger = logging.getLogger("registry.db")
 
@@ -183,7 +184,8 @@ CREATE TABLE IF NOT EXISTS version_claims (
     clin_sig          TEXT,
     stat_significance TEXT,
     gene              TEXT,              -- authored, never assigned by position
-    haplotype         TEXT               -- a haplotype row's name (`*4`, `e4`), 0.32
+    haplotype         TEXT,              -- a haplotype row's name (`*4`, `e4`), 0.32
+    ref               TEXT               -- the row's reference allele; NULL: the row has no position (0.44)
 );
 CREATE TABLE IF NOT EXISTS claim_aliases (
     version_id   INTEGER NOT NULL REFERENCES versions(id) ON DELETE CASCADE,
@@ -300,6 +302,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
         # 0.32 (S32): a haplotype claim names its haplotype. Rows a projector 1 wrote keep NULL until
         # `registry project-claims` re-projects them (PROJECTOR_VERSION 2).
         conn.execute("ALTER TABLE version_claims ADD COLUMN haplotype TEXT")
+    if "ref" not in claim_cols:
+        # 0.44 (RM533): NULL on what an older projector wrote until `registry project-claims` (PROJECTOR_VERSION 3).
+        conn.execute("ALTER TABLE version_claims ADD COLUMN ref TEXT")
 
     ns_cols = {row["name"] for row in conn.execute("PRAGMA table_info(namespaces)").fetchall()}
     if "featured" not in ns_cols:
@@ -370,6 +375,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
     _migrate_0_11_3_trust(conn)
     _migrate_0_17_fact_tables(conn, ver_cols)
     _migrate_0_28_clin_sig(conn)
+    _migrate_0_44_species(conn, ver_cols)
 
     # 0.6.0 namespace membership: seed each existing single-owner namespace as an `owner` member,
     # so the new membership check (which supersedes single-owner) sees no disruption. Idempotent.
@@ -504,6 +510,20 @@ def _migrate_0_28_clin_sig(conn: sqlite3.Connection) -> None:
             "INSERT INTO version_clin_sig(version_id, tier, variants) VALUES (?, ?, ?)",
             [(row["id"], tier, n) for tier, n in clin_sig_rows(row["manifest_json"])],
         )
+
+
+def _migrate_0_44_species(conn: sqlite3.Connection, ver_cols: set[str]) -> None:
+    """Add `versions.species`, the NCBI taxon `?species=` filters on, and fill it from the manifests.
+
+    Nullable with no default: NULL is *cannot say* and matches nothing, where a default of 9606 would make a module
+    of an unknown organism match human. A NULL is read again at every start, because upstream's table of assemblies
+    grows: a build it learns later names a taxon then."""
+    if "species" not in ver_cols:
+        conn.execute("ALTER TABLE versions ADD COLUMN species INTEGER")
+    for row in conn.execute("SELECT id, manifest_json FROM versions WHERE species IS NULL").fetchall():
+        taxon = species(ModuleManifest.model_validate_json(row["manifest_json"])).species
+        if taxon is not None:
+            conn.execute("UPDATE versions SET species = ? WHERE id = ?", (taxon, row["id"]))
 
 
 def _migrate_0_11_3_trust(conn: sqlite3.Connection) -> None:

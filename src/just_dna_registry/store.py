@@ -91,6 +91,7 @@ _FILTERS: dict[str, Callable[[IndexedModule, str], bool]] = {
     "owner": lambda m, v: m.owner == v,
     "license": lambda m, v: m.license == v,
     "genome_build": lambda m, v: m.genome_build == v,
+    "species": lambda m, v: m.species.species is not None and str(m.species.species) == v,
     "category": lambda m, v: v in m.stats.categories,
     "clin_sig": lambda m, v: (m.stats.clin_sig_variant_counts or {}).get(v, 0) > 0,
     "featured": lambda m, v: m.featured or not _flag(v),  # as on the API, `false` does not filter

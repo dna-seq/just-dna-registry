@@ -1,5 +1,37 @@
 # Contract upgrades & the stale-module procedure
 
+## 0.44 — format 0.14 (operator note — one lane, one projection, one sweep per box; rehearsed, not yet run on a box)
+
+A coordinated cut: all three tiers at 0.14.0. A 0.13 reader refuses 0.14 output, so move both boxes, and let clients move, before
+anything is compiled with it: the release, then its sweep, the same night, polygon first (`docs/DECISIONS.md` D1, D10). On the box, from its
+deployment folder, right after the move (a git clone uses `uv run --no-sync registry --mode test|prod`):
+
+```
+registry project-claims
+registry warm-caches --apply --lane gwas_catalog
+registry warm-caches --verify
+registry rederive-signatures
+registry upgrade --dry-run --compile
+registry upgrade --apply
+```
+
+1. **Claims gain their reference allele**: a projection made before 0.44 has none.
+2. **The new lane `gwas_catalog`** (43 MB, published) is what an offline `gwas` pass and `/drafts?source=gwas` read; without it both say so. Both
+   boxes share one cache, so one of them pulls it and verifies the lanes. `gtex_eqtl` (about 1 GB) is read from the hub, so pull it only to
+   answer with the hub down.
+3. **No signature should move**: upstream measured none on its 24 reference modules. The command only reports; if it lists any, run it with
+   `--apply` before the sweep, as in 0.42.
+4. **The sweep** makes one PATCH per module. It re-derives `resolution.csv` where a release corrected it (upstream RM601 in 0.13.0, RM602 in 0.13.1).
+   **It never re-derives `gwas_effects.csv`**, whose order of traits 0.14 corrects (RM607): the author deletes that file and runs `/derived?passes=gwas`
+   again. On 2026-12-25 one polygon test module carried it, `test-sheep/test_hfe_hemochromatosis`, and none on production. The sweep **states `species: 9606`** in each module it re-publishes, except one its author closed, which keeps its
+   closure and the warning `missing_species`.
+   On a box that stores on HuggingFace the sweep makes one commit a module, and so does its revert (0.43.8). HuggingFace limits
+   commits per hour, 100 to 128 by third parties' word, so leave an hour between a sweep of production and its revert.
+
+Rehearsed on 2026-12-25 on copies of both catalogs, on a disk and not on HuggingFace: 66 of 66 polygon modules in 9 minutes and 35 of 35 of
+production's in 66, none refused or held, no signature moved in 449 and 221 versions. 32 and 9 of them are closed and keep the warning.
+`project-claims` took 1 and 5 minutes, and `rederive-signatures`, which reads every version's inputs, 1 and 14.
+
 ## 0.43 — what a module was drafted from (operator note — one command per box; run on 2026-12-24)
 
 No sweep and no new module versions. After the move, on each box, from its deployment folder:

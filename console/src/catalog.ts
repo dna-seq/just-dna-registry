@@ -3,11 +3,11 @@
 import { api, qs, ROUTES, errorText } from "./api";
 import { $, ago, badge, debounce, fmtInt, h, put, servedUrl, spinner } from "./dom";
 import { state } from "./state";
-import type { GroupInfo, ModuleCard, Page, ResolutionInfo } from "./types";
+import type { GroupInfo, ModuleCard, Page, ResolutionInfo, SpeciesInfo } from "./types";
 
 const FILTERS: [string, string][] = [
   ["namespace", "namespace"], ["category", "category"], ["gene", "gene"], ["clin_sig", "ClinVar tier"],
-  ["genome_build", "build"], ["owner", "owner"], ["license", "license"],
+  ["species", "species (taxon id)"], ["genome_build", "build"], ["owner", "owner"], ["license", "license"],
 ];
 const FACT_FILTERS: [string, string][] = [
   ["has_gene_validity", "gene validity"], ["has_clinical_assertions", "clinical assertions"],
@@ -110,12 +110,13 @@ export async function viewCatalog(root: HTMLElement): Promise<void> {
 
   // Facet suggestions are what the loaded page shows: there is no facet-values endpoint, and
   // inventing one here would spend the anonymous search budget on every load.
-  const seen: Record<string, Set<string>> = { category: new Set(), gene: new Set(), clin_sig: new Set(), genome_build: new Set(), owner: new Set(), license: new Set(), namespace: new Set() };
+  const seen: Record<string, Set<string>> = { category: new Set(), gene: new Set(), clin_sig: new Set(), species: new Set(), genome_build: new Set(), owner: new Set(), license: new Set(), namespace: new Set() };
   for (const it of items) {
     Object.entries(it.stats.clin_sig_variant_counts ?? {}).forEach(([tier, n]) => { if (n > 0) seen["clin_sig"]?.add(tier); });
     it.stats.categories.forEach((x) => seen["category"]?.add(x));
     it.stats.genes.forEach((x) => seen["gene"]?.add(x));
     seen["genome_build"]?.add(it.genome_build);
+    if (it.species.species !== null) seen["species"]?.add(String(it.species.species));
     if (it.owner) seen["owner"]?.add(it.owner);
     if (it.license) seen["license"]?.add(it.license);
     seen["namespace"]?.add(it.namespace);
@@ -139,7 +140,8 @@ function cardView(m: ModuleCard): HTMLAnchorElement {
   return h("a", { class: "card", href: moduleHref(m.namespace, m.name) },
     h("div", { class: "flags" },
       m.featured ? badge("info", "featured", "featured by the operators") : null,
-      m.curated ? badge("good", "curated", "has an owner-highlighted review") : null),
+      m.curated ? badge("good", "curated", "has an owner-highlighted review") : null,
+      speciesBadge(m.species)),
     h("div", { class: "head" }, iconTile(m, "icon"),
       h("div", {}, h("div", { class: "title" }, m.title || m.name),
         h("div", { class: "id" }, `${m.namespace}/${m.name}`, m.latest_version ? ` @${m.latest_version}` : ""))),
@@ -154,6 +156,20 @@ function cardView(m: ModuleCard): HTMLAnchorElement {
       m.stars ? h("span", {}, h("b", {}, fmtInt(m.stars)), " ★") : null,
       h("span", { class: "grow" }), trustBadge(m.resolution), h("span", { title: m.updated_at }, ago(m.updated_at))),
   );
+}
+
+/** Which organism, in words. `null` is *cannot say*, never human. */
+export function speciesText(s: SpeciesInfo): string {
+  if (s.species === null) return "unknown";
+  return s.name ?? (s.species === 9606 ? "human" : `taxon ${s.species}`);
+}
+
+/** On a card only where it is not plainly human, so a dog module never passes for a human one. */
+export function speciesBadge(s: SpeciesInfo): HTMLSpanElement | null {
+  if (s.species === 9606) return null;
+  return badge("warn", speciesText(s) === "unknown" ? "species unknown" : speciesText(s),
+    s.species === null ? "the module names no organism and its genome build is not one the format knows: match it against no genome"
+      : `about taxon ${s.species}, not human`);
 }
 
 /** `trusted` is the catalog's verdict about variants.csv only; a table-only module has nothing to

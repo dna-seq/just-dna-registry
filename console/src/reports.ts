@@ -12,11 +12,13 @@ import type { CheckReport, EnrichmentReport, ErrorDetail, ValidationReport, Vers
 // way to tell which lines are theirs goes looking for a mistake that is not there; this is the check
 // renderer's own "unchecked is not clean" rule pointed at the other half of a finding.
 export function findings(
-  report: Pick<ErrorDetail, "errors" | "warnings" | "info"> & { carried?: string[] },
+  report: Pick<ErrorDetail, "errors" | "errors_summary" | "warnings" | "info"> & { carried?: string[] },
 ): HTMLDivElement {
   const out = h("div");
   const carried = new Set(report.carried ?? []);
   for (const e of report.errors ?? []) out.append(h("div", { class: "finding err" }, h("span", { class: "mark" }, "✗"), h("span", {}, e)));
+  const codes = Object.entries(report.errors_summary ?? {});
+  if (codes.length) out.append(h("div", { class: "faint small" }, `error codes: ${codes.map(([code, n]) => `${code} ${n}`).join(", ")}`));
   for (const w of report.warnings ?? []) out.append(carried.has(w)
     ? h("div", { class: "finding info", title: "carried: no edit to the spec clears this" }, h("span", { class: "mark" }, "·"), h("span", {}, w))
     : h("div", { class: "finding warn" }, h("span", { class: "mark" }, "!"), h("span", {}, w)));
@@ -87,7 +89,8 @@ function listOrNone(list: string[]): Child {
 const notChecked = (reason: string | null): [Child, boolean] => (reason ? [badge("warn", reason), true] : ["— (checked)", false]);
 
 // 0.40: dbSNP was out and the history lane gave the state, which may be older. Absent from an older server.
-const byHistory = (s: { live_asked?: boolean | null }): string => (s.live_asked === false ? " (from the history: live dbSNP did not answer)" : "");
+const byHistory = (s: { live_asked?: boolean | null; replayed?: boolean | null }): string =>
+  s.live_asked === false ? " (from the history: live dbSNP did not answer)" : s.replayed ? " (stored earlier, for the dbSNP build in force)" : "";
 
 export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
   const out = h("div", { class: "stack" });
@@ -96,6 +99,10 @@ export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
   if (e.notes.length) out.append(h("div", {}, e.notes.map((x) => h("div", { class: "finding info" }, h("span", { class: "mark" }, "·"), h("span", {}, x)))));
 
   out.append(passBox("Resolution", [
+    // 0.44: another organism. None of these sources was asked, so every zero below means not checked.
+    ...(e.declined ? [["not checked", `species ${e.declined.species}: ${e.declined.source} cover human only`, true] as [string, Child, boolean]] : []),
+    // Beside it, never instead: whether Ensembl's own species was asked where the rsIDs sit (upstream RM683).
+    ...(e.species_link ? [["Ensembl, own species", `${e.species_link.species} on ${e.species_link.genome_build}: ${e.species_link.outcome}${e.species_link.served ? ` (serves ${e.species_link.served})` : ""}`, e.species_link.outcome !== "asked"] as [string, Child, boolean]] : []),
     ["unresolved", listOrNone(e.unresolved), n(e.unresolved) > 0],
     // A key with no position says nothing about whether anybody asked: an unanswered request is not an absence.
     ["unreachable (never answered)", listOrNone(e.unreachable_rsids), n(e.unreachable_rsids) > 0],
@@ -130,6 +137,13 @@ export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
   if (sp) out.append(passBox("Indel spelling", [
     ["judged", fmtInt(sp.checked)], ["could not settle", fmtInt(sp.unknown), sp.unknown > 0],
     ["fills left-aligned", listOrNone(sp.respelled)], ["authored spelling differs", listOrNone(sp.findings), n(sp.findings) > 0],
+  ]));
+  // 0.44: absent from an older server. A reason beside the list means the list is partial, not that it is empty.
+  const del = e.spellable_deletions ?? [];
+  const delUnread = e.spellable_deletions_not_checked ?? null;
+  if (del.length || delUnread) out.append(passBox("Symbolic deletions the reference spells", [
+    ["author as plain alleles", listOrNone(del.map((d) => `${d.chrom}:${d.start} ${d.token} is ${d.ref}>${d.alt}`)), n(del) > 0],
+    ["not all checked", delUnread ?? "—", delUnread !== null],
   ]));
 
   const vrs = e.vrs;
@@ -171,6 +185,9 @@ export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
     ["quotes found", l.quotes_checked === undefined ? `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_authored)} authored` : `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_checked)} checked (${fmtInt(l.quotes_authored)} authored)`],
     ["quotes unchecked", `${fmtInt(l.quotes_unchecked)}${l.quotes_unexamined ? ` (${fmtInt(l.quotes_unexamined)} never read by any run)` : ""}`, l.quotes_unchecked > 0],
     ["full text lacks the quote", listOrNone(l.fulltext_misses ?? []), n(l.fulltext_misses ?? []) > 0],
+    // 0.44: a quote not found on an article with unread files is unchecked. No names is upstream's "not even the list".
+    ["supplementary files unread", listOrNone(Object.entries(l.unread_supplements ?? {}).flatMap(([cite, why]) =>
+      Object.entries(why).map(([reason, files]) => `${cite}: ${reason}${files.length ? ` (${fmtInt(files.length)})` : ""}`))), Object.keys(l.unread_supplements ?? {}).length > 0],
     ["cited by DOI alone", `${fmtInt(l.citations_without_pmid ?? 0)} (${fmtInt(l.quotes_without_pmid ?? 0)} with a quote)`],
     ["DOIs no agency knows", listOrNone((l.doi_citations ?? []).filter((c) => c.exists === false).map((c) => c.doi)), (l.doi_citations ?? []).some((c) => c.exists === false)],
     // A title appears in its own fulltext, so the quote check cannot fail on one: found == authored and nothing was grounded.
@@ -196,7 +213,7 @@ export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
   // 0.40: one authority's snapshot beside the module's claims. `compared: 0` with no difference found nothing out.
   for (const [title, leg] of [["Repeat bands (STRchive)", e.repeat_bands], ["Drug labels", e.drug_labels], ["Variant impact (AlphaGenome AVI)", e.variant_impact]] as const) {
     if (leg) out.append(passBox(title, [["compared", fmtInt(leg.compared), leg.compared === 0], ["differences", listOrNone(leg.findings), n(leg.findings) > 0],
-      ["not comparable", leg.withheld_count > leg.withheld.length ? h("span", {}, `${fmtInt(leg.withheld_count)}, the first `, listOrNone(leg.withheld)) : listOrNone(leg.withheld), leg.withheld_count > 0], ["release", leg.release ?? "—"]],
+      ["not comparable", leg.withheld_count > leg.withheld.length ? h("span", {}, `${fmtInt(leg.withheld_count)}, the first `, listOrNone(leg.withheld)) : listOrNone(leg.withheld), leg.withheld_count > 0], ...(Object.keys(leg.side_counts ?? {}).length ? [["threshold", listOrNone(Object.entries(leg.side_counts).map(([side, count]) => `${side} ${fmtInt(count)}`)), (leg.side_counts.straddles ?? 0) > 0] as Field] : []), ["release", leg.release ?? "—"]],
       { warnings: leg.warnings, unreachable: leg.unreachable, retired: leg.retired, skipped: leg.not_checked ? `not checked: ${leg.not_checked}` : null }));
   }
   const lv = e.litvar;

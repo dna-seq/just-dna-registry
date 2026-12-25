@@ -4,7 +4,7 @@ Exhaustive reference for the registry HTTP API (v1). For the design rationale se
 [SPEC.md](SPEC.md); for the reference client see [CLIENT.md](CLIENT.md). Every route with its client method, on one
 page and held current by a test: [ROUTES.md](ROUTES.md).
 
-- **Normative for:** registry **0.14.x–0.43.x**, API `v1` (0.43 adds no route: `drafted_from` on the module detail, `closed_because` on `/caches`' live legs; 0.42 adds no route: `plan_only` on `POST .../derived`, `written_here` and `drafted_copies` on a detail's checks, `code` on a hint's findings; 0.41 adds no route: `index` on `/health` of a server that stores on HuggingFace, and `start` alone as a key on a lane table with no `chrom`; **0.40 adds one route**, `GET /hint/litvar`, and `repeat_bands`, `drug_labels`, `variant_impact` and `litvar` on the check; `import_notes` on an import; `stale` and `stale_reason` on `GET /caches`; **0.39 adds one route**, `POST /lanes/{lane}/{table}/range`, `unreadable` on `GET /caches`, `rsid_warnings` on the check, `source`, `rsid_live_asked`, `consider`, `starting_here` and `service_error` on the hints; **0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
+- **Normative for:** registry **0.14.x–0.44.x**, API `v1` (0.44 adds no route: `species` on every card, detail and version entry and as a filter of `GET /modules`, `422 species_mismatch`, `409 client_format_too_old`, `errors_summary` beside `errors`, `study=` on `POST .../derived`, `source=gwas` on `POST /drafts`; 0.43 adds no route: `drafted_from` on the module detail, `closed_because` on `/caches`' live legs; 0.42 adds no route: `plan_only` on `POST .../derived`, `written_here` and `drafted_copies` on a detail's checks, `code` on a hint's findings; 0.41 adds no route: `index` on `/health` of a server that stores on HuggingFace, and `start` alone as a key on a lane table with no `chrom`; **0.40 adds one route**, `GET /hint/litvar`, and `repeat_bands`, `drug_labels`, `variant_impact` and `litvar` on the check; `import_notes` on an import; `stale` and `stale_reason` on `GET /caches`; **0.39 adds one route**, `POST /lanes/{lane}/{table}/range`, `unreadable` on `GET /caches`, `rsid_warnings` on the check, `source`, `rsid_live_asked`, `consider`, `starting_here` and `service_error` on the hints; **0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
   /versions` takes a spec as one compressed `archive` part as well as loose `files`, carrying every
   member, logo included, and a second publish of a version that was indexed while it compiled now
   gets `409 version_exists` instead of a `500`. **0.26 adds no route either**: a `429
@@ -116,13 +116,14 @@ use an object.
 | `422` | `invalid_version` | version isn't SemVer `MAJOR.MINOR.PATCH` |
 | `422` | `invalid_install_id` / `invalid_account` | bad proof-of-work / account name at registration |
 | `422` | `lookup_needs_one_key` | `/modules/lookup` got neither or both of `digest`/`signature` |
-| `422` | `{ "error": "<code>", "errors": [...], "warnings": [...], "info": [...] }` | spec/import failure (see below) |
+| `422` | `{ "error": "<code>", "errors": [...], "warnings": [...], "info": [...] }` | spec/import failure (see below); `invalid_spec` and `compile_failed` add `errors_summary: {code: count}` (0.44), the compiler's errors by code |
 | `429` | `rate_limited` | token bucket exhausted. `Retry-After` is the bucket's own refill — seconds until one token is back, so ~720 on the 5/h `enrich` bucket and ~60 on the 60/h `validate` one — and `X-RateLimit-Bucket` names the bucket (both 0.26; through 0.25.2 every `429` said `Retry-After: 60`). The body stays the bare string, so `detail == "rate_limited"` keeps working |
 | `501` | `jwt_disabled` | `POST /auth/tokens` on a server with no `jwt_secret` |
 | `403` | `self_register_disabled` | `POST /auth/register` when the server has it off |
 | `404` | `signing_not_configured` | `GET /pubkey` on a server that does not sign |
 | `503` | `{ "error": "enrichment_unavailable", "missing": [...] }` | `/check` on a server where the enrichment tier cannot run at all (e.g. `just-dna-enricher` not installed). **No `Retry-After`** — retrying does not help until an operator changes the deployment. A *missing snapshot* is **not** this: it degrades with a note in `enrichment.notes`, since an online run resolves via live Ensembl without one |
 | `422` | `license_refused` | `/check?pgx=true&declared_use=commercial` against a source that forbids sale — a contradiction, refused at acquisition, nothing fetched |
+| `422` | `{ "error": "species_mismatch", "passes": [...], "species": 9615, "errors": [...] }` | a pass you named answers for human only and the module states another organism (0.44): an optional `/check` pass, a `/derived` `passes=` command or a `/drafts` source. Nothing ran and no token is spent; ask again without the ones in `passes`. `literature` answers for any organism |
 | `503` | `enrichment_busy` | `/check` while `enrich_max_concurrency` runs are already in flight |
 | `503` | `{ "error": "spec_memory_busy", "errors": [...] }` | a dry run, `/derived` or `/drafts` (0.38.5) while other large specs are being read: their unpacked bytes together would pass `max_inflight_spec_bytes`. Nothing is wrong with the spec and no token is spent; send it again after `Retry-After`. A spec under 1 MiB is never refused this way, and a publish waits instead |
 | `504` | `enrichment_timeout` | `/check` exceeded `enrich_timeout_seconds` |
@@ -231,7 +232,7 @@ never rehearsed.
 ```json
 {
   "valid": true, "strict": true,
-  "errors": [], "warnings": [],
+  "errors": [], "errors_summary": {}, "warnings": [],
   "info": ["dropped registry-owned `module.namespace` (the registry stamps it on publish)"],
   "stats": {"variant_count": 42, "gene_count": 3, "genes": ["…"], "categories": ["…"]},
   "format_version": "0.6.6",
@@ -350,11 +351,15 @@ length cannot separate a 17-word title from a 17-word sentence.
 
 **`?repeat_bands=`, `?drug_labels=`, `?variant_impact=` (0.40)** compare the module's own claims with one
 authority's snapshot: STRchive's repeat bands, the drug labels of five regulators, AlphaGenome's AVI scores. All three
-answer `{release, compared, not_checked, findings, withheld, withheld_count, unreachable, retired, warnings}`. Read `compared` first:
+answer `{release, compared, not_checked, findings, withheld, withheld_count, sides, side_counts, unreachable, retired, warnings}`. Read `compared` first:
 `0` beside empty `findings` found nothing out, and `not_checked` or `warnings` says why. `withheld` is what could not
 be compared, never an absence. `drug_labels` needs `declared_use`, and `commercial` is `422 license_refused`.
-`withheld` lists the first 500 and `withheld_count` counts all. `impact_threshold` (PHRED) makes `variant_impact` name
-the variants whose score is too close to it to decide; the server never asks AlphaGenome's Atlas about them.
+`withheld` lists the first 500 and `withheld_count` counts all. With `impact_threshold` (PHRED), `variant_impact` says in
+`sides` which side each allele is on: `{variant, side, tier, phred_lo, phred_hi, phred}`, `side` being `above`, `below` or
+`straddles` (the stored score is an interval that spans the threshold); `side_counts` counts all, `sides` lists the first
+500 (0.44). A straddling allele is asked of AlphaGenome's Atlas only on `offline=false`, where the operator opened it, and
+under **your own** `declared_use=non_commercial`: with none it stays `not_permitted`, `commercial` is `422 license_refused`,
+and the server's own declaration is never used. At most 20 are asked per request; over that none is.
 **`?litvar=` (0.40, online)** counts papers per locus, for at most 60 rsIDs (over that it asks nothing and says so): `tier`
 is `allele`, `position`, `absent` or `unchecked`, and a position's papers are never the allele's. It is coverage, not
 evidence. None of the four moves `would_publish`.
@@ -441,6 +446,7 @@ the validation findings and decides whether unresolved positions count against `
                   "undecided": [], "single_witness": [], "not_asked": [],
                   "not_checked": "nothing_to_check", "notes": []},
     "spelling": {"checked": 1, "unknown": 0, "respelled": [], "findings": []},
+    "spellable_deletions": [], "spellable_deletions_not_checked": null,
     "ref_mismatches": [], "clin_sig_conflicts": [],
     "clin_sig_not_checked": null, "stale_rsids": [],
     "vrs": {"alleles": 57, "identified": 55, "complete": false,
@@ -502,9 +508,18 @@ gnomAD: alleles it answered with an error, never in `missing`.
 **More siblings since 0.40.** `hla_assignment` (null when the module names no HLA allele): `findings` is the count of
 names deleted or never assigned in `release`, and null, with `skipped` saying why, where nothing was compared.
 `answer_usage` lists, per source and release, the subjects served from this registry's stored answers and those asked
-live. `live_asked` on `stale_rsids` and `rsid_warnings` is `false` when dbSNP did not answer and its history did.
+live. `live_asked` on `stale_rsids` and `rsid_warnings` is `false` when dbSNP did not answer and its history did; `replayed`
+(0.44) beside it is `true` when this registry's stored answer served, for the dbSNP build in force.
 `literature.quotes_checked` is what `quotes_found` is out of; `quotes_unexamined` is the part of `quotes_unchecked` no
 run has read, and `fulltext_misses` the PMIDs whose text was read and lacks the quote.
+`literature.unread_supplements` (0.44), `{citation: {reason: [file, ...]}}`: the check now also looks in an open-access article's
+supplementary files, and these are the ones it did not read. A quote not found on such an article is unchecked, not missing. The
+server reads at most `REGISTRY_LITERATURE_SUPPLEMENT_MAX_BYTES` per article (20 MB unless the operator changed it).
+
+**`spellable_deletions` (0.44)** lists each symbolic deletion (`<DEL:10>`) the reference spells as plain alleles
+(`{chrom, start, token, ref, alt}`), which is what a VCF states and a symbolic allele does not match. Nothing is
+rewritten. When `spellable_deletions_not_checked` is set the list is **partial**: `no_reference` means part of the
+reference could not be read, `unsupported` that none is readable for the module's build.
 
 `would_publish` is the field a CI job should branch on — it is derived server-side so the
 strict-publish contract lives in one place.
@@ -531,7 +546,7 @@ is unchanged, so a client branching on it is unaffected.
 
 The cap counts
 **enrichment subjects**, not `variants.csv` rows: the enricher also asks about `pharm_variants.csv`,
-`haplotypes.csv` and `heteroplasmy.csv`, so a PGx module with no `variants.csv` is not a module with
+`haplotypes.csv`, `haplotype_open_positions.csv` (0.44) and `heteroplasmy.csv`, so a PGx module with no `variants.csv` is not a module with
 nothing to enrich. It is an upper bound — subjects are de-duplicated by `variant_key` downstream, so a
 locus named in three tables counts three times here and is asked once.
 
@@ -598,7 +613,7 @@ point: the module then compiles where it sits. `--out` writes the archive instea
 ### 29b. `POST /api/v1/drafts?source=…`  *(bearer)*
 Append drafted rows to an uploaded spec, from a source this deployment holds a snapshot for.
 
-`source` is one of `clinvar`, `pubmind`, `civic`, `mitomap-miss`, `clinpgx`, `cpic`, `strchive` —
+`source` is one of `clinvar`, `pubmind`, `civic`, `mitomap-miss`, `clinpgx`, `cpic`, `strchive`, `gwas` (0.44, below) —
 the enricher's own `draft-panel --source` vocabulary with its three standalone drafting commands
 folded in. Multipart, both wire forms. Returns `application/gzip` of the drafted tree with
 `draft-report.json` at its root.
@@ -643,6 +658,13 @@ drafter would make the box a free panel generator whose licence acceptance belon
 
 `registry-client draft <spec_dir> --source clinvar -g F5` unpacks the result over the spec directory
 and prints what was appended, what was already there, and what differs and was left alone.
+
+**`source=gwas` (0.44)** takes exactly one `gene` or one `trait` (an ontology id, matched exactly), and `include_flank`, `max_p` and
+`max_variants` (default 200; `422 max_variants_over_limit` past `REGISTRY_ENRICH_MAX_VARIANTS`). It reads the `gwas_catalog` lane and writes two
+tables: `variants.csv` rows holding an rsID and its gene, and `gwas_effects.csv`. The report gains
+`gwas_effects: {dataset, rows, without_association, error, drawn}`: `rows` is the whole table, any the upload held included; `rows: null` is not run (a dry run, or nothing drawn), and `error` is a
+failure after `variants.csv` was written. `warnings` says which associations drafted nothing. More than one gene, both, or neither is
+`422 gene_count`; more variants than `max_variants` is `422 draft_failed` with the count, nothing written.
 
 ### 29c–g. `/api/v1/hint/*`
 The enricher's authoring lookups, answered from this deployment's snapshots. Named `hint`, not
@@ -724,7 +746,8 @@ field the enricher reports survives but those the table names:
 | `VariantHint.snapshots` (label → path) | *(dropped)* | the one field carrying paths; upstream built it to be droppable |
 | `OldAssemblyHint.recovery` (an `RsidRecovery`) | its fields, inlined | same reason as `rsid_status` |
 | `VariantHint.source` | `source` | the link that placed the variant |
-| `RsidStatus.live_asked` | `rsid_live_asked` | since 0.39: whether dbSNP was asked live, or a snapshot spoke. `true` can also be an answer this server stored earlier and replayed (upstream RM633, fixed in their 0.14), so it does not date the answer |
+| `RsidStatus.live_asked` | `rsid_live_asked` | since 0.39: whether dbSNP was asked live, or a snapshot spoke. `true` includes an answer this server stored earlier; `rsid_replayed` tells the two apart |
+| `RsidStatus.replayed` | `rsid_replayed` | since 0.44: `true`, this server's stored answer for the dbSNP build in force; `false`, asked now; `null`, no completed live batch, or it cannot be said |
 | `TraitStatus.consider` | `consider` | since 0.39: an obsolete term's candidates to review, never a successor |
 | `RsidRecovery.starting_here` | `starting_here` | since 0.39: records at this position with other alleles, never candidates |
 | `RsidRecovery.service_error` | `service_error` | since 0.39: the GRCh37 service's own error, scrubbed of paths |
@@ -801,6 +824,7 @@ arrive by and the reason it has not.
      "release": "clinvar_2026-06-27", "release_unreadable": false,
      "route": "pullable", "route_reason": null, "build_command": "clinvar build",
      "licence_gated": false, "licence_skip": null,
+     "licence": [{"source": "clinvar", "license": "…", "attribution": "…", "…": "…"}], "licence_reason": null,
      "read_here": true,
      "readers": ["publish", "check: resolution", "proxy: derived", "proxy: hints", "proxy: drafts",
                  "builds: mitomap_miss"],
@@ -847,6 +871,8 @@ question a publisher has after a `/check` reported a source skipped.
   personal key, terms nobody publishes, a permission never established, a snapshot another tier
   cuts. Never a sentence written here, because a red cross an operator cannot act on is worse than
   no field.
+- **`licence` and `licence_reason` (0.44)** state the terms of each source the lane is read under, or why none is
+  stated; the same two fields as on the lane routes. `licence_gated` says only whether a declared use is asked for.
 - **`licence_skip` is the other half of "not provisioned".** A licence-gated lane under a
   `declared_use` that declines it will never arrive from a pull however many times one is run. That
   is a different instruction from *nobody has pulled it yet*, and it is computed with the enricher's
@@ -890,7 +916,7 @@ question a publisher has after a `/check` reported a source skipped.
 ### 2. `GET /api/v1/modules`
 List/search the catalog (one **card** per module, its latest non-yanked version).
 
-Query params: `q` (title/description substring), `category`, `gene`, `genome_build`, `owner`,
+Query params: `q` (title/description substring), `category`, `gene`, `genome_build`, `species`, `owner`,
 `license` (exact facet matches), `namespace` (restrict to one namespace), `featured` (`true` →
 only featured), `include_blacklisted` (`true` → include hidden namespaces), `group` (a tab preset —
 see below), `sort` = `name` (default) | `downloads` | `recent` | `stars` | `popular`, plus `page`,
@@ -914,6 +940,22 @@ modules whose **current** version has at least one variant in that tier, from
 compiled before 0.8 was **not counted** and never matches, so absent from the result is not the same as
 having none; its card's `stats.clin_sig_variant_counts` is `null`. An unknown tier is
 `422 {"error": "invalid_clin_sig"}`, naming the tiers.
+
+**The organism filter (0.44, format 0.14)**: `species=<NCBI taxon id>` (9606 human, 9615 dog) keeps modules whose **current**
+version is about that organism, as its card's `species.species` says. A module whose organism cannot be said (`null`)
+matches no taxon, human included. A taxon that is not a number is a `422`.
+
+**A client older than format 0.14** (by its `X-Format-Version`) is listed human modules only, because its format drops a
+manifest's species without a word. Every read under `/modules/{ns}/{name}` answers it `409 {"error": "client_format_too_old"}`
+for a module not known to be human. A request with no `X-Format-Version` is served, with the species beside the module.
+
+**`enrichment.species_link` on `/check` (0.44)**: `{species, genome_build, served, outcome}` beside `declined`, when Ensembl serves the
+module's own species: `asked`, `other_build`, `not_asked` or `unreachable`. `null` for a human module, a species Ensembl does not serve, or no
+rsID without a position.
+
+**`enrichment.declined` on `/check` (0.44)**: `{pass_name, source, species}` when the module states an organism `enrich` has no source
+for. None was asked, so every empty list in that report means *not checked*, positions excepted where `species_link` says `asked`.
+`null`: they were asked.
 
 There is no `verification` filter and there will not be one — see *ModuleDetail*.
 
@@ -1551,7 +1593,9 @@ licence** (S43, corrected in 0.38.6; this paragraph said "licence record" until 
 has two histories: a licence that refuses no declared use (ClinVar, MITOMAP, CIViC, STRchive, gnomAD
 constraint under CC0, CC BY or public domain), or no terms stated (`mane` and `acmg`, whose `unpublished`
 says redistribution was never established). It is never "unrestricted" and never "no licence": a CC BY
-lane's attribution duty holds although `terms` is `null`, and the licence itself is not served yet. The
+lane's attribution duty holds although `terms` is `null`. **The licence itself is `licence` since 0.44**: a list with
+each source's terms record (a lane joined over two sources has two), or `[]` with upstream's reason in
+`licence_reason`. For Ensembl it is the core's; a group of its snapshot can carry terms of its own. The
 terms bind what a caller does with the rows; honouring them is the caller's. An older server omits both
 keys. (The ruling is requirement 2 of the 0.30 section of ROADMAP.md.)
 
@@ -1576,16 +1620,17 @@ with or without the `chr` prefix on every lane, positions exactly. `POST` answer
 the compare applied, in words, so a short answer can be told from an absent one. Through 0.34 every cell compared
 exactly. An older server omits it.
 
-`200 → {"lane", "table", "served_from", "rows": [...], "truncated", "terms", "unpublished", "release",
-"release_unreadable", "revision", "compares"}`. Errors: `404 unknown_lane`,
-`404 unknown_table`, `404 lane_not_available`, `422 lane_needs_keys`, `422 unknown_key`,
+`200 → {"lane", "table", "served_from", "rows": [...], "truncated", "terms", "licence", "licence_reason",
+"unpublished", "release", "release_unreadable", "revision", "compares"}`. Errors: `404 unknown_lane`,
+`404 unknown_table`, `404 lane_not_available` (also a lane upstream has registered and not published), `503 lane_unreachable`
+(0.44: the hub did not answer), `422 lane_needs_keys`, `422 unknown_key`,
 `422 position_needs_both`, `422 too_many_keys`, `422 remote_needs_position`, `429`. Client:
 `RegistryClient.lane_tables(lane)`, `lane_rows(lane, table, keys)`; `registry-client lanes LANE`,
 `registry-client lane-rows LANE TABLE --key column=value`.
 
 **`POST .../derived` gains `passes=`** (repeatable; 0.30): upstream's derived-table passes by their
 command names (`gwas`, `opentargets enrich`, `assertions`, `frequencies`, `gene-metrics`, `dosage`,
-`gene-validity`, `strchive-validity` (0.36), `ld-pairs`, `literature`, `alphagenome expression`), run after
+`gene-validity`, `strchive-validity` (0.36), `ld-pairs`, `literature`, `alphagenome expression`, `gwas-summary-stats` (0.44)), run after
 `enrich`, each on its own;
 `check.json` gains `passes: [{command, status: ran|skipped|unavailable|retired|failed|planned, detail, tables}]`
 (`retired` since 0.40: the source closed the endpoint, so upgrade the enricher rather than re-run).
@@ -1596,7 +1641,12 @@ allowance). gnomAD's legs need `REGISTRY_HINT_ALLOW_GNOMAD`; `alphagenome expres
 `REGISTRY_PROXY_ALPHAGENOME_MAX_BP` bases). Errors added: `422 unknown_pass`, `422 expression_needs_interval`,
 `422 expression_interval_too_large`. `plan_only=true` (0.42) answers that pass with status `planned` and what the
 interval would cost: nothing is asked or charged, and any interval size is accepted (`422 plan_needs_expression` without
-that pass). `GET /caches` gains each lane's `proxied` (`local`, `remote`,
+that pass). Its entry's `would_refuse` (0.44) is the `error` the same request gets without `plan_only`, or `null` when it would run. `gwas-summary-stats` (0.44) reads the GWAS Catalog studies named by `study` (repeatable, `GCST[0-9]+`), `offline=false` only, and
+writes `gwas_summary_stats.csv`: `422 summary_stats_needs_studies` without a study, with something else in its place, or with a study and no
+such pass; `422 summary_stats_too_large` past `REGISTRY_GWAS_SUMMARY_STATS_MAX_STUDIES` or `..._MAX_LOOKUPS` (studies times the module's
+variants). `gwas` offline answers from the `gwas_catalog` lane (0.44). For a module about an animal, `offline=false` also lets `enrich` ask
+Ensembl's own species for positions, charged to `ensembl` per rsID, `422 too_many_variants` past `REGISTRY_ENRICH_MAX_VARIANTS` (0.44; `check.json`'s `enrichment.species_link`).
+`GET /caches` gains each lane's `proxied` (`local`, `remote`,
 `unavailable`).
 
 ---
@@ -1676,12 +1726,13 @@ Each claim carries `module`, `version`, `kind` (`weight`, `pharm`, `heteroplasmy
 `neutral`, or null: not comparable; from `direction`, else an older module's `state`, never a weight's sign),
 `weight` (per-module scale, never comparable across modules), `trait_efo_id`, `clin_sig`, `gene`, and
 `haplotype` (0.32: a haplotype row's name, `*4`, `e4`; null for other kinds, and for a version projected
-before 0.32 until `registry project-claims` re-projects it).
+before 0.32 until `registry project-claims` re-projects it). `ref` (0.44) is the row's reference allele, null where the row has no
+position or was projected before 0.44: at a site with an insertion and a deletion, never match on rsID and genotype without it.
 
 **`conflicts`** is a fact about two modules' statements, never a verdict: a pair is listed only when two
 different modules give the **same effect allele**, genotype and non-null trait opposite directions. Every
 other pair is counted in `incomparable` by reason (`no_trait`, `other_trait`, `other_effect_allele`,
-`allele_not_orientable` for a possible strand flip, `no_effect_allele_or_direction`, `other_build`), beside
+`allele_not_orientable` for a possible strand flip, `no_effect_allele_or_direction`, `other_build`; 0.44: `other_reference_allele`, `no_reference_allele`), beside
 `compared`. **`not_projected`** counts visible modules with no recorded claims yet: their silence is not
 agreement. `?pgs_id=` on `GET /modules` keeps modules whose current version names that PGS Catalog score.
 Client: `RegistryClient.variant_claims(key)`, `gene_claims(symbol)`, `list_modules(pgs_id=)`;
@@ -1703,7 +1754,7 @@ snapshots: `upgrade`, `replay-upgrade`, `revalidate`, `warm-caches`. A run of an
   is the sweep keyed rather than worded: `counts` (modules per status), `problems` and `warnings` (the
   summary lines the terminal printed), `logged_warnings` (records upstream logged, by logger), and
   `items`, one per module: `label`, `status`, `code`, `problem_type`, `head`, `detail[]`,
-  `warnings_summary`, `online_subjects`. Kept for sweeps from 0.28.3 on; an earlier run has `sweep: null`
+  `warnings_summary`, `errors_summary` (0.44: a refused module's errors by code), `online_subjects`. Kept for sweeps from 0.28.3 on; an earlier run has `sweep: null`
   and the same blocks in its log.
 - **`GET /admin/runs/{run_id}/log`** → `text/plain`, the whole `run.log`, or its last `tail` lines.
 
@@ -1807,7 +1858,7 @@ spec fails the current contract. `false` there never means current.
 
 ### ModuleCard
 `namespace, name, title, description, icon, icon_set, color, logo_url, latest_version, genome_build,
-license, owner, stats: CardStats, downloads, stars, views, created_at, updated_at, starred_by_me,
+species: SpeciesInfo, license, owner, stats: CardStats, downloads, stars, views, created_at, updated_at, starred_by_me,
 featured, review_count, avg_rating, curated, author_funding_url, org_funding_url`. `stars`/`views`
 are counters; `starred_by_me` is true only when the request carried a bearer for an account that
 starred the module; `created_at` is the first-publish time, `updated_at` advances on every republish.
@@ -1828,8 +1879,14 @@ detail/manifest it's the full list. `clinvar_count`, `pathogenic_count` and `ben
 distinct-variant count, zeros included, or `null` for a version compiled before 0.8 (the manifest spells
 that `{}`: not counted, never zero of each).
 
+### SpeciesInfo (0.44)
+`species` (NCBI taxon id or `null`), `name` (the author's label or `null`), `source`: `stated` (the module names it),
+`pre_0_14_default` (compiled before format 0.14 and silent, so human), `genome_build` (read off a build the format knows) or
+`unknown`. `null` means it cannot be said: match such a module against no genome. Read a `source` you do not know as a
+later format's.
+
 ### VersionSummary
-`version, artifact_digest, content_signature, compile_success, yanked, signed, needs_upgrade,
+`version, artifact_digest, content_signature, genome_build, species: SpeciesInfo, compile_success, yanked, signed, needs_upgrade,
 downloads, created_at, changelog, manifest_url, resolution: ResolutionInfo, toolchain,
 digest_moved_by_toolchain`. `downloads` is the per-version download count. `toolchain` is
 `compilation.toolchain` (format 0.8: `{"python": …, "polars": …}`), `null` before 0.8.
@@ -1902,11 +1959,18 @@ reads as confidence, which is why it is never rendered alone.
 `verification: {closed, closed_at, closed_by, producer, produced_at, checks[]} | null` — whether
 anything the module asserts was ever *checked* (RM45). Each entry of `checks` is
 `{check, subjects, findings, skipped, detail, source, release, checked_at, checked_source,
-witness_source, independence, undecided, drafted_copies, agreement_is_evidence, written_here}`, where `skipped: null` means the
+witness_source, independence, undecided, drafted_copies, missing_ref_count, agreement_is_evidence, written_here}`, where `skipped: null` means the
 check ran; `subjects: 0` beside a reason is *not* the same statement as `subjects: 0` without one.
 
 `drafted_copies` (0.42, format 0.13) counts the rows left out of the comparison because they were copied from the release
 they would be compared with, outside `subjects`: `0` is none, `null` is not reported.
+
+`missing_ref_count` (0.44, format 0.14) stands on `reference_allele` alone: the located rows that state no reference base,
+outside `subjects`. With `skipped: nothing_to_check` it says that no row stated one. `null` is not reported, never `0`.
+
+`latest_manifest.compilation.diplotype_pairs` (format 0.14) is upstream's, unprojected: per gene, `total` distinct diplotype pairs and
+how many are `placeable` from the module's files alone. A reader that takes the reference base from the VCF can place more. The key is
+absent on a module with no `diplotypes.csv` and on one compiled before 0.14.
 
 `written_here` is ours (0.42): `true` when this registry's own enrichment run wrote that whole record, `false` when
 it arrived with the uploaded spec and is the publisher's word, `null` when it was not recorded, which is a version

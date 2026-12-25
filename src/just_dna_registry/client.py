@@ -405,6 +405,7 @@ class RegistryClient:
         category: str | None = None,
         gene: str | None = None,
         genome_build: str | None = None,
+        species: int | None = None,
         owner: str | None = None,
         license: str | None = None,
         namespace: str | None = None,
@@ -438,10 +439,13 @@ class RegistryClient:
         `clin_sig` (0.28) keeps modules whose current version has variants in that ClinVar tier,
         counted over `variants.csv` by a format-0.8 compile; a module compiled earlier was not counted
         and never matches. An unknown tier is `422 invalid_clin_sig`, naming the tiers.
+
+        `species` (0.44) keeps modules about one organism, by NCBI taxon id. One whose organism cannot be said matches
+        no taxon, human included. Each card's `species` says which it is and where that was read.
         """
         params: dict[str, Any] = {
             "q": q, "category": category, "gene": gene, "genome_build": genome_build,
-            "owner": owner, "license": license, "namespace": namespace, "featured": featured,
+            "species": species, "owner": owner, "license": license, "namespace": namespace, "featured": featured,
             "include_blacklisted": include_blacklisted, "group": group,
             "has_gene_validity": has_gene_validity,
             "has_clinical_assertions": has_clinical_assertions,
@@ -871,6 +875,10 @@ class RegistryClient:
         max_citations: int | None = None,
         min_confidence: int | None = None,
         min_evidence_level: str | None = None,
+        trait: str | None = None,
+        include_flank: bool = False,
+        max_p: float | None = None,
+        max_variants: int | None = None,
         declared_use: str | None = None,
         dry_run: bool = False,
         pack: bool = False,
@@ -879,8 +887,12 @@ class RegistryClient:
         """Draft spec rows from a source the registry holds a snapshot for. Returns a `.tar.gz`.
 
         `source` is one of `clinvar`, `pubmind`, `civic`, `mitomap-miss`, `clinpgx`, `cpic`,
-        `strchive`. Ask `cache_status()` which of those this deployment can actually serve — a lane it
+        `strchive`, `gwas`. Ask `cache_status()` which of those this deployment can actually serve — a lane it
         does not hold comes back `503 snapshot_unavailable` naming the lane.
+
+        `source="gwas"` (0.44) starts a module from exactly one `gene` or one `trait` (`EFO_0004611`): an rsID per row
+        of `variants.csv`, and the published effects in `gwas_effects.csv`. `include_flank` adds variants beside the
+        gene, `max_p` leaves weaker associations out, and over `max_variants` (200) nothing is written.
 
         **What comes back will not validate yet, by design.** Drafted rows carry a placeholder wherever
         only a curator can decide the value, so the tree needs exactly the judgement a machine must not
@@ -902,7 +914,8 @@ class RegistryClient:
             ("clin_sig", list(clin_sig)), ("population", population),
             ("min_review_stars", min_review_stars), ("max_citations", max_citations),
             ("min_confidence", min_confidence), ("min_evidence_level", min_evidence_level),
-            ("declared_use", declared_use),
+            ("trait", trait), ("include_flank", include_flank or None), ("max_p", max_p),
+            ("max_variants", max_variants), ("declared_use", declared_use),
         ):
             if value not in (None, []):
                 params[name] = value
@@ -928,6 +941,7 @@ class RegistryClient:
         start: int | None = None,
         end: int | None = None,
         plan_only: bool = False,
+        study: Sequence[str] = (),
     ) -> bytes:
         """Enrich a spec on the server and get its `derived/` tables back as a `.tar.gz`.
 
@@ -945,10 +959,13 @@ class RegistryClient:
         By default it runs what a publish runs, not what `check()` runs. **`passes` (0.30)** adds upstream's
         other derived-table passes by their command names (`gwas`, `opentargets enrich`, `assertions`,
         `frequencies`, `gene-metrics`, `dosage`, `gene-validity`, `strchive-validity` (0.36), `ld-pairs`,
-        `literature`, `alphagenome expression`); `check.json`'s `passes` says what each did. `offline=True` answers from
+        `literature`, `alphagenome expression`, `gwas-summary-stats` (0.44)); `check.json`'s `passes` says what each did. `offline=True` answers from
         the server's snapshots only (free); `offline=False` lets a pass's live leg run, charged to you per
         upstream. `alphagenome expression` scores one gene interval (`gene`, `chrom`, `start`, `end`) and
         only where the operator turned it on; `plan_only=True` (0.42) says what it would cost and asks nothing.
+        `gwas-summary-stats` reads the GWAS Catalog studies named in `study` (`GCST90448601`), live only.
+        For a module about an animal, `offline=False` also places its rsIDs through Ensembl's own species (0.44); copy the
+        positions from `resolution.csv` into `variants.csv`, since the compiler does not apply them.
 
         `spec_dir` may be a directory or a `.tar.gz`/`.zip`; `pack=True` compresses a directory
         client-side. With `dest`, the archive is written there as well as returned.
@@ -961,6 +978,7 @@ class RegistryClient:
                 params.append((key, value))
         if plan_only:  # sent only when asked, so an older server is not handed a word it ignores
             params.append(("plan_only", "true"))
+        params += [("study", s) for s in study]
         resp = self._http.post(
             f"/modules/{namespace}/{name}/derived",
             files=spec_upload(spec_dir, pack=pack),
@@ -1357,7 +1375,7 @@ class RegistryClient:
     def lane_tables(self, lane: str) -> dict:
         """What one snapshot lane holds (0.30): its tables and the key columns each answers by, and
         `served_from` (`local`, or `remote:<repo>` when this server reads the lane's published repo).
-        Since 0.32 also the lane's `terms` and `unpublished`, and since 0.33 `release`, `release_unreadable`
+        Since 0.32 also the lane's `terms` and `unpublished`, since 0.44 its `licence` and `licence_reason`, and since 0.33 `release`, `release_unreadable`
         and `revision`, as on `lane_rows`."""
         return self._json(self._http.get(f"/lanes/{lane}"))
 
@@ -1391,6 +1409,7 @@ class RegistryClient:
         published repo when the server does not hold it. Since 0.32 the answer carries the lane source's
         `terms` (upstream's declared-use gate in licence fields; `null` = no gate, never "unrestricted") and `unpublished`
         (upstream's reason no snapshot is published, e.g. `refused: ...`); absent from an older server. Since
+        0.44 `licence` lists each source's own terms (or `licence_reason` says why none is stated). Since
         0.33 it says which release it read: `release` (the lane's label, as `caches` reads it; it names a
         release, never the bytes), `release_unreadable`, and `revision`, the hub commit a remote read was read
         at in full (`null` for the server's own copy)."""

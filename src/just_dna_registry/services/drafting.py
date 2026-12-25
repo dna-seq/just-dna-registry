@@ -34,6 +34,7 @@ install, and would put the network tier one import away from `services/publish`,
 already imports from. A test asserts the laziness rather than trusting the comment.
 """
 
+import csv
 import io
 import json
 import tarfile
@@ -47,6 +48,7 @@ from just_dna_format.vocab import TEMPLATE_PLACEHOLDER
 
 from just_dna_registry.config import Settings
 from just_dna_registry.services.enrich import cache_lanes, enricher_available, lane_presence, shared_sequences
+from just_dna_registry.services.hints import HintScrubber
 from just_dna_registry.services.publish import PublishError, normalize_spec
 from just_dna_registry.specfiles import DRAFT_REPORT_FILE
 
@@ -62,6 +64,7 @@ _SOURCE_ERRORS: dict[str, tuple[str, str]] = {
     "clinpgx": ("just_dna_enricher.clinpgx_draft", "ClinPgxEnrichmentError"),
     "cpic": ("just_dna_enricher.pgx_draft", "CpicError"),
     "strchive": ("just_dna_enricher.strchive_draft", "StrchiveDraftError"),
+    "gwas": ("just_dna_enricher.gwas_draft", "GwasDraftError"),
 }
 
 #: What **every** drafter can raise regardless of source, which is the half a per-source list misses.
@@ -103,7 +106,7 @@ def draft_errors(source_name: str) -> tuple[type[Exception], ...]:
 class DraftRequest:
     """One drafting call, with every parameter any source could want.
 
-    A union rather than seven models, because the route is one route. The guard that keeps that
+    A union rather than a model per source, because the route is one route. The guard that keeps that
     honest is `DraftSource.params`: a parameter that means nothing for the chosen source is a `422`,
     never silently dropped — a dropped `min_evidence_level` produces a draft answering a different
     question from the one asked, which is "unchecked is not clean" wearing a different hat.
@@ -119,6 +122,10 @@ class DraftRequest:
     max_citations: int | None = None
     min_confidence: int | None = None
     min_evidence_level: str | None = None
+    trait: str | None = None
+    include_flank: bool = False
+    max_p: float | None = None
+    max_variants: int | None = None
     declared_use: str = "unstated"
     dry_run: bool = False
     #: `{lane: resolved path}` for the lanes this source declared. Filled by `run_draft`, never
@@ -135,7 +142,8 @@ class DraftSource:
     #: Lanes that must be on disk. Absence is a `503 snapshot_unavailable` naming the lane — never
     #: `enrichment_unavailable`, which means the tier is not installed at all.
     lanes: tuple[str, ...]
-    #: `one` · `many` · `optional`. CPIC drafts a single gene per call and the others take a panel.
+    #: `one` · `many` · `optional` · `one_or_trait`. CPIC drafts a single gene per call, the GWAS Catalog one gene or
+    #: one trait, and the others take a panel.
     genes: str
     #: Every request parameter this source reads, beyond `genes`. Anything else sent with it is a 422.
     params: frozenset[str]
@@ -234,8 +242,27 @@ def _strchive(request: DraftRequest) -> Any:
     )
 
 
+#: Upstream's own default (`gwas_draft.DEFAULT_MAX_VARIANTS`, held equal by a test): named here so the route can lower it.
+DEFAULT_GWAS_VARIANTS = 200
+
+
+def _gwas(request: DraftRequest) -> Any:
+    from just_dna_enricher.gwas_draft import draft_from_gwas
+
+    # It writes two tables: the stubs, and through upstream's own `gwas` pass `gwas_effects.csv`, both read off the
+    # lane it is handed, so nothing is asked live. It never fills a genotype, a state or a conclusion.
+    return draft_from_gwas(
+        request.spec_dir,
+        gene=request.genes[0] if request.genes else None, trait=request.trait,
+        include_flank=request.include_flank, max_p=request.max_p,
+        max_variants=request.max_variants if request.max_variants is not None else DEFAULT_GWAS_VARIANTS,
+        reference=request.snapshots["gwas_catalog"],
+        declared_use=request.declared_use, dry_run=request.dry_run,
+    )
+
+
 #: Every source this endpoint offers, under the spelling the enricher's own `draft-panel --source`
-#: uses, with its three standalone commands folded in beside them.
+#: uses, with its standalone commands folded in beside them (`draft-gwas` is `gwas`).
 DRAFT_SOURCES: dict[str, DraftSource] = {
     "clinvar": DraftSource(
         name="clinvar", lanes=("clinvar",), genes="many",
@@ -265,11 +292,16 @@ DRAFT_SOURCES: dict[str, DraftSource] = {
     "cpic": DraftSource(
         name="cpic", lanes=("cpic",), genes="one",
         params=frozenset({"drugs", "alleles", "population"}),
-        run=_cpic, produces=("haplotypes.csv", "allele_function.csv", "diplotypes.csv"),
+        run=_cpic, produces=("haplotypes.csv", "haplotype_open_positions.csv", "allele_function.csv", "diplotypes.csv"),
     ),
     "strchive": DraftSource(
         name="strchive", lanes=("strchive",), genes="optional", params=frozenset(),
         run=_strchive, produces=("repeat_alleles.csv",),
+    ),
+    "gwas": DraftSource(
+        name="gwas", lanes=("gwas_catalog",), genes="one_or_trait",
+        params=frozenset({"trait", "include_flank", "max_p", "max_variants"}),
+        run=_gwas, produces=("variants.csv", "gwas_effects.csv"),
     ),
 }
 
@@ -370,7 +402,7 @@ def resolve_snapshots(source: DraftSource, settings: Settings) -> dict[str, Path
 def check_params(source: DraftSource, sent: set[str]) -> None:
     """Refuse a parameter the chosen source does not read, rather than dropping it.
 
-    One route over seven drafters means a union of parameters, and a union silently ignored is a
+    One route over eight drafters means a union of parameters, and a union silently ignored is a
     draft answering a different question from the one asked. `genes` is handled separately because
     every source takes it, in one of three arities.
     """
@@ -386,12 +418,19 @@ def check_params(source: DraftSource, sent: set[str]) -> None:
         )
 
 
-def check_genes(source: DraftSource, genes: Sequence[str]) -> None:
-    """`one` / `many` / `optional`, refused up front rather than as an IndexError in an adapter."""
+def check_genes(source: DraftSource, genes: Sequence[str], trait: str | None = None) -> None:
+    """`one` / `many` / `optional` / `one_or_trait`, refused up front rather than as an IndexError in an adapter."""
     if source.genes == "one" and len(genes) != 1:
         raise PublishError(
             "gene_count",
             errors=[f"?source={source.name} drafts one gene per call, got {len(genes)}"],
+            extra={"source": source.name},
+        )
+    if source.genes == "one_or_trait" and (len(genes) > 1 or bool(genes) == bool(trait)):
+        raise PublishError(
+            "gene_count",
+            errors=[f"?source={source.name} drafts from one gene or one trait per call, got {len(genes)} gene(s) and "
+                    f"{'a' if trait else 'no'} trait"],
             extra={"source": source.name},
         )
     if source.genes == "many" and not genes:
@@ -430,21 +469,39 @@ def run_draft(
 
         request.spec_dir = spec_dir
         request.snapshots = snapshots
+        scrub = HintScrubber.build(settings)
         try:
             result = source.run(request)
-        except draft_errors(source_name) as exc:
+        except (*draft_errors(source_name), UnicodeDecodeError, csv.Error) as exc:
             # A refusal the caller can act on, reported as one. Without this the endpoint answered a
             # mid-authoring `module_spec.yaml` with a traceback, which is the shape CLAUDE.md records
             # for `/check` before enricher 0.6.2: an endpoint whose contract is to report, failing.
             raise PublishError(
                 "draft_failed",
-                errors=[str(exc)],
+                # The temporary folder's own path is in some of these sentences and is nobody's business outside.
+                # So are this box's snapshot folders, which a lane that cannot be read names.
+                errors=[scrub.text(str(exc).replace(f"{spec_dir}/", ""))],
                 extra={"source": source.name, "error_type": type(exc).__name__},
             ) from exc
         return _pack(
             spec_dir, source, result, snapshots, request,
-            info=normalization.info, warnings=normalization.warnings,
+            info=normalization.info, warnings=normalization.warnings, scrub=scrub.text,
         )
+
+
+def _gwas_effects(result: Any, scrub: Callable[[str], str]) -> dict[str, Any]:
+    """The GWAS drafter's second table, which no `DraftReport` counts: upstream's `gwas` pass wrote it after the stubs.
+
+    `error` is set when the stubs were written and that pass then failed, which upstream reports and never raises.
+    `rows` is the whole table, any the upload already held included. `rows: null` is the pass not having run (a dry run, or nothing drawn), never zero rows."""
+    ran = result.effects
+    return {
+        "dataset": result.dataset,
+        "rows": None if ran is None else len(ran.rows),
+        "without_association": [] if ran is None else list(ran.missing),
+        "error": None if result.effects_error is None else scrub(result.effects_error),
+        "drawn": dict(result.drawn),
+    }
 
 
 @dataclass
@@ -468,6 +525,7 @@ def _pack(
     *,
     info: list[str],
     warnings: list[str],
+    scrub: Callable[[str], str],
 ) -> DraftArchive:
     """Tar the drafted tree with the report beside it.
 
@@ -520,7 +578,8 @@ def _pack(
         "folded_variants": getattr(result, "folded_variants", None),
         "folded_studies": getattr(result, "folded_studies", None),
         "panel_provenance": panel.model_dump(mode="json") if panel is not None else None,
-        "warnings": list(getattr(result, "warnings", [])),
+        # The GWAS drafter's own words are `notes`: each says why associations drafted nothing (0.44).
+        "warnings": [scrub(said) for said in (*getattr(result, "warnings", []), *getattr(result, "notes", []))],
         "normalized": list(info),
         "normalization_warnings": list(warnings),
         # Fixed, not derived by running `validate`: the placeholder guarantees the answer, and
@@ -556,6 +615,8 @@ def _pack(
     brackets = getattr(result, "withheld_brackets", None)
     if brackets is not None:
         report["withheld_brackets"] = dict(brackets)
+    if hasattr(result, "effects_error"):
+        report["gwas_effects"] = _gwas_effects(result, scrub)
     if (withheld or {}).get(NOT_CONSULTED):
         report["next_step"] += (
             f" {withheld[NOT_CONSULTED]} more row(s) were held back because this server asks no live registry when it "

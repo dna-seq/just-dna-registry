@@ -1,6 +1,6 @@
 [project]
 name = "just-dna-registry"
-version = "0.43.8"
+version = "0.44.0"
 description = "Reference client (and optional server) for the just-dna annotation module registry"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -126,7 +126,10 @@ dependencies = [
     # minor is an adoption release of ours, because a client and a server must speak one contract.
     # **0.13.1, all three** (0.43.4), the hard kind on the enricher: the Atlas interval we bound is inclusive from it (RM659).
     # The other two move because its own floors do; no reader of 0.13.0 output refuses 0.13.1's.
-    "just-dna-format~=0.13.1",
+    # **0.14.0, all three** (0.44.0), the hard kind: a 0.13 reader refuses 0.14 output through new warning codes
+    # (`missing_species` on nearly every module), `quote_source=supplement` and phase `trans`, and drops a module's
+    # species without a word, so the server, `registry-client` and the console move together.
+    "just-dna-format~=0.14.0",
 ]
 
 [project.optional-dependencies]
@@ -178,16 +181,16 @@ dependencies = [
 # `REGISTRY_DEPLOY_EXTRAS="server compat"` for `registry supervise`. Probe, on the box:
 # `uv run python -c "import polars._plr as p; print(p.__name__)"` names `_polars_runtime_compat...` once it is in.
 compat = [
-    "just-dna-compiler[compat]~=0.13.1",  # upstream's own extra since 0.9.0 (INTEGRATION_0_9 § 1.15)
+    "just-dna-compiler[compat]~=0.14.0",  # upstream's own extra since 0.9.0 (INTEGRATION_0_9 § 1.15)
 ]
 # The client AlphaGenome's Atlas is asked with (0.43.4, S46), upstream's own extra: grpcio and protobuf. For a box whose
 # operator set `REGISTRY_PROXY_ALPHAGENOME`, beside `server`; without it that leg stays closed and `/caches` says why.
 # `registry supervise` installs it when `REGISTRY_DEPLOY_EXTRAS` names it.
 atlas = [
-    "just-dna-enricher[atlas]~=0.13.1",  # lockstep with the enricher pin in `server`
+    "just-dna-enricher[atlas]~=0.14.0",  # lockstep with the enricher pin in `server`
 ]
 compiler = [
-    "just-dna-compiler~=0.13.1",  # lockstep with the format pin above
+    "just-dna-compiler~=0.14.0",  # lockstep with the format pin above
 ]
 # Everything needed to RUN the registry: FastAPI app, server-side enrich+recompile, storage, admin
 # CLI. `just-dna-enricher` is the only tier permitted to fetch (CONSTITUTION Principle 2); it lives
@@ -461,8 +464,10 @@ server = [
     # returned `None`.
     # **0.12.3** (0.40.1), the hard kind twice. Below it an uncapped duckdb resolves to 2.x, on which every folded-key
     # lookup is refused (RM629); and an offline `lookup_variant` drops the sequence source we hand it (RM623, our S235).
-    "just-dna-compiler~=0.13.1",  # lockstep with the format pin above
-    "just-dna-enricher~=0.13.1",  # the offline sequence source, see the 0.10.0 note above
+    "just-dna-compiler~=0.14.0",  # lockstep with the format pin above
+    # `supplements` (0.44): what reads a paper's PDF and Office supplements for `/check?literature=true`; without it each is
+    # reported unread.
+    "just-dna-enricher[supplements]~=0.14.0",  # the offline sequence source, see the 0.10.0 note above
     # Not imported here; capped because duckdb 1.x cannot open a database file 2.x wrote (upstream, RM629's caveat), and
     # both of our servers read one cache folder. 2.x is its own step: every process sharing a cache moves together.
     "duckdb<2",

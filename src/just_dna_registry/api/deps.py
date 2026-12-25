@@ -19,6 +19,7 @@ from just_dna_registry.db.repository import Repository, open_repository
 from just_dna_registry.jwtauth import decode_jwt
 from just_dna_registry.permissions import OWN_FALLBACK, Capability, higher_role, role_has
 from just_dna_registry.storage.base import StorageBackend
+from just_dna_registry.version import HUMAN, reads_species
 
 logger = logging.getLogger("registry.auth")
 
@@ -44,6 +45,32 @@ def on_own_repo[T](settings: Settings, fn: Callable[..., T]) -> Callable[..., T]
             return fn(*args, repo=repo, **kwargs)
 
     return run
+
+
+def human_only(request: Request) -> bool:
+    """Whether this caller is shown human modules alone: its `X-Format-Version` predates 0.14, which drops a manifest's
+    species without a word and would match a dog module against a person."""
+    return not reads_species(request.headers.get("X-Format-Version"))
+
+
+def knows_species(request: Request, repo: Annotated[Repository, Depends(get_repo)]) -> None:
+    """Refuse a module that is not known to be human to a caller whose format cannot tell (0.44).
+
+    On every read under `/modules/{namespace}/{name}`. The version in the path decides, the module's latest where the
+    path names none; one the catalog does not hold passes, for the route's own `404`."""
+    if not human_only(request):
+        return
+    path = request.path_params
+    found, taxon = repo.species_of(path["namespace"], path["name"], path.get("version"))
+    if found and taxon != HUMAN:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail={"error": "client_format_too_old", "errors": [
+                f"this module is about {f'taxon {taxon}' if taxon else 'an organism that cannot be told'}, not known to "
+                f"be human, and just-dna-format {request.headers['X-Format-Version']} cannot read a module's species: "
+                "it would be matched as a human one. Upgrade just-dna-format to 0.14 or later"
+            ]},
+        )
 
 
 def get_storage(request: Request) -> StorageBackend:

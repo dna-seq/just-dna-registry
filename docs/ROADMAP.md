@@ -1547,6 +1547,21 @@ on a preview branch now and moved to the released floors at upstream's cut (D5).
 inbox holds from just-dna-lite. Sized by the pm on 2026-12-24 from that page; where `INTEGRATION_0_14` differs, it wins
 and this list is corrected.
 
+**State (the lead, 2026-12-24)**: every item is built on branch `0.44`. Items 4 to 9 are built against upstream's branches before the
+merge, combined by us as `dc78b953`: `rm667` 085cba59 (its conflicts with the rest resolved by us, as a union of both sides), `rm665` 3b0444aa, `rm642` 28d5fc30,
+`rm625` d4f7eddc, `rm668` 6f46dbf5, `rm672` d865639d, `rm533` 237bf204, `rm609` 8b5737a2, `pgs` 7967e8c8, on `rm652`'s 5cce8eb7. When one lands, diff its tip
+here against `origin/0.14` before trusting what was built on it.
+Since 2026-12-24 13:16 CET the preview is `40cfb276`: the same with `origin/0.14` f681d06f merged in, which landed **RM594 and RM592's counter**.
+`missing_ref_count` (item 1) is served on `verification.checks[]`. `compilation.diplotype_pairs` is left to the manifest, which the detail and the
+console serve whole, as `scoring` was in 0.39 (the lead): rejected, a field of our own that would say the same thing twice.
+**Since 21:30 CET the same day the preview is `origin/0.14` itself, 21335023**: every branch above is merged there, and our private merge is
+retired. New in it and built: RM496 (supplements: `literature_supplement_max_bytes`, 20 MB where upstream's own default is 100, because a request holds
+the files in memory and the one enrichment permit; `unread_supplements`), RM679 (`same_as` where claims compare builds; the refusals need no
+code), RM266 (`diplotype_ambiguities`, the manifest's, as `diplotype_pairs`).
+**At the cut**: the `server` extra names `just-dna-enricher[supplements]` (openpyxl, pypdf); 0.13.1 has no such extra, so without it every
+supplement reads as unread, `install just-dna-enricher[supplements]`. RM683 part 1 has landed (item 12; animal rsIDs through Ensembl, not
+holding the cut).
+
 **The cut**
 1. **A lockstep, readers first.** All three tiers floor at `>=0.14.0`; the server, `registry-client` and the console move
    together, and `UPGRADE.md` gets an operator section. New closed members a 0.13 reader refuses: warning codes
@@ -1568,21 +1583,26 @@ and this list is corrected.
 4. **`SpeciesMismatch` is the caller's error.** On `/check`, `/derived` and `/drafts`, a human-only pass asked of a
    non-human module answers `422 species_mismatch` naming the pass, from its own arm above any `ValueError` arm (the
    subclass-order rule). At publish, the human-only passes are asked `require_species` first and reported skipped with
-   the reason, never a refusal of the publish (a skip is not a gate). If upstream's RM683 part 1 lands in 0.14
-   (rsID placement through Ensembl for dog, cat, cattle, horse and mouse), the gate declines only what upstream still
-   declines: it asks `require_species`, never a species list of ours.
-5. **The new optional files are stored, attested, served and verified**: `meta_rules.parquet` (RM28, RM587) and
+   the reason, never a refusal of the publish (a skip is not a gate).
+   **Built** (`services/species_gate.py`): asked once per request through upstream's `require_species`, before a charge or a permit, so no
+   pass arm has to catch it. At publish nothing human-only runs but `enrich`, which declines by itself: a refusal's
+   warnings and the audit log say so, and a `201` answers the manifest alone (as V20), whose `species` is the statement.
+5. **The new optional files are stored, attested, served and verified**: `meta_rules.parquet` (RM28, RM587; **done, no code
+   needed**: `test_specfiles` drives upstream's `hart_2013` through publish, sweep and download) and
    `gwas_summary_stats.parquet` with its `.csv`, a derived table that travels in `derived/` (RM609). Check
    `RECOGNIZED_SPEC_FILES` and the `SIGNATURE_INPUTS` disjointness test before the `.csv` goes in `derived/`.
 6. **The claims projection compares `ref` as well as the genotype** for pharm rows, and never matches a positionless
    row on rsID and genotype (RM533, RM673): a deletion row otherwise reads as two copies. `unplaced_mirrored_genotype`
-   is read by code.
+   is read by code. **Built**, for every kind of claim: `ref` on each, and the conflict marker counts a pair apart where the references differ, or
+   one is missing beside an allele longer than a base. The finding itself reaches `/check` in `warnings_summary`, by its code.
 7. **`/check?variant_impact=` passes the caller's `declared_use`** to `check_variant_impact` (RM668, RM672), never one
    of ours; `VariantImpactResult.sides` (RM658) reaches the report, the CLI renderer and the console.
+   **Built, and the Atlas half with it**: it was canceled on 2026-12-23 because upstream dropped the score, and RM658 returns it. At most 20 alleles a request.
 8. **Proxy parity (D3).** The `pgs` lane (RM551, RM552, RM574) is served by `POST /lanes/...` or exempted with a reason,
-   and `warm-caches` provisions it, so bound scores run offline; `CacheLane.licence_sources` (RM583) reaches `GET /caches`;
+   and `warm-caches` provisions it, so bound scores run offline (**built**: upstream fills it per score, so there is nothing to provision and `warm-caches` says so); **built:** `CacheLane.licence_sources` (RM583) reaches `GET /caches`;
    `download.published_release(lane)` and `CacheFileVerification.cause` (RM628) replace what we derive ourselves where
-   they answer the same question; a new producer or lane fails `test_proxy_coverage.py` until placed.
+   they answer the same question (`cause` is printed by `warm-caches --verify`; `published_release` replaces nothing: the
+   lane routes read the label at the one commit their rows come from, and a re-pull is upstream's own comparison); a new producer or lane fails `test_proxy_coverage.py` until placed.
 9. **Smaller reads.** `RsidStatus.replayed` (RM633) turns the *cannot say* in the 0.39 replay note into an answer;
    `EnrichmentResult.spellable_deletions` (RM656) reaches `/check`; `ExpressionError.result` (RM665) is read in
    `services/passes.py`; `CpicRecommendation.activity_score` is text or `None` (RM642) and no skip text is matched
@@ -1592,14 +1612,40 @@ and this list is corrected.
 10. **The sweep and an unstated species.** Recompiled by 0.14, every pre-0.14 module would carry `missing_species` in an
     immutable manifest. The pm's default: the sweep states `species: 9606` where `module_species` read
     `pre_0_14_default`, only if a test shows `content_signature` unchanged by it (upstream measured that); else the
-    warning stays and is counted. **Measured by the lead (bc7ad40, 2026-12-24 11:10 CET, 34 production and 65 polygon
-    modules):** stating it moves no signature, but drops the closure of all 28 closed modules. So the sweep states it on
-    every module nobody closed and leaves a closed one alone with its warning; both read as human. Accepted by the pm.
+    warning stays and is counted. The lead measures and reports which.
+    **Built, with one exception (the lead, 2026-12-24).** Measured on copies of every current module, 34 on production and 65 on
+    the polygon: stating 9606 moved no `content_signature` and cleared `missing_species` on all 65 compiled both ways, and it would
+    have dropped the closure of every closed module, 6 and 22. So the sweep states it only on a module nobody closed, on a
+    human build (`upgrade.stating_human`). Rejected: stating it everywhere, which discards 28 people's or tools' word that a
+    module is finished for a fact every reader already assumes; stating it nowhere, which leaves the warning on the other 71.
+    Accepted by the pm.
+    Found on the way and fixed: the sweep re-serialized a `variants.csv` it had nothing to change in, and that alone dropped closures.
 11. **D4: our note `INTEGRATION_0_44.md`**, the API reference's stamp, `console/src/types.ts`, and the `Client surface:`
     line (`list_modules` gains `species`).
 
-Not built upstream, nothing to code: GTEx expression (RM555), the offline GWAS Catalog lane (RM607, RM608), RM669,
-codes on errors (RM378).
+12. **What upstream merged after 21335023, read at d5f3526a** (the lead, 2026-12-24; `unattended`, all **built**):
+    - RM683 part 1: `species_link` on `/check` and `/derived`. `declined` stays set when positions were found. `/derived?offline=false` is what
+      asks, because both boxes enrich offline and no snapshot covers an animal. The compiler applies no table off GRCh38, so the
+      publish still refuses and the hint sends the author to `variants.csv`; a test fails when that changes. The sweep still leaves such a
+      table alone: its rows are dated by live Ensembl, and our reasons compare with this box's human releases.
+    - RM607 and RM555: the lanes `gwas_catalog` and `gtex_eqtl`, by keyed lookup. An unpublished lane was a `500` here. `gtex_eqtl` was published on
+      2026-12-25 and tried live: a plain Ensembl gene id found nothing, because GTEx stores versioned ones; compared by the stable id since, as upstream's reader does.
+    - RM608: `/drafts?source=gwas`. RM609: the pass `gwas-summary-stats`, bounded per request. RM671: 75 s per supplement.
+    - Read by an auditor the same evening, 14 findings, all fixed but one, `/caches` saying `proxied: remote` for a lane not yet published, which went when upstream published
+      `gwas_catalog` (2026-12-25).
+    - RM685 (e4e45ba6): a run declined for its species skips the PGS Catalog too. Nothing to code.
+    - Read at d5f3526a (2026-12-25): RM669, `haplotype_open_positions.csv` carried and drafted; no claim is projected from it, because an open
+      position states no allele. RM378, `errors_summary` on the reports, the refusals and the sweep's record, and the build refusal read by its
+      code. The offline `gwas` pass is handed the configured lane, which upstream's new argument allows: `serve` exports no lane variable, so
+      a box that set only our setting read no lane.
+    - Read at 4b604237 (2026-12-25, their review round before the cut): S1, an animal build with no stated species is asked of human sources and
+      only logged there, so `human_answers_note` says it in the report. F1, F2, C1 and C2: nothing to code; their known issues are in our note.
+    - **Waits on upstream**: `KEY_COMPARES` for `gwas_catalog`, so a gene key folds case; a typed cause on
+      `SummaryStatsResult.unread` (a re-run helps, or never).
+
+13. **Left for 0.45 from the pm's reading of the released note** (`docs/integration-ledger/0_14.md`, 2026-12-25; owner: lead, `unattended`): the
+    comparison text of a numeric rsID key from upstream's `lane_compare` (RM647); `gtex_eqtl` through `lookup_eqtl`, which tells *tested, none* from
+    *untested*; `snapshot_group_terms` in a lane's `licence` (RM583); and `services/lanes.py`'s docstring naming `gwas_catalog` as unpublished.
 
 - **Readers move first.** A 0.13 reader refuses a 0.14 manifest (it lacks `species` and carries new warning codes), so
   both boxes and `registry-client` are on 0.14 before anything is compiled with it: the minor, then its sweep, the same
@@ -1614,6 +1660,10 @@ codes on errors (RM378).
 
 ## Next registry version (post-0.11)
 
+- ✅ **`/check?acmg=true` prints this server's folder where the ACMG lane is missing** (**done in 0.43.6, residuals: none**; found by the lead, 2026-12-24, on a test app;
+  owner: lead; severity low; **`unattended`**, a patch). `_acmg_check` passes upstream's `no_reference` sentence through as it is, and it
+  names the absolute snapshot path. Both boxes hold the lane, so neither says it today. Put every warning of the `/check` passes in
+  `services/enrich.py` through `PathScrubber`, as `lane_checks` does, with a test that reads the rendered body.
 - **0.39's D3 residuals** (the pm, 2026-12-23, from the re-check behind `INTEGRATION_LEDGER.md`'s "0.39 under D3";
   owner: lead; **done in 95b58e2 on branch `0.43`, residuals: none**: V23 stays fixed wording, `upgrade.py`'s inline
   import is the enricher exception; its suite is green). Four small things, none of them a consumer break:
@@ -1662,6 +1712,7 @@ codes on errors (RM378).
   neither the result nor its own CLI says which side of the threshold the variant is on. Ours would have held the one
   enrichment permit for paced calls to return a count, for a case that is rare (2,001 of 41,474 score values are an
   interval, the widest 0.0007 PHRED). The gap goes upstream; reopen when a refined variant carries its score.
+  **Reopened and built on branch `0.44`, 2026-12-24** (upstream RM658).
 - **Integration ledger 2026-12-21, box checks** (owner: lead; **`unattended`**, read-only on both boxes): U1, a
   catalog query for stored `overrides.csv` `suppress` keys ending `:None`; U2, the HLA allele names in the haplotype
   and diplotype tables of the HLA-gene modules (if any, `ipd_imgt_hla` is built on whale); V5's cause, read from the
@@ -1697,7 +1748,7 @@ codes on errors (RM378).
   **Done in 0.38.7**: no module-level app, `serve` hands uvicorn the factory, a test imports the module in a fresh
   process and finds no catalog created.
 
-- **The lane answers serve the lane's licence as `licence`, beside `terms`** (proposed by S43, just-module-creator,
+- ✅ **The lane answers serve the lane's licence as `licence`, beside `terms`** (**built on branch 0.44, 2026-12-24**; proposed by S43, just-module-creator,
   2026-12-19; **severity medium, unattended**, owner: lead; filed by correspondence; a minor, not sized by the pm yet).
   **State: `waits until` upstream ships a lane-to-licence field (their RM583, from our S219: sized by their pm 2026-12-20 (`0522ac3f`) as candidate 1, a `CacheLane` field holding licence keys beside `terms`, in the even minor after 0.12).** `terms` on
   `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}` is upstream's `CacheLane.terms`, the declared-use gate, so it is

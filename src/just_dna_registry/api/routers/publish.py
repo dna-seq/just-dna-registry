@@ -9,7 +9,9 @@ stores the compiled version, and indexes it. Guards run in order — auth (401),
 
 import asyncio
 import functools
+import re
 import tempfile
+from collections.abc import Mapping
 from contextlib import closing
 from pathlib import Path
 from typing import Annotated, Optional
@@ -54,9 +56,10 @@ from just_dna_registry.services import derived as derived_service
 from just_dna_registry.services import enrich as enrich_service
 from just_dna_registry.services import passes as passes_service
 from just_dna_registry.services import publish as publish_service
+from just_dna_registry.services import species_gate
 from just_dna_registry.services.lane_checks import LaneLegs
 from just_dna_registry.services.spec_budget import Permits, Releasable, run_holding
-from just_dna_registry.specfiles import REQUIRED_SPEC_FILES
+from just_dna_registry.specfiles import REQUIRED_SPEC_FILES, SPEC_YAML
 from just_dna_registry.storage.base import StorageBackend, version_key
 from just_dna_registry.testdata import duplicate_scope_account
 from just_dna_registry.version import VersionInfo, schema_gap_advisory
@@ -241,6 +244,20 @@ def admit_dry_run(request: Request, uploads: dict[str, bytes]) -> Releasable:
             headers={"Retry-After": "60"},
         )
     return lease
+
+
+async def refuse_other_species(
+    request: Request, uploads: dict[str, bytes], asked: Mapping[str, tuple[str, ...]]
+) -> None:
+    """`422 species_mismatch` for a pass in `asked` that cannot answer for the module's organism, before a live leg is
+    charged or the enrichment permit taken; the route's token goes back. Parsed off the event loop, inside the spec budget."""
+    if not asked or not enrich_service.enricher_available():
+        return
+    try:
+        await run_holding(admit_dry_run(request, uploads), species_gate.refuse_other_species, uploads, asked)
+    except publish_service.PublishError:
+        refund_rate_charge(request)
+        raise
 
 
 class YankRequest(BaseModel):
@@ -645,6 +662,13 @@ async def check_spec(
                 ],
             )
         uploads = await _preflight_uploads(files, archive, settings)
+        chosen = {
+            "frequencies": frequencies, "literature": literature, "identifiers": identifiers, "acmg": acmg, "pgx": pgx,
+            "repeat_bands": repeat_bands, "drug_labels": drug_labels, "variant_impact": variant_impact, "litvar": litvar,
+        }
+        await refuse_other_species(
+            request, uploads, {name: fns for name, fns in species_gate.CHECK_PASSES.items() if chosen[name]}
+        )
 
         # Acquired here, in the coroutine, so queued callers do not each occupy an anyio worker and
         # exhaust the threadpool; released by the worker's own `finally`, because a run that blows
@@ -676,7 +700,7 @@ async def check_spec(
                     client_format=client_format,
                     legs=LaneLegs(
                         repeat_bands=repeat_bands, drug_labels=drug_labels, variant_impact=variant_impact,
-                        impact_threshold=impact_threshold, litvar=litvar,
+                        impact_threshold=impact_threshold, litvar=litvar, caller_use=declared_use or "unstated",
                     ),
                 ),
                 timeout=settings.enrich_timeout_seconds,
@@ -725,17 +749,23 @@ async def derived_tables(
     start: int | None = None,
     end: int | None = None,
     plan_only: bool = False,
+    study: Annotated[list[str], Query()] = [],  # noqa: B006 — FastAPI default, never mutated
 ) -> Response:
     """Run the network tier over an uploaded spec and hand back `derived/` as a `.tar.gz`.
 
     **`passes=` (repeatable, 0.30) runs upstream's other derived-table passes too**, by their upstream
     command names (`opentargets enrich`, `assertions`, `gene-metrics`, ...), after `enrich`, each on its
     own; `check.json`'s `passes` says what each did. `offline=true` (the default) answers from this
-    box's snapshots only; a pass's live leg needs `offline=false`. `alphagenome expression` scores one
+    box's snapshots only; a pass's live leg needs `offline=false`, and so do the positions of an animal module's
+    rsIDs, which only live Ensembl knows (0.44: `enrichment.species_link` in `check.json` says what was asked). `alphagenome expression` scores one
     gene interval (`gene`, `chrom`, `start`, `end`, inclusive, at most `proxy_alphagenome_max_bp` bases) on the
     operator's AlphaGenome key, only where `REGISTRY_PROXY_ALPHAGENOME` is on. `plan_only=true` (0.42) says
     what that pass would cost and asks the Atlas nothing: free, any interval size, offline or not. It is
     refused without that pass, because the others have no plan to give.
+
+    `gwas-summary-stats` (0.44) records what the GWAS Catalog studies named with `study` (repeatable, `GCST...`)
+    measured for this module's variants, null results included. Live only, and bounded: so many studies, and studies
+    times variants, per request (`422 summary_stats_too_large` says both limits).
 
     **The one thing a client without the snapshot caches cannot make for itself.** The compiler never
     fetches, so `resolution.csv` is what places rsID-authored rows onto coordinates and it has to
@@ -780,6 +810,22 @@ async def derived_tables(
                 "`plan_only` plans the `alphagenome expression` pass; ask for it with `passes=`"
             ]},
         )
+    if study or "gwas-summary-stats" in passes:
+        studies = list(dict.fromkeys(s.strip() for s in study))
+        bad = [s for s in studies if not re.fullmatch(r"GCST[0-9]+", s)]
+        refusal = (
+            "`study` is read by the `gwas-summary-stats` pass; ask for it with `passes=`"
+            if "gwas-summary-stats" not in passes
+            else "`gwas-summary-stats` reads named studies: give `study` (repeatable), a GWAS Catalog accession such as GCST90448601"
+            if not studies
+            else f"not a GWAS Catalog study accession: {', '.join(bad)}" if bad else None
+        )
+        if refusal:
+            refund_rate_charge(request)
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"error": "summary_stats_needs_studies", "errors": [refusal]}
+            )
+        study = studies
     interval = None
     if "alphagenome expression" in passes:
         if None in (gene, chrom, start, end):
@@ -803,7 +849,7 @@ async def derived_tables(
             refund_rate_charge(request)
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail={"error": "expression_interval_too_large", "errors": [
+                detail={"error": passes_service.INTERVAL_TOO_LARGE, "errors": [
                     f"{interval.bases:,} bp, both ends counted; this server scores at most {settings.proxy_alphagenome_max_bp:,} "
                     f"bp per request (a gene with its flanks is ~50 minutes of Atlas time). Split the "
                     f"interval, or run just-dna-enricher's `alphagenome expression` on your own key."
@@ -813,18 +859,51 @@ async def derived_tables(
     client_format = _client_format(request)
     try:
         uploads = await _preflight_uploads(files, archive, settings)
+        if passes and enrich_service.enricher_available():
+            await refuse_other_species(request, uploads, species_gate.derived_passes(passes))
+        # What the live legs are sized from (0.44): read once, only for a request that has one of these two.
+        online = not offline and enrich_service.enricher_available()
+        animal = online and await run_in_threadpool(species_gate.enrich_declines, uploads[SPEC_YAML])
+        subjects = await run_in_threadpool(passes_service.spec_subjects, uploads) if animal or (online and study) else []
+        lookups = len(subjects) * len(study)
+        most, limit = settings.gwas_summary_stats_max_studies, settings.gwas_summary_stats_max_lookups
+        if online and study and (len(study) > most or lookups > limit):
+            refund_rate_charge(request)
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={"error": "summary_stats_too_large", "errors": [
+                    f"{len(study)} study(ies) and {lookups} lookups (studies times this module's variants); this server "
+                    f"reads at most {most} studies and {limit} lookups per request. Ask for fewer studies at a time, or run "
+                    f"just-dna-enricher's `gwas-summary-stats` yourself."
+                ]},
+            )
+        # An animal's rsIDs are placed by live Ensembl alone, inside `enrich` rather than a pass (RM683).
+        asked = len({s.rsid for s in subjects if s.rsid and s.chrom is None}) if animal else 0
+        if asked > settings.enrich_max_variants:
+            refund_rate_charge(request)
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={"error": "too_many_variants", "errors": [
+                    f"{asked} rsID(s) to place through live Ensembl exceeds the limit of {settings.enrich_max_variants} per "
+                    f"request. Author positions for some, or run just-dna-enricher's `enrich` yourself."
+                ]},
+            )
         # A live leg is charged per upstream before it runs (0.30), as `/hint/*` is: a caller past their
         # allowance learns it before the work, from the same ledger and the same 429.
+        charges: dict[str, int] = {}
         if passes and not offline:
             spending = [p for p in passes if not (plan_only and p == "alphagenome expression")]
-            await hint_router.meter(
-                request, settings, passes_service.estimate_charges(uploads, spending, settings)
-            )
+            charges = passes_service.estimate_charges(uploads, spending, settings, study, lookups)
+        if asked:
+            charges["ensembl"] = charges.get("ensembl", 0) + asked
+        if charges:
+            await hint_router.meter(request, settings, charges)
         if not gate.try_acquire():
             # The gate refused before anything ran, so the `enrich` token the route dependency
-            # spent priced nothing — hand it back. `Retry-After` stays a flat 60: the gate has no
+            # spent priced nothing — hand it back, and the upstream units with it. `Retry-After` stays a flat 60: the gate has no
             # refill to compute from, only a run in flight of unknown length.
             refund_rate_charge(request)
+            hint_router.refund_meter(request, charges)
             raise HTTPException(
                 status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="enrichment_busy",
@@ -834,6 +913,7 @@ async def derived_tables(
             permits = Permits(gate, admit_dry_run(request, uploads))
         except HTTPException:
             gate.release()
+            hint_router.refund_meter(request, charges)
             raise
         try:
             built = await asyncio.wait_for(
@@ -842,7 +922,7 @@ async def derived_tables(
                     settings=settings, uploads=uploads,
                     namespace=namespace, name=name, publisher=account.id,
                     client_format=client_format, passes=passes, offline=offline,
-                    interval=interval,
+                    interval=interval, studies=study,
                 ),
                 timeout=settings.enrich_timeout_seconds,
             )

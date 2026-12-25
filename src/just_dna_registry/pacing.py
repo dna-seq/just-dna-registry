@@ -387,3 +387,16 @@ class PaceLedger:
                     )
                 )
         return verdicts
+
+    def refund(self, identity: str, charges: Mapping[str, int]) -> None:
+        """Hand back units charged for a request the server then turned away before asking anything (0.44).
+
+        Not a reconciliation of what a run spent, which `charge` declines: here there was no run. The spacing slot the
+        charge reserved is kept, so repeating a refused request buys no faster pace. A charge from before midnight is
+        already gone with its day.
+        """
+        with self._lock:
+            for upstream, units in charges.items():
+                entry = self._entries.get((identity, upstream))
+                if entry is not None and entry.day == self._today():
+                    entry.spent = max(0, entry.spent - units)

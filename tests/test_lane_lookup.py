@@ -217,7 +217,27 @@ def test_every_answer_carries_the_lanes_terms_as_upstream_states_them(tmp_path, 
         for answer in (rows, tables):
             assert answer["terms"] == expected
             assert answer["unpublished"] == lane.unpublished
+            # 0.44 (RM583, S43): each source's own terms, or upstream's reason; exactly one of the two.
+            assert [one["source"] for one in answer["licence"]] == list(lane.licence_sources)
+            assert answer["licence_reason"] == lane.no_licence_sources_reason
+            assert bool(answer["licence"]) != bool(answer["licence_reason"])
     assert rows["terms"] is None and rows["unpublished"]
+
+
+def test_a_lane_with_no_declared_use_gate_still_states_its_licence() -> None:
+    """S43 (0.44): MITOMAP is CC BY, so no use is refused and `terms` is null, but its attribution is a duty. A lane
+    joined over two sources carries both."""
+    mitomap = lanes.lane_terms("mitomap")
+    [stated] = mitomap.licence
+    assert mitomap.terms is None and mitomap.licence_reason is None
+    assert stated["license"].startswith("CC-BY") and stated["attribution"]
+    assert {one["source"] for one in lanes.lane_terms("mitomap_miss").licence} == {"mitomap", "clinvar"}
+
+    lines = _lane_terms_lines({"terms": None, "unpublished": None, "licence": mitomap.licence, "licence_reason": None})
+    assert "its licence is not shown here" not in lines[0]
+    assert f"licence of mitomap: {stated['license']}" in lines and f"  attribution: {stated['attribution']}" in lines
+    said = _lane_terms_lines({"terms": None, "licence": [], "licence_reason": "the workbook states none"})
+    assert said[-1] == "licence: none stated: the workbook states none"
 
 
 def test_the_cli_prints_the_terms_and_never_reads_none_as_unrestricted() -> None:

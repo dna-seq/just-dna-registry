@@ -3,7 +3,9 @@ AlphaGenome's scores and LitVar's coverage. The checks are upstream's and run fo
 is under test is that the answer, its denominator and the reason for a silence all reach the report."""
 
 import os
+from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -87,27 +89,74 @@ def test_variant_impact_counts_what_the_snapshot_scores_and_names_what_it_lacks(
     assert len(leg.withheld) == 1 and leg.withheld[0].endswith("absent_from_snapshot")
 
 
-@_needs("alphagenome_avi")
-def test_a_score_too_close_to_the_threshold_is_named_never_decided(tmp_path: Path) -> None:
-    """The snapshot holds a PHRED as an interval. A threshold inside one leaves the variant undecided, and this server
-    does not ask the Atlas, so the warning says who can."""
+def _straddler() -> tuple[str, dict[str, str], float]:
+    """A real variant whose stored score is an interval, the spec naming it, and a threshold inside the interval."""
     import polars as pl
 
     lane = _CACHE / "alphagenome_avi"
     wide = pl.read_parquet(lane / "avi_knots.parquet").filter(pl.col("phred_hi") - pl.col("phred_lo") > 0.0001)
-    # A real variant whose score falls on a knot that wide; `alt0` is the first base other than the reference.
+    # `alt0` is the first base other than the reference.
     row = (
         pl.scan_parquet(lane / "data" / "alphagenome_avi-chrY.parquet").head(2_000_000)
         .join(wide.lazy(), left_on="alt0", right_on="raw_score_e5").head(1).collect().to_dicts()[0]
     )
     alt = next(base for base in "ACGT" if base != row["ref"])
-    inside = (row["phred_lo"] + row["phred_hi"]) / 2
     spec = {"variants.csv": "chrom,start,ref,alts,genotype,weight,state,conclusion,gene,category\n"
                             f"Y,{row['pos']},{row['ref']},{alt},{'/'.join(sorted((row['ref'], alt)))},0.1,risk,x,G,c\n"}
-    leg = _run(tmp_path, LaneLegs(variant_impact=True, impact_threshold=inside), spec, offline=False).variant_impact
-    assert leg.withheld == [f"Y:{row['pos']} {row['ref']}>{alt}: offline"] and leg.withheld_count == 1, leg
-    (said,) = [warning for warning in leg.warnings if "too close to PHRED" in warning]
-    assert "1 variant(s)" in said and "Atlas" not in said  # upstream's Atlas run names no side, so it is no remedy
+    return f"Y:{row['pos']} {row['ref']}>{alt}", spec, (row["phred_lo"] + row["phred_hi"]) / 2
+
+
+@_needs("alphagenome_avi")
+def test_a_score_too_close_to_the_threshold_is_named_never_decided(tmp_path: Path) -> None:
+    """The snapshot holds a PHRED as an interval. A threshold inside one leaves the variant undecided on a server whose
+    operator has not opened the Atlas, and the answer says that is why nobody asked."""
+    variant, spec, inside = _straddler()
+    leg = _run(tmp_path, LaneLegs(variant_impact=True, impact_threshold=inside, caller_use="non_commercial"), spec,
+               offline=False).variant_impact
+    assert leg.withheld == [f"{variant}: offline"] and leg.withheld_count == 1, leg
+    (side,) = leg.sides
+    assert (side.variant, side.side, side.tier, side.phred) == (variant, "straddles", "snapshot", None)
+    assert side.phred_lo <= inside <= side.phred_hi and leg.side_counts == {"straddles": 1}
+    assert any("REGISTRY_PROXY_ALPHAGENOME" in warning for warning in leg.warnings)
+    away = _run(tmp_path, LaneLegs(variant_impact=True, impact_threshold=inside + 5), spec).variant_impact
+    assert away.side_counts == {"below": 1} and away.withheld_count == 0
+
+
+@_needs("alphagenome_avi")
+def test_the_atlas_decides_a_straddling_score_only_under_the_callers_own_use(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Where the operator opened the leg, a live check asks for the exact score. The declaration must be the caller's: a
+    deployment that declares `non_commercial` for itself says nothing about who reads this answer."""
+    from just_dna_enricher.alphagenome_check import AVI_SCORER
+
+    variant, spec, inside = _straddler()
+    asked: list[tuple] = []
+
+    class Atlas:
+        def score_variant(self, *site: object, scorers: tuple[str, ...]) -> tuple[object, ...]:
+            asked.append(site)
+            return (SimpleNamespace(scorer=AVI_SCORER, phred=inside + 0.00001),)
+
+    monkeypatch.setattr(lane_checks, "leg_closed_because", lambda settings, upstream: None)
+    monkeypatch.setattr(lane_checks, "_atlas_client", lambda not_opened: Atlas())
+    legs = LaneLegs(variant_impact=True, impact_threshold=inside)
+
+    undeclared = _run(tmp_path, legs, spec, offline=False, declared_use="non_commercial").variant_impact
+    assert asked == [] and undeclared.withheld == [f"{variant}: not_permitted"], undeclared
+    with pytest.raises(PublishError) as refused:
+        _run(tmp_path, replace(legs, caller_use="commercial"), spec, offline=False)
+    assert refused.value.detail == "license_refused" and asked == []
+
+    mine = replace(legs, caller_use="non_commercial")
+    assert _run(tmp_path, mine, spec, offline=True).variant_impact.side_counts == {"straddles": 1} and asked == []
+    (side,) = _run(tmp_path, mine, spec, offline=False).variant_impact.sides
+    assert (side.side, side.tier, side.phred) == ("above", "atlas", inside + 0.00001) and len(asked) == 1
+
+    monkeypatch.setattr(lane_checks, "ATLAS_MAX_ALLELES", 0)
+    over = _run(tmp_path, mine, spec, offline=False).variant_impact
+    assert over.side_counts == {"straddles": 1} and len(asked) == 1, "over the cap asks nothing and keeps the snapshot's answer"
+    assert any("could not complete" in warning for warning in over.warnings)
 
 
 def test_litvar_asks_nothing_past_its_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
