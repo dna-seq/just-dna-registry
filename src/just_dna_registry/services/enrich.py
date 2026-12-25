@@ -33,6 +33,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+import yaml
 from just_dna_compiler.compiler import content_signature, validate_spec
 from just_dna_compiler.hints import DERIVED_TABLE_MODELS
 from just_dna_format.layout import sidecar_key
@@ -71,8 +72,9 @@ from just_dna_registry.models.api import (
     VrsCoverage,
 )
 from just_dna_registry.services.reference import reference_state
+from just_dna_registry.specfiles import SPEC_YAML
 from just_dna_registry.testdata import duplicate_scope_account
-from just_dna_registry.version import VersionInfo, installed_enricher, schema_gap_advisory
+from just_dna_registry.version import HUMAN, VersionInfo, installed_enricher, schema_gap_advisory
 
 logger = logging.getLogger("registry.enrich")
 
@@ -1422,6 +1424,25 @@ def _place_another_organism(link: Any) -> str:
     return f"{author}. {ask}."
 
 
+def human_answers_note(spec_dir: Path) -> str | None:
+    """Said where a module names an animal's assembly and no species: upstream asks the human sources all the same and says
+    so in its log alone (their 0.14 review S1), so the rows and checks beside this read as facts about the animal."""
+    from just_dna_format.spelling import ASSEMBLIES
+
+    try:
+        stated = yaml.safe_load((spec_dir / SPEC_YAML).read_bytes())
+    except (OSError, yaml.YAMLError, UnicodeDecodeError):
+        return None  # the validation's to say, in its own words
+    build = stated.get("genome_build") if isinstance(stated, dict) else None
+    assembly = ASSEMBLIES.get(build) if isinstance(build, str) else None
+    if assembly is None or assembly.taxon == HUMAN or stated.get("species") is not None:
+        return None
+    return (
+        f"every answer here is about humans: genome_build {build} is an assembly of NCBI taxon {assembly.taxon} and the module "
+        f"states no species, so the human sources were asked. Add `species: {assembly.taxon}` to {SPEC_YAML}"
+    )
+
+
 def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     """Flatten an `EnrichmentResult`'s findings into one line each.
 
@@ -1737,7 +1758,7 @@ def enrich_spec(
         allele_mismatches=[m.rsid for m in result.allele_mismatches],
         strand_flipped=[m.rsid for m in result.allele_mismatches if m.strand_flip],
         sources=list(result.sources),
-        notes=_render_notes(result, offline=offline),
+        notes=[*filter(None, [human_answers_note(spec_dir)]), *_render_notes(result, offline=offline)],
         vrs=result.vrs,
         rederived=rederive,
         filled=sorted(fill) if fill else [],
@@ -2366,7 +2387,7 @@ def _run_enrichment_passes(
     # for want of a CPIC snapshot. The `?pgx=` check reports its own sources itself.
     present = available_references(settings)
     missing = [name for name in RESOLUTION_REFERENCES if present[name] is None]
-    notes: list[str] = []
+    notes: list[str] = [*filter(None, [human_answers_note(spec_dir)])]
     if result.declined is not None:
         notes.append(declined_sentence(result.declined, result.species_link))
     elif missing and offline:

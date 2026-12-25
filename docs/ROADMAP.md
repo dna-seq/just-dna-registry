@@ -1637,6 +1637,8 @@ holding the cut).
       position states no allele. RM378, `errors_summary` on the reports, the refusals and the sweep's record, and the build refusal read by its
       code. The offline `gwas` pass is handed the configured lane, which upstream's new argument allows: `serve` exports no lane variable, so
       a box that set only our setting read no lane.
+    - Read at 4b604237 (2026-12-25, their review round before the cut): S1, an animal build with no stated species is asked of human sources and
+      only logged there, so `human_answers_note` says it in the report. F1, F2, C1 and C2: nothing to code; their known issues are in our note.
     - **Waits on upstream**: the `gwas_catalog` snapshot's publication; `KEY_COMPARES` for `gwas_catalog`, so a gene key folds case; a typed cause on
       `SummaryStatsResult.unread` (a re-run helps, or never).
 

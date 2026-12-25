@@ -56,6 +56,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   not yet `gwas_catalog`.
 - **A lane whose snapshot is not published yet answers `404 lane_not_available`**, and a hub that does not answer `503 lane_unreachable`.
   Both were a `500`.
+- **A check of a module on an animal's assembly that states no species says its answers are about humans**, in `enrichment.notes` on `/check`
+  and `/derived`. Upstream asks the human sources of such a module and says so in the server's log alone.
 - **An animal module's rsIDs get positions from Ensembl's own species** (upstream RM683): dog, cat, cattle, horse and mouse, on the assembly
   Ensembl serves today. `/derived?offline=false` hands them back in `resolution.csv`, `/check` reports `enrichment.species_link`. The
   compiler does not apply them yet, so the author copies them into `variants.csv`; a refused publish says so.

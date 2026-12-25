@@ -135,6 +135,23 @@ def test_a_human_module_is_asked_as_before(tmp_path) -> None:
         assert report["declined"] is None and report["acmg"] is not None
 
 
+def test_an_animal_build_with_no_species_says_its_answers_are_human(tmp_path) -> None:
+    """Upstream asks the human sources of such a module and warns in the log alone (their 0.14 review S1)."""
+    unstated = _DOG_YAML.replace(f"species: {DOG}\nspecies_name: Canis lupus familiaris", "").rstrip() + "\n"
+    assert "ROS_Cfam_1.0" in unstated and "species" not in unstated
+    client = _app(tmp_path)
+    checked = _post(client, f"{_MODULE}/check", yaml=unstated, offline=True, strict=False).json()["enrichment"]
+    assert checked["declined"] is None
+    derived = _post(client, f"{_MODULE}/derived", yaml=unstated)
+    assert derived.status_code == 200, derived.text
+    with tarfile.open(fileobj=io.BytesIO(derived.content), mode="r:gz") as tar:
+        packed = json.loads(tar.extractfile("check.json").read())["enrichment"]
+    for notes in (checked["notes"], packed["notes"]):
+        assert [n for n in notes if "about humans" in n and f"species: {DOG}" in n], notes
+    human = _post(client, f"{_MODULE}/check", yaml=_YAML, offline=True, strict=False).json()["enrichment"]
+    assert not any("about humans" in n for n in human["notes"])
+
+
 def test_a_species_neutral_pass_runs_for_any_organism(tmp_path) -> None:
     answered = _post(_app(tmp_path), f"{_MODULE}/check", offline=True, strict=False, literature=True)
     assert answered.status_code == 200 and answered.json()["enrichment"]["literature"] is not None, answered.text

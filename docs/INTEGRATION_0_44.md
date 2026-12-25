@@ -37,7 +37,7 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
 - **`compilation.diplotype_pairs`** in the manifest: per gene, how many diplotype pairs can be placed from the module's files alone
   (`placeable` of `total`). Below `total`, read the reference base from the VCF for the rest.
 - **`compilation.diplotype_ambiguities`** in the manifest: per gene, the groups of diplotype pairs an unphased file cannot tell apart, by
-  `kind` (`phase`, `identical`, `open`). The `open` groups come from `haplotype_open_positions.csv` (below). Withhold a call between the pairs of any group. `open_complete: false` says the `open` groups
+  `kind` (`phase`, `identical`, `open`). The `open` groups come from `haplotype_open_positions.csv` (below). Withhold a call between the pairs of a group **whose `phenotype`, `direction` or `clin_sig` differ**; upstream still lists pairs that differ in `conclusion` alone, which is no reason to withhold (their known issue, fixed in 0.15). `open_complete: false` says the `open` groups
   were too many to list, so an absence there says nothing.
 - **`unread_supplements`** on `/check?literature=true`: supplementary files the quote search did not read, with the reason. A quote not found
   on such an article is unchecked. A `literature.csv` may now say `quote_source: supplement`, which a 0.13 reader refuses.
@@ -53,7 +53,8 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
 - **`enrichment.species_link`** on `/check` and in `/derived`'s `check.json`, for a module about a dog, cat, cow, horse or mouse. `outcome`:
   `asked`; `other_build` (Ensembl serves another assembly, named in `served`); `not_asked` (offline); `unreachable` (re-run). Treat a
   value you do not know as not asked. `declined` stays set beside it, since nothing human was asked.
-- **To place an animal's rsIDs**, call `/derived?offline=false`, then copy `chrom`, `start`, `ref` and `alts` from `resolution.csv` into
+- **To place an animal's rsIDs**, leave out any `resolution.csv` made before the module stated its species (upstream reads its old human row as
+  placed and does not ask), call `/derived?offline=false`, then copy `chrom`, `start`, `ref` and `alts` from `resolution.csv` into
   `variants.csv`. Upstream's compiler does not apply that table outside GRCh38, so a publish that relies on it is refused.
 - **`would_refuse`** on each entry of `check.json`'s `passes`: on a `planned` one, the `error` this server would answer without `plan_only`
   (`expression_interval_too_large`), or `null` when it would run it. `status` is unchanged.
@@ -80,7 +81,7 @@ the REST API or `RegistryClient`. A section marked *not built yet* says what is 
 
 Nothing planned is missing.
 
-*Built against upstream's `0.14` branch at d5f3526a, not released.* New since the preview at 36f1858: `errors_summary`,
+*Built against upstream's `0.14` branch at 4b604237, not released.* New since the preview at 36f1858: `errors_summary`,
 `haplotype_open_positions.csv`, and a busy refusal on `/derived` that gives the daily allowance back.
 
 ## 4. Known limits
@@ -91,6 +92,7 @@ Nothing planned is missing.
   non-human `species` with no `genome_build`.
 - **State `species` on a module about another organism, even where its assembly says it.** The human-only gate reads the stated key
   alone (upstream's rule): with `genome_build: ROS_Cfam_1.0` and no `species`, the card reads dog, and `enrich` and `/check?acmg=true`
-  still ask the human sources. Such a module carries the warning `missing_species`, which names the taxon to add.
+  still ask the human sources. Such a module carries the warning `missing_species`, which names the taxon to add, and `enrichment.notes` on
+  `/check` and `/derived` says that what was looked up is human.
 - `GET /variants` and `/genes/{symbol}/claims` name each claim's `genome_build` and not its species.
 - While upstream's preview is stamped 0.13, a module that does not state its species reads as human whatever its build. State it.
