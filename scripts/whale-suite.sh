@@ -63,7 +63,7 @@ ls tests/test_*.py | while read -r f; do
   echo "$(awk -v f="$f" '$2 == f {t = $1} END {print (t == "" ? 999999 : t)}' "$TIMES") $f"
 done | sort -k1,1nr -k2 | cut -d' ' -f2 > "$RUN/tests.txt"
 total=$(wc -l < "$RUN/tests.txt")
-# Each test process sizes its thread pools as physical cores over this number (tests/thread_cap.py).
+# Each test process sizes its thread pools as half the physical cores over this number (tests/thread_cap.py).
 export RUN CACHE REGISTRY_TEST_WORKERS="$WORKERS"
 # One file: its log, its exit code and its seconds, each under its own name.
 # shellcheck disable=SC2016
