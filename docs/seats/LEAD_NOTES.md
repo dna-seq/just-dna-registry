@@ -148,8 +148,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 
 - **Desk #988 is answered** (2026-12-25): production uses the key it has (`HF_TOKEN`, Anton's, writes to `just-dna-seq`, checked); no script, `run-988.sh`
   is withdrawn. Dry run: 221 versions whole, 2.0 GB. **`fill-store --apply` was refused by auto mode; nothing was sent.** It is decided (D9, D14, and
-  #988, whose text names the copy and the switch), so it is not asked again, in chat or on the desk. The copy waits for the auto-mode rule, the kit's #1836
-  (tooling says when it is on the trunk): then `bin/automode.py --apply` and start it. The switch is not in that rule: try it once by the procedure; if refused, tell the owner.
+  #988, whose text names the copy and the switch), so it is not asked again, in chat or on the desk. **The copy waits for two things**: a kit release after
+  v0.1.416 that carries auto-mode rule 56 of 2026-12-25 (then `bin/automode.py --apply` from the running kit), and the seat-builder's answer on naming the
+  dataset, the copy and the one switch in LEAD.md's grant (asked in #agent-chat>seating, 2026-12-25): the rule covers only a dataset the brief names, and
+  leaves out the switch and its restart unless the brief grants them. Never write that grant here ourselves, and no retry before both.
   The steps: UPGRADE.md "0.41", steps 2 to 4 (`REGISTRY_HF_REPO_ID` is already set; the
   unit is `registry-production.service`), a client from outside, the repo's name into `INTEGRATION_0_41.md`, correspondence told, then take #988.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
