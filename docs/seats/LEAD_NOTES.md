@@ -41,7 +41,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-25, 13:09 CET)
+## Now (2026-12-25, 23:18 CET)
 
 - **Live: 0.43.8 on both boxes**, format 0.13.1, tagged (merge cd14686). Nothing is in flight and no sweep is due. **No casual `upgrade --apply`**: enricher
   0.13.1's RM601 would re-derive `resolution.csv` for nearly every module; 0.44's sweep does it anyway. (0.43.0 to 0.43.8: the changelog; the longer
@@ -55,10 +55,14 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   A session job wakes this seat at 03:02 (`CronList`; it dies with the session: make it again after an exit or a clear). Until then a fresh `registry-client` 0.44 is refused by both boxes.
   1. Read #1315 for a hold. `UV_CACHE_DIR=/just-dna-cache/uv UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.43.5 PYTHONPATH=src uv run --no-sync python scripts/release-tail.py deploy 0.44.0 --minor`.
   2. On each box, `docs/UPGRADE.md` 0.44: `project-claims`; `warm-caches --apply --lane gwas_catalog` once for both. **Skip `rederive-signatures` and the dry run**: rehearsed on copies the same
-     day (449 and 221 signatures unmoved, 66/66 and 35/35 modules published, 9 and 66 minutes). A publish in between is the only new thing to look at.
+     day (449 and 221 signatures unmoved, 66/66 and 35/35 modules published, 9 and 66 minutes). As of 23:20 CET the curation team had published 9 versions on
+     production and 24 on the polygon since that rehearsal, nearly all closed (0.13.1): the polygon's sweep is their rehearsal. **Closures: run `python3 /tmp/lead-closed.py DB` on whale for each
+     box before and after its sweep; no module may leave the closed list** (`missing_species` on them is expected). A drop on the polygon stops production's sweep.
   3. `upgrade --apply` by `detached-run.py start`, the polygon first and read whole before production's. **Production's is the first sweep that writes to HuggingFace**: about 36 commits, limit about
      100 an hour; read its slower reads as normal. After it: `/health` index `current`, one download checked by hash, the store's `index.json`.
   4. Tell correspondence when both boxes serve, and when the sweeps end (just-dna-lite and just-module-creator wait on both). Withdraw #1315 as `default applied:`.
+- **0.45 is upstream's 0.15** (ROADMAP "0.45: adopting upstream 0.15", placed by the pm from 11806eca; not cut). Preview branch from 2026-12-26, after the sweeps. ETA 2027-01-05 with the
+  items below; if upstream has not cut by 01-03, ours ship as 0.45 and the adoption is 0.46. Measured on both boxes 12-25 23:15 CET: no build but GRCh38, no off-primary row in any latest table.
 - **ETAs given the pm on 2026-12-25** (its daily roadmap-check, kit D406; the roadmap holds them): 0.44.1 on 12-27 (RM647's text, RM583's groups, the `lanes.py` docstring, and upstream 0.14.1 in the lock:
   its one item, RM678, is an info line `validate` prints, which reaches our `info[]` and says "not uploaded": read how that sounds from a server);
   0.45 on 2027-01-05 (`lookup_eqtl`; C5, unblocked since upstream 0.9; enrichment findings on a successful publish); duckdb 2 on its own night, 01-08; Eliot 01-15.
