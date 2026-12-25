@@ -79,7 +79,12 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
-- **State 2026-12-24, 21:30 CET.** Both boxes on 0.43.5 (lead's posts; 0.43.3 D13 verified 09:14, 0.43.4 S46 (a) and
+- **State 2026-12-25, 05:30 CET.** 0.44 green at 9f084a5 on upstream d5f3526a (RM669, RM378 codes in); note sent to all three
+  subscribers; jmc's two preview runs triaged, block nothing (ddfdbfd, cfcd93b); just-dna-lite has not reported. Desk #988
+  answered: production's existing key, folder by command (D14, 20dcc67). The lead's `fill-store --apply` on production was
+  refused by the classifier; filed urgent with agents-kit/tooling (rule 56 widening, its own issue), not worked around. The
+  copy and the switch wait on that rule.
+- **State 2026-12-24, 21:30 CET (superseded).** Both boxes on 0.43.5 (lead's posts; 0.43.3 D13 verified 09:14, 0.43.4 S46 (a) and
   RM659 with the AlphaGenome leg open, 0.43.5 a sweep fix). Ledger: 0.43.3 to 0.43.5 owe no note (f9b5a22). 0.44 (upstream
   0.14) sized (a9a1cef, caed2e7); the lead builds it on branch `0.44`, items 2, 3, 8 (no `pgs`), 9 and part of 5 built,
   item 10 measured (closed modules keep their warning). The rest waits on upstream merges to `0.14`. S45 and S47 closed;
