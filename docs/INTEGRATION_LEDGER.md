@@ -84,5 +84,7 @@ requests a server accepts, not the shape of any answer. 0.43.5 changes sweep beh
 against upstream 0.14 at `21335023`: 1691 passed, 16 failed, every failure one of their own field guards meeting a new
 field (`declined`, `spellable_deletions`, `sides`, `replayed`, `gwas_summary_stats`, lane fields); "nothing in the note
 blocks us". Triage: **blocks nothing**, their adoption is theirs. Their S48 (a `plan_only` expression derive over the cap
-answered `planned`, the refusal only in prose) is built on `0.44` (7b1091a), so it ships with the cut. just-dna-lite has
-not reported on this preview yet.
+answered `planned`, the refusal only in prose) is built on `0.44` (7b1091a), so it ships with the cut. Their second run,
+at `36f1858` against upstream `1e5eeb3e` (their 3932efe4, 2026-12-25): 1704 passed, 22 red, all their own guards on new
+fields and the GWAS surface plus one upstream behaviour change (AlphaGenome's Atlas needs a declared use); "no registry
+defect found". Triage: **blocks nothing**. just-dna-lite has not reported on this preview yet.
