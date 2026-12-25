@@ -140,8 +140,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 ## Open with the person
 
 - **Desk #988 is answered** (2026-12-25): production uses the key it has (`HF_TOKEN`, Anton's, writes to `just-dna-seq`, checked); no script, `run-988.sh`
-  is withdrawn. Dry run: 221 versions whole, 2.0 GB. **`fill-store --apply` was refused by auto mode; nothing was sent.** The owner is asked in chat for the
-  copy and the switch; tooling writes a rule for the copy alone (654872257). On a yes: UPGRADE.md "0.41", steps 2 to 4 (`REGISTRY_HF_REPO_ID` is already set; the
+  is withdrawn. Dry run: 221 versions whole, 2.0 GB. **`fill-store --apply` was refused by auto mode; nothing was sent.** It is decided (D9, D14, and
+  #988, whose text names the copy and the switch), so it is not asked again, in chat or on the desk. The copy waits for the auto-mode rule, the kit's #1836
+  (tooling says when it is on the trunk): then `bin/automode.py --apply` and start it. The switch is not in that rule: try it once by the procedure; if refused, tell the owner.
+  The steps: UPGRADE.md "0.41", steps 2 to 4 (`REGISTRY_HF_REPO_ID` is already set; the
   unit is `registry-production.service`), a client from outside, the repo's name into `INTEGRATION_0_41.md`, correspondence told, then take #988.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;
