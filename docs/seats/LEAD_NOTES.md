@@ -41,23 +41,25 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-25, 10:30 CET)
+## Now (2026-12-25, 13:00 CET)
 
-- **Live: 0.43.7 on both boxes**, format 0.13.1, tagged (merge d99cd31). Nothing is in flight and no sweep is due. **No casual `upgrade --apply`**: enricher
-  0.13.1's RM601 would re-derive `resolution.csv` for nearly every module; 0.44's sweep does it anyway. (0.43.0 to 0.43.7: the changelog; the longer
+- **Live: 0.43.8 on both boxes**, format 0.13.1, tagged (merge cd14686). Nothing is in flight and no sweep is due. **No casual `upgrade --apply`**: enricher
+  0.13.1's RM601 would re-derive `resolution.csv` for nearly every module; 0.44's sweep does it anyway. (0.43.0 to 0.43.8: the changelog; the longer
   account of each is this file at 18ce0a6 and before.)
 - **Production stores on HuggingFace since 2026-12-25 09:50 CET** (`just-dna-seq/registry`, desk #988, D9, D14, the grant in LEAD.md). 35 modules, 221
   versions, 2.0 GB, a second fill `0 to send`. Checked from outside: a `302` to the hub, a client before 0.41 gets the bytes, and download, archive and the store
   alone verify. The key is `HF_TOKEN` in production's `.env` (Anton's, `write` role). The disk's copy stays (`data/artifacts`): deleting it is the person's.
   **Back to disk** is `REGISTRY_STORAGE_BACKEND=local` and one restart, clean only while nothing was published since. A `registry` run from before the switch
   can no longer be reverted. The polygon stays on disk.
-- **0.44, the preview, waits for upstream's cut** (started 2026-12-25, no date). Branch `0.44` at a813517, pushed, worktree `.worktrees/0.44` (locked). Green on
+- **0.44, the preview, waits for upstream's cut** (started 2026-12-25, no date). Branch `0.44` at 32185e1 (a813517 and main's 0.43.8), pushed, worktree `.worktrees/0.44` (locked). Green on
   upstream 4b604237 (1476 passed, 15 skipped); the subscribers have the note at a813517. Upstream's 9916efc4 since then only renames a private logger.
   ROADMAP "0.44: adopting upstream 0.14" holds each item and what still waits on upstream (`gwas_catalog` unpublished; our asks are RM690 to RM693, 0.15).
   - **At the cut:** diff 4b604237 against the release; floors `~=0.14.0` on all three; `just-dna-enricher[supplements]` in the `server` extra; `uv lock` on whale; the note's
     "built against" line and "what changed since the preview" (from a813517); stamp by hand; the suite by `release-tail.py suite`; merge `--no-ff`; publish; the minor's
     desk item, default deploy (`--minor`) and sweep at the first 03:00 CET after it (D10). After the move, once per box: `registry project-claims`.
-    UPGRADE.md on branch `0.44` has the draft. The sweep on production now writes to the hub: rehearse that on a copy first, never yet done there.
+    UPGRADE.md on branch `0.44` has the draft. The sweep on production now writes to the hub. Rehearsed against the in-memory hub
+    (`tests/test_sweep_on_hub.py`, 0.43.8): a sweep is one commit a module and the index, a revert the same. The hub limits commits per hour (100 to 128 by
+    third parties' word, no official figure), so 33 modules and their revert fit one hour, once. Never yet run against the real hub: a scratch dataset needs a grant.
   - **Following upstream before the cut:** `git archive` their commit, `uv build --wheel` for schema, compiler, enricher into `/just-dna-cache/preview-0.14/wheels-SHA`,
     `uv pip install --no-deps --reinstall` into `/just-dna-cache/venvs/0.44` and `whale-seats:~/lead-preview-044b/.venv`, their commits to
     `whale-seats:~/lead-preview-format` by bundle. Selected tests: `VENV=/home/seats/lead-preview-044b/.venv sh scripts/whale-tests.sh tests/test_x.py ...` in the
