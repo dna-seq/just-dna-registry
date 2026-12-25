@@ -770,7 +770,7 @@ queue and the online-tier paging (one subsystem, built once), Redis for the limi
 
 ---
 
-## 0.28.2 — run folders are pruned, backups gzipped, a terse sweep, parallel re-publish (built 2026-11-07, the lead)
+## 0.28.2 — run folders are pruned, backups gzipped, a terse sweep, parallel re-publish (built 2026-11-07, the lead; published 2026-11-07) ✅
 
 **done** on main (3ede128, 4c4579a, 4eb863f, c565556..eb2a384). The person, 2026-11-07, besides the prune: terse stdout with counts by type and detail in run.log; compressed backups; "shorten individual timeouts, pace retries, process modules in parallel". Measured: shorter timeouts make it slower (a cold Ensembl GET takes 1–18 s and an abandoned one does not warm the cache), so the timeout setting ships unset; `--jobs` overlaps online waits and does not speed the offline duckdb scan. The per-rsID GET loop, silent retries and the unbatched live link are upstream's: S133. The original plan follows.
 
@@ -802,7 +802,7 @@ Tests: a row in `test_maintenance_commands.py`; keep-2 over five runs leaves thr
 two revertible to the byte; a revert of a pruned run refuses; auto-prune at `REGISTRY_RUN_KEEP=0` keeps all.
 About 45 minutes with tests; selected tests in the background, full suite at the cut.
 
-## 0.28.3 — `drop-caches`, upgrade logs over REST, enricher 0.8.1 (cut 2026-11-07, the lead)
+## 0.28.3 — `drop-caches`, upgrade logs over REST, enricher 0.8.1 (cut 2026-11-07, the lead; published 2026-11-07) ✅
 
 **done** on main, unreleased. The person, 2026-11-07: "build an option to remove cache selectively if we don't
 have one yet. I'm going to remove alphagenome from server, due to lack of space". There was none: provisioning
@@ -1220,7 +1220,7 @@ publisher (position rows in `variants.csv`, the rsID out of `studies.csv`), neve
 
 ## 0.39 — upstream 0.12 adoption (sized by the pm, 2026-12-16)
 
-**State: published and deployed (0.39.0, both boxes 2026-12-21, floored at 0.12.1); not yet done under D3**: the pm's ledger of `INTEGRATION_0_12.md` and the registry's own `docs/INTEGRATION_0_39.md` (D4) are open (0.12.0 reached PyPI 2026-12-20, after a re-cut). Sized at
+**State (roadmap-check, the pm, 2026-12-25): done**: its D3 residuals landed in 95b58e2 (see *0.39's D3 residuals* under *Next registry version*) and `docs/INTEGRATION_0_39.md` exists. The state as it read before: **published and deployed (0.39.0, both boxes 2026-12-21, floored at 0.12.1); not yet done under D3**: the pm's ledger of `INTEGRATION_0_12.md` and the registry's own `docs/INTEGRATION_0_39.md` (D4) are open (0.12.0 reached PyPI 2026-12-20, after a re-cut). Sized at
 upstream's first cut, `f98c7a87`, on correspondence's map (`docs/UPSTREAM_COMPILER.md`, *The next minor: format 0.12*,
 rows D1 to D14, which hold the how); the re-cut's delta is rows E1 to E11 of the same table, read again by the pm
 2026-12-20 and taken in below. Owner: lead. Two pieces need nothing from 0.12 and can be built now: S40, and the permit
@@ -1313,7 +1313,9 @@ Upstream's first patch (RM569, hand placements dropped by a plain `enrich`) is t
 accounted for in `docs/INTEGRATION_LEDGER.md`, with what is missing filed; and `docs/INTEGRATION_0_39.md` tells our
 consumers what 0.39 asks of them and offers.
 
-## 0.42: adopting upstream 0.13 (sized by the pm, 2026-12-23, from the preview at d537508f, D5 and D6)
+## 0.42: adopting upstream 0.13 (sized by the pm, 2026-12-23, from the preview at d537508f, D5 and D6) ✅
+
+**State (roadmap-check, the pm, 2026-12-25): done**: 0.42.0 published 2026-12-23 and served by both boxes since that evening; both run 0.43.8 as of 2026-12-25. The open-looking lines below (the RM605/RM601 question, the signature filing, the pre-deploy `rederive-signatures --dry-run`, re-keying `content_hash`) are asked of the lead in `#just-dna-registry>roadmap-check` for whether each ran or was decided.
 
 The lead owns it. It is **`unattended`**: the release after 0.41, built from the preview on an adoption branch before upstream cuts, and moved to the released floors at their cut. Correspondence's probe (2dfe4ea) ran our suite on 9ebfd412: 1 failure, the deploy test's git-pin artefact. So 0.13 adds no lane, producer or `enrich()` parameter that we must name. Under D4 and D8 the release writes `INTEGRATION_0_42.md`: the client contract moves with the format floor, and just-module-creator is waiting on this preview.
 
@@ -1425,7 +1427,9 @@ the two disagree). Upstream cut `v0.13.0`, so size the floors against the cut, n
 - both boxes are swept;
 - `INTEGRATION_0_42.md` is sent as a preview to just-module-creator and just-dna-lite before our cut.
 
-## The HuggingFace store and its read-only mirror (requirements by the pm, 2026-12-22, D9)
+## The HuggingFace store and its read-only mirror (requirements by the pm, 2026-12-22, D9) ✅
+
+**State (roadmap-check, the pm, 2026-12-25): items 1 to 8 done** (production stores on `just-dna-seq/registry` since 2026-12-25 09:50 CET). Items 9 (retiring the disk copy) and 10 (signing) are the person's, parked on their word.
 
 (just-dna-lite's legacy HuggingFace collection was already retired, their RM21, 2026-12-20: the mirror is the
 fallback for its install from production, not a replacement; correction 2026-12-23.) Owner: lead. **`unattended`**, a registry minor (new client surface), with or after the ledger's minor at the lead's
@@ -1513,7 +1517,8 @@ index can lag by one commit and never names a file that is not there, which is t
   `just-dna-seq/registry`, 221 versions, written with the key it already held (D14), and it serves from there.
 
 Step 7 needs no new token (read 2026-12-23 through each box's settings: both name one with the `write` role on the
-`just-dna-seq` org; `just-dna-seq/registry` does not exist yet). **The key, decided by the
+`just-dna-seq` org; `just-dna-seq/registry` does not exist yet). **Superseded by D14 (2026-12-25)**: production writes with the key it already held, the folder made by command; the
+fine-grained key below was not made. **The key, decided by the
 lead 2026-12-23**: the rehearsal writes with the one the boxes have, to `just-dna-seq/registry-rehearsal`, made-up modules
 only; production gets a fine-grained key that writes its one dataset and nothing else, since the present one reaches three
 more orgs from a box open to the internet. Only the person can make that key: a `**Your move:**` with the exact steps, once
@@ -1547,7 +1552,7 @@ on a preview branch now and moved to the released floors at upstream's cut (D5).
 inbox holds from just-dna-lite. Sized by the pm on 2026-12-24 from that page; where `INTEGRATION_0_14` differs, it wins
 and this list is corrected.
 
-**State (the lead, 2026-12-24)**: every item is built on branch `0.44`. Items 4 to 9 are built against upstream's branches before the
+**State (roadmap-check, the pm, 2026-12-25): published** as 0.44.0 (tag `v0.44.0`, merge 322ca13). Both servers move at **03:00 CET on 2026-12-26** (desk #1315, D10), then the sweeps; item 13 is what is left. **State (the lead, 2026-12-24)**: every item is built on branch `0.44`. Items 4 to 9 are built against upstream's branches before the
 merge, combined by us as `dc78b953`: `rm667` 085cba59 (its conflicts with the rest resolved by us, as a union of both sides), `rm665` 3b0444aa, `rm642` 28d5fc30,
 `rm625` d4f7eddc, `rm668` 6f46dbf5, `rm672` d865639d, `rm533` 237bf204, `rm609` 8b5737a2, `pgs` 7967e8c8, on `rm652`'s 5cce8eb7. When one lands, diff its tip
 here against `origin/0.14` before trusting what was built on it.
@@ -1660,6 +1665,11 @@ holding the cut).
 
 ## Next registry version (post-0.11)
 
+**Who checks a park (roadmap-check, the pm, 2026-12-25, kit D406).** Every item in this file parked on a condition (`waits until`,
+`reopens when`, `reopens with`) is checked by the pm at its daily roadmap-check pass, its first idle turn of each day, running the
+item's query where it gives one; a condition found true becomes an ETA asked of the item's owner. A park with no checkable
+condition is ETA none and asked of its owner.
+
 - ✅ **`/check?acmg=true` prints this server's folder where the ACMG lane is missing** (**done in 0.43.6, residuals: none**; found by the lead, 2026-12-24, on a test app;
   owner: lead; severity low; **`unattended`**, a patch). `_acmg_check` passes upstream's `no_reference` sentence through as it is, and it
   names the absolute snapshot path. Both boxes hold the lane, so neither says it today. Put every warning of the `/check` passes in
@@ -1704,7 +1714,7 @@ holding the cut).
   `overrides.csv`, no subject ending `:None`. U2: HLA names stand only in gene and prose columns; no haplotype or
   diplotype table names an HLA allele, so no box needs `ipd_imgt_hla`.
 - **Integration ledger 2026-12-21, the minor: built on branch 0.40** (2026-12-23; owner: lead): V2, V4, V5, V8 to V13,
-  V15, V19, V20, V24 and V50, with `docs/INTEGRATION_0_40.md`. Published on PyPI as 0.40.0; what is left is its deploy (desk #949). V48
+  V15, V19, V20, V24 and V50, with `docs/INTEGRATION_0_40.md`. Published on PyPI as 0.40.0 and deployed (both boxes run 0.43.8 as of 2026-12-25, roadmap-check). V48
   `waits until` the first published module binds a score (the *Fill a bound score's terms* item's query).
 - **The Atlas half of the variant-impact check: canceled** (from V19; the lead, 2026-12-23). `/check?variant_impact=` names the
   variants too close to `impact_threshold`, and upstream can ask the Atlas about each. **The answer never comes back**: on a
