@@ -81,7 +81,7 @@ def test_a_removal_is_a_tombstone_never_forwarded(overlay, tmp_path: Path) -> No
     view, _ = overlay
     before = _tree(tmp_path / "base")
     assert before, "the base must hold something for its untouched-ness to mean anything"
-    view.remove_file("ns/mod/1.0.0", "a.parquet")
+    view.restore("ns/mod/1.0.0", {"a.parquet": None})
     assert not view.exists("ns/mod/1.0.0", "a.parquet")
     with pytest.raises(FileNotFoundError):
         view.read_file("ns/mod/1.0.0", "a.parquet")
@@ -98,7 +98,7 @@ def test_a_removal_is_a_tombstone_never_forwarded(overlay, tmp_path: Path) -> No
 def test_list_files_merges_both_minus_tombstones(overlay) -> None:
     view, base = overlay
     view.store_module("ns/mod/1.0.0", {"logs/y.log": b"Y"})
-    view.remove_file("ns/mod/1.0.0", "a.parquet")
+    view.restore("ns/mod/1.0.0", {"a.parquet": None})
     assert base.list_files("ns/mod/1.0.0") == ["a.parquet", "logs/x.log"]
     assert view.list_files("ns/mod/1.0.0") == ["logs/x.log", "logs/y.log"]
     assert view.list_files("ns/mod") == ["1.0.0/logs/x.log", "1.0.0/logs/y.log", "1.0.1/b.parquet"]

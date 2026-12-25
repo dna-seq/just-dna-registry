@@ -6,6 +6,17 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.43.8] — 2026-12-25
+
+**Client surface:** unchanged.
+
+- **Undoing a sweep on a HuggingFace store takes one commit a version, not one a file.** `registry revert-run` put files back one at a
+  time, and on HuggingFace each was a commit: 22 for a sweep of two small modules, so some hundreds for a whole catalog. HuggingFace
+  limits commits per hour, so such a revert could stop partway. It also lists each version once instead of asking file by file. On a disk
+  nothing changes but the count of requests.
+- `registry upgrade` on a HuggingFace store is now tested whole: the sweep, its index, its revert, and a hub that refuses one module, which
+  costs that module a retry and no second re-derivation. The hub in the test is in memory; no sweep has run against the real one yet.
+
 ## [0.43.7] — 2026-12-25
 
 **Client surface:** unchanged.
