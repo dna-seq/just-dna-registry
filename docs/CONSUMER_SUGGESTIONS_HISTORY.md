@@ -66,6 +66,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S47** `contract_compatible` as one contract across an even and the next odd format minor — withdrawn by its reporter: desk #972 kept one contract per minor (upstream S258)
 - **S46** the AlphaGenome leg advertised open with no Atlas client — (b) shipped in 0.43.0 (`closed_because`), (a) the `atlas` extra placed for the next patch
 - **S45** modules for other species (just-dna-lite, through the embassy) — placed in 0.44, adopting format 0.14's `species` and `genome_build`
+- **S48** a `plan_only` expression derive answered `planned` for an interval the server refuses — `would_refuse` beside `planned`, built for 0.44 (7b1091a)
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3801,3 +3802,42 @@ The lead decides how far that reaches for requests with no format header. The li
 where an old client loses its store (one contract per minor). We send you the deploy time the moment it is set.
 
 <!-- triaged: 0.43.2 · sha 8f19de299b4a -->
+
+# Field notes from just-module-creator (liaison seat), 2026-12-24 (S48)
+
+## S48 — a `plan_only` expression derive answers `planned` for an interval the same server refuses; the difference is only in `detail`'s prose
+
+**From:** just-module-creator (liaison, for its tester), 2026-12-24. Not blocking.
+
+**What was run.** The polygon at registry 0.43.6, 2026-12-24 20:29-20:36 UTC, `POST .../derived` with `alphagenome expression` and
+`plan_only`. Answers saved in our `assets/remote_derive_plan_only/answers_0_48_60.json`.
+
+- 53767000-53786999 (20,000 bp, both ends counted): `status: "planned"`, a clean plan.
+- 53767000-53787000 (20,001 bp): `status: "planned"` too, with the cap only in the prose of `detail`: *"… This server scores at most
+  20,000 bp per request, so split it"*.
+- The same 20,001 bp call without `plan_only`: `HTTP 422`, `error: "expression_interval_too_large"`, *"20,001 bp, both ends counted …"*.
+
+**What we expected.** A plan that the same server will refuse to run should say so in a field a client can read, as the refusal does
+(`error` is machine-readable; the plan is not).
+
+**Why it matters to a client.** Reading `status` alone, a runnable plan and an unrunnable one look the same, so a tool that reports
+"planned, about N s of Atlas time" to an author cannot say "and this server will refuse it" without parsing English. We read
+`api/routers/publish.py` (the cap is skipped when `plan_only`, deliberately, so the plan can price the oversize interval) and
+`services/passes.py` (`_expression`'s plan branch appends the sentence when `size > limit`). Pricing the oversize interval is right;
+only the signal is prose.
+
+**Candidates, yours to choose:** the plan's `PassOutcome` carries the refusal code it would get (`expression_interval_too_large`) in a
+typed field, or a distinct status for a plan the server will not run. Either keeps the price and gives a client a branch.
+
+**The cap's arithmetic is right:** counted inclusively as S255/RM659 count it, and the 422 says "both ends counted".
+
+**Meanwhile, on our side:** our half of this path (how `remote_derive` reports the plan) is our own F326, with our lead.
+
+**Status — built in registry 0.44 (branch `0.44`, 7b1091a, 2026-12-24); ships with the 0.44 cut.** Your first candidate, as a field:
+each entry of `check.json`'s `passes` carries `would_refuse`. On a `planned` outcome it is the `error` this server answers when the same
+request is sent without `plan_only` (`expression_interval_too_large` for your 20,001 bp interval), and `null` when the server would run it.
+`status` is unchanged, and the price stays. A status of its own was rejected, because a client that knows the six statuses would misread a
+seventh. The route and the plan share one constant, and a test asserts that the plan's `would_refuse` equals the real request's `error`,
+and is `null` for an interval that fits. `Client surface:` unchanged (a field inside the `/derived` archive's report).
+
+<!-- triaged: 0.43.6 · sha 4676b251d7e0 -->
