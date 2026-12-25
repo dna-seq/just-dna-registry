@@ -1,5 +1,8 @@
 """Test fixtures: an isolated app (temp DB + local storage) plus a manifest-seeding helper."""
 
+import thread_cap  # noqa: F401 - first: it sizes the thread pools, and polars reads its size at import
+
+# isort: split
 from collections.abc import Callable
 from pathlib import Path
 
