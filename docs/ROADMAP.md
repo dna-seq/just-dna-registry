@@ -1631,8 +1631,8 @@ holding the cut).
     - RM607 and RM555: the lanes `gwas_catalog` and `gtex_eqtl`, by keyed lookup. An unpublished lane was a `500` here. `gtex_eqtl` was published on
       2026-12-25 and tried live: a plain Ensembl gene id found nothing, because GTEx stores versioned ones; compared by the stable id since, as upstream's reader does.
     - RM608: `/drafts?source=gwas`. RM609: the pass `gwas-summary-stats`, bounded per request. RM671: 75 s per supplement.
-    - Read by an auditor the same evening, 14 findings, all fixed but one: `/caches` says `proxied: remote` for a lane registered and not yet published (goes when
-      upstream publishes).
+    - Read by an auditor the same evening, 14 findings, all fixed but one, `/caches` saying `proxied: remote` for a lane not yet published, which went when upstream published
+      `gwas_catalog` (2026-12-25).
     - RM685 (e4e45ba6): a run declined for its species skips the PGS Catalog too. Nothing to code.
     - Read at d5f3526a (2026-12-25): RM669, `haplotype_open_positions.csv` carried and drafted; no claim is projected from it, because an open
       position states no allele. RM378, `errors_summary` on the reports, the refusals and the sweep's record, and the build refusal read by its
@@ -1640,8 +1640,12 @@ holding the cut).
       a box that set only our setting read no lane.
     - Read at 4b604237 (2026-12-25, their review round before the cut): S1, an animal build with no stated species is asked of human sources and
       only logged there, so `human_answers_note` says it in the report. F1, F2, C1 and C2: nothing to code; their known issues are in our note.
-    - **Waits on upstream**: the `gwas_catalog` snapshot's publication; `KEY_COMPARES` for `gwas_catalog`, so a gene key folds case; a typed cause on
+    - **Waits on upstream**: `KEY_COMPARES` for `gwas_catalog`, so a gene key folds case; a typed cause on
       `SummaryStatsResult.unread` (a re-run helps, or never).
+
+13. **Left for 0.45 from the pm's reading of the released note** (`docs/integration-ledger/0_14.md`, 2026-12-25; owner: lead, `unattended`): the
+    comparison text of a numeric rsID key from upstream's `lane_compare` (RM647); `gtex_eqtl` through `lookup_eqtl`, which tells *tested, none* from
+    *untested*; `snapshot_group_terms` in a lane's `licence` (RM583); and `services/lanes.py`'s docstring naming `gwas_catalog` as unpublished.
 
 - **Readers move first.** A 0.13 reader refuses a 0.14 manifest (it lacks `species` and carries new warning codes), so
   both boxes and `registry-client` are on 0.14 before anything is compiled with it: the minor, then its sweep, the same

@@ -21,8 +21,9 @@ registry upgrade --apply
    answer with the hub down.
 3. **No signature should move**: upstream measured none on its 24 reference modules. The command only reports; if it lists any, run it with
    `--apply` before the sweep, as in 0.42.
-4. **The sweep** makes one PATCH per module. It re-derives `gwas_effects.csv` where a module carries one (upstream RM607), and what 0.13.1's RM601
-   corrected in `resolution.csv`. It **states `species: 9606`** in each module it re-publishes, except one its author closed, which keeps its
+4. **The sweep** makes one PATCH per module. It re-derives `resolution.csv` where a release corrected it (upstream RM601 in 0.13.0, RM602 in 0.13.1).
+   **It never re-derives `gwas_effects.csv`**, whose order of traits 0.14 corrects (RM607): the author deletes that file and runs `/derived?passes=gwas`
+   again. On 2026-12-25 one polygon test module carried it, `test-sheep/test_hfe_hemochromatosis`, and none on production. The sweep **states `species: 9606`** in each module it re-publishes, except one its author closed, which keeps its
    closure and the warning `missing_species`: 6 of production's 34 modules and 22 of the polygon's 65 on 2026-12-24.
    On a box that stores on HuggingFace the sweep makes one commit a module, and so does its revert (0.43.8). HuggingFace limits
    commits per hour, 100 to 128 by third parties' word, so leave an hour between a sweep of production and its revert.

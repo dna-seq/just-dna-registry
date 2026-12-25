@@ -43,13 +43,17 @@ the REST API or `RegistryClient`. § 3 says what changed since the preview.
   on such an article is unchecked. A `literature.csv` may now say `quote_source: supplement`, which a 0.13 reader refuses.
 - **`gwas_summary_stats.csv`** may arrive in a downloaded module's `derived/`, and its parquet beside the others.
 - **`passes=gwas-summary-stats`** on `/derived` fills it: name the studies with `study=GCST...` (repeatable) and send `offline=false`. A variant
-  with no row was not in the study, or in one that could not be read; the pass's `detail` says which. Neither is "no effect".
+  with no row was not in the study, or in one that could not be read; the pass's `detail` says which. Neither is "no effect". Read an
+  insertion's or a deletion's row against its `effect_allele` and `other_allele`: a mirrored pair at one position can both match one line (upstream RM695).
 - **`passes=gwas` with `offline=true` now answers**, from the server's dated release, where it held none before. Each row's `dataset` names the
   release, and the live Catalog is ahead of it. `status: skipped` still means nobody was asked.
 - **`source=gwas`** on `/drafts`, with exactly one `gene` or one `trait` (`EFO_0004611`, matched exactly, no child terms), and
   `include_flank`, `max_p`, `max_variants` (default 200, at most the server's own module limit, 500). Over `max_variants` nothing is
   written and the error gives the count. The report's `gwas_effects` covers the second table: `rows: null` is not asked for, `error` is a
   failure after the rows of `variants.csv` were written. Every drafted row needs a person: genotype, state and conclusion are placeholders.
+  With `include_flank`, also check `gene`: a variant outside every gene gets the nearest one there (upstream RM704).
+- **`/check?pgx=true` can pass a genotype a deletion cannot produce** (upstream RM703), on rows citing a ClinPGx deletion annotation (42 rsIDs).
+  Check such a row's genotype against the annotation yourself.
 - **`enrichment.species_link`** on `/check` and in `/derived`'s `check.json`, for a module about a dog, cat, cow, horse or mouse. `outcome`:
   `asked`; `other_build` (Ensembl serves another assembly, named in `served`); `not_asked` (offline); `unreachable` (re-run). Treat a
   value you do not know as not asked. `declined` stays set beside it, since nothing human was asked.
@@ -69,8 +73,9 @@ the REST API or `RegistryClient`. § 3 says what changed since the preview.
   module, do it only once its consumers read this table.**
   **If you keep your own list of authored file names, add this one**, or a re-upload loses it.
 - **`lane_unreachable`** (`503`) on the lane routes: the hub did not answer, re-run. A lane upstream has registered and not published is
-  `404 lane_not_available`; none is today. `gwas_catalog` answers by `rsid`, and `gtex_eqtl` by position or by `gene_id`, an Ensembl id
-  with or without the version.
+  `404 lane_not_available`, and so is one upstream does not publish (`mane`, `acmg`, `pgs`) on a server that has not built it. `gwas_catalog`
+  answers by `rsid`, and `gtex_eqtl` by position or by `gene_id`, an Ensembl id with or without the version. **No row in `gtex_eqtl`'s
+  `significant` table is not "no eQTL"**: look the variant and the gene up in `tested_variants` and `tested_genes` too.
 
 - **`422 species_mismatch`** where you name a human-only pass for a module that states another organism: `/check`'s options, `/derived`'s
   `passes=`, a `/drafts` source. `passes` lists the ones to drop, `species` is the taxon stated; nothing ran and no token is spent.
@@ -85,6 +90,7 @@ Since the note at a813517, which was built on upstream's branch at 4b604237:
 - **A module that states no `species` reads by its `genome_build`**, or as `unknown`. The preview's packages were stamped 0.13, so every such module
   read as human.
 - **`gwas_catalog` is published.** An offline `gwas` pass and `/drafts?source=gwas` need no build of the lane any more.
+- Added above: three known issues of upstream's (RM695, RM703, RM704), and which lanes still answer `404`.
 - 0.43.7 and 0.43.8 are in it: a manifest is served as it was stored, so a field a version never had is absent and not `null`.
 
 ## 4. Known limits
@@ -96,5 +102,5 @@ Since the note at a813517, which was built on upstream's branch at 4b604237:
 - **State `species` on a module about another organism, even where its assembly says it.** The human-only gate reads the stated key
   alone (upstream's rule): with `genome_build: ROS_Cfam_1.0` and no `species`, the card reads dog, and `enrich` and `/check?acmg=true`
   still ask the human sources. Such a module carries the warning `missing_species`, which names the taxon to add, and `enrichment.notes` on
-  `/check` and `/derived` says that what was looked up is human.
+  `/check` and `/derived` says that what was looked up is human. Upstream's 0.15 will refuse such a module.
 - `GET /variants` and `/genes/{symbol}/claims` name each claim's `genome_build` and not its species.
