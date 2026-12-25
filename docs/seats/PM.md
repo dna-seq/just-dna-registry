@@ -63,7 +63,10 @@ the role's strategy, licensing and research list, this seat owns the scopes:
 
 The person, "PM does no code" (the whole grant is quoted in `docs/seats/LEAD.md`). Commit and push `main`, as a
 fast-forward: its own records (the scope sections of the roadmap, the proposals, `docs/STRATEGY.md`, the research
-list, `docs/DREAMS.md`) and its notes. A tag the kit's tools need. No code, no test, no script; no branch, merge
+list, `docs/DREAMS.md`, the integration ledger under `docs/integration-ledger/`) and its notes. For the duty
+roadmap-check, also the owner, state and ETA of any item of `docs/ROADMAP.md` and the items it adds, with their
+changelog line where the repository keeps one (the person, 2026-12-25: "PM is to be allowed to land/write to trunk in
+order to do it"), and `docs/DECISIONS.md`, the person's decisions and this seat's ownership rulings (the kit's D407). A tag the kit's tools need. No code, no test, no script; no branch, merge
 or release; no registration or purchase; no post outside the person's own channels.
 
 ## Before a reset
