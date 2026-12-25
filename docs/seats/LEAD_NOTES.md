@@ -69,8 +69,9 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     green (1456 passed, 15 skipped); correspondence told. 0.44 waits for upstream's next merge or its cut (read at 2026-12-25 00:03 CET: none newer).
   - **9f084a5 follows upstream to d5f3526a** (2026-12-25; their merge says "untested until full run 3"): RM378's `errors_summary`, RM669's
     `haplotype_open_positions.csv`, the build refusal read by its code, the offline `gwas` pass handed the configured lane (ROADMAP "0.44" item 12).
-    Its new and changed tests pass. **The whole suite is in flight**: `whale-seats:~/lead-preview-044-9f084a5.log`, ends with `EXIT n`. Green: tell
-    correspondence (the note's "new since 36f1858" line is current), the daily line. Wheels `/just-dna-cache/preview-0.14/wheels-d5f3526a` and
+    **Its whole suite is green** (1465 passed, 15 skipped, 2026-12-25 03:40 CET); correspondence told, pinned to 9f084a5 + d5f3526a. Upstream's next merges,
+    read to b72dd555, touch nothing of ours (one refusal reworded, as we asked). It waits for their next merge or their cut.
+    Wheels `/just-dna-cache/preview-0.14/wheels-d5f3526a` and
     `whale:~/lead-preview-wheels-d5f3526a`, installed in the 0.44 venv and in `whale:~/lead-preview-044b/.venv`.
     A seat's login on whale is `whale-seats`; plain `whale` hangs.
   - **Asked of upstream** (correspondence is drafting them, not filed yet, 2026-12-25): the lane builder restarts a broken EBI download from zero, three tries (failed on every try
@@ -112,8 +113,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   - **0.41.0 is published** and tagged (merge 9a51091); correspondence told (654343954). **Deploy: desk #963**, tonight, no sweep
     of its own.
   - **The live rehearsal (item 7) passed** on 2026-12-24 (desk #965), every step, the undo included. No box moves before 0.43.2.
-  - **Now**: the person makes the dataset and production's key, desk #988, `bash ~/moves/run-988.sh`, output `~/moves/988.txt`; it puts
-    `REGISTRY_HF_TOKEN` in production's `.env` beside the old `HF_TOKEN`, which the gated lane pulls still use. Then production's move
+  - **Now**: production's move, with the key it already has (desk #988, below)
     by `docs/UPGRADE.md` "0.41": boot check first in a process of its own with the backend set to `hf`, fill, switch, fill again;
     then the repo's name goes into `INTEGRATION_0_41.md`. Dry run on production, 2026-12-24 05:32 CET: 217 versions, 2.0 GB, all whole.
 - The pm accepted the one departure, the index in a commit of its own (654383965).
@@ -139,7 +139,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 
 ## Open with the person
 
-- Desk #988: the dataset and the key for production's store (above). Default: nothing moves.
+- **Desk #988 is answered** (2026-12-25): production uses the key it has (`HF_TOKEN`, Anton's, writes to `just-dna-seq`, checked); no script, `run-988.sh`
+  is withdrawn. Dry run: 221 versions whole, 2.0 GB. **`fill-store --apply` was refused by auto mode; nothing was sent.** The owner is asked in chat for the
+  copy and the switch; tooling writes a rule for the copy alone (654872257). On a yes: UPGRADE.md "0.41", steps 2 to 4 (`REGISTRY_HF_REPO_ID` is already set; the
+  unit is `registry-production.service`), a client from outside, the repo's name into `INTEGRATION_0_41.md`, correspondence told, then take #988.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;
   the script is `/data/seats/lead-org/make_org.py` on whale. Its older shared keys still work. No command turns a user account
