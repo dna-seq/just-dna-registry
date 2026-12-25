@@ -41,7 +41,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-25, 13:00 CET)
+## Now (2026-12-25, 11:03 CET)
 
 - **Live: 0.43.8 on both boxes**, format 0.13.1, tagged (merge cd14686). Nothing is in flight and no sweep is due. **No casual `upgrade --apply`**: enricher
   0.13.1's RM601 would re-derive `resolution.csv` for nearly every module; 0.44's sweep does it anyway. (0.43.0 to 0.43.8: the changelog; the longer
