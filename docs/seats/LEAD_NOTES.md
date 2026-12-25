@@ -60,7 +60,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `variants.csv` alone, so an author's closure holds. The bar on `upgrade --apply` for that reason is lifted; no sweep is due. `main` is merged into `0.44`.
 - **0.43.7 is published, tagged (merge d99cd31; 1343 passed, 14 skipped) and live on both boxes** since about 07:00 CET, 2026-12-25: S49, a stored manifest is
   handed on as stored (`stored_manifest.py`). Checked from outside: coronary 2.4.3 is read by format 0.12.1 again. No operator step, no sweep.
-- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at 7906f08, worktree `.worktrees/0.44` (locked), venv
+- **In flight: the 0.44 preview** (ROADMAP "0.44: adopting upstream 0.14"), branch `0.44` at a813517, worktree `.worktrees/0.44` (locked), venv
   `/just-dna-cache/venvs/0.44` (run its `bin/python -m pytest` with `PYTHONPATH=src`; a plain `uv sync` or `uv run` puts PyPI's wheels back).
   - **Every item is built, on upstream's own `origin/0.14` 1e5eeb3e** (2026-12-24 22:35 CET): 01f6aaa follows what merged after 21335023 (RM683,
     RM607, RM555, RM608, RM609, RM671; ROADMAP "0.44" item 12 says how each is served), 7b1091a answers S48 (`would_refuse`), 36f1858 fixes what an auditor found in 01f6aaa. Wheels
@@ -75,7 +75,9 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
     read to b72dd555, touch nothing of ours (one refusal reworded, as we asked). It waits for their next merge or their cut.
     **78aa9fe** (2026-12-25 06:20 CET) adds the test thread cap from main (`tests/thread_cap.py`, the person's rule), the note's narrowed open-positions advice (their
     RM694), and a lane fix: `gtex_eqtl` is published now, and a plain Ensembl gene id found none of its versioned ones. Green: 1471 passed, 15 skipped;
-    correspondence told. d520e12 after it halves the thread share (tests only). 0.43.7 is merged at 7906f08, suite in flight, `whale-seats:~/lead-preview-044-7906f08.log`. Read upstream to 3553ff68.
+    correspondence told. d520e12 after it halves the thread share (tests only). 0.43.7 is merged at 7906f08, suite green (1475 passed, 15 skipped).
+    **a813517 follows upstream to 4b604237** (their review round before the cut; wheels `wheels-4b604237`, installed in both environments): a check says when an
+    animal module's answers are human; their known issues are in our note. Suite in flight, `whale-seats:~/lead-preview-044-a813517.log`; green: tell correspondence. Read upstream to 4b604237.
     Wheels `/just-dna-cache/preview-0.14/wheels-d5f3526a` and
     `whale:~/lead-preview-wheels-d5f3526a`, installed in the 0.44 venv and in `whale:~/lead-preview-044b/.venv`.
     A seat's login on whale is `whale-seats`; plain `whale` hangs.
