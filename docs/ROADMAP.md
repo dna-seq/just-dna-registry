@@ -1746,6 +1746,16 @@ No new lane, producer or drafter (proxy coverage unchanged). **Questions for ups
 reader need not test `declined is None`; (4) is there a public way to apply a `KeyCompare` subclass's rule outside duckdb
 (we read with polars over `hf://`); (5) at `alphagenome_check.py:828`, `unanswered` gets `no_client` whatever the skip:
 intended; (6) is the refreshed `mitomap` published at the cut.
+**Answered** (upstream's S279 and their lead, relayed by correspondence 2026-12-25, 655120564, 655120848, 655121044):
+(1) `RELEASE_RECORDS["0.15.0"]` declares only an axis its cut's sweep measures as moved, kind `correction`; RM708/RM717
+`requires` the `diplotype_ambiguities` path (a module with no `diplotypes.csv` is not reached); RM707 is expected with
+`requires` None, reaching any module, bounded at one PATCH each by our convergence rule. (2) `resolution_off_primary` stays
+out of `CARRIED_WARNING_CODES`: `enrich --rederive` clears it, so it is actionable. (3) RM728 gives `SpeciesMismatch` a
+closed `cause` field and holds the cut: item 3 reads RM706's case by `cause`, never by `declined is None`. (4)
+`key_compare.lane_compare(lane, table, column)` returns the `KeyCompare`, and `compare.key(value) in compare.members(cell)`
+applies it in Python: item 4 uses that, no SQL. (5) RM727, a confirmed defect, holds the cut: each unanswered variant's
+reason becomes the record's own skip. (6) `mitomap` is rebuilt with enricher 0.15.0 and published at the cut, before the
+announcement: item 10's step is a `warm-caches` pull.
 
 **Done means**: both boxes on 0.45 / format 0.15.0 and swept, the note complete, `docs/integration-ledger/0_15.md` accounting
 for the released note (D3).
