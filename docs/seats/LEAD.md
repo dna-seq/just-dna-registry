@@ -110,6 +110,15 @@ Non-blocking." So:
 - **a major** stays the person's.
 This seat still writes what an operator needs in the release (`docs/UPGRADE.md`'s procedure, the commands). Agreed.
 
+**The HuggingFace store** (the person, 2026-12-22, D9: "Once built, I need prod to upload the modules there"; D14,
+2026-12-25: production writes with the key it already holds). On production only (the polygon stays on disk, D9), this
+seat may, without asking: (1) run `registry fill-store --store just-dna-seq/registry --apply`, copying the catalog's
+published files to the public dataset `just-dna-seq/registry`, the one dataset this grant names; (2) switch
+production's storage to that dataset once, `REGISTRY_STORAGE_BACKEND=hf` and one restart, `/health` and the catalog
+read after it; the way back is the same setting at its old value and one restart, taken at once if either read fails.
+Not covered, so the person's: deleting production's disk copies (D9: "a deletion, taken as its own step once the
+mirror has served"), writing to any other dataset, a new key.
+
 Not covered, so the person's: publishing any other package to the package index; deploying a major; a force push, rewriting pushed
 history, force-deleting an unmerged branch, a push to another remote.
 

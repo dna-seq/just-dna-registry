@@ -305,8 +305,9 @@ class JournaledStorage:
 
     def store_module(self, key: str, files: Mapping[str, bytes]) -> str | None:
         with self._run.lock:
+            held = set(self.inner.list_files(key))  # asked once: on HuggingFace each question is a request
             for name, data in files.items():
-                if self.inner.exists(key, name):
+                if name in held:
                     self._run.record("overwrite", key, name, before=self.inner.read_file(key, name), after=data)
                 else:
                     self._run.record("add", key, name, before=None, after=data)
@@ -330,11 +331,15 @@ class JournaledStorage:
                 self._run.record("remove", key, name, before=self.inner.read_file(key, name), after=None)
             self.inner.remove(key)
 
-    def remove_file(self, key: str, name: str) -> None:
+    def restore(self, key: str, files: Mapping[str, bytes | None]) -> None:
         with self._run.lock:
-            if self.inner.exists(key, name):
-                self._run.record("remove", key, name, before=self.inner.read_file(key, name), after=None)
-            self.inner.remove_file(key, name)
+            held = set(self.inner.list_files(key))
+            for name, data in files.items():
+                before = self.inner.read_file(key, name) if name in held else None
+                if before is not None or data is not None:
+                    op = "add" if before is None else "remove" if data is None else "overwrite"
+                    self._run.record(op, key, name, before=before, after=data)
+            self.inner.restore(key, files)
 
     def exists(self, key: str, name: str) -> bool:
         return self.inner.exists(key, name)
@@ -511,8 +516,13 @@ class RevertReport:
     db_restored: bool
 
 
-def _storage_state(storage: StorageBackend, key: str, name: str) -> str | None:
-    return _sha256(storage.read_file(key, name)) if storage.exists(key, name) else None
+def _not_as(storage: StorageBackend, expected: Mapping[tuple[str, str], str | None]) -> list[str]:
+    """The files whose stored bytes are not the ones named (`None`: should not be there). Each version is listed once."""
+    held = {key: set(storage.list_files(key)) for key in {key for key, _ in expected}}
+    return [
+        f"{key}/{name}" for (key, name), digest in expected.items()
+        if (_sha256(storage.read_file(key, name)) if name in held[key] else None) != digest
+    ]
 
 
 def revert_run(settings: Settings, run_id: str, storage: StorageBackend, *, force: bool = False) -> RevertReport:
@@ -568,10 +578,7 @@ def revert_run(settings: Settings, run_id: str, storage: StorageBackend, *, forc
         left: dict[tuple[str, str], str | None] = {}
         for entry in entries:
             left[(entry["key"], entry["name"])] = entry["after_sha256"]
-        moved += [
-            f"{key}/{name}" for (key, name), digest in left.items()
-            if _storage_state(storage, key, name) != digest
-        ]
+        moved += _not_as(storage, left)
         if moved:
             raise RevertRefused(
                 f"changed since run {run_id} ended: {', '.join(moved[:10])}"
@@ -585,15 +592,17 @@ def revert_run(settings: Settings, run_id: str, storage: StorageBackend, *, forc
     if record["db_before"] is not None and snapshot is None:
         raise RevertRefused(f"run {run_id} has no catalog snapshot to restore")
 
-    restored = removed = 0
-    for entry in reversed(entries):
-        key, name = entry["key"], entry["name"]
-        if entry["before"] is None:
-            storage.remove_file(key, name)
-            removed += 1
-        else:
-            storage.store_module(key, {name: read_capture(path / entry["before"])})
-            restored += 1
+    # The run's first write to each file holds the bytes from before the run. The version it touched last goes first.
+    first: dict[tuple[str, str], dict[str, Any]] = {}
+    for entry in entries:
+        first.setdefault((entry["key"], entry["name"]), entry)
+    for key in dict.fromkeys(entry["key"] for entry in reversed(entries)):
+        storage.restore(key, {
+            name: read_capture(path / entry["before"]) if entry["before"] else None
+            for (of, name), entry in first.items() if of == key
+        })
+    removed = sum(entry["before"] is None for entry in first.values())
+    restored = len(first) - removed
 
     db_path = settings.db_path.resolve()
     if record["db_before"] is None:
@@ -612,14 +621,9 @@ def revert_run(settings: Settings, run_id: str, storage: StorageBackend, *, forc
     # Read back: the DB and every journaled file as they were before the run.
     if db_digest(db_path) != record["db_before"]:
         raise RevertRefused(f"the catalog DB does not match run {run_id}'s snapshot after restoring it")
-    first: dict[tuple[str, str], dict[str, Any]] = {}
-    for entry in entries:
-        first.setdefault((entry["key"], entry["name"]), entry)
-    wrong = []
-    for (key, name), entry in first.items():
-        expected = _sha256(read_capture(path / entry["before"])) if entry["before"] else None
-        if _storage_state(storage, key, name) != expected:
-            wrong.append(f"{key}/{name}")
+    wrong = _not_as(storage, {
+        at: _sha256(read_capture(path / entry["before"])) if entry["before"] else None for at, entry in first.items()
+    })
     if wrong:
         raise RevertRefused(f"stored files not restored: {', '.join(wrong[:10])}")
 

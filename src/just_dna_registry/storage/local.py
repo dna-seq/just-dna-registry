@@ -61,7 +61,12 @@ class LocalStorage:
             return []
         return sorted(p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file())
 
-    def remove_file(self, key: str, name: str) -> None:
+    def restore(self, key: str, files: Mapping[str, bytes | None]) -> None:
+        self.store_module(key, {name: data for name, data in files.items() if data is not None})
+        for name in (name for name, data in files.items() if data is None):
+            self._remove_file(key, name)
+
+    def _remove_file(self, key: str, name: str) -> None:
         path = self._dir(key) / name
         path.unlink(missing_ok=True)
         # An emptied directory is a remnant a revert must not leave: prune up to the storage root.

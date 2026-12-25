@@ -1469,7 +1469,7 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
 6. **The repo is public**, or `resolve` URLs need a token. `validate_hf_access` creates the repo with the hub's default
    visibility (`create_repo(exist_ok=True)`); it states `private=False` and refuses to boot over a private repo.
 7. **Rehearse live first.** Neither box has run on `HfStorage` (both `local` as of 2026-12-22), and
-   `copy_module`, `list_files` and `remove_file` came after the 0.4 test against a real repo. A test-mode instance on a
+   `copy_module`, `list_files` and `remove_file` (`restore` since 0.43.8) came after the 0.4 test against a real repo. A test-mode instance on a
    scratch repo publishes, re-publishes, yanks, renames, reverts a run and reads every result back through the
    offline reader, before production moves.
 8. **The move is a `registry` command**, so a maintenance run with a row in `test_maintenance_commands.py`: it copies
@@ -1509,7 +1509,8 @@ index can lag by one commit and never names a file that is not there, which is t
   **The live rehearsal (item 7)
   passed on 2026-12-24** (desk #965, `scripts/store-rehearsal.py`, run by the person since auto mode refused it the lead): every step, the undo
   included, shown by the store within 1 to 5 s. Before a box moves: 0.43.2 (counts written by one thread; the index keeper no longer
-  drops the process's database locks). **Next**: the dataset and production's own key, the person's (desk #988), then the move by UPGRADE.md.
+  drops the process's database locks). **Done 2026-12-25**: production's files are at
+  `just-dna-seq/registry`, 221 versions, written with the key it already held (D14), and it serves from there.
 
 Step 7 needs no new token (read 2026-12-23 through each box's settings: both name one with the `write` role on the
 `just-dna-seq` org; `just-dna-seq/registry` does not exist yet). **The key, decided by the

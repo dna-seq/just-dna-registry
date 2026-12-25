@@ -6,7 +6,7 @@ import sqlite3
 from pathlib import Path
 
 import httpx
-from huggingface_hub import RepoFile, RepoFolder
+from huggingface_hub import CommitOperationDelete, RepoFile, RepoFolder
 from huggingface_hub.errors import HfHubHTTPError, RemoteEntryNotFoundError
 
 from just_dna_registry.config import Settings
@@ -36,7 +36,7 @@ def test_hf_backend_selected_by_config() -> None:
     )
 
 
-# ── list_files / remove_file and a journaled revert, over an in-memory hub (0.28.1) ─────────────────
+# ── list_files / restore and a journaled revert, over an in-memory hub (0.28.1) ─────────────────
 #
 # Not a mock of our code: `HfStorage` runs as written and only its two clients are replaced, by a fake
 # hub that keeps one dataset repo as `{path_in_repo: bytes}` and answers the calls `HfStorage` makes, with
@@ -105,6 +105,8 @@ class _FakeHub:
                 self.files[op.path_in_repo] = self.files[op.src_path_in_repo]
                 self.lfs.add(op.path_in_repo)
                 self.copied += 1
+            elif isinstance(op, CommitOperationDelete):
+                del self.files[op.path_in_repo]  # KeyError if absent, which the hub refuses: HfStorage must look first
             else:
                 sent = op.path_or_fileobj
                 self.files[op.path_in_repo] = sent if isinstance(sent, bytes) else Path(sent).read_bytes()
@@ -148,11 +150,6 @@ class _FakeHub:
             del self.files[p]
         self._committed()
 
-    def delete_file(self, *, path_in_repo: str, repo_id: str, **_: object) -> None:
-        assert repo_id == self.repo_id
-        del self.files[path_in_repo]  # KeyError if absent: HfStorage must check first
-        self._committed()
-
 
 def _hf(hub: _FakeHub) -> HfStorage:
     storage = HfStorage(hub.repo_id, token=None)
@@ -181,7 +178,7 @@ def test_a_read_after_our_own_write_sees_it_though_the_filesystem_remembers_the_
     assert storage.read_file(key, "a.csv") == b"longer"
     storage.copy_module(key, "ns/n/1.0.0", {})
     assert storage.list_files("ns/n/1.0.0") == ["a.csv", "b.csv"]
-    storage.remove_file(key, "a.csv")
+    storage.restore(key, {"a.csv": None})
     assert not storage.exists(key, "a.csv") and storage.list_files(key) == ["b.csv"]
     storage.remove(key)
     assert storage.list_files(key) == []
@@ -216,13 +213,14 @@ def test_a_head_asked_before_a_write_is_not_kept_after_it() -> None:
     assert storage.exists("ns/m/1.0.0", "a.csv")
 
 
-def test_remove_file_deletes_one_and_an_absent_one_is_done() -> None:
+def test_restore_is_one_commit_a_version_and_an_absent_file_to_remove_is_done() -> None:
     hub = _FakeHub("org/repo")
     storage = _hf(hub)
     storage.store_module("ns/m/1.0.0", {"manifest.json": b"m", "logs/x.log": b"l"})
-    storage.remove_file("ns/m/1.0.0", "logs/x.log")
-    assert set(hub.files) == {"data/ns/m/1.0.0/manifest.json"}
-    storage.remove_file("ns/m/1.0.0", "logs/x.log")  # idempotent, no delete call on an absent file
+    storage.restore("ns/m/1.0.0", {"logs/x.log": None, "manifest.json": b"old", "a.csv": b"1"})
+    assert hub.files == {"data/ns/m/1.0.0/manifest.json": b"old", "data/ns/m/1.0.0/a.csv": b"1"} and hub.commits == 2
+    storage.restore("ns/m/1.0.0", {"logs/x.log": None})  # already gone: no commit, which the hub would refuse
+    assert hub.commits == 2
 
 
 def test_a_maintenance_run_over_hf_storage_reverts_to_the_byte(tmp_path) -> None:
