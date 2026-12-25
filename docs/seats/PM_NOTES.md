@@ -87,9 +87,10 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   roadmap-check (D406, a pass at the first idle turn of each day) and ownership-calls (D407); the Grant covers owner/state/ETA
   of plan items and DECISIONS.md since 6d87c92 (builder's line, 655053154): I land those myself. First pass
   done 18:11 CET (29b8311, 96c6b21): 9 stale states fixed, parks checked by my daily pass, 5 owner-none items to the lead; ETAs
-  asked of the lead in one wait: (655054644, reply-by 18:41; unanswered items stay my to-do). Left for the next pass: the
-  pre-0.11 lists (L1-345, ~15 stale or done rows, one closing note), the person's parks (site-admin key L819, disk retirement,
-  signing), and the parks with no query (diplotype shapes, D11 scoring, RM467, drafted-source currency). Rival-watch due after 2026-12-26.
+  answered by the lead (655054898) and written in (7577d8a): 0.44.1 2026-12-27, 0.45 2027-01-05, duckdb 2 2027-01-08,
+  Eliot 2027-01-15; gene constraint at publish canceled. Pre-0.11 lists closed (e976371). Left for the next pass: the person's
+  parks (site-admin key L819, disk retirement, signing) and the parks with no query (diplotype shapes, D11 scoring, RM467,
+  drafted-source currency).
 - **State 2026-12-25, 05:30 CET (superseded).** 0.44 green at 9f084a5 on upstream d5f3526a (RM669, RM378 codes in); note sent to all three
   subscribers; jmc's two preview runs triaged, block nothing (ddfdbfd, cfcd93b); just-dna-lite has not reported. Desk #988
   answered: production's existing key, folder by command (D14, 20dcc67). The lead's `fill-store --apply` on production was
