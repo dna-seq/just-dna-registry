@@ -85,7 +85,11 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   (desk #1315), then the sweeps; correspondence posts switch, sweep end and any slip to just-dna-lite (64fce04). Owed by me:
   verify both boxes on 0.44.0 / format 0.14.0 after the move, and record it in the ledger. Kit v0.8.3 gives the pm the duties
   roadmap-check (D406, a pass at the first idle turn of each day) and ownership-calls (D407); the Grant covers owner/state/ETA
-  of plan items and DECISIONS.md since 6d87c92 (builder's line, 655053154): I land those myself. First pass running 18:20 CET. Rival-watch due after 2026-12-26.
+  of plan items and DECISIONS.md since 6d87c92 (builder's line, 655053154): I land those myself. First pass
+  done 18:40 CET (29b8311, 96c6b21): 9 stale states fixed, parks checked by my daily pass, 5 owner-none items to the lead; ETAs
+  asked of the lead in one wait: (655054644, reply-by 19:10; unanswered items stay my to-do). Left for the next pass: the
+  pre-0.11 lists (L1-345, ~15 stale or done rows, one closing note), the person's parks (site-admin key L819, disk retirement,
+  signing), and the parks with no query (diplotype shapes, D11 scoring, RM467, drafted-source currency). Rival-watch due after 2026-12-26.
 - **State 2026-12-25, 05:30 CET (superseded).** 0.44 green at 9f084a5 on upstream d5f3526a (RM669, RM378 codes in); note sent to all three
   subscribers; jmc's two preview runs triaged, block nothing (ddfdbfd, cfcd93b); just-dna-lite has not reported. Desk #988
   answered: production's existing key, folder by command (D14, 20dcc67). The lead's `fill-store --apply` on production was
