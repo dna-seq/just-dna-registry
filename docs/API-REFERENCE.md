@@ -1052,6 +1052,9 @@ reflects the caller.
 ```
 
 ### 6. `GET /api/v1/modules/{ns}/{name}/versions/{v}/manifest`
+**As stored** (0.43.7): a field the version's own format did not have is absent, never `null`, here, in the archive and in
+`latest_manifest`. Read it with defaults, as `ModuleManifest` does.
+
 `200 →` the full [`ModuleManifest`](#modulemanifest). `404 version_not_found`.
 
 ### 7. `GET /api/v1/modules/{ns}/{name}/versions/{v}/logs`

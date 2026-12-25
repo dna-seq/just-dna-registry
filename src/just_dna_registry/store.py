@@ -117,6 +117,7 @@ class _Reading:
     def __init__(self, index: CatalogIndex, revision: str) -> None:
         self.index, self.revision, self.at = index, revision, time.monotonic()
         self.modules = {(m.namespace, m.name): m for m in index.modules}
+        self.raw_manifests: dict[str, str] = {}  # as the store holds them (`stored_manifest`)
         self.manifests: dict[str, ModuleManifest] = {}  # by folder: a download asks for one version's many times
 
 
@@ -273,7 +274,7 @@ class StoreTransport(httpx.BaseTransport):
                 f"{folder}: the manifest's digest {manifest.artifact.digest} is not its files' or not the index's "
                 f"({version.artifact_digest})"
             )
-        reading.manifests[folder] = manifest
+        reading.manifests[folder], reading.raw_manifests[folder] = manifest, response.text
         return manifest
 
     def _file(self, reading: _Reading, folder: str, manifest: ModuleManifest, name: str) -> bytes | None:
@@ -313,7 +314,7 @@ class StoreTransport(httpx.BaseTransport):
                 raise IntegrityError(f"{folder}/{name}: the manifest names it and the store has none")
             return data
 
-        return pack_version(manifest, read)
+        return pack_version(manifest, reading.raw_manifests[folder], read)
 
     # ── Routes ────────────────────────────────────────────────────────────────
 
@@ -362,7 +363,7 @@ class StoreTransport(httpx.BaseTransport):
                     "sha256": e.sha256, "size": e.size}
 
         if what == "manifest":
-            return manifest.model_dump(mode="json")
+            return json.loads(reading.raw_manifests[folder])
         if what == "logs":
             return {"items": [entry(e) for e in manifest.logs]}
         if what == "download":

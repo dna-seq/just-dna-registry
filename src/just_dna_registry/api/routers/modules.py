@@ -2,11 +2,12 @@
 Read/catalog + download endpoints (SPEC §8.1–§8.5). All anonymous.
 """
 
+import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
-from just_dna_format.manifest import VALID_CLIN_SIG
+from just_dna_format.manifest import VALID_CLIN_SIG, ModuleManifest
 
 from just_dna_registry.api.deps import (
     Account,
@@ -260,10 +261,11 @@ def list_versions(
 
 @router.get("/{namespace}/{name}/versions/{version}/manifest", dependencies=[KnowsSpecies])
 def get_manifest(repo: RepoDep, namespace: str, name: str, version: str) -> dict:
-    manifest = catalog.get_manifest(repo, namespace, name, version)
-    if manifest is None:
+    """The manifest as it was stored, so one compiled by an older format carries no field of a newer one (S49)."""
+    raw = repo.get_manifest_json(namespace, name, version)
+    if raw is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="version_not_found")
-    return manifest.model_dump()
+    return json.loads(raw)
 
 
 @router.get("/{namespace}/{name}/versions/{version}/logs", dependencies=[KnowsSpecies])
@@ -337,16 +339,17 @@ def download(
     `format=files` (default): per-file descriptors `{name, url, sha256, size}` for
     verify-then-install. `format=tarball`: a streamable `tar.gz` of the whole module version.
     """
-    manifest = catalog.get_manifest(repo, namespace, name, version)
-    if manifest is None:
+    raw = repo.get_manifest_json(namespace, name, version)
+    if raw is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="version_not_found")
+    manifest = ModuleManifest.model_validate_json(raw)
     repo.increment_downloads(namespace, name)
     repo.increment_version_downloads(namespace, name, version)
     key = version_key(namespace, name, version)
 
     if format == "tarball":
         data = pack_version(
-            manifest, lambda rel: storage.read_file(key, rel) if storage.exists(key, rel) else None
+            manifest, raw, lambda rel: storage.read_file(key, rel) if storage.exists(key, rel) else None
         )
         return Response(
             content=data,

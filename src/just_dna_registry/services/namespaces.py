@@ -34,6 +34,7 @@ from just_dna_registry.models.api import NamespaceRename, NamespaceVersionMove
 from just_dna_registry.services.ingest import now_iso
 from just_dna_registry.services.publish import _COMMIT_LOCK
 from just_dna_registry.storage.base import StorageBackend, version_key
+from just_dna_registry.stored_manifest import amend_manifest, manifest_file
 from just_dna_registry.testdata import accepted_anyway, override_hint, test_data_refusal
 
 logger = logging.getLogger("registry.namespaces")
@@ -50,10 +51,10 @@ class NamespaceRenameRefused(ValueError):
 
 
 def _amended(raw: str, new: str) -> str:
-    manifest = ModuleManifest.model_validate_json(raw)
-    manifest.identity.namespace = new
-    manifest.identity.canonical_id = canonical_id(new, manifest.identity.name, manifest.identity.version)
-    return manifest.model_dump_json(indent=2)
+    identity = ModuleManifest.model_validate_json(raw).identity
+    return amend_manifest(raw, {
+        "identity": {"namespace": new, "canonical_id": canonical_id(new, identity.name, identity.version)},
+    })
 
 
 def rename_namespace(
@@ -164,7 +165,7 @@ def rename_namespace(
         old_key, new_key = version_key(current, name, version), version_key(new, name, version)
         body = _amended(v["manifest_json"], new)
         try:
-            commit = storage.copy_module(old_key, new_key, {"manifest.json": body.encode("utf-8") + b"\n"})
+            commit = storage.copy_module(old_key, new_key, {"manifest.json": manifest_file(body)})
         except Exception as exc:  # noqa: BLE001 - any backend failure is one version's, reported
             logger.warning("namespace %s -> %s: %s not copied: %s", current, new, old_key, exc)
             report.failed.append(f"{current}/{name}@{version}: {type(exc).__name__}")

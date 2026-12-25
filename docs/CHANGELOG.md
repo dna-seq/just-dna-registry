@@ -85,6 +85,19 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   wrong genome build is read by its code here too, where through 0.43 it was matched in the sentence.
 - **`haplotype_open_positions.csv` is carried, attested and served** (upstream RM669): the positions where a star allele accepts more than one
   base. `/drafts?source=cpic` writes it, where it used to drop those positions. Its rows count toward the variant limits.
+
+## [0.43.7] — 2026-12-25
+
+**Client surface:** unchanged.
+
+- **A published manifest is served as it was stored** (S49). `GET .../versions/{v}/manifest`, the version's archive and the detail's
+  `latest_manifest` were written out through this server's own model, so a version compiled by an older format came back with every field a
+  newer one had added, as `null`, and a reader of the older format refused it. A field the version never had is now absent there, so read a
+  manifest with defaults, as `ModuleManifest` does. What was stored is right and needs no repair: none of the 664 manifests on our two servers
+  held such a field.
+- **Changing a logo, a readme, an owner or a namespace's name changes that alone in the manifest.** Each rewrote the whole document the same way,
+  and so did the copy to a HuggingFace store where the catalog's manifest differed from the disk's.
+
 - **Weekly dependency bump of 2026-12-24**: httpx2 and httpcore2 2.18.2, a patch of each. Nothing else in the lock moves.
 
 ## [0.43.6] — 2026-12-24

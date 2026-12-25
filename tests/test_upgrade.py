@@ -741,7 +741,7 @@ def test_upgrade_acts_on_a_contract_gap_with_no_force(
 
     # Now the only difference is the stamp: as if 0.5.4 had produced these very bytes.
     stale = _manifest_compiled_under(on_contract, "just-dna-compiler 0.5.4")
-    repo.set_version_manifest("just-dna-seq", "coronary", "1.0.1", stale)
+    repo.set_version_manifest("just-dna-seq", "coronary", "1.0.1", stale.model_dump_json())
 
     result = upgrade_version(
         repo=repo, storage=storage, settings=settings,
@@ -807,7 +807,7 @@ def test_the_sweep_names_the_patch_bucket_instead_of_reporting_a_silence(
     )
     stale = _manifest_compiled_under(on_contract, f"just-dna-compiler {sibling_patch}")
     assert contract_gap(stale).scale == GAP_PATCH, "the fixture must exercise the patch branch"
-    repo.set_version_manifest("just-dna-seq", "coronary", "1.0.1", stale)
+    repo.set_version_manifest("just-dna-seq", "coronary", "1.0.1", stale.model_dump_json())
 
     from typer.testing import CliRunner
 
@@ -899,7 +899,7 @@ def test_measured_drift_acts_without_force_and_then_converges(
     stale = _manifest_with_stale_genes(
         _manifest_compiled_under(on_contract, f"just-dna-compiler {_patch_sibling(current)}")
     )
-    repo.set_version_manifest("just-dna-seq", "coronary", "1.0.1", stale)
+    repo.set_version_manifest("just-dna-seq", "coronary", "1.0.1", stale.model_dump_json())
 
     prep = prepare_version_upgrade(storage, "just-dna-seq", "coronary", "1.0.1", stale)
     assert prep is not None
@@ -961,7 +961,7 @@ def test_drift_under_the_identical_compiler_is_an_anomaly_and_never_acts(
         namespace="just-dna-seq", name="coronary", version="1.0.0", manifest=manifest,
     )
     anomalous = _manifest_with_stale_genes(on_contract)  # same compiler, stale field
-    repo.set_version_manifest("just-dna-seq", "coronary", "1.0.1", anomalous)
+    repo.set_version_manifest("just-dna-seq", "coronary", "1.0.1", anomalous.model_dump_json())
 
     prep = prepare_version_upgrade(storage, "just-dna-seq", "coronary", "1.0.1", anomalous)
     assert prep is not None
@@ -996,7 +996,7 @@ def test_a_moved_row_set_is_unmeasured_rather_than_drift(
     )
     dropped = _manifest_with_stale_genes(on_contract)
     dropped.stats.variant_count = on_contract.stats.variant_count + 1  # as if a row had been dropped
-    repo.set_version_manifest("just-dna-seq", "coronary", "1.0.1", dropped)
+    repo.set_version_manifest("just-dna-seq", "coronary", "1.0.1", dropped.model_dump_json())
 
     prep = prepare_version_upgrade(storage, "just-dna-seq", "coronary", "1.0.1", dropped)
     assert prep is not None

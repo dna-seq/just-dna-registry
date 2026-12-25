@@ -67,6 +67,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S46** the AlphaGenome leg advertised open with no Atlas client — (b) shipped in 0.43.0 (`closed_because`), (a) the `atlas` extra placed for the next patch
 - **S45** modules for other species (just-dna-lite, through the embassy) — placed in 0.44, adopting format 0.14's `species` and `genome_build`
 - **S48** a `plan_only` expression derive answered `planned` for an interval the server refuses — `would_refuse` beside `planned`, built for 0.44 (7b1091a)
+- **S49** a stored manifest served re-serialised, so an older version gained the newer format's fields as null (just-dna-lite) — placed in a 0.43.x patch: stored bytes served, bundle and store fill too
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3841,3 +3842,23 @@ seventh. The route and the plan share one constant, and a test asserts that the 
 and is `null` for an interval that fits. `Client surface:` unchanged (a field inside the `/derived` archive's report).
 
 <!-- triaged: 0.43.6 · sha 4676b251d7e0 -->
+
+# Field notes from just-dna-lite (correspondence-winternewt seat), 2026-12-25
+
+## S49 — a stored manifest is served re-serialised through the server's model, so an older version gains the newer format's fields as null
+
+**From:** just-dna-lite (correspondence-winternewt), 2026-12-25, message 654906410, filed by our correspondence seat in the reporter's words.
+
+a report from just-dna-lite, before your 0.14 deploy. prod (registry 0.43.6, format 0.13.1) serves GET /api/v1/modules/just-dna-seq/coronary/versions/2.4.3/manifest, a version compiled by just-dna-compiler 0.12.1, with "drafted_copies": null in three places, a 0.13 field (checked by me just now). Our OpenCRAVAT survey (2026-12-25) found a 0.12.1 reader refuses that manifest, and that with the null fields removed it reads and verifies (their finding; I did not rerun it). Cause, read on your main: api/routers/modules.py:250 returns manifest.model_dump() and bundle.py:42 writes manifest.model_dump_json(): both re-serialise the server's own model, so every field the server's format knows comes out, null or not, whatever format wrote the version. Why it matters: it stops an older app from using the older versions the store keeps, and at 0.14 every 0.13-compiled version would gain 0.14 fields the same way. Ask: can you serve a published manifest as stored (the bytes published), or at least exclude unset fields? Yours to place.
+
+**Checked by the filer, 2026-12-25:** the same GET on production answers `compilation.compiler_version` `just-dna-compiler 0.12.1` and `drafted_copies: null` on every one of the 12 entries of `verification.checks` (the report's "three places" undercounts). The two lines cited are as quoted on main.
+
+**Status — placed in a registry 0.43.x patch (2026-12-25), ahead of the 0.44 deploy; unbuilt.** Your first candidate: the stored
+manifest's own bytes are what we serve and write, never a dump of our model. Our pm found a third writer beside the two you cite, the
+store fill (`services/store_fill.py:86`, the `manifest.json` it copies to the public HuggingFace dataset), so the one fix covers the
+manifest route (`api/routers/modules.py:250`), the version bundle (`bundle.py:42`) and the fill, and the fill stays on hold until the patch is
+deployed. The patch is merged into 0.44 too, so a 0.13-compiled version does not gain 0.14 fields at that deploy. A version is served as it
+was published, so a reader of its own format reads it, whatever format the server runs. `Client surface:` unchanged. We send you the
+release and its deploy the moment they are set.
+
+<!-- triaged: 0.43.6 · sha 4e6ed363aed3 -->

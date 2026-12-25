@@ -7,7 +7,7 @@ import re
 from typing import Any
 
 from just_dna_format.manifest import ModuleManifest, Stats
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_serializer, field_validator
 
 
 class ImportedManifest(ModuleManifest):
@@ -564,6 +564,11 @@ class ModuleDetail(ModuleCard):
             "version has no ledger, the server has not read it yet, or the detail was read from a store)"
         ),
     )
+
+    @field_serializer("latest_manifest")
+    def _latest_manifest_as_stored(self, manifest: ModuleManifest | None) -> Any:
+        """Without the fields the stored document never held, which an older format's reader refuses (`stored_manifest`)."""
+        return manifest.model_dump(mode="json", exclude_unset=True) if manifest is not None else None
 
 
 class Page[T](BaseModel):
