@@ -1657,7 +1657,7 @@ holding the cut).
       only logged there, so `human_answers_note` says it in the report. F1, F2, C1 and C2: nothing to code; their known issues are in our note.
     - **Waits on upstream**: `KEY_COMPARES` for `gwas_catalog`, so a gene key folds case; a typed cause on
       `SummaryStatsResult.unread` (a re-run helps, or never). Filed as our S274 (their RM692) and S273 (RM691) by correspondence on
-      2026-12-25, both placed in upstream's 0.15. **Parked** until just-dna-enricher 0.15.0 is on PyPI, checked at the pm's daily pass.
+      2026-12-25, both placed in upstream's 0.15. **Unparked** 2026-12-25: both are in upstream's 0.15 preview, built as items 4 and 6 of *0.45: adopting upstream 0.15*.
 
 13. **Left for 0.45 from the pm's reading of the released note** (`docs/integration-ledger/0_14.md`, 2026-12-25; owner: lead, `unattended`; **ETA**: RM647's text, RM583's groups and the docstring as 0.44.1 on 2026-12-27, `lookup_eqtl` in 0.45 on 2027-01-05, ETA from the lead, roadmap-check 2026-12-25): the
     comparison text of a numeric rsID key from upstream's `lane_compare` (RM647); `gtex_eqtl` through `lookup_eqtl`, which tells *tested, none* from
@@ -1673,6 +1673,78 @@ holding the cut).
   `import_module` refuse, an exact version included, and the HF store refuses the same way. What shortens the window
   for just-dna-lite: the deploy time (the first 03:00 CET after the minor's desk item) is given to them as an ETA when
   the item lands. Asked by just-dna-lite through the embassy and answered so on 2026-12-24.
+
+## 0.45: adopting upstream 0.15 (placed by the pm, 2026-12-25, from the preview at 11806eca, D5 and D6)
+
+The preview: `docs/INTEGRATION_0_15.md` at just-dna-compiler `11806eca` (branch `origin/0.15`, not cut; format 0.15.0 there,
+compiler and enricher still stamped 0.14.0). Upstream's last merge is due 2026-12-27 (RM721's table list waits on their
+maintainer's desk answer); the cut follows once its three consumers have integrated 0.14, which we told them (655012083).
+The lead owns it; it is `unattended`, built on a preview branch now and moved to the released floors at the cut (D5). The
+lead's 0.45 items (0.44 item 13's `lookup_eqtl`, C5, a successful publish's dropped findings; ETA 2027-01-05) ride in it; if
+upstream's cut is later than they are ready, they ship as 0.45 without it and this becomes 0.46 (the lead's call). Sized by the
+pm on 2026-12-25 from that page, checked against our code at main (0.44.0); where `INTEGRATION_0_15` at the cut differs, it wins.
+Nothing in upstream's 0.14.x line carries the RM706 refusal (main still warns, checked 2026-12-25), so our `~=0.14.0` pins are
+safe until then. **ETA**: asked of the lead.
+
+1. **The cut: a lockstep, readers first.** All six pins move to `~=0.15.0` (`pyproject.toml:132,184,190,193,467,470`) with
+   `uv lock`; extras unchanged. Six new closed members a 0.14 reader refuses (warnings `breed_on_human_module`,
+   `sv_extent_describes_nothing`, `resolution_off_primary`, `haplotype_multiple_bases`; skips `no_credential`, `no_client`):
+   we keep no copy of any (`sweep_report.py:23` imports `CARRIED_WARNING_CODES`; skips pass through raw), so nothing to code.
+   A 0.44 client and the store reader are refused by a 0.45 server: the desk #972 window again; minor and sweep the same
+   night (D10).
+2. **`sv_extents.csv` / `.parquet` (RM688), a new optional authored table.** Add it to `AUTHORED_NON_KIND_CSVS`
+   (`specfiles.py:177`), from which it reaches `SIGNATURE_INPUTS` and `RECOGNIZED_SPEC_FILES`; its compiled parquet is stored
+   like any output. Lands only with the pin (`test_specfiles.py:77,112` are equalities). Tested as `meta_rules` was: an
+   upstream reference module carrying it, through publish, sweep, `download(include_inputs=True)` and the split layout. An
+   extent states no claim: `claims.py` unchanged, said in the note. `breed` (RM687) needs nothing of ours.
+3. **RM706: an animal build with no `species` is refused, not warned — today that would be a 500.** Upstream raises
+   `SpeciesMismatch` *without* `declined` (`pass_species.py` at 11806eca), so `species_gate.py:100`
+   (`exc.declined.species`) raises `AttributeError` on `/check`, `/derived` and `/drafts`; in `enrich()` it is a
+   `ValueError`, not an `EnrichmentError`, so it passes `enrich.py:1736` and `:2373`; `enrich_declines` answers true for the
+   wrong reason. One arm above any `ValueError` arm, a `422` (code the lead's), the taxon from `ASSEMBLIES[genome_build]`,
+   never the sentence; retire `human_answers_note`; rewrite `tests/test_species_gate.py:138-152`. **Measure first, on both
+   boxes**: versions whose species `source` is `genome_build` with a taxon other than 9606 — each refuses in the sweep.
+4. **Keyed lane reads honour upstream's compares (RM692, our S274; unparks 0.44's first upstream wait).** `_key_clause`
+   (`lanes.py:394-412`) reads only `key()`, `fold`, `separator`; 0.15's `_GtexScope` (`tissue` folded) and `_TraitIds`
+   (`efo_traits`, a list of structs) carry their own predicate and `cell_exact=False`. Honour `cell_exact`; a compare we
+   cannot translate is applied by upstream's predicate or refused by name, never matched exactly. Retire our `gene_id`
+   special case (`lanes.py:72`, `:487-490`).
+5. **CPIC's terms per table (RM721).** `lane_terms` (`lanes.py:153`) reports `cpic`'s lane-wide no-sale terms beside its
+   CC0 curation tables: carry `terms_for_table` where the table is known, and `table_terms` on `/caches`. Publish needs
+   nothing (the compiler's strictest-first verdict feeds `commercial_use`). `/drafts?source=cpic` under `unstated` now
+   withholds the allele definitions, said only as a warning: `produces` becomes conditional, and the note says so. Recheck
+   after upstream's desk answer.
+6. **gwas-summary-stats inside a request (RM691, our S273; unparks 0.44's second upstream wait).** `passes.py:517-521`
+   passes no `run_seconds` or `stop`, so the defaults (3,600 s, 600 s a study) outlive `enrich_timeout_seconds` in the worker
+   thread. Pass a limit at or under it and a `threading.Event` set on timeout; read `unread_reasons` by member, *cannot say*
+   for an unknown one.
+7. **The Atlas client's absence (RM689/RM711).** `_atlas_client` (`lane_checks.py:195-207`) returning `None` now records
+   `no_client`: return `ClientAbsence(skip="no_credential")` for a missing key and `skip="unreachable"` for `AtlasError`.
+8. **A bad compiler stamp reads the species off the assembly (RM696).** `tests/test_species.py:67,79` flips to
+   `(9606, genome_build)` and the `manifest_views.py:55` docstring changes; stored NULLs correct themselves at boot.
+9. **Smaller reads**: `EnrichmentResult.subjects` (RM686) beside `fully_resolved`, the sibling that tells "nothing to
+   resolve" from "all resolved"; `ref_mismatch`/`ref_unreadable` (RM700) in `SpeciesLinkReport`; `warm-caches --source`
+   checks `lane.source_is_folder` first (RM705).
+10. **The sweep.** RM707 drops off-primary placements (`artifact.digest` moves, `content_signature` does not), RM708/RM717
+    correct `diplotype_ambiguities`; nothing needs `rederive-signatures`. RM707 can make strict refuse a row only an
+    off-primary placement hosted: `upgrade --dry-run --compile` on each box before the night. **Measure now**: stored
+    `resolution.csv` rows on non-primary contigs (no discriminator arm sees them, and `resolution_off_primary` is not in
+    `CARRIED_WARNING_CODES`, so the summary would count it as actionable). RM285: `warm-caches` once the refreshed
+    `mitomap` is published. RM695's remedy is the author's.
+11. **D4**: `docs/INTEGRATION_0_45.md` (preview to just-dna-lite and just-module-creator by correspondence, as 0.44's) and
+    UPGRADE.md: readers first, the rehearsal, the mitomap pull, the cpic draft under `unstated`, RM710 (resolvers no longer
+    export `.env`; we load it ourselves, `config.py:77`; the `enrich.py:625-652` docstring changes). `Client surface:` names
+    items 3 and 9's fields if they reach the SDK.
+
+No new lane, producer or drafter (proxy coverage unchanged). **Questions for upstream**, through correspondence: (1) does
+0.15.0's `ReleaseRecord` declare RM707 and RM708/RM717 as `correction`, with which `requires` (no 0.15 record at 11806eca);
+(2) does `resolution_off_primary` join `CARRIED_WARNING_CODES`; (3) can the RM706 refusal carry a code or typed field, so a
+reader need not test `declined is None`; (4) is there a public way to apply a `KeyCompare` subclass's rule outside duckdb
+(we read with polars over `hf://`); (5) at `alphagenome_check.py:828`, `unanswered` gets `no_client` whatever the skip:
+intended; (6) is the refreshed `mitomap` published at the cut.
+
+**Done means**: both boxes on 0.45 / format 0.15.0 and swept, the note complete, `docs/integration-ledger/0_15.md` accounting
+for the released note (D3).
 
 ## Next registry version (post-0.11)
 
