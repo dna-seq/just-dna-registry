@@ -41,9 +41,9 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-26, 01:31 CET)
+## Now (2026-12-26, 01:55 CET)
 
-- **Live: 0.44.0 on both boxes**, format 0.14.0, tagged (merge 322ca13). Nothing is in flight and no sweep is due. **No casual `upgrade --apply`**: enricher
+- **Live: 0.44.0 on both boxes**, format 0.14.0, tagged (merge 322ca13). **In flight: 0.44.1**, below. **No casual `upgrade --apply`**: enricher
   0.13.1's RM601 would re-derive `resolution.csv` for nearly every module; 0.44's sweep does it anyway. (0.43.0 to 0.43.8: the changelog; the longer
   account of each is this file at 18ce0a6 and before.)
 - **Production stores on HuggingFace since 2026-12-25 09:50 CET** (`just-dna-seq/registry`, desk #988, D9, D14, the grant in LEAD.md). 35 modules, 221
@@ -55,7 +55,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   refused; no closure, signature or variant count moved. Production's was the first sweep that wrote to HuggingFace: one commit a module, no limit met, downloads verified through the server and from the
   hub. Both can be undone with `revert-run` while nobody has published since. That night `warm-caches` also refreshed ClinVar (2026-12-21), CIViC and ClinVar-GKM.
   Deploying from here needs an environment on the release's format: `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.44.0`, no PYTHONPATH.
-- **Next: 0.44.1** (ETA 2026-12-27), then 0.45's preview branch.
+- **0.44.1 is cut** (4b4533b, branch and worktree `0.44.1`, venv `/just-dna-cache/venvs/0.44.1`), its suite on whale since 01:46 CET (log `/home/seats/lead-run-0.44.1.log`).
+  Green: merge `--no-ff` into main, `publish ... --push --deploy`, then `registry upgrade --dry-run` on the polygon and quote what it would re-derive (**never `--apply`**). It fixes lane reads of
+  Ensembl on a server without it: the hub's `groups/*/` files carry the core's file names and were read as one table.
+- **0.45 is started** (branch and worktree `0.45`, on 0.44.1): `publish_notes` built (e0ce9f3). Next `lookup_eqtl`, then C5, then the preview items, item 3 first. `gtex_eqtl` is on no box.
 - **Upstream 0.14.2 (RM643) declares a correction to `resolution.csv`, so the first sweep on it re-derives nearly every module.** Decided 2026-12-26: 0.44.1 locks it when PyPI has it,
   with **no sweep**; 0.45's sweep, which RM707 needs anyway, picks it up, one PATCH a module instead of two. Low severity upstream. No casual `upgrade --apply` between the two.
 - **0.45 is upstream's 0.15** (ROADMAP "0.45: adopting upstream 0.15", placed by the pm from 11806eca; not cut). Preview branch from 2026-12-26, after the sweeps. ETA 2027-01-05 with the
