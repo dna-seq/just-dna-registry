@@ -7,7 +7,9 @@ import gzip
 import io
 import json
 import tarfile
+import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -24,6 +26,7 @@ from test_preflight_api import (  # noqa: F401 — the two autouse fixtures regi
 from typer.testing import CliRunner
 
 from just_dna_registry import client_cli
+from just_dna_registry.api.routers import publish as publish_router
 from just_dna_registry.config import Settings
 from just_dna_registry.services import enrich, lanes, passes
 from just_dna_registry.specfiles import DERIVED_DIR, DERIVED_REPORT_FILE, DRAFT_REPORT_FILE
@@ -303,6 +306,54 @@ def test_concurrent_studies_wait_on_one_gate(tmp_path, ebi) -> None:
     for _ in range(2):
         passes._summary_stats(tmp_path, Settings(), False, [_STUDY])
     assert len(clients) == 2 and clients[0] is not clients[1] and clients[0].gate is clients[1].gate
+
+
+def test_every_reason_a_study_is_unread_has_its_remedy_and_an_unknown_one_has_none() -> None:
+    from just_dna_enricher.gwas_sumstats import SUMMARY_STATS_UNREAD_REASONS
+
+    assert len(SUMMARY_STATS_UNREAD_REASONS) >= 6 and set(passes.UNREAD_REMEDY) == SUMMARY_STATS_UNREAD_REASONS
+    said, status = passes._unread_studies(SimpleNamespace(unread={"GCST1": "why"}, unread_reasons={"GCST1": "a_new_one"}))
+    assert status == "failed" and said.endswith("variants: why")
+    for reasons, expected in (({"A": "unreachable"}, "unavailable"), ({"A": "retired"}, "retired"),
+                              ({"A": "unreachable", "B": "mismatch"}, "failed")):
+        assert passes._unread_studies(SimpleNamespace(unread=dict.fromkeys(reasons, "x"), unread_reasons=reasons))[1] == expected
+
+
+def test_a_study_past_the_requests_time_is_unread_and_says_what_to_do(tmp_path, ebi) -> None:
+    """Upstream's own limit is an hour, and this worker holds the one enrichment permit until it ends."""
+    ebi([])
+    (tmp_path / "module_spec.yaml").write_bytes(next(p[1][1] for p in _parts() if p[1][0] == "module_spec.yaml").replace(b"  namespace: not-yours\n", b""))
+    (tmp_path / "variants.csv").write_text(_many(1))
+    (tmp_path / "resolution.csv").write_text(
+        "variant_key,rsid,chrom,start,ref,alts,genome_build,locus_index,source,status\nrs1,rs1,1,100,A,G,GRCh38,0,ensembl-rest,resolved\n"
+    )
+    nobody_waits = passes.RunLimit.within(60)
+    nobody_waits.stop.set()
+    stopped = passes._summary_stats(tmp_path, Settings(), False, [_STUDY], nobody_waits)
+    assert stopped.status == "failed" and "ask for fewer studies" in stopped.detail, stopped
+    late = passes._summary_stats(tmp_path, Settings(), False, [_STUDY], passes.RunLimit.within(0))
+    assert late.status == "skipped" and "used all of its time" in late.detail, late
+
+
+def test_a_request_that_times_out_tells_its_worker_to_stop(tmp_path, monkeypatch) -> None:
+    told: list[bool] = []
+
+    def worker(*, limit, **_):
+        assert 0 < limit.remaining < 0.5, "less than the request's own time, so what was read can be packed"
+        told.append(limit.stop.wait(20))
+
+    monkeypatch.setattr(publish_router.derived_service, "build_derived_tree", worker)
+    resp = _app(tmp_path, enrich_timeout_seconds=0.5).post(_DERIVED, files=_parts(), headers=_AUTH)
+    assert resp.status_code == 504, resp.text
+    for _ in range(100):
+        if told:
+            break
+        time.sleep(0.05)
+    assert told == [True]
+
+
+def test_the_pass_that_can_use_all_the_time_runs_last() -> None:
+    assert passes.PASS_ORDER[-1] == "gwas-summary-stats"
 
 
 def test_offline_the_studies_are_not_asked(tmp_path) -> None:

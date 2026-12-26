@@ -27,6 +27,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `/derived` and `/drafts`; the last three are refused before anything is charged. 0.44 let such a module through and noted that every answer in it was about
   humans; that note is gone. `species_to_state` names the taxon of the module's `genome_build`. A module that states another organism is
   treated as before.
+- **A summary-statistics pass ends with its request** (upstream RM691). It could read for an hour after the caller had its `504`, holding the one
+  enrichment permit. It stops at the request's own time now, runs after every other pass so that their tables are not lost to it, and
+  says for each unread study what to do: re-run, ask for fewer studies, or nothing helps. A study the host did not answer for is `unavailable`, no longer `failed`.
 - **`registry revalidate --recompile-check` reads on past a version whose enrichment is refused**, and names the refusal as what blocks it.
   It ended the whole run there.
 

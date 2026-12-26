@@ -20,6 +20,8 @@ import csv
 import io
 import logging
 import tempfile
+import threading
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -35,10 +37,43 @@ logger = logging.getLogger("registry.passes")
 
 #: The order passes run in. `assertions`, `frequencies` and `gwas-summary-stats` read the `resolution.csv` that `enrich` wrote;
 #: `opentargets enrich` fills columns on the rows `gwas` wrote; `gene-metrics` and `dosage` share one table.
+#: `gwas-summary-stats` is last: it may use all the time the request has left, and the other tables are written by then.
 PASS_ORDER: tuple[str, ...] = (
-    "gwas", "opentargets enrich", "gwas-summary-stats", "assertions", "frequencies", "gene-metrics", "dosage",
-    "gene-validity", "strchive-validity", "ld-pairs", "literature", "alphagenome expression",
+    "gwas", "opentargets enrich", "assertions", "frequencies", "gene-metrics", "dosage", "gene-validity",
+    "strchive-validity", "ld-pairs", "literature", "alphagenome expression", "gwas-summary-stats",
 )
+
+#: The share of `enrich_timeout_seconds` a pass that reads until the deadline leaves for packing the archive.
+PACKING_SHARE = 0.05
+
+
+@dataclass(frozen=True)
+class RunLimit:
+    """How long a request's worker may go on: `deadline` on the monotonic clock, and `stop`, set once nobody waits.
+
+    A timeout cancels the await and never the thread, so a pass that can read for an hour has to be told (upstream RM691)."""
+
+    deadline: float
+    stop: threading.Event
+
+    @classmethod
+    def within(cls, seconds: float) -> "RunLimit":
+        return cls(time.monotonic() + seconds * (1 - PACKING_SHARE), threading.Event())
+
+    @property
+    def remaining(self) -> float:
+        return self.deadline - time.monotonic()
+
+
+#: What the caller can do about a study nobody could read, by upstream's `unread_reasons` member.
+UNREAD_REMEDY: dict[str, str] = {
+    "unreachable": "re-run",
+    "retired": "the server's enricher needs an upgrade; re-running will not help",
+    "time_limit": "the request ran out of time: ask for fewer studies at once",
+    "too_large": "re-running will not help here: read it with just-dna-enricher's own command",
+    "mismatch": "re-running will not help: the published file is not what its record says",
+    "not_published": "re-running will not help: the study publishes no harmonised file",
+}
 
 #: The passes this server runs on request. Grows to `PASS_ORDER` (0.30); the coverage guard reads the
 #: routes, and a route marks what it serves from this.
@@ -486,11 +521,25 @@ def _positions_to_ask(spec_dir: Path) -> int:
     return len({(r.chrom, r.start) for r in asked if r.start is not None})
 
 
-def _summary_stats(spec_dir: Path, settings: Settings, offline: bool, studies: list[str]) -> PassOutcome:
+def _unread_studies(result: Any) -> tuple[str, str]:
+    """The sentence on every study that could not be read, and the status where none was: by `unread_reasons` alone,
+    with a member we do not know quoted and given no remedy."""
+    def said(study: str, why: str) -> str:
+        remedy = UNREAD_REMEDY.get(result.unread_reasons.get(study, ""))
+        return f"{study} could not be read, so nothing is known of its variants: {why}" + (f" ({remedy})" if remedy else "")
+
+    reasons = set(result.unread_reasons.values())
+    status = {frozenset({"unreachable"}): "unavailable", frozenset({"retired"}): "retired"}.get(frozenset(reasons), "failed")
+    return "; ".join(said(study, why) for study, why in sorted(result.unread.items())), status
+
+
+def _summary_stats(
+    spec_dir: Path, settings: Settings, offline: bool, studies: list[str], limit: RunLimit | None = None
+) -> PassOutcome:
     """Named studies' harmonised tests of the module's variants, nulls included (0.44, upstream RM609). Live only.
 
-    A study that could not be read never raises: it lands in `unread` with upstream's sentence, which does not say
-    whether a re-run helps, so the reason is quoted rather than sorted into `unavailable`."""
+    A study that could not be read never raises: it lands in `unread` with upstream's sentence and, in
+    `unread_reasons`, the member that says whether a re-run helps."""
     from just_dna_enricher.gwas_sumstats import (
         DEFAULT_REQUEST_INTERVAL,
         SummaryStatsClient,
@@ -512,11 +561,17 @@ def _summary_stats(spec_dir: Path, settings: Settings, offline: bool, studies: l
             f"nothing was asked: {positions} position(s) in resolution.csv times {len(studies)} study(ies) is over this "
             f"server's {settings.gwas_summary_stats_max_lookups} lookups per request",
         )
+    limit = limit or RunLimit.within(settings.enrich_timeout_seconds)
+    seconds = limit.remaining
+    if seconds <= 0:
+        return PassOutcome(command, "skipped", "nothing was asked: the request's other work used all of its time")
     client = SummaryStatsClient(gate=paced_gate("gwas_summary_stats", DEFAULT_REQUEST_INTERVAL))  # as in `_gwas`
     try:
         result = enrich_gwas_summary_stats(
             spec_dir, studies, mode=settings.enrich_mode, offline=False, write=True, client=client,
-            declared_use=settings.declared_use, # Upstream's limit is per file; ours is per request, so the studies share it.
+            declared_use=settings.declared_use,
+            run_seconds=seconds, study_seconds=seconds, stop=limit.stop,
+            # Upstream's limit is per file; ours is per request, so the studies share it.
             max_stream_mb=max(1, settings.gwas_summary_stats_max_stream_mb // len(studies)),
         )
     except SummaryStatsUnavailable as exc:
@@ -525,8 +580,7 @@ def _summary_stats(spec_dir: Path, settings: Settings, offline: bool, studies: l
         return PassOutcome(command, "failed", str(exc))
     finally:
         client.close()
-    unread = "; ".join(f"{study} could not be read, so nothing is known of its variants: {why}"
-                       for study, why in sorted(result.unread.items()))
+    unread, unread_status = _unread_studies(result)
     not_asked = [
         f"{len(keys)} variant(s) not asked: {why}"
         for keys, why in ((result.off_build, "resolved on another build than GRCh38"),
@@ -534,7 +588,7 @@ def _summary_stats(spec_dir: Path, settings: Settings, offline: bool, studies: l
     ]
     if not result.read:
         if unread:
-            return PassOutcome(command, "failed", "; ".join([unread, *not_asked]))
+            return PassOutcome(command, unread_status, "; ".join([unread, *not_asked]))
         return PassOutcome(command, "skipped", "; ".join(not_asked) or "no variant has a GRCh38 position to look up")
     said = [
         f"{len(result.read)} of {len(studies)} study(ies) read, {len(result.found)} variant test(s) found, "
@@ -749,13 +803,13 @@ def _expression(
 
 def run_passes(
     spec_dir: Path, settings: Settings, commands: list[str], *, offline: bool, clients: Any = None,
-    interval: ExpressionInterval | None = None, studies: list[str] | None = None,
+    interval: ExpressionInterval | None = None, studies: list[str] | None = None, limit: RunLimit | None = None,
 ) -> list[PassOutcome]:
     """Run each requested pass in `PASS_ORDER`, each on its own, and say what happened to every one."""
     runners = {
         "gwas": lambda: _gwas(spec_dir, settings, offline),
         "opentargets enrich": lambda: _opentargets(spec_dir, settings, offline),
-        "gwas-summary-stats": lambda: _summary_stats(spec_dir, settings, offline, studies or []),
+        "gwas-summary-stats": lambda: _summary_stats(spec_dir, settings, offline, studies or [], limit),
         "assertions": lambda: _assertions(spec_dir, settings, offline),
         "frequencies": lambda: _frequencies(spec_dir, settings, offline, clients),
         "gene-metrics": lambda: _gene_metrics(spec_dir, settings, offline, clients),

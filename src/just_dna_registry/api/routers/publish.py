@@ -921,6 +921,7 @@ async def derived_tables(
             gate.release()
             hint_router.refund_meter(request, charges)
             raise
+        run_limit = passes_service.RunLimit.within(settings.enrich_timeout_seconds)
         try:
             built = await asyncio.wait_for(
                 run_holding(
@@ -928,7 +929,7 @@ async def derived_tables(
                     settings=settings, uploads=uploads,
                     namespace=namespace, name=name, publisher=account.id,
                     client_format=client_format, passes=passes, offline=offline,
-                    interval=interval, studies=study,
+                    interval=interval, studies=study, limit=run_limit,
                 ),
                 timeout=settings.enrich_timeout_seconds,
             )
@@ -936,6 +937,8 @@ async def derived_tables(
             raise HTTPException(
                 status.HTTP_504_GATEWAY_TIMEOUT, detail="enrichment_timeout"
             ) from exc
+        finally:
+            run_limit.stop.set()  # timed out or hung up, the worker's thread goes on until told
     except enrich_service.EnrichmentUnavailable as exc:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
