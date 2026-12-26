@@ -82,8 +82,12 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
 - **State 2026-12-26, 01:35 CET.** 0.44.0 deployed: both boxes moved 00:02 CET on the person's "move both now" (D15,
   cdff744), sweeps done 01:28 (68/68, 35/35, none refused); both read 0.44.0 / format 0.14.0 as of 01:33 (ledger, roadmap).
   D16 (ea5dc13): every minor deploys right after PyPI, polygon first, with its sweep; no 03:00 slot, no desk item; the
-  lead's priming says so. Upstream v0.14.2 (RM643) goes into 0.44.1's lock (ETA 2026-12-27), its re-derivation into
-  0.45's sweep (lead, 655139938; written into 0_14 ledger and 0.45 item 10). Next: the day's roadmap-check pass.
+  lead's priming says so. Upstream v0.14.2 (RM643) goes into 0.44.1's lock (ETA today, a day early; cut 4b4533b, in its
+  suite), its re-derivation into 0.45's sweep (lead, 655139938; 0_14 ledger, 0.45 item 10). Roadmap-check 2026-12-26 done:
+  diplotype-shapes park closed; D11 scoring (0/35), RM467 (next: 0.45 sweep times), drafted-source verdict (GWAS 8, slow
+  sources 2 and 1: not met), site-admin key, disk retirement (desk question after 0.45 on HF), signing each have a check.
+  D8: both subscribers' probes of upstream's 0.15 preview block nothing (0ef0249). Unattended since 01:56 CET; no question
+  of mine waits on the person.
 - **State 2026-12-25, 18:04 CET (superseded).** Registry 0.44.0 on PyPI (`v0.44.0`, merge 322ca13), format 0.14.0; cut checked (D3/D4,
   a797f2e): note complete, `Client surface:` line present, 0_14 ledger closed (gaps fixed in 8e606c9, the rest is roadmap 0.44
   item 13 for 0.45). Both boxes run 0.43.8; production on the HF store since 09:50 CET (D9, D14). Move at 03:00 CET 2026-12-26

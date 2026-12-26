@@ -296,7 +296,9 @@ each reopens when a consumer asks for it in `docs/CONSUMER_SUGGESTIONS.md` or on
   never mutated (immutability) and the transform is idempotent. This is the automation of
   `docs/UPGRADE.md` step 3 for the 0.3 additive-column contract.
 - The diplotype/copy-number *shapes* (format items 7/7b) stay representation-only until a consumer
-  (just-dna-lite) can call them; nothing registry-side is needed for them yet.
+  (just-dna-lite) can call them; nothing registry-side is needed for them yet. **Closed (roadmap-check, the pm,
+  2026-12-26)**: just-dna-lite's pipelines read diplotype tables (`annotation/hf_modules.py`, `module_config.py`) from
+  the compiled modules this registry serves as published; nothing registry-side was ever owed.
 
 ### 0.7.1 — server/client version-mismatch guard
 
@@ -826,7 +828,9 @@ get upgrade logs via rest. I would want format to have these as valuable diagnos
 site admin on both instances (the person's choice over "open on the polygon"). `GET /admin/runs`,
 `/admin/runs/{id}` (record + structured sweep, now kept as `sweep.json`), `/admin/runs/{id}/log`; paths
 scrubbed; only `upgrade`, `replay-upgrade`, `revalidate`, `warm-caches`. Upstream told in their inbox once
-committed; a site-admin key for their seat is the person's to issue.
+committed; a site-admin key for their seat is the person's to issue. **Parked (roadmap-check, the pm, 2026-12-26)**
+until upstream asks to read our runs over REST, read in correspondence's upstream threads by the pm's daily pass; that ask
+becomes a desk question to the person.
 
 **Enricher 0.8.1, hard floor, done** (5464fbd). The person, 2026-11-07, "in ppypi", after the plan said 0.8.1 folds into
 0.28.3. RM400 (no `lost_allele` from patch/alt contigs), RM398 (dbSNP witness: `upgrade --online` turns the merge
@@ -1196,6 +1200,9 @@ strict, held by the sweep and kept (`services/held.py`), and went upstream throu
 regression of this release. **RM467's scoped re-derive is therefore not sized as a registry minor** (the pm,
 2026-12-10): it was the remedy for a whole-table online re-derive costing hours, and offline the whole table costs
 minutes. It reopens if a catalog module's offline re-derive passes an hour, or an `--online` re-derive becomes routine.
+**Checked (roadmap-check, the pm, 2026-12-26)**: the 0.44 sweeps re-derived nothing. The next measurement is 0.45's
+sweep, which re-derives catalog-wide (RM643): the lead reports its slowest module's time from `sweep.json`, and the pm
+reads it against the hour.
 
 ## 0.37 and 0.38 — the sweep's release, then format 0.11 (sized by the pm, 2026-12-10) ✅
 
@@ -1282,7 +1289,9 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
   The other two stand: the size limit (their RM574) comes in their even minor after 0.12, and nobody has asked. The
   fill is now its own item, *Fill a bound score's terms*, under *Next registry version*.
 - **D11: the `scoring` block is not shown on a module's page yet.** The manifest route serves it whole. Reopens with
-  the first published module that carries one.
+  the first published module that carries one. **Checked by the pm's daily pass** (2026-12-26: 0 of production's 35
+  latest manifests carry `scoring`; the query reads `GET /modules?group=all`, then each latest version's `.../manifest`
+  for a non-empty `scoring`).
 - **D12: no `/drafts` source for `draft-model-terms`.** `/drafts` lends out snapshots an author lacks, and this drafter
   reads the author's own file.
 - **No per-caller charge for the PGS Catalog.** Only `/hint/*` and `/derived` charge the ledger, and neither reaches
@@ -1491,9 +1500,13 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
    writes the index, and converges on a re-run. Then the box's setting moves to `hf`. Say in the operator note that
    runs journaled on disk before the move (the 0.39 sweep's) can no longer be reverted after it.
 9. **Disk retirement is a deletion**, its own step, on the person's word at that time, once the mirror has served; never
-   part of the move.
+   part of the move. **Parked (roadmap-check, the pm, 2026-12-26)** until production has published and swept one minor
+   on the HF store with no fallback to disk (0.45, ETA 2027-01-05); then the pm puts it to the person on the desk, keep
+   the copy or retire it, each with its cost.
 10. **Stated limit, not a gate:** production answers `signing_not_configured`, so an offline reader's trust rests on
-    who can write the repo. Signing is the remedy, and its key is the person's.
+    who can write the repo. Signing is the remedy, and its key is the person's. **Parked (roadmap-check, the pm,
+    2026-12-26)** until a consumer asks for offline trust beyond who can write the repo, read in
+    `docs/CONSUMER_SUGGESTIONS.md` and the subscribers' threads by the pm's daily pass; that ask becomes a desk question.
 11. **Under D4 and D8** the client contract moves: our integration note names the reader, the fallback and the index
     schema, and correspondence sends the preview to `just-dna-lite` (which builds its fallback from it, D5) and
     `just-module-creator`.
@@ -2581,7 +2594,11 @@ condition is ETA none and asked of its owner.
     that blocks `revert-run` of the last sweep; the backfill as a command of its own with a projector stamp; and no enricher
     installed is a stated reason, never an error on a module page.
   - **Sized by the pm, 2026-12-23 (654351807): the smaller one, in 0.43; the verdict is declined for now.** Reopen it when a
-    drafted source that releases slower than ClinVar is carried by several catalog modules. The smaller one: serve what was drafted from what, with no verdict: `drafted_from` on the detail, the
+    drafted source that releases slower than ClinVar is carried by several catalog modules. **Checked (roadmap-check, the
+    pm, 2026-12-26; run: `GET /modules?group=all`, then each `/modules/{ns}/{name}`'s `drafted_from` `source`, counted)**:
+    production carries GWAS Catalog on 8 modules, ClinVar 4, CPIC 2, PGS Catalog 2, PharmVar, ClinPGx and ClinGen 1 each,
+    the rest single papers. GWAS Catalog releases about every two weeks, so a stored label reads *behind* within weeks as
+    ClinVar's does; the slow sources (CPIC, PharmVar) are on 2 and 1. Not met; checked again at each daily pass. The smaller one: serve what was drafted from what, with no verdict: `drafted_from` on the detail, the
     `annotation` legs' `source` and `dataset` as recorded, projected at publish. "ClinVar, 2026-06-27" tells a reader what S24
     wanted them to know, for every source and in every spelling (12 of the 33 modules), with no probe, schedule or guard.
 
