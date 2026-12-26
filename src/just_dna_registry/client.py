@@ -26,6 +26,7 @@ from just_dna_registry.models.api import (
     ImportedManifest,
     LitvarGeneHintReport,
     OldAssemblyHintReport,
+    PublishedManifest,
     TraitHintReport,
     UpgradeStatusReport,
     ValidationReport,
@@ -1075,8 +1076,12 @@ class RegistryClient:
         allow_test_data: bool = False,
         pack: bool = False,
         recover_within: float = 600.0,
-    ) -> ModuleManifest:
+    ) -> PublishedManifest:
         """Upload a spec directory and publish it as a new version (server-side recompile).
+
+        The answer is the published manifest with `publish_notes` beside it (0.45): what the server rewrote, found and
+        could not check, or `None` where that is not known. It is never dumped, so writing the answer to disk as
+        `manifest.json` stays the module's own manifest.
 
         A `README.md` in `spec_dir` becomes the module's card prose; `amend_readme()` fixes it later
         without a version bump. A `logo.png` / `logo.jpg` beside it becomes the card's logo.
@@ -1121,7 +1126,7 @@ class RegistryClient:
             if recover_within <= 0:
                 raise
             return self._recover_publish(namespace, name, version, sent, exc, recover_within)
-        return ModuleManifest.model_validate(self._json(resp))
+        return PublishedManifest.model_validate(self._json(resp))
 
     #: Seconds between polls while recovering a lost publish response.
     recover_poll_seconds: float = 15.0
@@ -1134,7 +1139,7 @@ class RegistryClient:
         sent: dict[str, str],
         exc: httpx.TransportError,
         within: float,
-    ) -> ModuleManifest:
+    ) -> PublishedManifest:
         where = f"{namespace}/{name}@{version}"
         _log.warning("publish %s: connection lost (%s); waiting up to %gs for it to land",
                        where, type(exc).__name__, within)
@@ -1155,7 +1160,7 @@ class RegistryClient:
                              f"A retry is `409 version_exists`.")
                 raise exc
             _log.warning("publish %s: the response was lost and the version landed; recovered", where)
-            return stored
+            return PublishedManifest.model_validate(stored.model_dump())  # its `publish_notes` were lost: `None`
         exc.add_note(
             f"publish: gave up after {within:g}s: {where} had not appeared. The server may still be "
             f"compiling it, or the upload never arrived. Check with `manifest()` or `is_published` "

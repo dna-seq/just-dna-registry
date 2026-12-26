@@ -79,6 +79,7 @@ def test_a_lost_response_returns_the_version_that_landed(
     manifest = sdk.publish("just-dna-seq", "coronary", "1.0.0", _spec(tmp_path / "spec"), recover_within=5)
     stored = client.get("/api/v1/modules/just-dna-seq/coronary/versions/1.0.0/manifest").json()
     assert manifest.artifact.digest == stored["artifact"]["digest"] and transport.polls >= 1
+    assert manifest.publish_notes is None, "the notes went with the lost response, so they are not known"
     # The yaml really was rewritten, so the recovery succeeded on the tables, not on every input.
     sent = sent_input_hashes(tmp_path / "spec")
     yaml_entry = next(i for i in manifest.inputs if i.name == "module_spec.yaml")

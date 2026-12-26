@@ -1082,6 +1082,11 @@ Increments the module's `downloads` counter **and** the version's `downloads` co
 `404 version_not_found`.
 
 ### 10. `POST /api/v1/modules/{ns}/{name}/versions`  *(bearer)*
+
+The answer is the published manifest plus **`publish_notes`** (0.45), one line each: what the server rewrote in the spec, what the
+enrichment found (a reference allele that does not match, a retired rsID), and which check did not run and why. They are the lines a
+refused publish has always carried in `warnings` and `info`; through 0.44 a publish that passed dropped them. The compiler's own warnings
+stay in the manifest's `compilation`. The notes are about the run, so the stored `manifest.json` never holds them.
 Publish a new version. `multipart/form-data`:
 - `version` (form, required) — SemVer.
 - `changelog` (form, optional).
@@ -1209,7 +1214,8 @@ A spec archive (contains `module_spec.yaml`) is recompiled directly, with every 
 a `logo.png` or `README.md` in the archive reaches the card exactly as it does through endpoint 10.
 The `title`/`icon`/`color` fields do not set a logo; they fill display metadata for a legacy archive
 only. The answer is the manifest plus `import_notes` (0.40): what reversing a legacy archive dropped, today the
-verification records its manifest carried. The stored manifest never holds it. For a spec, endpoint 10's `archive` form (0.27) is the same publish and the one to prefer. A legacy archive (only
+verification records its manifest carried. The stored manifest never holds it. `publish_notes` (0.45) is beside it, as on
+endpoint 10. For a spec, endpoint 10's `archive` form (0.27) is the same publish and the one to prefer. A legacy archive (only
 `weights.parquet`, no spec) is reverse-engineered via `reverse_module` then recompiled. Extraction
 is path-traversal-safe. Same guards/response as endpoint 10, plus `422 {error: unsafe_archive|bad_archive|no_module_content}`.
 The *Spec layout* rules under endpoint 10 apply here too, and this is where they matter most: a zip is

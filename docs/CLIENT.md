@@ -220,7 +220,9 @@ The whole contract, the index's shape included: [INTEGRATION_0_41.md](INTEGRATIO
 
 ### Writes (token required)
 
-- **`publish(namespace, name, version, spec_dir, changelog="", *, allow_test_data=False, pack=False, recover_within=600.0) -> ModuleManifest`**
+- **`publish(namespace, name, version, spec_dir, changelog="", *, allow_test_data=False, pack=False, recover_within=600.0) -> PublishedManifest`**
+  The answer is a `ModuleManifest` with `publish_notes` (0.45): what the publish rewrote, found or could not check; `None` where that is
+  not known (an older server, or an answer recovered after a lost connection). Dumping it leaves the notes out.
   — uploads the spec directory (`gather_spec_files` collects yaml/csv/md/logo/logs, skipping parquets +
   `manifest.json`) and returns the compiled manifest. **`spec_dir` may be a `.tar.gz`/`.zip`, and
   `pack=True` compresses a directory client-side** (0.27, needs a 0.27 server): the same files travel

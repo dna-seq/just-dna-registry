@@ -10,7 +10,22 @@ from just_dna_format.manifest import ModuleManifest, Stats
 from pydantic import BaseModel, Field, field_serializer, field_validator
 
 
-class ImportedManifest(ModuleManifest):
+class PublishedManifest(ModuleManifest):
+    """What `POST .../versions` answers: the published manifest, and what the publish had to say about it (0.45)."""
+
+    #: Never dumped: a caller that writes the answer to disk as the module's `manifest.json` must not add a key to it.
+    publish_notes: list[str] | None = Field(
+        default=None, exclude=True,
+        description=(
+            "What this publish changed, found or could not check, one line each: what it rewrote in the spec, the "
+            "enrichment's findings (a reference allele that does not match, a retired rsID, a check that did not run "
+            "and why). The lines a refused publish carries, on one that passed. About this run, so the stored "
+            "`manifest.json` never holds it. `null`: not known (a server before 0.45, or a lost answer recovered)"
+        ),
+    )
+
+
+class ImportedManifest(PublishedManifest):
     """What `POST .../versions/import` answers: the published manifest, and what the import could not carry (0.40).
 
     `import_notes` is about this import and not about the module, so the stored `manifest.json` never holds it."""

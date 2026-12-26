@@ -6,6 +6,15 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.45.0] — unreleased
+
+**Client surface:** `publish` and `import_module` answer with `publish_notes` beside the manifest; every existing call is unchanged.
+
+- **A publish that passes says what it found.** `publish_notes` on the answer of `POST .../versions` and `.../versions/import`: what the server rewrote in
+  the spec, the enrichment's findings, and each check that did not run, with why. Only a refused publish said so until now. The
+  notes are about the run: the stored `manifest.json` never holds them, and dumping the client's answer leaves them out. `null` means not
+  known: an older server, or an answer the client recovered after a lost connection. `registry-client publish` and `import` print them.
+
 ## [0.44.1] — 2026-12-26
 
 **Client surface:** unchanged.

@@ -58,6 +58,7 @@ from just_dna_registry.services import passes as passes_service
 from just_dna_registry.services import publish as publish_service
 from just_dna_registry.services import species_gate
 from just_dna_registry.services.lane_checks import LaneLegs
+from just_dna_registry.services.runs import PathScrubber
 from just_dna_registry.services.spec_budget import Permits, Releasable, run_holding
 from just_dna_registry.specfiles import REQUIRED_SPEC_FILES, SPEC_YAML
 from just_dna_registry.storage.base import StorageBackend, version_key
@@ -305,6 +306,9 @@ async def publish(
 
     On the default offline deployment none of that applies: the publish reaches nothing, takes no
     permit, and runs straight through.
+
+    The answer is the published manifest with `publish_notes` beside it (0.45, `PublishedManifest`): what this run
+    rewrote, found and could not check. The stored `manifest.json` never holds it.
     """
     require_capability(repo, account, namespace, Capability.PUBLISH)
     if not is_valid_version(version):
@@ -323,6 +327,7 @@ async def publish(
         # I/O), so they go off the event loop — onto a dedicated niced thread rather than the shared
         # pool, because a nice value cannot be lowered again and a reused worker could never recover
         # from one. See `lowpriority.run_at_low_priority`.
+        notes: list[str] = []
         manifest = await _run_queued(
             publish_service.publish_version,
             gate,
@@ -337,10 +342,11 @@ async def publish(
             files=uploads,
             settings=settings,
             allow_test_data=allow_test_data,
+            notes_out=notes,
         )
     except publish_service.PublishError as exc:
         raise _publish_http_error(exc, _client_format(request)) from exc
-    return manifest.model_dump()
+    return manifest.model_dump() | {"publish_notes": [*map(PathScrubber(settings), notes)]}
 
 
 @router.post(
@@ -431,7 +437,7 @@ async def import_archive(
         )
     except publish_service.PublishError as exc:
         raise _publish_http_error(exc, _client_format(request)) from exc
-    return manifest.model_dump()
+    return manifest.model_dump() | {"publish_notes": [*map(PathScrubber(settings), manifest.publish_notes or [])]}
 
 
 # ── Pre-flight: the publish dry run (0.11) ────────────────────────────────────

@@ -2721,7 +2721,7 @@ condition is ETA none and asked of its owner.
   declared authoring finished, not who. An Ed25519 signature over it would add a *who*, and that is
   worth revisiting only if signed closures start appearing in the wild.
 
-- **A successful publish drops its enrichment findings.** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; **ETA 0.45, 2027-01-05**) `EnrichOutcome.notes` is read in exactly one
+- ✅ **A successful publish drops its enrichment findings.** (**built for 0.45**, 2026-12-26, on branch `0.45`: `publish_notes` on the publish's and the import's answer; the upstream half below stands) `EnrichOutcome.notes` is read in exactly one
   place — a *failed* compile's `warnings` (`services/publish.py`) — so on the happy path the ref-allele
   result, the non-fatal stale rsIDs, the PAR drops and the new `clin_sig_not_checked` reason are
   computed and discarded. The publisher is told least when the publish worked, which is backwards, and

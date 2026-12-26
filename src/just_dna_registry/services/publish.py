@@ -569,6 +569,7 @@ def publish_version(
     keep_from: held.HeldRederivation | None = None,
     rehearse: bool = False,
     carried_checks: OwnChecks | None = None,
+    notes_out: list[str] | None = None,
 ) -> ModuleManifest:
     """Publish from individually-uploaded spec files.
 
@@ -599,7 +600,7 @@ def publish_version(
                 spec_dir=spec_dir, allow_test_data=allow_test_data,
                 rederive=rederive, drift_out=drift_out, hold_as=hold_as,
                 keep_as=keep_as, keep_snapshots=keep_snapshots, fill=fill, keep_from=keep_from,
-                rehearse=rehearse, carried_checks=carried_checks,
+                rehearse=rehearse, carried_checks=carried_checks, notes_out=notes_out,
             )
     finally:
         if gate is not None:
@@ -652,12 +653,13 @@ def import_archive(
                     notes.append(lost)
                     action.log(message_type="reverse_dropped_verification", notice=lost)
                 reverse_module(root, spec_dir, module_name=name, **(_reverse_kwargs(display)))
+            said: list[str] = []
             manifest = _finalize(
                 repo=repo, storage=storage, settings=settings, namespace=namespace, name=name,
                 version=version, changelog=changelog, owner=owner, published_by=published_by,
-                spec_dir=spec_dir, allow_test_data=allow_test_data,
+                spec_dir=spec_dir, allow_test_data=allow_test_data, notes_out=said,
             )
-            return ImportedManifest(**manifest.model_dump(), import_notes=notes)
+            return ImportedManifest(**manifest.model_dump(), import_notes=notes, publish_notes=said)
     finally:
         if gate is not None:
             gate.release()
@@ -688,6 +690,7 @@ def _finalize(
     keep_from: held.HeldRederivation | None = None,
     rehearse: bool = False,
     carried_checks: OwnChecks | None = None,
+    notes_out: list[str] | None = None,
 ) -> ModuleManifest:
     """Validate, enrich, recompile a prepared spec dir, store the version, and index it.
 
@@ -1102,6 +1105,12 @@ def _finalize(
                 resolution_mode=manifest.compilation.resolution_mode,
                 fully_resolved=manifest.compilation.fully_resolved,
             )
+            if notes_out is not None:
+                # What a refusal says beside its errors, on the publish that passed (0.45). The compile's own warnings
+                # are left out because the manifest carries them. The route takes this box's paths out of them.
+                notes_out.extend(
+                    [*normalization.warnings, *enriched.notes, *normalization.info, *validation.info]
+                )
             return manifest
 
 

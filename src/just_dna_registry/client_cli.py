@@ -532,6 +532,14 @@ def download(
         typer.echo(f"  logs: {', '.join(e.name for e in manifest.logs)}")
 
 
+def _echo_publish_notes(notes: list[str] | None) -> None:
+    """What the publish found and still passed, one line each; that it is unknown is said, never left as silence."""
+    if notes is None:
+        typer.echo("  notes: not known (an older server, or its answer was lost)")
+    for note in notes or []:
+        typer.secho(f"  ! {note}", fg=typer.colors.YELLOW)
+
+
 @app.command("import-module")
 def import_module(
     namespace: str,
@@ -563,6 +571,7 @@ def import_module(
     typer.echo(f"✓ imported {manifest.identity.canonical_id}  digest {manifest.artifact.digest}")
     for note in manifest.import_notes:
         typer.secho(f"  ! {note}", fg=typer.colors.YELLOW)
+    _echo_publish_notes(manifest.publish_notes)
 
 
 @app.command()
@@ -599,6 +608,7 @@ def publish(
             raise typer.Exit(code=1) from exc
     typer.echo(f"✓ published {manifest.identity.canonical_id}")
     typer.echo(f"  digest {manifest.artifact.digest}  compile_success={manifest.compilation.compile_success}")
+    _echo_publish_notes(manifest.publish_notes)
     if spec_dir.is_dir():
         # Stamp the published identity into the local spec dir so it's discernible as "published-by-me".
         write_manifest(manifest, spec_dir / "manifest.json")
