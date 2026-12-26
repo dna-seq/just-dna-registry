@@ -65,7 +65,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   Item 9 is without RM700's two counts: upstream keeps them off `EnrichmentResult`; asked through correspondence 2026-12-26, holds nothing. The note
   `docs/INTEGRATION_0_45.md` was handed to correspondence for the subscribers the same night.
   Suites on whale: d5ac6e2 green (1528 passed, on upstream's af3efd31). An audit of the branch the same night found ten things, nine fixed in a412900 (the tenth, `/check` on a server
-  with enrichment off, is left: neither box runs so). **The third suite runs on a412900** with upstream's cde4a1c9: log `/home/seats/lead-preview-045-a412900.log`, result
+  with enrichment off, is left: neither box runs so). **The third suite, on a412900 with upstream's cde4a1c9, is green (1538 passed)**: log `/home/seats/lead-preview-045-a412900.log`, result
   `~/lead-run-preview-045/result`. The branch's `.venv` holds cde4a1c9's wheels too (`/just-dna-cache/preview-0.15/wheels-cde4a1c9`; built with `git archive` and `uv build --wheel --all-packages`).
   Upstream is in its review rounds: before the cut read `git log cde4a1c9..origin/0.15` and their note again, one more suite on the released packages.
 - **A strict publish refuses a deletion that carries both its rsID and `<DEL:926>`** (upstream's RM730; rs1667266283, upstream's own test row; `rsid_coordinate_disagrees`, `authored_event=undecided`), with the
