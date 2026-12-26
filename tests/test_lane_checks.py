@@ -139,7 +139,7 @@ def test_the_atlas_decides_a_straddling_score_only_under_the_callers_own_use(
             return (SimpleNamespace(scorer=AVI_SCORER, phred=inside + 0.00001),)
 
     monkeypatch.setattr(lane_checks, "leg_closed_because", lambda settings, upstream: None)
-    monkeypatch.setattr(lane_checks, "_atlas_client", lambda not_opened: Atlas())
+    monkeypatch.setattr(lane_checks, "_atlas_client", Atlas)
     legs = LaneLegs(variant_impact=True, impact_threshold=inside)
 
     undeclared = _run(tmp_path, legs, spec, offline=False, declared_use="non_commercial").variant_impact
@@ -157,6 +157,27 @@ def test_the_atlas_decides_a_straddling_score_only_under_the_callers_own_use(
     over = _run(tmp_path, mine, spec, offline=False).variant_impact
     assert over.side_counts == {"straddles": 1} and len(asked) == 1, "over the cap asks nothing and keeps the snapshot's answer"
     assert any("could not complete" in warning for warning in over.warnings)
+
+
+@_needs("alphagenome_avi")
+@pytest.mark.parametrize(("key", "says", "unreachable"), [("", "no ALPHAGENOME_API_KEY", []), ("k", "could not be reached", ["alphagenome"])])
+def test_an_atlas_with_no_client_says_whose_remedy_it_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, key: str, says: str, unreachable: list[str]
+) -> None:
+    from just_dna_enricher import atlas_client
+
+    variant, spec, inside = _straddler()
+    monkeypatch.setattr(lane_checks, "leg_closed_because", lambda settings, upstream: None)
+    monkeypatch.setenv("ALPHAGENOME_API_KEY", key)
+
+    def down(*_: object, **__: object) -> None:
+        raise atlas_client.AtlasError("no answer")
+
+    monkeypatch.setattr(atlas_client, "connect", down)
+    legs = LaneLegs(variant_impact=True, impact_threshold=inside, caller_use="non_commercial")
+    leg = _run(tmp_path, legs, spec, offline=False).variant_impact
+    assert leg.side_counts == {"straddles": 1} and leg.withheld_count == 1 and leg.withheld[0].startswith(variant), leg
+    assert sum(says in warning for warning in leg.warnings) == 1 and leg.unreachable == unreachable, leg
 
 
 def test_litvar_asks_nothing_past_its_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
