@@ -41,7 +41,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-26, 00:05 CET)
+## Now (2026-12-26, 01:31 CET)
 
 - **Live: 0.44.0 on both boxes**, format 0.14.0, tagged (merge 322ca13). Nothing is in flight and no sweep is due. **No casual `upgrade --apply`**: enricher
   0.13.1's RM601 would re-derive `resolution.csv` for nearly every module; 0.44's sweep does it anyway. (0.43.0 to 0.43.8: the changelog; the longer
@@ -51,14 +51,11 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   alone verify. The key is `HF_TOKEN` in production's `.env` (Anton's, `write` role). The disk's copy stays (`data/artifacts`): deleting it is the person's.
   **Back to disk** is `REGISTRY_STORAGE_BACKEND=local` and one restart, clean only while nothing was published since. A `registry` run from before the switch
   can no longer be reverted. The polygon stays on disk.
-- **0.44.0 is live on both boxes since 2026-12-26 00:02 CET** (the person: "move both now", desk #1315, D15). What is left, in order, scripts in `whale-seats:~/lead-044-night/`:
-  1. The polygon's sweep, running since 00:03 CET: `poly.log`, waited on with `detached-run.py wait`.
-  2. Check it: nothing refused that should not be, and `python3 /tmp/lead-closed.py DB` against `poly-before.txt`: no module may leave the closed list. A lost closure stops here.
-  3. Production, the same check with `prod-before.txt`: `detached-run.py start --log ~/lead-044-night/prod.log ... sh night.sh prod`. **The first sweep that writes to HuggingFace**: one commit a module. After it
-     `/health` index `current` and one download checked by hash.
-  4. Tell correspondence when each ends (just-dna-lite and just-module-creator wait), and post the end on #1315.
-  The night's `warm-caches` also refreshed ClinVar (2026-12-21), CIViC and ClinVar-GKM, so this sweep reads newer data than the rehearsal of 12-25 did.
+- **0.44.0 finished on both boxes on 2026-12-26** (the person: "move both now", D15): served since 00:02 CET, every module republished, the polygon's 68 by 00:16 and production's 35 by 01:28, none
+  refused; no closure, signature or variant count moved. Production's was the first sweep that wrote to HuggingFace: one commit a module, no limit met, downloads verified through the server and from the
+  hub. Both can be undone with `revert-run` while nobody has published since. That night `warm-caches` also refreshed ClinVar (2026-12-21), CIViC and ClinVar-GKM.
   Deploying from here needs an environment on the release's format: `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.44.0`, no PYTHONPATH.
+- **Next: 0.44.1** (ETA 2026-12-27), then 0.45's preview branch.
 - **Upstream 0.14.2 (RM643) declares a correction to `resolution.csv`, so the first sweep on it re-derives nearly every module.** Decided 2026-12-26: 0.44.1 locks it when PyPI has it,
   with **no sweep**; 0.45's sweep, which RM707 needs anyway, picks it up, one PATCH a module instead of two. Low severity upstream. No casual `upgrade --apply` between the two.
 - **0.45 is upstream's 0.15** (ROADMAP "0.45: adopting upstream 0.15", placed by the pm from 11806eca; not cut). Preview branch from 2026-12-26, after the sweeps. ETA 2027-01-05 with the
@@ -143,3 +140,5 @@ records; `detached-run.py wait` runs it when a sweep ends. Kept whole when these
 | 2026-12-23 20:11:12 | polygon | 8.9 | `upgrade --apply` | ok | 64 published | `20261223T201110.840352Z-upgrade` |
 | 2026-12-23 20:11:33 | production | 63.4 | `upgrade --dry-run --compile --jobs 3` | ok | 33 would upgrade | `20261223T201103.663424Z-upgrade` |
 | 2026-12-23 21:15:28 | production | 58.7 | `upgrade --apply` | ok | 33 published | `20261223T211458.214170Z-upgrade` |
+| 2026-12-25 23:03:56 | polygon | 12.7 | `upgrade --apply` | ok | 68 published | `20261225T230353.980883Z-upgrade` |
+| 2026-12-25 23:21:34 | production | 66.8 | `upgrade --apply` | ok | 35 published | `20261225T232100.958766Z-upgrade` |

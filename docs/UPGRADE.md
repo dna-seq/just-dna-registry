@@ -1,6 +1,6 @@
 # Contract upgrades & the stale-module procedure
 
-## 0.44 — format 0.14 (operator note — one lane, one projection, one sweep per box; rehearsed, not yet run on a box)
+## 0.44 — format 0.14 (operator note — one lane, one projection, one sweep per box; run on 2026-12-26)
 
 A coordinated cut: all three tiers at 0.14.0. A 0.13 reader refuses 0.14 output, so move both boxes, and let clients move, before
 anything is compiled with it: the release, then its sweep, the same night, polygon first (`docs/DECISIONS.md` D1, D10). On the box, from its
@@ -31,6 +31,10 @@ registry upgrade --apply
 Rehearsed on 2026-12-25 on copies of both catalogs, on a disk and not on HuggingFace: 66 of 66 polygon modules in 9 minutes and 35 of 35 of
 production's in 66, none refused or held, no signature moved in 449 and 221 versions. 32 and 9 of them are closed and keep the warning.
 `project-claims` took 1 and 5 minutes, and `rederive-signatures`, which reads every version's inputs, 1 and 14.
+
+Run on both boxes on 2026-12-26, after `rederive-signatures` was read clean in the rehearsal: 68 of 68 on the polygon in 13 minutes and 35 of 35 on production in 67,
+none refused, every closure kept. Production's wrote to HuggingFace, one commit a module, and met no limit. `warm-caches --lane gwas_catalog` also re-pulled three
+other lanes that were behind the hub.
 
 ## 0.43 — what a module was drafted from (operator note — one command per box; run on 2026-12-24)
 
