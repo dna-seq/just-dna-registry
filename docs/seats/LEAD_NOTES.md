@@ -7,7 +7,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 ## Standing
 
 - **Daily, first turn of the day: re-check every open desk question of this seat against live state** (the person,
-  2026-11-14). List: `gh issue list -R fogbank-isles/desk --state open --limit 200 --json number,title,body --jq '.[] | select(.body | contains("from:just-dna-registry/lead")) | "#\(.number) \(.title)"'`.
+  2026-11-14). List: `gh issue list -R fogbank-isles/desk --state open --label repo:just-dna-registry --label seat:lead`.
   Read each fact where it lives. An `**Update:**` only when a fact changed; moved: refile (ask-desk) and withdraw the
   old as `moot: superseded by #N`. Post with `sh $K/bin/py.sh $K/classes/desk/post.py fogbank-isles/desk --issue N --from just-dna-registry/lead FILE`.
 - **Grants:** a patch or a minor publishes and deploys as soon as PyPI serves it, a minor with its sweep, no desk item (D1, D16);
@@ -42,7 +42,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-26, 03:05 CET)
+## Now (2026-12-26, 03:25 CET)
 
 - **Live: 0.44.1 on both boxes** since 02:18 CET, on PyPI, tagged (merge 02f895e). **No `upgrade --apply` before 0.45's sweep**: a plan on the polygon
   (run `20261226T011858.429664Z-upgrade`) would re-derive 68 modules, upstream's RM643 and RM601; 0.45's sweep takes them, one PATCH a module.
@@ -61,12 +61,12 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   polygon: `/hint/eqtl` has only met a small made-up snapshot.
 - **The 0.15 preview is on its own branch**, `format-0.15-adoption` (worktree `.worktrees/format-0.15`, environment `/just-dna-cache/venvs/format-0.15` with upstream af3efd31's
   wheels from `/just-dna-cache/preview-0.15`; a `uv sync` there puts PyPI's back). So 0.45 can ship without it if upstream has not cut by 01-03.
-  **Built and pushed there, each with its changelog line and tests: items 2, 3, 4, 5 (the terms), 6, 7, 8** (e58032b to 77462bd). Left: 9 (`subjects`, `ref_mismatch`/`ref_unreadable`,
-  `source_is_folder`), 11 (`docs/INTEGRATION_0_45.md` as a draft, UPGRADE.md, the `enrich.py` docstring on `.env`), 10 at the sweep, 1 at the cut. Item 5's `/drafts?source=cpic` is unchanged on
-  purpose; read it again after upstream's desk answer on RM721.
-  The first full suite on whale is of 7b49e6b, **before** those items: log `/home/seats/lead-preview-045-af3efd31.log`, result `~/lead-run-preview-045/result`. Its reds seen so far, 4, are items 2 and 3.
-  Next: read its result, then a second suite on the branch's head (the same call with WHEELS and FORMAT_REF, `scripts/whale-suite.sh`'s header).
-- **A strict publish refuses a deletion that carries both its rsID and `<DEL:926>`** (rs1667266283, upstream's own test row; `rsid_coordinate_disagrees`, `authored_event=undecided`), with the
+  **Every item is built and pushed there (a95cf2f): 2 to 9 and 11's drafts.** Left: 10 at the sweep, 1 at the cut (the pins, `uv lock`, the note's § 4, UPGRADE's "not run yet").
+  Item 9 is without RM700's two counts: upstream keeps them off `EnrichmentResult`; asked through correspondence 2026-12-26, holds nothing. The note
+  `docs/INTEGRATION_0_45.md` was handed to correspondence for the subscribers the same night.
+  The first suite on whale (7b49e6b) had 8 reds, all fixed since. **The second runs on d5ac6e2**: log `/home/seats/lead-preview-045-d5ac6e2.log`, result `~/lead-run-preview-045/result`; only
+  docs and one docstring moved after it. The wheels are upstream's af3efd31; e8c30076 since then adds RM724 and RM727, neither read by us.
+- **A strict publish refuses a deletion that carries both its rsID and `<DEL:926>`** (upstream's RM730; rs1667266283, upstream's own test row; `rsid_coordinate_disagrees`, `authored_event=undecided`), with the
   reference FASTA bound too. Measured on the 0.15 preview, offline; not tried on 0.14 or online. Sent to correspondence to file upstream.
 - **0.45's sweep-end post names its slowest module's time** from `sweep.json` (the pm, 655153826: their RM467 reopens past an hour).
 - **Upstream 0.14.2 (RM643) declares a correction to `resolution.csv`, so the first sweep on it re-derives nearly every module.** Decided 2026-12-26: 0.44.1 locks it when PyPI has it,
