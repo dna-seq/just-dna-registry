@@ -246,7 +246,8 @@ def cache_status(
         if lane.state == "partial":
             typer.secho(
                 f"  ! {lane.name:14} partial  {tag} — holds no readable snapshot; provisioning "
-                f"refuses rather than deleting, so move it aside first",
+                f"refuses rather than deleting, so move it aside first"
+                + (f" ({lane.partial_reason})" if lane.partial_reason else ""),
                 fg=typer.colors.RED,
             )
             continue

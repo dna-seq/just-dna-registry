@@ -154,6 +154,20 @@ def test_an_unreadable_directory_is_partial_and_not_absent(tmp_path) -> None:
     assert lanes["clinvar"].release is None
 
 
+def test_a_partial_lane_says_what_is_wrong_with_its_files_and_names_no_path(tmp_path, monkeypatch) -> None:
+    """0.45: the one lane that can judge its own files (the HLA lists) says which one, through upstream's real check."""
+    lane = enrich.cache_lanes()["ipd_imgt_hla"]
+    junk = tmp_path / "half-the-hla-lists"
+    junk.mkdir()
+    (junk / "stray.txt").write_text("not a list")
+    monkeypatch.setenv(lane.env_var, str(junk))
+    said = {found.name: found for found in enrich.lane_status(Settings(db_path=tmp_path / "r.db"), {}).lanes}
+    hla = said["ipd_imgt_hla"]
+    assert hla.state == "partial" and hla.partial_reason and str(tmp_path) not in hla.partial_reason
+    assert lane.occupied_reason(junk), "upstream no longer says why; the field above is empty for good"
+    assert all(found.partial_reason is None for found in said.values() if found.state != "partial")
+
+
 def test_a_configured_but_empty_directory_is_absent(tmp_path) -> None:
     """The other side of the same discrimination: empty is absent, occupied is partial."""
     empty = tmp_path / "nothing-here"
@@ -323,6 +337,7 @@ def test_an_absent_lane_says_what_provisioning_it_costs_here(settings: Settings,
     upstream's own (`provisioning_closure`, `approx_mb`), never constants."""
     import dataclasses
 
+    from just_dna_enricher import caches
     from just_dna_enricher.caches import provisioning_closure
 
     lanes = enrich.cache_lanes()
@@ -330,10 +345,11 @@ def test_an_absent_lane_says_what_provisioning_it_costs_here(settings: Settings,
     closure = [member.name for member in provisioning_closure(derived)]
     held = closure[0]
     assert len(closure) >= 2 and held != derived.name, "no derived lane with a parent; the test reads nothing"
-    presence = dict.fromkeys(lanes) | {held: tmp_path}
-    # What `lane_status` reads. Patching `lane_presence` changed nothing it reads, so this asserted about the box's own
-    # lanes and failed the day whale built the rsID index (0.39.3's first suite).
-    monkeypatch.setattr(enrich, "lane_inspection", lambda s: enrich.LaneInspection(presence, {}))
+    # What `lane_status` reads: upstream's own projection, here of a box that holds one lane and nothing else.
+    monkeypatch.setattr(caches, "lane_status", lambda asked, locations: [
+        caches.LaneStatus(lane, "present", tmp_path, path=tmp_path) if lane.name == held
+        else caches.LaneStatus(lane, "absent", tmp_path) for lane in asked
+    ])
     report = {lane.name: lane for lane in enrich.lane_status(settings, lane_readers()).lanes}
     assert [name for name, lane in report.items() if lane.state == "present"] == [held]
 

@@ -787,8 +787,8 @@ what it is for.
   *installed* symbol before writing advice about it, and probe the **behaviour** rather than the
   symbol's presence where the two can differ: `hasattr` is the sentence-matching rule wearing an
   import.
-- **`lane_status()` composes `lane_presence()`; it does not resolve a second time.** Two projections
-  of one lane registry is the drift `CACHE_LANES` and `6ddd430` each exist to end. And `absent` is
+- **`lane_status()` reads each lane's state from upstream's `caches.lane_status` (0.45), given every configured path;
+  it does not resolve a second time.** Two projections of one lane registry is the drift `CACHE_LANES` exists to end. And `absent` is
   three states, not one: `partial` (a directory holding something that is not a readable snapshot) is
   the one provisioning *refuses* to act on rather than overwriting, so reporting it as absent tells an
   operator to run a pull that is going to decline. **`unreadable`** (0.39) is the fourth: since format 0.12

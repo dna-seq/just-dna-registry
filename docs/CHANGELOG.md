@@ -14,6 +14,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   the spec, the enrichment's findings, and each check that did not run, with why. Only a refused publish said so until now. The
   notes are about the run: the stored `manifest.json` never holds them, and dumping the client's answer leaves them out. `null` means not
   known: an older server, or an answer the client recovered after a lost connection. `registry-client publish` and `import` print them.
+- **`GET /caches` reads each lane's state from upstream's own report**, where a second loop here answered it. `partial_reason` is new: what is wrong
+  with the files a `partial` lane holds, where the lane can say. States keep their names, and no path is in any reason. The
+  console and `registry-client caches` print it.
 - **Whether a variant is an eQTL, with *tested, none* told from *never tested*.** `GET /hint/eqtl` (`hint_eqtl`, `registry-client hint eqtl`) asks
   upstream's own GTEx v8 reader about one placed GRCh38 allele, for every gene and tissue or for one. An empty `significant` answer from
   `/lanes/gtex_eqtl` could mean either. A substitution spelled the other way round is found, and its slopes are named as on

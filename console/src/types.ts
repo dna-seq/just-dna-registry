@@ -618,6 +618,7 @@ export interface CacheLaneStatus {
   release_unreadable: boolean;
   unreadable_reason: string | null;
   stale_reason: string | null;
+  partial_reason: string | null;
   route: string;
   route_reason: string | null;
   build_command: string | null;

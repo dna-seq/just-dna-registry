@@ -746,7 +746,7 @@ def lane_staleness(lanes: Mapping[str, Any], inspection: LaneInspection) -> Lane
     The parents are the paths this box resolved, `None` for one it does not hold, which upstream leaves out: a
     parent it cannot compare did not move. As in upstream's own status projection, a lane whose parent is
     unreadable is unreadable too, and so is one whose `stale_reason` raises `OSError` reading a parent's record;
-    that catch is at this call only, never around a resolve.
+    that catch is at this call only, never around a resolve. `/caches` reads upstream's projection itself.
     """
     stale: dict[str, str] = {}
     unreadable: dict[str, str] = {}
@@ -1102,11 +1102,10 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
     download, no build, nothing written — so it is safe on a box with no network and it is the first
     thing to run when a `/check` reports that a source was skipped.
 
-    **It composes `lane_presence()` rather than re-resolving.** Presence is that function's answer and
-    it is keyed by every provisionable lane; deriving it a second time here would be the two-projections
-    drift that upstream's registry (RM176) and our own `6ddd430` each exist to end. What this adds is
-    the half a dashboard needs and a resolver does not: the release on disk, the route, the recorded
-    reason, and the discrimination below.
+    **Each lane's state is upstream's `caches.lane_status`** (0.45, C5), asked with every path this server
+    configured (`locations`, since enricher 0.9), so it reads no `.env` and exports nothing. Through 0.44 a loop
+    here answered it a second time. What this adds is what a dashboard needs beside it: the route, the terms,
+    who reads the lane, and no path in any sentence. Upstream's `occupied` stays `partial` on the wire.
 
     **Three states, because `absent` and `partial` send an operator to different places.** A lane whose
     directory holds something that is not a readable snapshot — a build that died after its downloads,
@@ -1131,15 +1130,15 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
     if not lanes:
         return CacheStatusReport(enricher_available=False, declared_use=declared_use, lanes=[])
 
+    from just_dna_enricher.caches import lane_status as upstream_status
     from just_dna_enricher.caches import provisioning_closure
     from just_dna_enricher.licensing import LicenseRefusal, check_declared_use
 
-    inspection = lane_inspection(settings)
-    present = inspection.present
-    # `stale` (V5): a derived lane over parents that moved, and one whose staleness cannot be read is unreadable.
-    moved = lane_staleness(lanes, inspection)
-    unreadable_reasons = {**inspection.unreadable, **moved.unreadable}
+    from just_dna_registry.services.runs import PathScrubber
+
+    scrub = PathScrubber(settings)
     configured = lane_destinations(settings)
+    said = {status.lane.name: status for status in upstream_status(list(lanes.values()), configured)}
     statuses: list[CacheLaneStatus] = []
     # A lane the box does not hold is still answered by the caching proxy when it has a repo to read
     # remotely (0.30, `services/lanes.py`); upstream's map is the one the pull itself uses.
@@ -1147,23 +1146,8 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
 
     published = set(SNAPSHOT_REPO_IDS)
     for name, lane in lanes.items():
-        where = present.get(name)
-        release: str | None = None
-        unreadable = False
-        if name in moved.unreadable:
-            state = "unreadable"
-        elif where is not None:
-            # `stale`: on disk over parents that moved since it was built. The release is still read: its label
-            # names the parent release it was joined over.
-            state = "stale" if name in moved.stale else "present"
-            release, unreadable = lane_release(lane, where)
-        elif name in inspection.unreadable:
-            # Before any probe of our own: listing a directory the server may not read raises too (0.39).
-            state = "unreadable"
-        else:
-            directory = _lane_directory(lane, configured.get(name))
-            occupied = directory is not None and directory.is_dir() and any(directory.iterdir())
-            state = "partial" if occupied else "absent"
+        status = said[name]
+        where = status.path
 
         skip: str | None = None
         if lane.terms is not None:
@@ -1179,7 +1163,7 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
         # first, less what is already present. `mitomap_miss` stores under a megabyte; its closure is ClinVar.
         fetch = [
             member.name for member in provisioning_closure(lane)
-            if present.get(member.name) is None and member.name not in inspection.unreadable
+            if said[member.name].path is None and said[member.name].state != "unreadable"
         ]
 
         if lane.per_host:
@@ -1201,11 +1185,12 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             licence_reason=licence_reason,
             name=name,
             serves=lane.serves,
-            state=state,
-            release=release or None,
-            release_unreadable=unreadable,
-            unreadable_reason=unreadable_reasons.get(name),
-            stale_reason=moved.stale.get(name),
+            state="partial" if status.state == "occupied" else status.state,
+            release=status.release or None,
+            release_unreadable=status.release_unreadable,
+            unreadable_reason=f"{scrub(status.unreadable_reason)}; fix its permissions" if status.unreadable_reason else None,
+            stale_reason=scrub(status.stale) if status.stale else None,
+            partial_reason=scrub(status.occupied_reason) if status.occupied_reason else None,
             route=route,
             route_reason=reason,
             build_command=lane.build_command,
@@ -1213,7 +1198,7 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             licence_skip=skip,
             read_here=bool(readers.get(name)),
             readers=list(readers.get(name, ())),
-            proxied="local" if state in ("present", "stale") else "remote" if name in published else "unavailable",
+            proxied="local" if status.state in ("present", "stale") else "remote" if name in published else "unavailable",
             group=LANE_GROUPS.get(name),
             configured=configured.get(name) is not None,
             parents=list(lane.parents),

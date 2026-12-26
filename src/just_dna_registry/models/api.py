@@ -2046,6 +2046,9 @@ class CacheLaneStatus(BaseModel):
             "and the one present now. `null` for every other state. `registry warm-caches --lane <name> --apply` rebuilds it."
         ),
     )
+    partial_reason: str | None = Field(default=None, description=(
+        "What is wrong with the files a `partial` lane holds, in upstream's words, where the lane can say (0.45); else `null`"
+    ))
     route: str = Field(
         description=(
             "How this lane would arrive: `pullable` (published, download it), `buildable` (nothing "
