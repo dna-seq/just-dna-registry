@@ -17,7 +17,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `python3 scripts/release-tail.py cut X --push`; `suite X`; wait with `detached-run.py wait` in the background; merge
   `--no-ff` into main and push; `uv run --no-sync python scripts/release-tail.py publish X --commit M --push --deploy`.
   A minor is stamped by hand and deployed with `--minor`.
-- **Tests:** october is loaded (75-100), so anything over a minute goes to whale (`ssh whale-seats`, 8 cores, nice 18).
+- **Tests:** october is loaded (75-100), so anything over a minute goes to whale: `sh scripts/whale-tests.sh tests/test_x.py ...` (uncommitted edits included), `VENV=` for another
+  environment there. Selecting with `-k` matches the file name too (`-k cli` took all of `test_client_sdk.py`).
   Here: `PYTHONPATH=src JUST_DNA_PIPELINES_CACHE_DIR=/just-dna-cache nice -n 18 uv run --no-sync pytest -p
   no:cacheprovider --basetemp=/just-dna-cache/pytest-<tag>`. The suite's own lane copy on whale (`~/lead-cache`, 17 GB) is
   removed at its end, so a test run there without it fails for want of lanes, not for a bug.
@@ -41,11 +42,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-26, 01:55 CET)
+## Now (2026-12-26, 02:25 CET)
 
-- **Live: 0.44.0 on both boxes**, format 0.14.0, tagged (merge 322ca13). **In flight: 0.44.1**, below. **No casual `upgrade --apply`**: enricher
-  0.13.1's RM601 would re-derive `resolution.csv` for nearly every module; 0.44's sweep does it anyway. (0.43.0 to 0.43.8: the changelog; the longer
-  account of each is this file at 18ce0a6 and before.)
+- **Live: 0.44.1 on both boxes** since 02:18 CET, on PyPI, tagged (merge 02f895e). **No `upgrade --apply` before 0.45's sweep**: a plan on the polygon
+  (run `20261226T011858.429664Z-upgrade`) would re-derive 68 modules, upstream's RM643 and RM601; 0.45's sweep takes them, one PATCH a module.
 - **Production stores on HuggingFace since 2026-12-25 09:50 CET** (`just-dna-seq/registry`, desk #988, D9, D14, the grant in LEAD.md). 35 modules, 221
   versions, 2.0 GB, a second fill `0 to send`. Checked from outside: a `302` to the hub, a client before 0.41 gets the bytes, and download, archive and the store
   alone verify. The key is `HF_TOKEN` in production's `.env` (Anton's, `write` role). The disk's copy stays (`data/artifacts`): deleting it is the person's.
@@ -55,17 +55,21 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   refused; no closure, signature or variant count moved. Production's was the first sweep that wrote to HuggingFace: one commit a module, no limit met, downloads verified through the server and from the
   hub. Both can be undone with `revert-run` while nobody has published since. That night `warm-caches` also refreshed ClinVar (2026-12-21), CIViC and ClinVar-GKM.
   Deploying from here needs an environment on the release's format: `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.44.0`, no PYTHONPATH.
-- **0.44.1 is cut** (4b4533b, branch and worktree `0.44.1`, venv `/just-dna-cache/venvs/0.44.1`), its suite on whale since 01:46 CET (log `/home/seats/lead-run-0.44.1.log`).
-  Green: merge `--no-ff` into main, `publish ... --push --deploy`, then `registry upgrade --dry-run` on the polygon and quote what it would re-derive (**never `--apply`**). It fixes lane reads of
-  Ensembl on a server without it: the hub's `groups/*/` files carry the core's file names and were read as one table.
-- **0.45 is started** (branch and worktree `0.45`, on 0.44.1): `publish_notes` built (e0ce9f3). Next `lookup_eqtl`, then C5, then the preview items, item 3 first. `gtex_eqtl` is on no box.
+- **0.45** (branch and worktree `0.45`, on 0.44.1; its `.venv` links to `/just-dna-cache/venvs/0.44.1`, whose package path is the 0.44.1 worktree: always
+  `PYTHONPATH=src`, and keep that worktree until 0.45 has its own). Built and pushed: `publish_notes` (e0ce9f3), `GET /hint/eqtl` (e26e96f), `/caches` on upstream's `lane_status`
+  (C5, 7b49e6b). Our own items are done. **At the deploy: `warm-caches --lane gtex_eqtl --apply`** on whale (0.9 GB, one cache for both), then all three states asked of the
+  polygon: `/hint/eqtl` has only met a small made-up snapshot.
+- **The 0.15 preview is on its own branch**, `format-0.15-adoption` (worktree `.worktrees/format-0.15`, environment `/just-dna-cache/venvs/format-0.15` with upstream af3efd31's
+  wheels from `/just-dna-cache/preview-0.15`; a `uv sync` there puts PyPI's back). So 0.45 can ship without it if upstream has not cut by 01-03. Nothing is built on it yet.
+  Its first full suite runs on whale since 02:20 CET: log `/home/seats/lead-preview-045-af3efd31.log`, result `~/lead-run-preview-045/result`; it shows what 0.15 breaks. Known red:
+  `test_species_gate.py::test_an_animal_build_with_no_species_says_its_answers_are_human` (ROADMAP item 3: read `SpeciesMismatch.cause == "species_unstated"`, taxon from `ASSEMBLIES`).
+- **0.45's sweep-end post names its slowest module's time** from `sweep.json` (the pm, 655153826: their RM467 reopens past an hour).
 - **Upstream 0.14.2 (RM643) declares a correction to `resolution.csv`, so the first sweep on it re-derives nearly every module.** Decided 2026-12-26: 0.44.1 locks it when PyPI has it,
   with **no sweep**; 0.45's sweep, which RM707 needs anyway, picks it up, one PATCH a module instead of two. Low severity upstream. No casual `upgrade --apply` between the two.
 - **0.45 is upstream's 0.15** (ROADMAP "0.45: adopting upstream 0.15", placed by the pm from 11806eca; not cut). Preview branch from 2026-12-26, after the sweeps. ETA 2027-01-05 with the
   items below; if upstream has not cut by 01-03, ours ship as 0.45 and the adoption is 0.46. Measured on both boxes 12-25 23:15 CET: no build but GRCh38, no off-primary row in any latest table.
-- **ETAs given the pm on 2026-12-25** (its daily roadmap-check, kit D406; the roadmap holds them): 0.44.1 on 12-27 (RM647's text, RM583's groups, the `lanes.py` docstring, and upstream 0.14.1 in the lock:
-  its one item, RM678, is an info line `validate` prints, which reaches our `info[]` and says "not uploaded": read how that sounds from a server);
-  0.45 on 2027-01-05 (`lookup_eqtl`; C5, unblocked since upstream 0.9; enrichment findings on a successful publish); duckdb 2 on its own night, 01-08; Eliot 01-15.
+- **ETAs given the pm on 2026-12-25** (its daily roadmap-check, kit D406; the roadmap holds them): 0.44.1 shipped 12-26;
+  0.45 on 2027-01-05; duckdb 2 on its own night, 01-08; Eliot 01-15.
   Gene constraint at publish: canceled by the pm. **Upstream 0.14.1 does not hold tonight's sweep**: its release record is a measured zero, its derivation record empty. Our asks upstream (RM690 to RM693) wait on enricher 0.15.
 - **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
 - **october is off 2026-12-28 and 12-29, 07:50 to about 12:00 CET** (planned power cuts; october-mx/sysadmin, 655012377): no run may reach into those hours.
@@ -78,7 +82,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **Known limit from 0.42's sweep:** `declared_derivation_reason` gives a table of authored rows only no reason, so a module of coordinate-only haplotype sites
   with a `ref` would miss RM601's fill (none exists today).
 - Weekly dependency bump next about 2026-12-31; duckdb 2 waits until both servers run one release that locks 2.x (ROADMAP).
-- Waiting on others: the pm on V14's exemption (654055812).
+- Waiting on others: the pm on V14's exemption (654055812); upstream on RM678's "not uploaded" words for `draft_rows.csv` (655152937, correspondence relays).
 - Scratch on whale, mine: `~/lead-0392*`, `~/lead-preview-*` (`~/lead-preview-cache` is 23 GB, kept between runs), `~/lead-run-*`, `~/lead-fill-store-production*.log`.
 
 ## Open with the person
