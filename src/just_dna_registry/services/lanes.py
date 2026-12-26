@@ -169,7 +169,8 @@ def _is_group_file(relative: str) -> bool:
 
     A split Ensembl snapshot keeps each group in `groups/<name>/` under the core's own file names, so read as tables
     they merged into the core's `homo_sapiens` and every keyed read of the published repo failed on a missing `start`
-    (0.44.1). A group joins the core on `row_idx` and carries no key a lookup takes, so it is no table here."""
+    (0.44.1). A group is read joined to the core on
+    `row_idx`, never alone (it states no position), so it is no table here."""
     from just_dna_enricher.locations import ENSEMBL_GROUPS_DIRNAME
 
     return relative.startswith(f"{ENSEMBL_GROUPS_DIRNAME}/")

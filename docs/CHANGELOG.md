@@ -12,7 +12,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 - **A server that does not hold the Ensembl lane answers it from the hub again.** The published snapshot keeps optional column groups
   (`groups/cadd/` and six more) under the core's own file names. `POST /lanes/ensembl/homo_sapiens` read all 200 files as one table and
-  failed on a missing `start`; so would a server that had pulled a group. A group is no table now: it carries no key a lookup takes.
+  failed on a missing `start`; so would a server that had pulled a group. A group is no table now: it states no position and is read
+  only joined to the core.
 - **`GET /caches` states the terms of each Ensembl column group a server holds** (upstream RM437, RM583): after the core's, one `licence`
   entry a group, its name in `group`. CADD's scores are non-commercial in a snapshot whose core refuses no use. Neither of our servers holds one.
 - **A lane keyed on a number says upstream's words for the compare** (upstream RM647): `compares.rsid` on `dbsnp_history` is now
