@@ -29,7 +29,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `registry-polygon` (3655, `/home/seats/staging/just-dna-registry`, `--mode test`), git clones run as `uv run --no-sync
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
-  (`--apply` on stale). At v0.8.12 since 2026-12-26.
+  (`--apply` on stale). The version in force is the `ref` in `.claude/settings.local.json`.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
