@@ -625,6 +625,7 @@ export interface CacheLaneStatus {
   licence_gated: boolean;
   licence: Record<string, string | boolean | null>[] | null;
   licence_reason: string | null;
+  table_terms: Record<string, Record<string, string | boolean | null>> | null;
   licence_skip: string | null;
   read_here: boolean;
   readers: string[] | null;

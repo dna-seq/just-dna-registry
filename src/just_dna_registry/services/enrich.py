@@ -1065,6 +1065,11 @@ def lane_licence(lane: Any) -> tuple[list[dict[str, Any]], str | None]:
     return [asdict(TERMS_BY_SOURCE[source]) for source in lane.licence_sources], lane.no_licence_sources_reason
 
 
+def lane_table_terms(lane: Any) -> dict[str, dict[str, Any]]:
+    """The tables of a lane that are under terms of their own, not the lane's (0.45, upstream RM721), by table."""
+    return {table: asdict(terms) for table, terms in lane.table_terms}
+
+
 def held_group_licences(where: Path) -> list[dict[str, Any]]:
     """The terms of each optional column group a pull put beside the Ensembl core at `where`, with its name in `group`.
 
@@ -1182,6 +1187,7 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
         statuses.append(CacheLaneStatus(
             licence=licence,
             licence_reason=licence_reason,
+            table_terms=lane_table_terms(lane),
             name=name,
             serves=lane.serves,
             state="partial" if status.state == "occupied" else status.state,

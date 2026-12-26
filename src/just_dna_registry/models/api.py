@@ -2090,6 +2090,13 @@ class CacheLaneStatus(BaseModel):
     licence_reason: str | None = Field(
         default=None, description="Why `licence` is empty, in upstream's words; `null` where it is not (0.44)"
     )
+    table_terms: dict[str, dict[str, Any]] | None = Field(
+        default=None,
+        description=(
+            "Tables of this lane under terms of their own, by table (0.45): CPIC's curation tables are CC0 beside allele "
+            "definitions that refuse a sale. A table not named here is under the lane's. `null` from an older server"
+        ),
+    )
     licence_skip: str | None = Field(
         default=None,
         description=(

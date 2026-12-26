@@ -119,6 +119,9 @@ class LaneTablesResponse(BaseModel):
     lane: str
     served_from: str
     tables: list[dict[str, Any]]
+    table_terms: dict[str, dict[str, Any]] | None = Field(
+        default=None, description="Tables under terms of their own, not the lane's, by table (0.45); a rows answer states its table's"
+    )
     terms: dict[str, Any] | None = Field(default=None, description=_TERMS)
     licence: list[dict[str, Any]] | None = Field(default=None, description=_LICENCE)
     licence_reason: str | None = Field(default=None, description=_LICENCE_REASON)
@@ -143,6 +146,7 @@ async def lane_tables(request: Request, settings: SettingsDep, lane: str) -> Lan
     said = lane_service.lane_terms(lane)
     return LaneTablesResponse(
         lane=lane, served_from=source.served_from, tables=tables, terms=said.terms, licence=said.licence,
+        table_terms=lane_service.lane_table_terms(lane_service.cache_lanes()[lane]),
         licence_reason=said.licence_reason, unpublished=said.unpublished,
         release=source.release, release_unreadable=source.release_unreadable, revision=source.revision,
     )
@@ -161,7 +165,7 @@ async def lane_rows(
         found = await run_in_threadpool(lane_service.lookup, lane, table, body.keys, settings)
     except lane_service.LaneLookupError as exc:
         raise _refusal(request, exc) from exc
-    said = lane_service.lane_terms(found.lane)
+    said = lane_service.lane_terms(found.lane, found.table)
     return LaneRowsResponse(
         lane=found.lane, table=found.table, served_from=found.served_from, rows=found.rows,
         truncated=found.truncated, terms=said.terms, licence=said.licence,

@@ -37,6 +37,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   would answer nothing. `compares.gene_id` on GTEx now says upstream's words.
 - **`sv_extents.csv` is kept, hashed and served** (upstream RM688): how exactly a paper placed a structural variant. It is authored, so it is part of the
   `content_signature`. It states no claim of its own, and the variant catalogue does not read it.
+- **CPIC's terms are said per table** (upstream RM721): a keyed read of its curation tables answers CC0, one of `allele_definitions` the terms that refuse a
+  sale. `table_terms` on `GET /caches` and `GET /lanes/{lane}` names the tables that differ from their lane.
 - **`registry revalidate --recompile-check` reads on past a version whose enrichment is refused**, and names the refusal as what blocks it.
   It ended the whole run there.
 

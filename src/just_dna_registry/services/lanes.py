@@ -49,7 +49,13 @@ from typing import Any
 
 from just_dna_registry.config import Settings
 from just_dna_registry.proxy_coverage import EXEMPT_LANES
-from just_dna_registry.services.enrich import cache_lanes, lane_licence, lane_presence, lane_release
+from just_dna_registry.services.enrich import (
+    cache_lanes,
+    lane_licence,
+    lane_presence,
+    lane_release,
+    lane_table_terms,  # noqa: F401 — the route reads it from here
+)
 
 logger = logging.getLogger("registry.lanes")
 
@@ -149,11 +155,16 @@ class LaneTerms:
     unpublished: str | None
 
 
-def lane_terms(lane: str) -> LaneTerms:
+def lane_terms(lane: str, table: str | None = None) -> LaneTerms:
+    """The lane's terms, or one table's where the caller names it and upstream states that table's own (0.45, RM721):
+    CPIC's curation tables are CC0 in a lane whose allele definitions refuse a sale."""
     found = cache_lanes().get(lane)
     if found is None:
         return LaneTerms(None, [], None, None)
-    terms = dataclasses.asdict(found.terms) if found.terms is not None else None
+    stated = found.terms if table is None else found.terms_for_table(table=table)
+    terms = dataclasses.asdict(stated) if stated is not None else None
+    if table is not None and terms is not None and found.table_terms:
+        return LaneTerms(terms, [terms], None, found.unpublished)
     return LaneTerms(terms, *lane_licence(found), found.unpublished)
 
 

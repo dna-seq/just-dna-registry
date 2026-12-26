@@ -194,6 +194,26 @@ def test_a_lane_neither_held_nor_published_says_so(tmp_path, monkeypatch) -> Non
     assert (refused.value.code, refused.value.status) == ("lane_not_available", 404)
 
 
+def test_a_table_under_terms_of_its_own_says_them_and_not_the_lanes(tmp_path, monkeypatch) -> None:
+    """RM721 (0.45): CPIC's curation tables are CC0, its allele definitions refuse a sale, and one lane holds both."""
+    from dataclasses import asdict
+
+    from just_dna_enricher.caches import LANES_BY_NAME
+
+    cpic = LANES_BY_NAME["cpic"]
+    own = dict(cpic.table_terms)
+    assert "recommendations" in own and "allele_definitions" not in own
+    curated, defined = lanes.lane_terms("cpic", "recommendations"), lanes.lane_terms("cpic", "allele_definitions")
+    assert curated.terms == asdict(own["recommendations"]) and curated.terms["commercial_use"] is True
+    assert defined.terms == asdict(cpic.terms) and defined.terms["commercial_use"] is False
+    assert [curated.licence, defined.licence] == [[curated.terms], [defined.terms]], "the other table's source is not read"
+    assert lanes.lane_terms("cpic").terms == asdict(cpic.terms), "the whole lane is under its strictest"
+    _fake_remote(tmp_path, monkeypatch, size=10, lane="cpic")
+    listed = _client(tmp_path).get("/api/v1/lanes/cpic").json()
+    assert set(listed["table_terms"]) == set(own) and listed["terms"]["commercial_use"] is False
+    assert lanes.lane_table_terms(LANES_BY_NAME["clinvar"]) == {}
+
+
 def test_every_answer_carries_the_lanes_terms_as_upstream_states_them(tmp_path, monkeypatch) -> None:
     """S29 (0.32): a keyed read is served whatever the lane's terms, and the answer says them. Two lanes,
     chosen at runtime from upstream's registry: one stating terms, and one stating none whose snapshot is

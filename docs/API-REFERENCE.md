@@ -1620,12 +1620,18 @@ and reports it as `revision`, so one answer never mixes two commits. A held lane
 names a release, never the bytes**: a copy pulled before 2026-11-08 could carry the hub's newer `release.json`
 over older parquets (enricher RM445), and would read the newer label. An older server omits all three.
 
+**A table under terms of its own (0.45).** CPIC's curation tables are CC0, its `allele_definitions` refuse a sale. A rows answer's
+`terms` and `licence` are those of the table asked; `GET /lanes/{lane}` and `GET /caches` state the lane's strictest and name the
+exceptions in `table_terms`, by table (`{}` where there is none, absent from an older server).
+
 **How a key is compared (0.35, S36).** Each key column is compared the way upstream's own reader for that lane
 compares it, read from the enricher's `key_compare.KEY_COMPARES` (one registry, never a copy here): a gene folds
 case and surrounding space where the reader does (`cyp2c9` finds `CYP2C9` in CPIC, CIViC, ClinPGx, drug labels,
 PharmVar, MANE, constraint), matches any member of a `;`-joined cell where the reader splits one (ClinPGx `gene`,
 drug labels `genes`: `CYP2C9` finds `CYP2C9;CYP4F2`), an rsID key is read as one (`RS334` and `334` are `rs334`
-where the lane declares it), and a column declared for nothing compares the whole cell exactly. `chrom` matches
+where the lane declares it), and a column declared for nothing compares the whole cell exactly. Where upstream reads a cell by a rule of its own (0.45),
+that rule is applied: `gene_id` on GTEx without its version, `efo_traits` on the GWAS Catalog's `associations` by each
+ontology id in the cell. `chrom` matches
 with or without the `chr` prefix on every lane, positions exactly. `POST` answers `compares`: per key column asked,
 the compare applied, in words, so a short answer can be told from an absent one. Through 0.34 every cell compared
 exactly. An older server omits it.
