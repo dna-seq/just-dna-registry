@@ -71,6 +71,7 @@ export REGISTRY_TOKEN=mk_live_…
 | Many variants at once | `hint_variants(keys)` | *(programmatic)* | — (offline) |
 | Does this citation exist? | `hint_citation(pmid=…)` | `hint citation` | bearer |
 | Gene / trait currency | `hint_gene(symbol=…)` · `hint_trait(curie=…)` | `hint gene` · `hint trait` | bearer |
+| Is it a GTEx v8 eQTL? | `hint_eqtl(chrom=…, start=…, ref=…, alt=…)` | `hint eqtl` | — (snapshot) |
 | hg19 coordinate → rsID | `hint_old_assembly(chrom=…, start=…)` | `hint old-assembly` | bearer |
 | Exchange key for a JWT | `issue_jwt_token(api_key)` | *(programmatic)* | api key |
 | Self-register | `register(install_id, account)` | `register` | install-id |

@@ -151,6 +151,7 @@ Publish/import `422.error` codes: `missing_spec_files`, `invalid_spec` (carries
 | 29e | GET | `/api/v1/hint/citation` | bearer | Does this citation exist, and is it the right paper |
 | 29f | GET | `/api/v1/hint/gene` · `/trait` | bearer | HGNC symbol / OLS4 CURIE currency |
 | 29h | GET | `/api/v1/hint/litvar` | bearer | LitVar's nodes under a gene, by tier (0.40) |
+| 29i | GET | `/api/v1/hint/eqtl` | — | A GTEx v8 eQTL: significant, tested with none, or never tested (0.45) |
 | 29g | GET | `/api/v1/hint/old-assembly` | bearer | An hg19 coordinate to an rs-number |
 | 2 | GET | `/api/v1/modules` | — | List / search (card grid) |
 | 3 | GET | `/api/v1/modules/lookup?digest=` | — | Find versions by artifact digest |
@@ -666,7 +667,7 @@ tables: `variants.csv` rows holding an rsID and its gene, and `gwas_effects.csv`
 failure after `variants.csv` was written. `warnings` says which associations drafted nothing. More than one gene, both, or neither is
 `422 gene_count`; more variants than `max_variants` is `422 draft_failed` with the count, nothing written.
 
-### 29c–g. `/api/v1/hint/*`
+### 29c–i. `/api/v1/hint/*`
 The enricher's authoring lookups, answered from this deployment's snapshots. Named `hint`, not
 `lookup`: `/modules/lookup` already means *"is this content published?"*, and `hint` is the
 enricher's own word for this surface.
@@ -678,6 +679,7 @@ enricher's own word for this surface.
 | `GET /hint/citation` | does this citation exist, and *which paper is it* |
 | `GET /hint/gene` · `GET /hint/trait` | HGNC symbol / OLS4 CURIE currency |
 | `GET /hint/litvar?gene=` | LitVar's nodes under a gene by tier (0.40): `tiers` and `total` count all, `nodes` lists the first `limit`. `503 upstream_unavailable` when LitVar does not answer |
+| `GET /hint/eqtl?chrom=&start=&ref=&alt=` | what GTEx v8 says of one placed GRCh38 allele (0.45): `state` is `significant`, `tested_null` or `untested`. `gene_id` (an Ensembl id, never a symbol) and `tissue` narrow the scope. Every `slope` is on `effect_allele`, GTEx's ALT, which is your `ref` where GTEx spells the substitution the other way round. Anonymous, from the snapshot. `503 snapshot_unavailable` where the server does not hold the lane, `503 lane_unreadable`, `422 bad_query` |
 | `GET /hint/old-assembly` | an hg19 coordinate to an rs-number |
 
 **Nothing is written and nothing is decided.** Every suggestion comes back as an entry in

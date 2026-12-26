@@ -633,6 +633,7 @@ _WRAPPED_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {
     ("GET", "/api/v1/hint/gene"): ("hint_gene",),
     ("GET", "/api/v1/hint/trait"): ("hint_trait",),
     ("GET", "/api/v1/hint/litvar"): ("hint_litvar",),
+    ("GET", "/api/v1/hint/eqtl"): ("hint_eqtl",),
     ("GET", "/api/v1/hint/old-assembly"): ("hint_old_assembly",),
     ("POST", "/api/v1/modules/{namespace}/{name}/derived"): ("derived",),
     ("POST", "/api/v1/auth/register"): ("register",),

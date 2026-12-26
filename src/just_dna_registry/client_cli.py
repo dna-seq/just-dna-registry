@@ -1479,6 +1479,30 @@ def hint_litvar(
     _echo_cost(report.cost)
 
 
+@hint_app.command("eqtl")
+def hint_eqtl(
+    chrom: str = typer.Option(..., "--chrom", help="GRCh38"),
+    start: int = typer.Option(..., "--start", help="1-based, as in a VCF"),
+    ref: str = typer.Option(..., "--ref"),
+    alt: str = typer.Option(..., "--alt"),
+    gene_id: str | None = typer.Option(None, "--gene-id", help="An Ensembl gene id, never a symbol"),
+    tissue: str | None = typer.Option(None, "--tissue", help="One GTEx v8 tissue, e.g. Liver"),
+    url: str | None = UrlOpt, token: str | None = TokenOpt,
+) -> None:
+    """Is this variant an eQTL in GTEx v8: significant, tested with none, or never tested?"""
+    with _client(url, token) as c:
+        report = c.hint_eqtl(chrom=chrom, start=start, ref=ref, alt=alt, gene_id=gene_id, tissue=tissue)
+    typer.secho(f"{report.chrom}:{report.start} {report.ref}>{report.alt}: {report.state}", bold=True)
+    typer.echo(f"  {report.tested_pairs} (gene, tissue) pair(s) tested, {len(report.significant)} significant ({report.release})")
+    if report.significant:
+        typer.echo(f"  slopes are per copy of {report.effect_allele}")
+        if report.effect_allele == report.ref:
+            typer.secho("  GTEx's ALT is your REF: turn the sign round before you use it for your ALT", fg=typer.colors.YELLOW)
+    for pair in report.significant:
+        typer.echo(f"  {pair.gene_symbol} ({pair.gene_id})  {pair.tissue}  slope {pair.slope:+.3g}  p {pair.pval_nominal:.2g}")
+    _echo_cost(report.cost)
+
+
 @hint_app.command("trait")
 def hint_trait(
     curie: str, url: str | None = UrlOpt, token: str | None = TokenOpt

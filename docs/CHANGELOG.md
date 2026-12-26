@@ -8,12 +8,17 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 ## [0.45.0] — unreleased
 
-**Client surface:** `publish` and `import_module` answer with `publish_notes` beside the manifest; every existing call is unchanged.
+**Client surface:** new `hint_eqtl`; `publish` and `import_module` answer with `publish_notes` beside the manifest; every existing call is unchanged.
 
 - **A publish that passes says what it found.** `publish_notes` on the answer of `POST .../versions` and `.../versions/import`: what the server rewrote in
   the spec, the enrichment's findings, and each check that did not run, with why. Only a refused publish said so until now. The
   notes are about the run: the stored `manifest.json` never holds them, and dumping the client's answer leaves them out. `null` means not
   known: an older server, or an answer the client recovered after a lost connection. `registry-client publish` and `import` print them.
+- **Whether a variant is an eQTL, with *tested, none* told from *never tested*.** `GET /hint/eqtl` (`hint_eqtl`, `registry-client hint eqtl`) asks
+  upstream's own GTEx v8 reader about one placed GRCh38 allele, for every gene and tissue or for one. An empty `significant` answer from
+  `/lanes/gtex_eqtl` could mean either. A substitution spelled the other way round is found, and its slopes are named as on
+  GTEx's ALT (`effect_allele`). A server that does not hold the lane says so (`503`); it never answers `untested`. **An operator pulls the lane once**:
+  `registry warm-caches --lane gtex_eqtl --apply`, about 0.9 GB.
 
 ## [0.44.1] — 2026-12-26
 

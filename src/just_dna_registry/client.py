@@ -22,6 +22,7 @@ from just_dna_registry.models.api import (
     CacheStatusReport,
     CheckReport,
     CitationHintReport,
+    EqtlHintReport,
     GeneHintReport,
     ImportedManifest,
     LitvarGeneHintReport,
@@ -832,6 +833,19 @@ class RegistryClient:
         return LitvarGeneHintReport.model_validate(
             self._json(self._http.get("/hint/litvar", params={"gene": gene, "limit": limit}))
         )
+
+    def hint_eqtl(
+        self, *, chrom: str, start: int, ref: str, alt: str, gene_id: str | None = None, tissue: str | None = None
+    ) -> EqtlHintReport:
+        """What GTEx v8 says of one placed GRCh38 allele (0.45): `state` is `significant`, `tested_null` or `untested`.
+
+        Free and anonymous, from the server's snapshot. Slopes are on `effect_allele`, which is your `ref` where GTEx spells
+        the substitution the other way round. A server without the lane is `RegistryError(503, snapshot_unavailable)`,
+        never `untested`."""
+        asked = {"chrom": chrom, "start": start, "ref": ref, "alt": alt, "gene_id": gene_id, "tissue": tissue}
+        return EqtlHintReport.model_validate(self._json(
+            self._http.get("/hint/eqtl", params={k: v for k, v in asked.items() if v is not None})
+        ))
 
     def hint_trait(self, *, curie: str) -> TraitHintReport:
         """Is this trait CURIE current, obsolete or unknown? OLS4, online only, needs a token."""

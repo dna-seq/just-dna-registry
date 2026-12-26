@@ -2413,6 +2413,48 @@ class LitvarGeneHintReport(BaseModel):
     cost: HintCost = Field(default_factory=HintCost)
 
 
+class EqtlEffectEntry(BaseModel):
+    """One significant (gene, tissue) pair."""
+
+    gene_id: str = Field(description="GTEx's Ensembl id, version included")
+    gene_symbol: str
+    tissue: str
+    slope: float = Field(description="Per copy of `effect_allele`, which is not always the `alt` you asked")
+    slope_se: float
+    pval_nominal: float
+
+
+class EqtlHintReport(BaseModel):
+    """`GET /hint/eqtl`: what GTEx v8 says of one placed GRCh38 allele (0.45).
+
+    An association is a statement about expression in a tissue. It is not a claim that the gene causes a trait."""
+
+    state: str = Field(description=(
+        "`significant`: at least one tested pair in scope is. `tested_null`: GTEx tested the variant in scope and no "
+        "pair is significant. `untested`: GTEx did not test it, so nothing is known either way. A server that cannot "
+        "read the lane answers `503`, never `untested`."
+    ))
+    chrom: str = Field(description="The variant as compared: alleles trimmed, a chrY PAR locus at its X partner")
+    start: int
+    ref: str
+    alt: str
+    gene_id: str | None = Field(default=None, description="The gene asked for, without its version; `null` for every gene")
+    tissue: str | None = Field(default=None, description="The tissue asked for, as GTEx spells it; `null` for every tissue")
+    effect_allele: str | None = Field(default=None, description=(
+        "The allele every `slope` is stated on: GTEx's ALT. **It is your `ref` when GTEx spells the substitution the other "
+        "way round**; the slope is GTEx's own, never negated here. `null` when the variant was not tested."
+    ))
+    other_allele: str | None = None
+    tested_pairs: int = Field(description="(gene, tissue) pairs in scope GTEx tested for this variant, significant ones included")
+    significant: list[EqtlEffectEntry] = Field(default_factory=list)
+    release: str = Field(description="The snapshot's release label")
+    terms: dict[str, Any] | None = Field(default=None, description="The lane's declared-use gate, as on `/lanes`")
+    licence: list[dict[str, Any]] | None = Field(default=None, description="Each source's licence and attribution, as on `/lanes`")
+    licence_reason: str | None = None
+    unpublished: str | None = None
+    cost: HintCost = Field(default_factory=HintCost)
+
+
 class TraitHintReport(BaseModel):
     """`GET /hint/trait` — is this trait CURIE current, obsolete or unknown? (OLS4.)"""
 

@@ -33,6 +33,7 @@ than measured afterwards, because nothing downstream reports what it actually sp
 bound and the field says so.
 """
 
+import logging
 import re
 from collections.abc import Mapping
 from contextlib import nullcontext
@@ -48,6 +49,9 @@ from just_dna_registry.services.enrich import (
     shared_lookup_clients,
     shared_sequences,
 )
+from just_dna_registry.services.lanes import LaneLookupError, lane_terms
+
+logger = logging.getLogger("registry.hints")
 
 #: Which `LookupClients` field paces each metered upstream, so `PaceLedger` can be grounded in the
 #: interval the client is really using rather than in a constant. `EutilsClient` picks 10/s with
@@ -266,6 +270,11 @@ class HintAnswer:
 HINT_LANES: tuple[str, ...] = ("ensembl", "clinvar", "pubmind", "dbsnp_history")
 
 
+#: The lane `/hint/eqtl` opens (0.45). Its own tuple, because `HINT_LANES` is spread into `lookup_variant`, which takes
+#: no eQTL lane. Read by `lane_readers` as "proxy: hints" too.
+EQTL_LANES: tuple[str, ...] = ("gtex_eqtl",)
+
+
 def _caches(settings: Settings) -> dict[str, Path | None]:
     configured = configured_caches(settings)
     return {f"{lane}_cache": configured.get(lane) for lane in HINT_LANES}
@@ -445,6 +454,43 @@ def run_litvar_gene(*, gene: str, limit: int) -> HintAnswer:
         },
         charges={"ncbi": 1},
         served_from=[],
+    )
+
+
+def run_eqtl(
+    *, settings: Settings, chrom: str, start: int, ref: str, alt: str, gene_id: str | None, tissue: str | None
+) -> HintAnswer:
+    """What GTEx v8 says of one placed GRCh38 allele (0.45): upstream's `lookup_eqtl`, read from this box's snapshot.
+
+    A keyed read of the lane's `significant` table cannot tell a variant tested with no association from one nobody
+    tested, which is what upstream's reader is for. **Every way of not reading the lane is a refusal, never
+    `untested`**: that is an answer about GTEx, and a box without the lane has none. Local only, as the reader is. Nothing is
+    truncated: the lane is one pinned release, and its busiest variant has 751 significant pairs (2026-12-26).
+    """
+    from just_dna_enricher.gtex_eqtl import GtexEqtlReferenceError, lookup_eqtl
+
+    (lane,) = EQTL_LANES
+    where = lane_presence(settings).get(lane)
+    if where is None:
+        raise LaneLookupError(
+            "snapshot_unavailable",
+            f"this server holds no readable {lane} snapshot, so it cannot say whether the variant was tested",
+            status=503,
+        )
+    try:
+        answer = lookup_eqtl(where, chrom=chrom, start=start, ref=ref, alt=alt, gene_id=gene_id, tissue=tissue)
+    except GtexEqtlReferenceError as exc:
+        # Its message names the file it could not read: the log keeps it, the reply does not.
+        logger.warning("eQTL read of %s failed: %s", lane, exc)
+        raise LaneLookupError("lane_unreadable", f"this server's {lane} snapshot could not be read", status=503) from exc
+    except ValueError as exc:
+        raise LaneLookupError("bad_query", str(exc)) from exc
+    said = lane_terms(lane)
+    return HintAnswer(
+        payload={**asdict(answer), "terms": said.terms, "licence": said.licence,
+                 "licence_reason": said.licence_reason, "unpublished": said.unpublished},
+        charges={},
+        served_from=[lane],
     )
 
 
