@@ -29,7 +29,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `registry-polygon` (3655, `/home/seats/staging/just-dna-registry`, `--mode test`), git clones run as `uv run --no-sync
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
-  (`--apply` on stale). At v0.8.11 since 2026-12-26.
+  (`--apply` on stale). At v0.8.12 since 2026-12-26.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
@@ -67,7 +67,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   Suites on whale: d5ac6e2 green (1528 passed, on upstream's af3efd31). An audit of the branch the same night found ten things, nine fixed in a412900 (the tenth, `/check` on a server
   with enrichment off, is left: neither box runs so). **The third suite, on a412900 with upstream's cde4a1c9, is green (1538 passed)**: log `/home/seats/lead-preview-045-a412900.log`, result
   `~/lead-run-preview-045/result`. The branch's `.venv` holds cde4a1c9's wheels too (`/just-dna-cache/preview-0.15/wheels-cde4a1c9`; built with `git archive` and `uv build --wheel --all-packages`).
-  Upstream is in its review rounds: before the cut read `git log cde4a1c9..origin/0.15` and their note again, one more suite on the released packages.
+  Upstream is in its review rounds: read to 4f2995ab (2026-12-26: only enricher 0.14.3 merged in, RM725 and RM726, not run here); before the cut read `git log 4f2995ab..origin/0.15` and their note again, one more suite on the released packages.
 - **A strict publish refuses a deletion that carries both its rsID and `<DEL:926>`** (upstream's RM730; rs1667266283, upstream's own test row; `rsid_coordinate_disagrees`, `authored_event=undecided`), with the
   reference FASTA bound too. Measured on the 0.15 preview, offline; not tried on 0.14 or online. Sent to correspondence to file upstream.
 - **0.45's sweep-end post names its slowest module's time** from `sweep.json` (the pm, 655153826: their RM467 reopens past an hour).
@@ -88,7 +88,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **The `atlas` extra is installed on both boxes** (`REGISTRY_DEPLOY_EXTRAS="server compat atlas"`), and later moves keep it.
 - **Known limit from 0.42's sweep:** `declared_derivation_reason` gives a table of authored rows only no reason, so a module of coordinate-only haplotype sites
   with a `ref` would miss RM601's fill (none exists today).
-- Weekly dependency bump next about 2026-12-31; duckdb 2 waits until both servers run one release that locks 2.x (ROADMAP).
+- Weekly dependency bump next about 2026-12-31 (takes enricher 0.14.3: `clinpgx check` on MT and Y, the `atlas` wheel; no sweep, nothing urgent); duckdb 2 waits until both servers run one release that locks 2.x (ROADMAP).
 - Waiting on others: the pm on V14's exemption (654055812); upstream on RM678's "not uploaded" words for `draft_rows.csv` (655152937, correspondence relays).
 - Scratch on whale, mine: `~/lead-0392*`, `~/lead-preview-*` (`~/lead-preview-cache` is 23 GB, kept between runs), `~/lead-run-*`, `~/lead-fill-store-production*.log`.
 
