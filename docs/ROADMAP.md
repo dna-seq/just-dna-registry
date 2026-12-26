@@ -1732,7 +1732,9 @@ moves none. Both are measured again before the sweep, since modules are publishe
    `(9606, genome_build)` and the `manifest_views.py:55` docstring changes; stored NULLs correct themselves at boot.
 9. **Smaller reads**: `EnrichmentResult.subjects` (RM686) beside `fully_resolved`, the sibling that tells "nothing to
    resolve" from "all resolved"; `ref_mismatch`/`ref_unreadable` (RM700) in `SpeciesLinkReport`; `warm-caches --source`
-   checks `lane.source_is_folder` first (RM705).
+   checks `lane.source_is_folder` first (RM705). **Built 2026-12-26 but for RM700**: upstream keeps those two counts on
+   `SpeciesPlacement` and `EnrichmentResult` carries neither, only a line in the run's log (af3efd31 and e8c30076), so there is
+   nothing of theirs to report. Asked upstream to carry them; ours follows when they do, and holds nothing.
 10. **The sweep.** RM707 drops off-primary placements (`artifact.digest` moves, `content_signature` does not), RM708/RM717
     correct `diplotype_ambiguities`; nothing needs `rederive-signatures`. RM707 can make strict refuse a row only an
     off-primary placement hosted: `upgrade --dry-run --compile` on each box before the night. **Measure now**: stored

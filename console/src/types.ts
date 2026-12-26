@@ -548,6 +548,7 @@ export interface EnrichmentReport {
   offline: boolean;
   declined: SpeciesDeclined | null;
   species_link: SpeciesLinkReport | null;
+  subjects: number | null;
   unresolved: string[];
   unreachable_rsids: string[];
   allele_mismatches: AlleleMismatchEntry[];

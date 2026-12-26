@@ -103,7 +103,8 @@ export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
     ...(e.declined ? [["not checked", `species ${e.declined.species}: ${e.declined.source} cover human only`, true] as [string, Child, boolean]] : []),
     // Beside it, never instead: whether Ensembl's own species was asked where the rsIDs sit (upstream RM683).
     ...(e.species_link ? [["Ensembl, own species", `${e.species_link.species} on ${e.species_link.genome_build}: ${e.species_link.outcome}${e.species_link.served ? ` (serves ${e.species_link.served})` : ""}`, e.species_link.outcome !== "asked"] as [string, Child, boolean]] : []),
-    ["unresolved", listOrNone(e.unresolved), n(e.unresolved) > 0],
+    // 0.45: zero variants makes the zero below mean nothing to resolve. Absent from an older server.
+    ["unresolved", e.subjects === 0 ? "0 (no variant needed a position)" : listOrNone(e.unresolved), n(e.unresolved) > 0],
     // A key with no position says nothing about whether anybody asked: an unanswered request is not an absence.
     ["unreachable (never answered)", listOrNone(e.unreachable_rsids), n(e.unreachable_rsids) > 0],
     // Format 0.8: answered, but withheld. Only the first is transient; the other two are answers a re-run repeats.

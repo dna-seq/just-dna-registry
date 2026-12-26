@@ -232,6 +232,8 @@ def _pack(
             "offline": enrichment.offline,
             "skipped_reason": enrichment.skipped_reason,
             "fully_resolved": enrichment.fully_resolved,
+            # Beside it (0.45): `0` is nothing to resolve, never everything resolved; null is not counted.
+            "subjects": enrichment.subjects,
             "unresolved": enrichment.unresolved,
             "notes": enrichment.notes,
             # What was asked of an animal module's own species at Ensembl, as `/check` reports it; null for a human one.

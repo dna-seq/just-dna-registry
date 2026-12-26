@@ -253,6 +253,9 @@ class EnrichOutcome:
     offline: bool = True
     skipped_reason: str | None = None
     fully_resolved: bool = True
+    #: How many distinct variants the run considered (upstream RM686): `0` beside `fully_resolved` is nothing to
+    #: resolve, never everything resolved. `None` is not counted, which is also a run that did not happen.
+    subjects: int | None = None
     unresolved: list[str] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
     #: Ref mismatches, clin-sig conflicts, stale rsIDs and PAR drops, pre-rendered one per line.
@@ -1757,6 +1760,7 @@ def enrich_spec(
         mode=result.mode,
         offline=offline,
         fully_resolved=result.fully_resolved,
+        subjects=result.subjects,
         unresolved=list(result.unresolved),
         unreachable_rsids=list(result.unreachable_rsids),
         **_withheld_states(result),
@@ -2440,6 +2444,7 @@ def _run_enrichment_passes(
         offline=offline,
         declined=SpeciesDeclined(**result.declined._asdict()) if result.declined is not None else None,
         species_link=_species_link(result),
+        subjects=result.subjects,
         unresolved=list(result.unresolved),
         unreachable_rsids=list(result.unreachable_rsids),
         **_withheld_states(result),
@@ -3131,11 +3136,12 @@ def _pgx_check(
     reach: PharmVar + CPIC (`enrich_pgx`), ClinPGx (`enrich_clinpgx`), ClinGen dosage
     (`enrich_dosage_sensitivity`).
 
-    **`declared_use` gates all three**, and that is the point of running them together. Every PGx
-    upstream is CC BY-SA *plus* a no-sale clause, so on the default `unstated` each is skipped with a
-    reason rather than queried — the registry will not declare a purpose on a publisher's behalf.
-    Declaring `commercial` is a direct contradiction and raises, which surfaces as `422
-    license_refused`. (The resolution / frequency / gene-metrics passes never consult it: none of
+    **`declared_use` is asked per source, by upstream's own gate.** PharmVar and ClinPGx are CC BY-SA
+    *plus* a no-sale clause, so on the default `unstated` each is skipped with a reason rather than
+    queried: the registry will not declare a purpose on a publisher's behalf. Declaring `commercial` is
+    a direct contradiction and raises, which surfaces as `422 license_refused`. CPIC's own curation and
+    ClinGen are CC0 and run under any declaration (CPIC since enricher 0.15, RM721), unless the module's
+    licence table already records no-sale terms. (The resolution / frequency / gene-metrics passes never consult it: none of
     *those* sources forbids sale, so they record attribution and move on.)
 
     **Snapshot first, live second, skipped with a reason third** — the shape enricher 0.5.1 gave the

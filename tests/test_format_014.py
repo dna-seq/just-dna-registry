@@ -15,6 +15,7 @@ from just_dna_format.vrs import refget_accession
 from test_draft_api import _real_snapshot
 from test_preflight_api import (  # noqa: F401 — the two autouse fixtures register for this module
     _AUTH,
+    _PGX_ONLY,
     _STUDIES,
     _app,
     no_network,
@@ -218,3 +219,17 @@ def test_a_cpic_draft_writes_the_open_positions(tmp_path: Path) -> None:
         rows = list(csv.DictReader(io.TextIOWrapper(tar.extractfile(member))))  # type: ignore[arg-type]
     star2 = {r["rsid"]: r["allowed"] for r in rows if r["haplotype_name"] == "*2"}
     assert star2 == {"rs12769205": "A,G", "rs58973490": "A,G", "rs3758581": "A,G"}
+
+
+@pytest.mark.skipif(_CPIC is None, reason="this box has no CPIC snapshot")
+def test_cpic_runs_without_a_declaration_and_pharmvar_does_not(tmp_path: Path) -> None:
+    """CPIC's own curation is CC0 (upstream RM721), so `unstated` no longer skips it."""
+    pharmvar = tmp_path / "pharmvar"
+    (pharmvar / "data").mkdir(parents=True)
+    (pharmvar / "data" / "alleles.parquet").write_bytes(b"PAR1")  # located, and never opened: refused before
+    pgx = _app(tmp_path, cpic_cache=_CPIC, pharmvar_cache=pharmvar).post(
+        "/api/v1/modules/just-dna-seq/coronary/check",
+        params={"offline": True, "pgx": True}, files=_PGX_ONLY, headers=_AUTH,
+    ).json()["enrichment"]["pgx"]
+    assert (pgx["declared_use"], pgx["sources"], pgx["routes"]["cpic"]) == ("unstated", ["cpic"], "snapshot")
+    assert any("pharmvar" in line.lower() for line in pgx["skipped"])

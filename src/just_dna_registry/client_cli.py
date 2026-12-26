@@ -1908,6 +1908,8 @@ def check(
                 + (f" (it serves {link.served})" if link.served else ""),
                 fg=None if link.outcome == "asked" else typer.colors.YELLOW,
             )
+        if e.subjects == 0:
+            typer.echo("  · no variant here needed a position, so none is unresolved")
         if e.unresolved:
             typer.secho(
                 f"  ! {len(e.unresolved)} variant(s) unresolved: {', '.join(e.unresolved[:5])}",

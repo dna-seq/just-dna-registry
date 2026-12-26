@@ -267,7 +267,7 @@ def test_the_note_names_the_collision_a_caller_is_about_to_hit(tmp_path) -> None
     assert "just-dna-seq" in note and "coronary" in note
 
 
-@pytest.mark.parametrize("field", ["ran", "offline", "fully_resolved", "unresolved", "notes"])
+@pytest.mark.parametrize("field", ["ran", "offline", "fully_resolved", "subjects", "unresolved", "notes"])
 def test_the_report_says_what_the_enrichment_actually_did(tmp_path, field: str) -> None:
     """A tree with no account of the pass that made it is a tree a caller has to guess about."""
     client = _app(tmp_path)

@@ -1812,6 +1812,12 @@ class EnrichmentReport(BaseModel):
         "rsIDs sit. Null: a human module, a species Ensembl does not serve, or no rsID without a position. A position "
         "found this way still has to be authored: the compiler applies no resolution table outside GRCh38",
     )
+    subjects: int | None = Field(
+        None,
+        description="How many distinct variants the run considered, those already placed included (0.45, upstream RM686). "
+        "Read it beside an empty `unresolved`: `0` means nothing needed a position, not that every one was found. "
+        "Null: not counted",
+    )
     unresolved: list[str] = Field(default_factory=list)
     unreachable_rsids: list[str] = Field(
         default_factory=list,

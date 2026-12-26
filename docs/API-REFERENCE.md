@@ -414,8 +414,9 @@ branching on it.
 
 **`declared_use` is a third axis, orthogonal to `strict` and `offline`** (format Principle 5):
 `strict` says how hard to fail on a finding, this says who is using the data and why, and it is
-checked at *acquisition*, because that is when a data-usage policy is accepted. Every PGx upstream is
-CC BY-SA **plus a no-sale clause**, so:
+checked at *acquisition*, because that is when a data-usage policy is accepted. PharmVar and ClinPGx are
+CC BY-SA **plus a no-sale clause** (CPIC's own curation and ClinGen are CC0, so those legs run under any
+declaration; CPIC since 0.45, upstream RM721), so:
 
 | `declared_use` | effect on a source that forbids sale |
 |---|---|
@@ -596,6 +597,8 @@ WHERE-THIS-CAME-FROM.md             # the one caveat that bites; see below
   have been there since 0.6 and do it portably, and `layout.sidecar_key()` does it in one call **from
   format 0.7.0** — it does not exist before that, so a consumer on 0.6.x wants the two constants. The
   archive's note says the same.
+- **`check.json`'s `enrichment.subjects`** (0.45, and on `/check`'s `enrichment`) is how many distinct variants the
+  run considered. `0` beside `fully_resolved: true` means nothing needed a position; `null` is not counted.
 - **`check.json`'s digests let a caller verify what arrived; they are not an attestation.** There is
   no manifest before a compile. Attestation is the publish's — to hold this service to *"these are
   the bytes it would have compiled"*, publish and compare `artifact.digest`.

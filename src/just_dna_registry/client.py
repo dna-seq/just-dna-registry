@@ -1041,9 +1041,10 @@ class RegistryClient:
         not run it.
 
         `pgx=True` adds the PharmVar / CPIC / ClinPGx / ClinGen cross-checks. They are gated by
-        `declared_use` (`unstated` | `non_commercial` | `commercial`) — every PGx upstream forbids
-        sale, so on the server's default each is skipped with a reason rather than queried. Pass
-        `non_commercial` to run them.
+        `declared_use` (`unstated` | `non_commercial` | `commercial`): PharmVar and ClinPGx forbid a
+        sale, so on the server's default each is skipped with a reason rather than queried. CPIC's own
+        curation and ClinGen are CC0 and run under any declaration (upstream RM721). Pass
+        `non_commercial` to run all four.
 
         Four more legs since 0.40, each reported beside the module's claims and none moving `would_publish`:
         `repeat_bands` (STRchive), `drug_labels` (five regulators; `declared_use` as for `pgx`), `variant_impact`

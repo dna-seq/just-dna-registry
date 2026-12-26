@@ -613,9 +613,9 @@ has no ceiling and answers everything the deployment's snapshots can. Above it a
 refused, and the refusal prints the module-level verdict the server computed before stopping rather
 than a bare `HTTP 422`.
 
-`--pgx` needs `--use`. Every PGx upstream (PharmVar, CPIC, ClinPGx, ClinGen) is CC BY-SA *plus* a
-no-sale clause, so without a declaration each is skipped rather than queried — the registry will not
-assert a purpose on your behalf:
+`--pgx` needs `--use` to run whole. PharmVar and ClinPGx are CC BY-SA *plus* a no-sale clause, so without
+a declaration each is skipped rather than queried: the registry will not assert a purpose on your
+behalf. CPIC's curation and ClinGen are CC0 and run under any declaration (CPIC since 0.45):
 
 ```bash
 registry-client check my-ns my-module spec/ --pgx --use non-commercial

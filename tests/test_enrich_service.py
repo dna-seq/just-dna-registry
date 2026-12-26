@@ -25,6 +25,7 @@ from unittest import mock
 
 import httpx
 import pytest
+import typer
 from format_checkout import FORMAT_CHECKOUT
 
 from just_dna_registry import cli
@@ -682,15 +683,24 @@ def test_declared_use_is_validated_at_config_time() -> None:
         Settings(declared_use="noncommercial")  # the hyphenless CLI spelling, which is not the vocab
 
 
-def test_the_pgx_sources_all_forbid_sale() -> None:
+def test_which_pgx_sources_forbid_a_sale() -> None:
     """The premise the gating rests on. If an upstream ever relicensed, `unstated` would start
-    fetching it and this test is where we would find out."""
-    from just_dna_enricher.licensing import CPIC_TERMS, PHARMVAR_TERMS, check_declared_use
+    fetching it and this test is where we would find out. It did for CPIC's own curation (upstream
+    RM721): docs/CLIENT.md and docs/API-REFERENCE.md name which legs need a declaration."""
+    from just_dna_enricher.licensing import (
+        CLINPGX_TERMS,
+        CPIC_DEFINITION_TERMS,
+        CPIC_TERMS,
+        PHARMVAR_TERMS,
+        check_declared_use,
+    )
 
-    for terms in (CPIC_TERMS, PHARMVAR_TERMS):
+    for terms in (CPIC_DEFINITION_TERMS, PHARMVAR_TERMS, CLINPGX_TERMS):
         assert terms.commercial_use is False
         assert check_declared_use(terms, "unstated") is not None  # skipped, with a reason
         assert check_declared_use(terms, "non_commercial") is None  # proceed
+    assert CPIC_TERMS.commercial_use is True
+    assert check_declared_use(CPIC_TERMS, "unstated") is None and check_declared_use(CPIC_TERMS, "commercial") is None
 
 
 def test_a_missing_snapshot_is_not_an_unavailability(tmp_path: Path) -> None:
@@ -1687,3 +1697,21 @@ def test_both_enrich_calls_say_the_declared_use(tmp_path, monkeypatch) -> None:
             frequencies=False, literature=False, identifiers=False, acmg=False, declared_use="commercial",
         )
     assert seen == ["non_commercial", "commercial"]
+
+
+def test_a_source_a_builder_cannot_read_is_refused_before_any_lane_runs(tmp_path: Path, capsys) -> None:
+    """Upstream says which builders read a release folder (`source_is_folder`, RM705). Every other one reads a file, and
+    a folder or a mistyped path handed to it failed only once the lanes before it had downloaded."""
+    lanes = cache_lanes()
+    folder_lanes = {name for name, lane in lanes.items() if lane.source_is_folder}
+    assert {"gwas_catalog", "gtex_eqtl"} <= folder_lanes and "acmg" not in folder_lanes
+    held = tmp_path / "workbook.xlsx"
+    held.write_bytes(b"x")
+
+    pairs = [f"acmg={held}", f"gwas_catalog={tmp_path}", f"gtex_eqtl={held}"]
+    assert cli._lane_pairs(pairs, "--source", lanes) == {"acmg": held, "gwas_catalog": tmp_path, "gtex_eqtl": held}
+    for wrong, word in ((f"acmg={tmp_path}", "a readable file"), (f"gwas_catalog={tmp_path / 'no'}", "folder or file")):
+        with pytest.raises(typer.Exit) as refused:
+            cli._lane_pairs([wrong], "--source", lanes)
+        assert refused.value.exit_code == 2 and word in capsys.readouterr().out
+    assert cli._lane_pairs(["mane=1.4"], "--pin", lanes) == {"mane": "1.4"}, "a pin is a release, never a path"
