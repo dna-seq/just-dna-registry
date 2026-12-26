@@ -41,6 +41,7 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   sale. `table_terms` on `GET /caches` and `GET /lanes/{lane}` names the tables that differ from their lane.
 - **`/check?pgx=true` asks CPIC under any `declared_use`** (upstream RM721), where the default `unstated` skipped it and `commercial` was refused over it:
   CPIC's own curation is CC0. PharmVar and ClinPGx still need `non_commercial`. A module whose licence table records no-sale terms keeps them.
+  `/drafts?source=cpic` answers under any declaration too, and hands out the star-allele definitions only under `non_commercial`.
 - **An empty `unresolved` says whether anything needed a position** (upstream RM686): `subjects` on `/check`'s `enrichment` and in `/derived`'s
   `check.json` counts the variants considered, and `0` is nothing to resolve. The console and `registry-client check` say it.
 - **`registry warm-caches --source` checks the path before any lane downloads** (upstream RM705): a file, or a release folder for the lanes whose

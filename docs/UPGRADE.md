@@ -1,5 +1,29 @@
 # Contract upgrades & the stale-module procedure
 
+## 0.45 — format 0.15 (operator note, a draft — one lane, one sweep per box; not run yet)
+
+A coordinated cut: all three tiers at 0.15.0. A 0.14 reader refuses 0.15 output, so readers first: both boxes move, and clients can, before anything
+is compiled with it. The release and its sweep run together, polygon first (`docs/DECISIONS.md` D16). On the box, from its deployment
+folder, right after the move (a git clone uses `uv run --no-sync registry --mode test|prod`). **None of these has been run on 0.45 yet:**
+
+```
+registry warm-caches --apply --lane gtex_eqtl --lane mitomap --lane mitomap_miss
+registry warm-caches --verify
+registry upgrade --dry-run --compile
+registry upgrade --apply
+```
+
+1. **`gtex_eqtl`** (0.9 GB) is what `GET /hint/eqtl` reads; without it the route answers `503`. Both boxes share one cache, so one of them pulls it.
+   Then ask the polygon for one variant of each `state`: the route has met only a small made-up snapshot so far.
+2. **`mitomap`** is published again with upstream's cut, 23 ratings corrected (their RM285), and `mitomap_miss` is built from it.
+3. **The rehearsal comes before the sweep, on each box.** Upstream drops placements off the primary chromosomes (RM707), so a strict compile can refuse a
+   row that only such a placement hosted, and an animal's assembly with no `species` is refused (RM706). On 2026-12-25 neither box
+   held a case: 230 and 472 versions, all GRCh38 and no off-primary row in any latest table. Modules are published daily, so read the rehearsal.
+4. **The sweep** makes one PATCH per module and re-derives nearly every `resolution.csv` (upstream RM643 and RM601, in the lock since 0.44.1 and left for
+   this sweep). No signature moves, so `rederive-signatures` is not needed.
+5. **`.env` is still read by this service itself**, at start. Upstream's cache resolvers stopped exporting it (RM710), which matters only to a script
+   of your own that imported them to get a credential.
+
 ## 0.44 — format 0.14 (operator note — one lane, one projection, one sweep per box; run on 2026-12-26)
 
 A coordinated cut: all three tiers at 0.14.0. A 0.13 reader refuses 0.14 output, so move both boxes, and let clients move, before

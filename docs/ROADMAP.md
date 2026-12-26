@@ -1721,7 +1721,8 @@ moves none. Both are measured again before the sweep, since modules are publishe
    CC0 curation tables: carry `terms_for_table` where the table is known, and `table_terms` on `/caches`. Publish needs
    nothing (the compiler's strictest-first verdict feeds `commercial_use`). `/drafts?source=cpic` under `unstated` now
    withholds the allele definitions, said only as a warning: `produces` becomes conditional, and the note says so. Recheck
-   after upstream's desk answer.
+   after upstream's desk answer. **Built 2026-12-26**, and measured: `unstated` and `commercial` both draft the curation tables, where
+   0.44 skipped or refused; `non_commercial` adds the definitions and the row `cpic_definitions`. `/check?pgx=true` follows the same terms.
 6. **gwas-summary-stats inside a request (RM691, our S273; unparks 0.44's second upstream wait).** `passes.py:517-521`
    passes no `run_seconds` or `stop`, so the defaults (3,600 s, 600 s a study) outlive `enrich_timeout_seconds` in the worker
    thread. Pass a limit at or under it and a `threading.Event` set on timeout; read `unread_reasons` by member, *cannot say*
@@ -1746,7 +1747,8 @@ moves none. Both are measured again before the sweep, since modules are publishe
 11. **D4**: `docs/INTEGRATION_0_45.md` (preview to just-dna-lite and just-module-creator by correspondence, as 0.44's) and
     UPGRADE.md: readers first, the rehearsal, the mitomap pull, the cpic draft under `unstated`, RM710 (resolvers no longer
     export `.env`; we load it ourselves, `config.py:77`; the `enrich.py:625-652` docstring changes). `Client surface:` names
-    items 3 and 9's fields if they reach the SDK.
+    items 3 and 9's fields if they reach the SDK. **Drafted 2026-12-26**, both files; at the cut the note's § 4 and the operator
+    section's "not run yet" are filled.
 
 No new lane, producer or drafter (proxy coverage unchanged). **Questions for upstream**, through correspondence: (1) does
 0.15.0's `ReleaseRecord` declare RM707 and RM708/RM717 as `correction`, with which `requires` (no 0.15 record at 11806eca);
