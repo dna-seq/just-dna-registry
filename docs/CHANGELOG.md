@@ -23,6 +23,13 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   GTEx's ALT (`effect_allele`). A server that does not hold the lane says so (`503`); it never answers `untested`. **An operator pulls the lane once**:
   `registry warm-caches --lane gtex_eqtl --apply`, about 0.9 GB.
 
+- **An animal's assembly with no `species` stated is refused, with the line to add** (upstream RM706): `422 species_unstated` from a publish, `/check`,
+  `/derived` and `/drafts`; the last three are refused before anything is charged. 0.44 let such a module through and noted that every answer in it was about
+  humans; that note is gone. `species_to_state` names the taxon of the module's `genome_build`. A module that states another organism is
+  treated as before.
+- **`registry revalidate --recompile-check` reads on past a version whose enrichment is refused**, and names the refusal as what blocks it.
+  It ended the whole run there.
+
 ## [0.44.1] — 2026-12-26
 
 **Client surface:** unchanged.

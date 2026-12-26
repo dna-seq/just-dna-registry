@@ -33,7 +33,6 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
 from just_dna_compiler.compiler import content_signature, validate_spec
 from just_dna_compiler.hints import DERIVED_TABLE_MODELS
 from just_dna_format.layout import sidecar_key
@@ -74,7 +73,7 @@ from just_dna_registry.models.api import (
 from just_dna_registry.services.reference import reference_state
 from just_dna_registry.specfiles import SPEC_YAML
 from just_dna_registry.testdata import duplicate_scope_account
-from just_dna_registry.version import HUMAN, VersionInfo, installed_enricher, schema_gap_advisory
+from just_dna_registry.version import VersionInfo, installed_enricher, schema_gap_advisory
 
 logger = logging.getLogger("registry.enrich")
 
@@ -1440,25 +1439,6 @@ def _place_another_organism(link: Any) -> str:
     return f"{author}. {ask}."
 
 
-def human_answers_note(spec_dir: Path) -> str | None:
-    """Said where a module names an animal's assembly and no species: upstream asks the human sources all the same and says
-    so in its log alone (their 0.14 review S1), so the rows and checks beside this read as facts about the animal."""
-    from just_dna_format.spelling import ASSEMBLIES
-
-    try:
-        stated = yaml.safe_load((spec_dir / SPEC_YAML).read_bytes())
-    except (OSError, yaml.YAMLError, UnicodeDecodeError):
-        return None  # the validation's to say, in its own words
-    build = stated.get("genome_build") if isinstance(stated, dict) else None
-    assembly = ASSEMBLIES.get(build) if isinstance(build, str) else None
-    if assembly is None or assembly.taxon == HUMAN or stated.get("species") is not None:
-        return None
-    return (
-        f"every answer here is about humans: genome_build {build} is an assembly of NCBI taxon {assembly.taxon} and the module "
-        f"states no species, so the human sources were asked. Add `species: {assembly.taxon}` to {SPEC_YAML}"
-    )
-
-
 def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     """Flatten an `EnrichmentResult`'s findings into one line each.
 
@@ -1655,6 +1635,7 @@ def enrich_spec(
     other recorded row is carried verbatim.
     """
     from just_dna_registry.services.publish import PublishError
+    from just_dna_registry.services.species_gate import whole_run_refusal
 
     if not settings.enrich_enabled:
         return EnrichOutcome(ran=False, skipped_reason="enrichment disabled")
@@ -1667,6 +1648,7 @@ def enrich_spec(
         )
 
     from just_dna_enricher.enrich import EnrichmentError, enrich
+    from just_dna_enricher.pass_species import SpeciesMismatch
 
     caches = configured_caches(settings)
     # `offline` is the caller's word, given only by `/derived` for an organism no snapshot here covers.
@@ -1749,6 +1731,8 @@ def enrich_spec(
             # left-align possible and an online sweep stop reading sequence over HTTP.
             sequences=shared_sequences(settings),
         )
+    except SpeciesMismatch as exc:  # a ValueError, so no arm below would take it (upstream RM706)
+        raise whole_run_refusal(exc, (spec_dir / SPEC_YAML).read_bytes()) from exc
     except EnrichmentError as exc:
         # In best-effort the reachable causes are an invalid CSV (which validation should already
         # have caught) and a withdrawn rsID, which is fatal in both modes because dbSNP repudiating
@@ -1774,7 +1758,7 @@ def enrich_spec(
         allele_mismatches=[m.rsid for m in result.allele_mismatches],
         strand_flipped=[m.rsid for m in result.allele_mismatches if m.strand_flip],
         sources=list(result.sources),
-        notes=[*filter(None, [human_answers_note(spec_dir)]), *_render_notes(result, offline=offline)],
+        notes=_render_notes(result, offline=offline),
         vrs=result.vrs,
         rederived=rederive,
         filled=sorted(fill) if fill else [],
@@ -2351,8 +2335,10 @@ def _run_enrichment_passes(
     """Run `enrich` plus whichever optional passes were asked for, and project the findings. `legs` is a
     `lane_checks.LaneLegs` (0.40)."""
     from just_dna_enricher.enrich import EnrichmentError, enrich
+    from just_dna_enricher.pass_species import SpeciesMismatch
 
     from just_dna_registry.services.publish import PublishError
+    from just_dna_registry.services.species_gate import whole_run_refusal
 
     # Only reached online: with `offline=True` the enricher constructs neither a resolver nor a
     # gnomAD client, so there is nothing to share and nothing to pace.
@@ -2386,6 +2372,8 @@ def _run_enrichment_passes(
             keep_par_twin=settings.enrich_keep_par_twin,
             sequences=shared_sequences(settings),  # as in `enrich_spec`: the dry run reads what the publish reads
         )
+    except SpeciesMismatch as exc:  # a ValueError, so no arm below would take it (upstream RM706)
+        raise whole_run_refusal(exc, (spec_dir / SPEC_YAML).read_bytes()) from exc
     except EnrichmentError as exc:
         raise PublishError(
             "enrichment_failed", errors=[part.strip() for part in str(exc).split(";")]
@@ -2403,7 +2391,7 @@ def _run_enrichment_passes(
     # for want of a CPIC snapshot. The `?pgx=` check reports its own sources itself.
     present = available_references(settings)
     missing = [name for name in RESOLUTION_REFERENCES if present[name] is None]
-    notes: list[str] = [*filter(None, [human_answers_note(spec_dir)])]
+    notes: list[str] = []
     if result.declined is not None:
         notes.append(declined_sentence(result.declined, result.species_link))
     elif missing and offline:

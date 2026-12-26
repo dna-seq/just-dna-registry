@@ -24,7 +24,7 @@ from just_dna_format.spec import extract_pmids
 
 from just_dna_registry.config import Settings
 from just_dna_registry.services.enrich import enrich_spec, unresolved_hint
-from just_dna_registry.services.publish import normalize_module_block
+from just_dna_registry.services.publish import PublishError, normalize_module_block
 from just_dna_registry.services.upgrade import plan_variants_upgrade
 from just_dna_registry.specfiles import (
     RECOGNIZED_SPEC_FILES,
@@ -122,7 +122,10 @@ def _strict_recompile_blockers(spec: Path, settings: Settings) -> list[str]:
     position is unresolved depends on what the enricher could reach.
     """
     with tempfile.TemporaryDirectory() as out:
-        enriched = enrich_spec(spec, settings)
+        try:
+            enriched = enrich_spec(spec, settings)
+        except PublishError as exc:  # the publish would refuse here too, and the other versions still have to be read
+            return exc.errors or [exc.detail]
         result = compile_module(
             spec,
             Path(out) / "compiled",

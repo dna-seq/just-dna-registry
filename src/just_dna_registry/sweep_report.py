@@ -56,6 +56,8 @@ TYPE_OF: dict[tuple[str, str], str] = {
     (REFUSED, "enrich_failed"): "enrichment",
     (REFUSED, "enrichment_failed"): "enrichment",
     (REFUSED, "license_refused"): "enrichment",
+    (REFUSED, "species_unstated"): "validation",
+    (REFUSED, "species_mismatch"): "validation",
     (REFUSED, "enrichment_unavailable"): "network",
     (REFUSED, "enrichment_busy"): "network",
     (REFUSED, "too_many_variants"): "network",

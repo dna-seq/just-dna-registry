@@ -28,16 +28,19 @@ from just_dna_registry.api.routers import publish as publish_router
 from just_dna_registry.services import drafting, enrich, lane_checks
 from just_dna_registry.services.lane_checks import LaneLegs
 from just_dna_registry.services.passes import SERVED_PASSES
-from just_dna_registry.services.publish import PublishError
+from just_dna_registry.services.publish import PublishError, normalize_module_block
+from just_dna_registry.services.revalidate import _strict_recompile_blockers
 from just_dna_registry.services.species_gate import (
     CHECK_PASSES,
     DRAFTERS,
     derived_passes,
     enrich_declines,
     refuse_other_species,
+    whole_run_refusal,
 )
 
 DOG = 9615
+_BUILD = "ROS_Cfam_1.0"
 _DOG_YAML = _YAML.replace("genome_build: GRCh38", f"genome_build: ROS_Cfam_1.0\nspecies: {DOG}\nspecies_name: Canis lupus familiaris")
 _MODULE = "/api/v1/modules/just-dna-seq/coronary"
 _HUMAN_ONLY = [name for name in CHECK_PASSES if name != "literature"]
@@ -135,21 +138,74 @@ def test_a_human_module_is_asked_as_before(tmp_path) -> None:
         assert report["declined"] is None and report["acmg"] is not None
 
 
-def test_an_animal_build_with_no_species_says_its_answers_are_human(tmp_path) -> None:
-    """Upstream asks the human sources of such a module and warns in the log alone (their 0.14 review S1)."""
-    unstated = _DOG_YAML.replace(f"species: {DOG}\nspecies_name: Canis lupus familiaris", "").rstrip() + "\n"
-    assert "ROS_Cfam_1.0" in unstated and "species" not in unstated
+_UNSTATED_YAML = _DOG_YAML.replace(f"species: {DOG}\nspecies_name: Canis lupus familiaris", "").rstrip() + "\n"
+
+
+@pytest.mark.parametrize(
+    ("url", "params"),
+    [(f"{_MODULE}/check", {}), (f"{_MODULE}/check", {"acmg": True}), (f"{_MODULE}/check", {"literature": True}),
+     (f"{_MODULE}/derived", {}), (f"{_MODULE}/derived", {"offline": False}), (f"{_MODULE}/derived", {"passes": "gwas"}),
+     (f"{_MODULE}/versions", {}), ("/api/v1/drafts", {"source": "cpic", "gene": "CYP2C19"})],
+)
+def test_an_animal_build_with_no_species_is_refused_with_the_line_to_add(tmp_path, url: str, params: dict) -> None:
+    """Upstream's RM706 refuses it in `enrich` itself, so it is one answer about the module and never about a pass."""
+    assert "ROS_Cfam_1.0" in _UNSTATED_YAML and "species" not in _UNSTATED_YAML
     client = _app(tmp_path)
-    checked = _post(client, f"{_MODULE}/check", yaml=unstated, offline=True, strict=False).json()["enrichment"]
-    assert checked["declined"] is None
-    derived = _post(client, f"{_MODULE}/derived", yaml=unstated)
-    assert derived.status_code == 200, derived.text
-    with tarfile.open(fileobj=io.BytesIO(derived.content), mode="r:gz") as tar:
-        packed = json.loads(tar.extractfile("check.json").read())["enrichment"]
-    for notes in (checked["notes"], packed["notes"]):
-        assert [n for n in notes if "about humans" in n and f"species: {DOG}" in n], notes
-    human = _post(client, f"{_MODULE}/check", yaml=_YAML, offline=True, strict=False).json()["enrichment"]
-    assert not any("about humans" in n for n in human["notes"])
+    refused = client.post(url, params=params, data={"version": "1.0.0"}, files=_parts(yaml=_UNSTATED_YAML), headers=_AUTH)
+    assert refused.status_code == 422, refused.text
+    detail = refused.json()["detail"]
+    assert (detail["error"], detail["species_to_state"], detail["genome_build"]) == ("species_unstated", DOG, _BUILD)
+    assert "species" not in detail and "passes" not in detail, "the module states none, and no pass is at fault"
+    assert len(detail["errors"]) == 1 and f"Add `species: {DOG}`" in detail["errors"][0]
+    assert str(tmp_path) not in refused.text and "/tmp" not in refused.text and "/spec/" not in refused.text
+
+
+def test_the_unstated_refusal_spends_nothing(tmp_path, monkeypatch) -> None:
+    client = _app(tmp_path, rate_enrich_per_hour=1)
+    metered = []
+    monkeypatch.setattr(publish_router.hint_router, "meter", lambda *a: metered.append(a))
+    monkeypatch.setattr(client.app.state.enrichment_gate, "try_acquire", lambda: pytest.fail("a permit was taken"))
+    for url, params in ((f"{_MODULE}/check", {}), (f"{_MODULE}/derived", {"offline": False}), (f"{_MODULE}/check", {})):
+        refused = _post(client, url, yaml=_UNSTATED_YAML, **params)
+        assert refused.status_code == 422 and refused.json()["detail"]["error"] == "species_unstated", refused.text
+    assert not metered and not client.app.state.pace_ledger._entries
+
+
+def test_the_line_the_refusal_names_is_the_one_that_works(tmp_path) -> None:
+    client = _app(tmp_path)
+    taxon = _post(client, f"{_MODULE}/check", yaml=_UNSTATED_YAML).json()["detail"]["species_to_state"]
+    answered = _post(client, f"{_MODULE}/check", yaml=_UNSTATED_YAML + f"species: {taxon}\n", offline=True, strict=False)
+    assert answered.status_code == 200 and answered.json()["enrichment"]["declined"]["species"] == taxon, answered.text
+
+
+@pytest.mark.parametrize("run", ["publish", "check"])
+def test_enrich_refuses_it_where_no_route_asked_first(tmp_path, run: str) -> None:
+    """The sweep, `revalidate` and a held result call the enrichment with no gate before it."""
+    settings = _app(tmp_path).app.state.settings
+    spec = tmp_path / "spec"
+    spec.mkdir()
+    for _, (name, body, _type) in _parts(yaml=_UNSTATED_YAML):
+        (spec / name).write_bytes(body if isinstance(body, bytes) else body.encode())
+    normalize_module_block(spec)
+    with pytest.raises(PublishError) as refused:
+        if run == "publish":
+            enrich.enrich_spec(spec, settings)
+        else:
+            enrich._run_enrichment_passes(
+                spec_dir=spec, settings=settings, offline=True, caches=enrich.configured_caches(settings),
+                frequencies=False, literature=False, identifiers=False, acmg=False,
+            )
+    assert refused.value.detail == "species_unstated" and str(tmp_path) not in str(refused.value.errors)
+    assert not (spec / "resolution.csv").exists()
+    assert _strict_recompile_blockers(spec, settings) == refused.value.errors
+
+
+def test_a_cause_upstream_adds_later_is_a_refusal_and_never_a_decline() -> None:
+    from types import SimpleNamespace
+
+    assert {"species_unstated", "taxon_outside_coverage"} == pass_species.SPECIES_MISMATCH_CAUSES
+    refusal = whole_run_refusal(SimpleNamespace(cause="a_new_one", declined=None), _DOG_YAML.encode())
+    assert refusal.detail == "species_mismatch" and "a_new_one" in refusal.errors[0]
 
 
 def test_a_species_neutral_pass_runs_for_any_organism(tmp_path) -> None:
@@ -187,7 +243,6 @@ def test_a_refused_publish_says_nothing_was_asked(tmp_path, monkeypatch) -> None
 
 # ── what Ensembl's own species is asked (upstream RM683) ───────────────────────
 
-_BUILD = "ROS_Cfam_1.0"
 _BY_RSID = "rsid,genotype,weight,state,conclusion,gene,category\nrs22114085,C/T,0.1,risk,x,CYP2C19,p\nrs1,A/G,0.1,risk,x,CYP2C19,p\n"
 _ITS_STUDIES = "rsid,pmid,population,p_value,conclusion,study_design\nrs22114085,12345678,dogs,0.01,x,cohort\nrs1,12345678,dogs,0.01,x,cohort\n"
 
@@ -410,10 +465,12 @@ def test_every_route_that_runs_a_gated_pass_over_an_upload_asks_first() -> None:
             for worker in workers:
                 if worker in body:
                     seen.append(worker)
-                    assert "await refuse_other_species(" in body, name
+                    # At the depth of the `try` it sits in: under an `if`, a request naming no pass would skip it.
+                    assert re.search(r"^ {8}await refuse_other_species\(", body, re.MULTILINE), name
     assert sorted(seen) == sorted(workers)
 
 
 def test_the_gate_on_the_sweep_asks_about_enrich() -> None:
     assert enrich_declines(_DOG_YAML.encode()) and not enrich_declines(_YAML.encode())
+    assert not enrich_declines(_UNSTATED_YAML.encode()), "refused, so there is nothing to size or skip"
     assert _VARIANTS  # the fixture the routes above read

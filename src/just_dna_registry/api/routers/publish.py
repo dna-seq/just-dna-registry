@@ -250,9 +250,10 @@ def admit_dry_run(request: Request, uploads: dict[str, bytes]) -> Releasable:
 async def refuse_other_species(
     request: Request, uploads: dict[str, bytes], asked: Mapping[str, tuple[str, ...]]
 ) -> None:
-    """`422 species_mismatch` for a pass in `asked` that cannot answer for the module's organism, before a live leg is
-    charged or the enrichment permit taken; the route's token goes back. Parsed off the event loop, inside the spec budget."""
-    if not asked or not enrich_service.enricher_available():
+    """`422 species_mismatch` for a pass in `asked` that cannot answer for the module's organism, or `422 species_unstated`
+    whatever was asked, before a live leg is charged or the enrichment permit taken; the route's token goes back. Parsed
+    off the event loop, inside the spec budget."""
+    if not enrich_service.enricher_available():
         return
     try:
         await run_holding(admit_dry_run(request, uploads), species_gate.refuse_other_species, uploads, asked)
@@ -865,8 +866,7 @@ async def derived_tables(
     client_format = _client_format(request)
     try:
         uploads = await _preflight_uploads(files, archive, settings)
-        if passes and enrich_service.enricher_available():
-            await refuse_other_species(request, uploads, species_gate.derived_passes(passes))
+        await refuse_other_species(request, uploads, species_gate.derived_passes(passes) if passes else {})
         # What the live legs are sized from (0.44): read once, only for a request that has one of these two.
         online = not offline and enrich_service.enricher_available()
         animal = online and await run_in_threadpool(species_gate.enrich_declines, uploads[SPEC_YAML])
