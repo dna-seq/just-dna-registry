@@ -222,7 +222,11 @@ def cache_status(
         else:
             tag = f"[{lane.group}]" if lane.group else "[not read there]"
         if lane.licence:  # 0.44; null from an older server
-            tag += f" ({', '.join(str(one.get('license') or 'licence not named') for one in lane.licence)})"
+            named = (
+                (f"{one['group']} group: " if one.get("group") else "") + str(one.get("license") or "licence not named")
+                for one in lane.licence
+            )
+            tag += f" ({', '.join(named)})"
         if lane.state == "present":
             # The release is printed beside the state rather than instead of it, and an unreadable
             # `release.json` says so: present-and-unprovenanced is a real state, and it is not absent.

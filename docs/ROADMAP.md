@@ -1675,6 +1675,8 @@ holding the cut).
 13. **Left for 0.45 from the pm's reading of the released note** (`docs/integration-ledger/0_14.md`, 2026-12-25; owner: lead, `unattended`; **ETA**: RM647's text, RM583's groups and the docstring as 0.44.1 on 2026-12-27, `lookup_eqtl` in 0.45 on 2027-01-05, ETA from the lead, roadmap-check 2026-12-25): the
     comparison text of a numeric rsID key from upstream's `lane_compare` (RM647); `gtex_eqtl` through `lookup_eqtl`, which tells *tested, none* from
     *untested*; `snapshot_group_terms` in a lane's `licence` (RM583); and `services/lanes.py`'s docstring naming `gwas_catalog` as unpublished.
+    **All but `lookup_eqtl` built in 0.44.1** (the lead, 2026-12-26). RM583's groups are stated on `/caches` for the ones a server holds, never on
+    the lane routes, which serve the core's rows only. Found on the way: the hub's group files were read as the core's table, fixed there too.
 
 - **Readers move first.** A 0.13 reader refuses a 0.14 manifest (it lacks `species` and carries new warning codes), so
   both boxes and `registry-client` are on 0.14 before anything is compiled with it: the minor, then its sweep, the same

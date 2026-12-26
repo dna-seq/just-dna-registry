@@ -30,7 +30,8 @@ served whatever the terms (the person's ruling, 0.30 requirement 2); saying the 
 what lets a caller honour them. Upstream's `CacheLane.terms` is the declared-use gate, not the licence (S43):
 it is `null` on a lane whose licence refuses no declared use (ClinVar, MITOMAP) and on one stating no terms
 (`mane` and `acmg`, whose `unpublished` sentence says redistribution was never established). So `null` is
-never a statement that the lane is unrestricted; the licence itself is not carried here.
+never a statement that the lane is unrestricted. The licence itself is `licence` since 0.44, and for Ensembl it is
+the core's, because only the core's rows are served.
 """
 
 import csv
@@ -65,7 +66,8 @@ RS_COLUMN = "rs"
 _RSID_KEY = re.compile(r"(?:rs)?([0-9]{1,18})", re.IGNORECASE)
 #: The rsID column under the GWAS Catalog lane's two spellings (0.44, upstream RM607): text, so compared as an rsID.
 RSID_COLUMNS: tuple[str, ...] = ("linked_rsid", "rs_id")
-#: How an `rsid` key is compared with that column, in words.
+#: How an `rsid` key is compared with that column, in words, on a table upstream declares no compare for (the rsID
+#: index). Where it declares one (`dbsnp_history`, RM647) the reply says upstream's words, which its reader matches.
 RS_COMPARE = "as the rsID's number, with or without the `rs` prefix"
 #: How a text `gene_id` is compared, in words: GTEx stores `ENSG00000134222.16`, and upstream's own reader
 #: (`gtex_eqtl._scope`) drops the version from both sides. Whole, a plain id found nothing, which read as no eQTL.
@@ -162,6 +164,18 @@ def _table_name(stem: str) -> str:
     return _SHARD.sub("", stem)
 
 
+def _is_group_file(relative: str) -> bool:
+    """Whether a snapshot file, by its path under the snapshot's root, belongs to an optional column group.
+
+    A split Ensembl snapshot keeps each group in `groups/<name>/` under the core's own file names, so read as tables
+    they merged into the core's `homo_sapiens` and every keyed read of the published repo failed on a missing `start`
+    (0.44.1). A group is read joined to the core on
+    `row_idx`, never alone (it states no position), so it is no table here."""
+    from just_dna_enricher.locations import ENSEMBL_GROUPS_DIRNAME
+
+    return relative.startswith(f"{ENSEMBL_GROUPS_DIRNAME}/")
+
+
 def _repo(lane: str) -> str | None:
     from just_dna_enricher.locations import SNAPSHOT_REPO_IDS
 
@@ -174,6 +188,7 @@ def _local_files(root: Path) -> list[tuple[str, int]]:
         if p.is_file() and p.suffix in (".parquet", ".json", ".csv")
         and p.name not in ("release.json", "manifest.json")  # provenance, never a table (as `_remote_files`)
         and not p.name.endswith("pull-record.json") and not p.name.startswith(".")
+        and not _is_group_file(p.relative_to(root).as_posix())
     ]
 
 
@@ -191,6 +206,7 @@ def _remote_files(repo: str) -> RemoteListing:
             (f"hf://{path}", int(info.get("size") or 0)) for path, info in sorted(found.items())
             if path.endswith((".parquet", ".json", ".csv"))
             and not path.endswith(("release.json", "manifest.json")) and "/." not in path
+            and not _is_group_file(path.removeprefix(root))
         ],
         release_file=f"hf://{root}release.json" if f"{root}release.json" in found else None,
     )
@@ -199,7 +215,7 @@ def _remote_files(repo: str) -> RemoteListing:
 def _published(lane: str, repo: str) -> RemoteListing:
     """`_remote_files`, with the hub's two refusals in our words: a repo it does not serve, and a hub that did not answer.
 
-    A lane can be registered as published before its snapshot is (0.44: `gwas_catalog`, `gtex_eqtl`), and the hub
+    A lane can be registered as published before its snapshot is, as two of 0.44's were at its cut, and the hub
     answers 401 for a repo that does not exist, which read as a 500 here."""
     import httpx
     from huggingface_hub.errors import HfHubHTTPError, RepositoryNotFoundError
@@ -478,7 +494,9 @@ def _parquet_rows(
     schema = frame.collect_schema()
     for column, values in keys.items():
         if column == "rsid" and by_number:
-            clause, compares[column] = pl.col(RS_COLUMN).is_in(_rs_numbers(values)), RS_COMPARE
+            declared = lane_compare(lane, table.name, RS_COLUMN)
+            clause = pl.col(RS_COLUMN).is_in(_rs_numbers(values))
+            compares[column] = declared.described if declared.rsid else RS_COMPARE
         elif column == "rsid" and rsid_column != "rsid":
             clause, compares[column] = _key_clause(
                 rsid_column, schema[rsid_column], KeyCompare(rsid=True), list(values)

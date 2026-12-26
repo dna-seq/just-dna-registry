@@ -483,7 +483,7 @@ def _draft_rows_note(spec_dir: Path) -> list[str]:
         return []
     return [
         f"`{DRAFT_ROWS_FILE}` is read by the checks and kept with a published version for later upgrades, but a download "
-        f"does not include it: keep your own copy"
+        f"does not include it: keep your own copy (a line calling it not uploaded speaks of the compiled artifact)"
     ]
 
 

@@ -1066,6 +1066,35 @@ def lane_licence(lane: Any) -> tuple[list[dict[str, Any]], str | None]:
     return [asdict(TERMS_BY_SOURCE[source]) for source in lane.licence_sources], lane.no_licence_sources_reason
 
 
+def held_group_licences(where: Path) -> list[dict[str, Any]]:
+    """The terms of each optional column group a pull put beside the Ensembl core at `where`, with its name in `group`.
+
+    A group can be stricter than the core: CADD's scores are non-commercial in a snapshot whose core refuses no use
+    (0.44.1, upstream RM437's `snapshot_group_terms`). Read off the pull record, so a group on the hub that this box never took is
+    not stated. A record that is there and unreadable says so as unknown terms: no groups would be a claim."""
+    from just_dna_enricher.licensing import SourceTerms, snapshot_group_terms
+    from just_dna_enricher.locations import (
+        SNAPSHOT_MANIFEST_FILENAME,
+        EnsemblGroupReleaseError,
+        LaneInspectionError,
+        pulled_groups,
+        read_snapshot_manifest,
+    )
+
+    try:
+        held = sorted(pulled_groups(where))
+        manifest = read_snapshot_manifest(where / SNAPSHOT_MANIFEST_FILENAME) if held else None
+    except (EnsemblGroupReleaseError, LaneInspectionError) as exc:
+        logger.warning("cannot say which column groups %s holds: %s", where, exc)
+        unknown = "the snapshot's own records could not be read, so nothing says which optional groups are here"
+        return [asdict(SourceTerms(source="ensembl groups", notice=unknown)) | {"group": None}]
+    stated = (manifest.groups or {}) if manifest is not None else {}
+    return [
+        asdict(snapshot_group_terms(name, stated[name].licence if name in stated else None)) | {"group": name}
+        for name in held
+    ]
+
+
 def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> CacheStatusReport:
     """Every snapshot lane, its state, and for an absent one the reason and the route it would take.
 
@@ -1165,6 +1194,8 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             route, reason = "none", lane.unbuilt
 
         licence, licence_reason = lane_licence(lane)
+        if name == "ensembl" and where is not None:
+            licence += held_group_licences(where)
         statuses.append(CacheLaneStatus(
             licence=licence,
             licence_reason=licence_reason,

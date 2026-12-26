@@ -51,7 +51,7 @@ function laneRow(lane: CacheLaneStatus): HTMLElement {
   if (lane.route_reason) notes.push(h("div", { class: "note" }, lane.route_reason));
   // 0.44: absent from an older server. An empty list arrives with its reason, never alone.
   for (const l of lane.licence ?? []) {
-    notes.push(h("div", { class: "note" }, h("b", {}, `${l.source}: `), String(l.license ?? "licence not named"), l.attribution ? ` · ${l.attribution}` : ""));
+    notes.push(h("div", { class: "note" }, h("b", {}, l.group ? `${l.source} (${l.group} group): ` : `${l.source}: `), String(l.license ?? "licence not named"), l.attribution ? ` · ${l.attribution}` : ""));
   }
   if (lane.licence_reason) notes.push(h("div", { class: "note" }, h("b", {}, "no licence stated: "), lane.licence_reason));
   // The half that makes "absent" actionable: no number of pulls will fix a licence refusal.
