@@ -57,7 +57,7 @@ logger = logging.getLogger("registry.lanes")
 #: on a table with no `chrom` column (S44).
 KEY_COLUMNS: tuple[str, ...] = (
     "rsid", "id", "gene", "gene_id", "genes", "symbol", "variant_id", "variation_id", "pmid", "allele",
-    "study_locus_id", "chrom", "start",
+    "study_locus_id", "efo_traits", "chrom", "start",
 )
 #: The numeric rsID column (`dbsnp_history`, `ensembl_rsid_index`): the digits after `rs`, as an integer. A table
 #: that carries it is asked by `rsid`, like every other (0.39.2, integration ledger V6): the name is one vocabulary
@@ -69,9 +69,6 @@ RSID_COLUMNS: tuple[str, ...] = ("linked_rsid", "rs_id")
 #: How an `rsid` key is compared with that column, in words, on a table upstream declares no compare for (the rsID
 #: index). Where it declares one (`dbsnp_history`, RM647) the reply says upstream's words, which its reader matches.
 RS_COMPARE = "as the rsID's number, with or without the `rs` prefix"
-#: How a text `gene_id` is compared, in words: GTEx stores `ENSG00000134222.16`, and upstream's own reader
-#: (`gtex_eqtl._scope`) drops the version from both sides. Whole, a plain id found nothing, which read as no eQTL.
-GENE_ID_COMPARE = "by the Ensembl id without its version, case-insensitively"
 #: The position column under its spellings: a `start` key reads whichever one a table carries.
 POSITION_COLUMNS: tuple[str, ...] = ("start", "pos", "position")
 #: A shard or chromosome suffix on a file name, collapsed so one table is one name.
@@ -428,6 +425,34 @@ def _key_clause(column: str, dtype: Any, compare: Any, values: list[Any]) -> tup
     return clause.fill_null(False), compare.described
 
 
+def _reads_cells_itself(compare: Any) -> bool:
+    """Whether upstream's compare reads a cell by a rule of its own class (0.45, RM692), which the flags `_key_clause`
+    translates do not state: GTEx's gene without its version, an ontology id inside a list of structs."""
+    from just_dna_enricher.key_compare import KeyCompare
+
+    return type(compare) is not KeyCompare and not compare.cell_exact
+
+
+def _declared_clause(frame: Any, column: str, dtype: Any, compare: Any, values: list[Any]) -> tuple[Any, str]:
+    """The filter for a compare that reads cells itself: upstream's own `members`, asked of each distinct value once.
+
+    Never translated here, so a compare it adds or changes needs nothing of ours. `frame` is already filtered by the
+    request's other keys. Distinct, not row by row: 0.2 s against 9 s on the GWAS Catalog's 1.2 million associations."""
+    import polars as pl
+
+    asked = {compare.key(value) for value in values}
+    listed = isinstance(dtype, pl.List)
+    cells = pl.col(column).explode() if listed else pl.col(column)
+    distinct = frame.select(cells.unique()).collect().to_series()
+    matching = distinct.filter(pl.Series(
+        [not asked.isdisjoint(compare.members([cell] if listed else cell)) for cell in distinct.to_list()], dtype=pl.Boolean
+    )).implode()
+    clause = (
+        pl.col(column).list.eval(pl.element().is_in(matching)).list.any() if listed else pl.col(column).is_in(matching)
+    )
+    return clause.fill_null(False), compare.described
+
+
 def _rs_numbers(values: list[Any]) -> list[int]:
     """The numbers of rsID keys, or a refusal naming the first that is not one: `int()` on it would be a 500."""
     numbers = []
@@ -492,6 +517,7 @@ def _parquet_rows(
         compares.update({"chrom": CHROM_COMPARE, position: "exactly, paired with chrom"})
         keys = {k: v for k, v in keys.items() if k not in ("chrom", position)}
     schema = frame.collect_schema()
+    own_rule: list[tuple[str, KeyCompare, list[Any]]] = []
     for column, values in keys.items():
         if column == "rsid" and by_number:
             declared = lane_compare(lane, table.name, RS_COLUMN)
@@ -504,16 +530,19 @@ def _parquet_rows(
         elif column == "chrom":
             forms = [v for c in values for v in _chrom_forms(str(c))]
             clause, compares[column] = pl.col(column).cast(pl.String).is_in(forms), CHROM_COMPARE
-        elif column == "gene_id" and schema[column] == pl.String:
-            stable = [str(v).strip().split(".")[0].upper() for v in values]
-            clause = pl.col(column).str.split(".").list.first().str.to_uppercase().is_in(stable).fill_null(False)
-            compares[column] = GENE_ID_COMPARE
+        elif column not in POSITION_COLUMNS and _reads_cells_itself(compare := lane_compare(lane, table.name, column)):
+            own_rule.append((column, compare, list(values)))
+            continue
         elif column in POSITION_COLUMNS:
             clause, compares[column] = pl.col(column).is_in([int(v) for v in values]), "exactly"
         else:
             clause, compares[column] = _key_clause(
                 column, schema[column], lane_compare(lane, table.name, column), list(values)
             )
+        condition = clause if condition is None else condition & clause
+    for column, compare, values in own_rule:  # last, so each is asked of the rows the other keys leave
+        within = frame if condition is None else frame.filter(condition)
+        clause, compares[column] = _declared_clause(within, column, schema[column], compare, values)
         condition = clause if condition is None else condition & clause
     result = frame.filter(condition).head(settings.lane_max_rows + 1).collect()
     return json.loads(result.write_json()), compares

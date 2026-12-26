@@ -84,11 +84,66 @@ def test_the_eqtl_lanes_tables_can_all_be_asked(tmp_path, monkeypatch) -> None:
     _, tables = lanes.lane_tables("gtex_eqtl", Settings())
     assert {t["table"]: t["keys"] for t in tables} == {"tested_genes": ["gene_id"], "tested_variants": ["chrom", "start"]}
     # GTEx stores a versioned id: asked whole, the plain one found nothing and read as a gene with no eQTL.
+    from just_dna_enricher.key_compare import lane_compare
+
+    declared = lane_compare("gtex_eqtl", "tested_genes", "gene_id")
     for asked in ("ENSG2", "ensg2", "ENSG2.16", "ENSG2.3"):
         found = lanes.lookup("gtex_eqtl", "tested_genes", {"gene_id": [asked]}, Settings())
         assert [r["tss"] for r in found.rows] == [20], asked
-        assert "without its version" in found.compares["gene_id"]
+        assert found.compares["gene_id"] == declared.described, "upstream's reader matches these words byte for byte"
     assert lanes.lookup("gtex_eqtl", "tested_genes", {"gene_id": ["ENSG"]}, Settings()).rows == []
+
+
+def _traits(tmp_path, monkeypatch, cells: list) -> None:
+    import polars as pl
+
+    data = tmp_path / "gwas" / "data"
+    data.mkdir(parents=True)
+    kind = pl.List(pl.Struct({"efo_id": pl.String, "efo_trait": pl.String}))
+    frame = pl.DataFrame({
+        "association_id": list(range(len(cells))), "linked_rsid": ["rs1", *["rs2"] * (len(cells) - 1)],
+        "efo_traits": pl.Series([c if c is None else [{"efo_id": i, "efo_trait": "t"} for i in c] for c in cells], dtype=kind),
+    })
+    frame.write_parquet(data / "associations.parquet")
+    monkeypatch.setattr(lanes, "lane_presence", lambda settings: {"gwas_catalog": tmp_path / "gwas"})
+
+
+def test_a_trait_is_asked_by_its_ontology_id_inside_each_cell(tmp_path, monkeypatch) -> None:
+    """The cell is a list of structs, which a compare of the whole cell never matches: that reads as no association."""
+    import polars as pl
+    from just_dna_enricher.key_compare import lane_compare
+
+    cells = [["EFO_0004611", "OBA_1"], ["efo:0004611"], ["EFO_00046110"], [], None, ["OBA_1"], [None]]
+    _traits(tmp_path, monkeypatch, cells)
+    declared = lane_compare("gwas_catalog", "associations", "efo_traits")
+    rows = pl.read_parquet(tmp_path / "gwas" / "data" / "associations.parquet").to_dicts()
+    for asked in (["EFO:0004611"], ["efo_0004611"], ["OBA:1", "EFO:00046110"], ["EFO:9"]):
+        found = lanes.lookup("gwas_catalog", "associations", {"efo_traits": asked}, Settings())
+        want = {declared.key(a) for a in asked}
+        assert [r["association_id"] for r in found.rows] == [
+            r["association_id"] for r in rows if want & set(declared.members(r["efo_traits"]))
+        ], asked
+        assert found.compares == {"efo_traits": declared.described}
+    both = lanes.lookup("gwas_catalog", "associations", {"efo_traits": ["EFO:0004611"], "rsid": ["rs2"]}, Settings())
+    assert [r["association_id"] for r in both.rows] == [1]
+    _, tables = lanes.lane_tables("gwas_catalog", Settings())
+    assert "efo_traits" in tables[0]["keys"]
+
+
+def test_every_compare_upstream_gives_a_rule_of_its_own_is_asked_of_upstream() -> None:
+    """A new one matched whole and exact would answer nothing, which reads as nothing found."""
+    from just_dna_enricher.key_compare import KEY_COMPARES, KeyCompare
+
+    own = {
+        (lane, table, column) for lane, tables in KEY_COMPARES.items() for table, columns in tables.items()
+        for column, compare in columns.items() if lanes._reads_cells_itself(compare)
+    }
+    assert {("gtex_eqtl", "significant", "gene_id"), ("gwas_catalog", "associations", "efo_traits")} <= own
+    declared = [c for tables in KEY_COMPARES.values() for columns in tables.values() for c in columns.values()]
+    assert len(declared) >= 40
+    for compare in declared:
+        translated = compare.cell_exact or compare.fold or compare.separator is not None
+        assert lanes._reads_cells_itself(compare) or (translated and (type(compare) is KeyCompare or compare.cell_exact))
 
 
 @pytest.mark.parametrize(

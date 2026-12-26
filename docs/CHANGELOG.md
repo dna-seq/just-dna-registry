@@ -32,6 +32,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   says for each unread study what to do: re-run, ask for fewer studies, or nothing helps. A study the host did not answer for is `unavailable`, no longer `failed`.
 - **A variant-impact check that could not ask AlphaGenome's Atlas says whose remedy it is** (upstream RM711): no key on this server, or no answer,
   once and in one line, where both read as *no client*.
+- **A lane can be asked by an ontology trait** (upstream RM692): `efo_traits` is a key of the GWAS Catalog's `associations`, matched on each id inside the
+  cell, `EFO:0004611` and `EFO_0004611` alike. Where upstream reads a cell by a rule of its own, that rule is what runs here too, never an exact match that
+  would answer nothing. `compares.gene_id` on GTEx now says upstream's words.
 - **`registry revalidate --recompile-check` reads on past a version whose enrichment is refused**, and names the refusal as what blocks it.
   It ended the whole run there.
 
