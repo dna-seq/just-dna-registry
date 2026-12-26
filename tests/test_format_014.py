@@ -233,3 +233,17 @@ def test_cpic_runs_without_a_declaration_and_pharmvar_does_not(tmp_path: Path) -
     ).json()["enrichment"]["pgx"]
     assert (pgx["declared_use"], pgx["sources"], pgx["routes"]["cpic"]) == ("unstated", ["cpic"], "snapshot")
     assert any("pharmvar" in line.lower() for line in pgx["skipped"])
+
+
+@pytest.mark.skipif(_CPIC is None, reason="this box has no CPIC snapshot")
+def test_a_commercial_check_is_refused_whole_where_pharmvar_would_be_asked(tmp_path: Path) -> None:
+    """CPIC alone would answer `commercial`; one source that forbids a sale still ends the request, CPIC's leg included."""
+    pharmvar = tmp_path / "pharmvar"
+    (pharmvar / "data").mkdir(parents=True)
+    (pharmvar / "data" / "alleles.parquet").write_bytes(b"PAR1")
+    ask = {"params": {"offline": True, "pgx": True, "declared_use": "commercial"}, "files": _PGX_ONLY, "headers": _AUTH}
+    url = "/api/v1/modules/just-dna-seq/coronary/check"
+    refused = _app(tmp_path / "a", cpic_cache=_CPIC, pharmvar_cache=pharmvar).post(url, **ask)
+    assert (refused.status_code, refused.json()["detail"]["error"]) == (422, "license_refused")
+    alone = _app(tmp_path / "b", cpic_cache=_CPIC).post(url, **ask)
+    assert alone.status_code == 200 and alone.json()["enrichment"]["pgx"]["sources"] == ["cpic"]

@@ -615,14 +615,14 @@ than a bare `HTTP 422`.
 
 `--pgx` needs `--use` to run whole. PharmVar and ClinPGx are CC BY-SA *plus* a no-sale clause, so without
 a declaration each is skipped rather than queried: the registry will not assert a purpose on your
-behalf. CPIC's curation and ClinGen are CC0 and run under any declaration (CPIC since 0.45):
+behalf. CPIC's curation and ClinGen are CC0 and run without one (CPIC since 0.45):
 
 ```bash
 registry-client check my-ns my-module spec/ --pgx --use non-commercial
 ```
 
-`--use commercial` against those sources is a contradiction and comes back refused, having fetched
-nothing. PharmVar is consulted only when the *server* holds a key (it is personal to an account under
+`--use commercial` against PharmVar or ClinPGx is a contradiction: the whole check comes back refused,
+having fetched nothing. Leave `--use` out to have CPIC alone. PharmVar is consulted only when the *server* holds a key (it is personal to an account under
 their terms §2); otherwise CPIC carries the check and the report says so.
 
 This is the expensive one, and the cost lands on the whole deployment rather than on you: gnomAD is

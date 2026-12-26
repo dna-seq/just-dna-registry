@@ -3119,8 +3119,9 @@ def _pgx_check(
     *plus* a no-sale clause, so on the default `unstated` each is skipped with a reason rather than
     queried: the registry will not declare a purpose on a publisher's behalf. Declaring `commercial` is
     a direct contradiction and raises, which surfaces as `422 license_refused`. CPIC's own curation and
-    ClinGen are CC0 and run under any declaration (CPIC since enricher 0.15, RM721), unless the module's
-    licence table already records no-sale terms. (The resolution / frequency / gene-metrics passes never consult it: none of
+    ClinGen are CC0 and refuse no declaration (CPIC since enricher 0.15, RM721), unless the module's
+    licence table already records no-sale terms; under `commercial` they still answer only where
+    neither of the other two is asked, since one refusal ends the request. (The resolution / frequency / gene-metrics passes never consult it: none of
     *those* sources forbids sale, so they record attribution and move on.)
 
     **Snapshot first, live second, skipped with a reason third** — the shape enricher 0.5.1 gave the

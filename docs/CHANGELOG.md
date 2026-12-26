@@ -39,8 +39,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `content_signature`. It states no claim of its own, and the variant catalogue does not read it.
 - **CPIC's terms are said per table** (upstream RM721): a keyed read of its curation tables answers CC0, one of `allele_definitions` the terms that refuse a
   sale. `table_terms` on `GET /caches` and `GET /lanes/{lane}` names the tables that differ from their lane.
-- **`/check?pgx=true` asks CPIC under any `declared_use`** (upstream RM721), where the default `unstated` skipped it and `commercial` was refused over it:
-  CPIC's own curation is CC0. PharmVar and ClinPGx still need `non_commercial`. A module whose licence table records no-sale terms keeps them.
+- **`/check?pgx=true` asks CPIC without a declaration** (upstream RM721), where the default `unstated` skipped it: CPIC's own curation is CC0. PharmVar and
+  ClinPGx still need `non_commercial`, and `commercial` is still refused whole where either would be asked. A module whose licence table records
+  no-sale terms keeps them.
   `/drafts?source=cpic` answers under any declaration too, and hands out the star-allele definitions only under `non_commercial`.
 - **An empty `unresolved` says whether anything needed a position** (upstream RM686): `subjects` on `/check`'s `enrichment` and in `/derived`'s
   `check.json` counts the variants considered, and `0` is nothing to resolve. The console and `registry-client check` say it.

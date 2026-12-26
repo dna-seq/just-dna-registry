@@ -415,8 +415,8 @@ branching on it.
 **`declared_use` is a third axis, orthogonal to `strict` and `offline`** (format Principle 5):
 `strict` says how hard to fail on a finding, this says who is using the data and why, and it is
 checked at *acquisition*, because that is when a data-usage policy is accepted. PharmVar and ClinPGx are
-CC BY-SA **plus a no-sale clause** (CPIC's own curation and ClinGen are CC0, so those legs run under any
-declaration; CPIC since 0.45, upstream RM721), so:
+CC BY-SA **plus a no-sale clause** (CPIC's own curation and ClinGen are CC0, so those legs run without a
+declaration; CPIC since 0.45, upstream RM721; one refused source still refuses the whole request), so:
 
 | `declared_use` | effect on a source that forbids sale |
 |---|---|

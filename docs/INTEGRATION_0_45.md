@@ -1,7 +1,8 @@
 # Integrating registry 0.45 — what changes against 0.44
 
 **A draft, for building a preview branch on.** Everything planned is in it; it is complete at the release, where § 4 will say what
-changed since this text. Built on upstream's `0.15` branch at af3efd31, whose packages are not on PyPI. For **just-dna-lite**,
+changed since this text. If upstream's 0.15 is not out by 2027-01-03, our own items (`publish_notes`, `hint_eqtl`, `partial_reason`) ship as 0.45 and
+the rest of this page becomes 0.46's, so pin a preview to the commit and not to the number. Built on upstream's `0.15` branch at af3efd31, whose packages are not on PyPI. For **just-dna-lite**,
 **just-module-creator** and anyone else who calls the REST API or `RegistryClient`. Upstream's own list is their
 `docs/INTEGRATION_0_15.md`; this page names an item of theirs only where it changes an answer of ours.
 
@@ -25,7 +26,9 @@ changed since this text. Built on upstream's `0.15` branch at af3efd31, whose pa
   part of the manifest: `RegistryClient` leaves it out when you dump the answer. If you call the API without the client, take the key
   out before you write the answer to disk as `manifest.json`.
 - **CPIC's own curation is CC0** (upstream RM721); its star-allele definitions still refuse a sale. In our answers:
-  - `/check?pgx=true` asks CPIC under any `declared_use`. PharmVar and ClinPGx still need `non_commercial`.
+  - `/check?pgx=true` asks CPIC without a declaration (`unstated`), where it was skipped. PharmVar and ClinPGx still need `non_commercial`.
+    `commercial` is still `422 license_refused` for the whole request wherever a source that forbids a sale would be asked: PharmVar on a server that
+    has it, ClinPGx for a module with `pharm_variants.csv`. Send `unstated` to have CPIC alone.
   - `/drafts?source=cpic` answers under any `declared_use`. **`haplotypes.csv` and `haplotype_open_positions.csv` come only with
     `declared_use=non_commercial`**; otherwise they are absent and the report's `warnings` says so. Do not read their absence as a gene
     without definitions.
@@ -40,7 +43,8 @@ changed since this text. Built on upstream's `0.15` branch at af3efd31, whose pa
 - **`efo_traits`** is a key of `POST /lanes/gwas_catalog/associations`, matched on each id inside the cell; `EFO:0004611` and `EFO_0004611` are the same.
   `compares.gene_id` on `gtex_eqtl` keeps its meaning and is worded by upstream now: show it, do not compare it.
 - **`gwas-summary-stats` ends with your request** and runs after every other pass. A study it had no time for says so in the pass's `detail`: ask for fewer at once.
-- **`/check?variant_impact=true`**: an allele the Atlas could not be asked about reads `no_credential` (the server has no key) or `unreachable`, where both read `no_client`.
+- **`/check?variant_impact=true`**: an allele the Atlas could not be asked about reads `no_credential` (the server has no key) or `unreachable`, where both
+  read `no_client`. On the preview's packages the allele still reads `no_client` and `warnings` has the cause (upstream RM727, merged since).
 - **A module compiled by a compiler whose version nobody can read** takes its `species` from its `genome_build` (upstream RM696); it was *cannot say*.
 - **`compilation.diplotype_ambiguities`** in the manifest lists a pair only where the two state a different `phenotype`, `direction`, `clin_sig`,
   `response` or `recommendation_strength` for a context both carry (upstream RM708, RM717). `conclusion` counts only where a row states no phenotype,
