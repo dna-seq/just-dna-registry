@@ -61,11 +61,11 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   polygon: `/hint/eqtl` has only met a small made-up snapshot.
 - **The 0.15 preview is on its own branch**, `format-0.15-adoption` (worktree `.worktrees/format-0.15`, environment `/just-dna-cache/venvs/format-0.15` with upstream af3efd31's
   wheels from `/just-dna-cache/preview-0.15`; a `uv sync` there puts PyPI's back). So 0.45 can ship without it if upstream has not cut by 01-03.
-  **Every item is built and pushed there (a95cf2f): 2 to 9 and 11's drafts.** Left: 10 at the sweep, 1 at the cut (the pins, `uv lock`, the note's § 4, UPGRADE's "not run yet").
+  **Every item is built and pushed there (55783fd): 2 to 9 and 11's drafts.** Left: 10 at the sweep, 1 at the cut (the pins, `uv lock`, the note's § 4, UPGRADE's "not run yet").
   Item 9 is without RM700's two counts: upstream keeps them off `EnrichmentResult`; asked through correspondence 2026-12-26, holds nothing. The note
   `docs/INTEGRATION_0_45.md` was handed to correspondence for the subscribers the same night.
   The first suite on whale (7b49e6b) had 8 reds, all fixed since. **The second runs on d5ac6e2**: log `/home/seats/lead-preview-045-d5ac6e2.log`, result `~/lead-run-preview-045/result`; only
-  docs and one docstring moved after it. The wheels are upstream's af3efd31; e8c30076 since then adds RM724 and RM727, neither read by us.
+  docs and one docstring moved after it. The wheels are upstream's af3efd31; e8c30076 since then adds RM724, and RM727, which we show (the Atlas reason per allele): build the next suite's wheels from upstream's head.
 - **A strict publish refuses a deletion that carries both its rsID and `<DEL:926>`** (upstream's RM730; rs1667266283, upstream's own test row; `rsid_coordinate_disagrees`, `authored_event=undecided`), with the
   reference FASTA bound too. Measured on the 0.15 preview, offline; not tried on 0.14 or online. Sent to correspondence to file upstream.
 - **0.45's sweep-end post names its slowest module's time** from `sweep.json` (the pm, 655153826: their RM467 reopens past an hour).
