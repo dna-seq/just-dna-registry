@@ -39,6 +39,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `content_signature`. It states no claim of its own, and the variant catalogue does not read it.
 - **CPIC's terms are said per table** (upstream RM721): a keyed read of its curation tables answers CC0, one of `allele_definitions` the terms that refuse a
   sale. `table_terms` on `GET /caches` and `GET /lanes/{lane}` names the tables that differ from their lane.
+- **A module compiled by a compiler whose stamp nobody can read** takes its organism from its genome build (upstream RM696), where it was *cannot say*. No
+  version on either server is one.
 - **`registry revalidate --recompile-check` reads on past a version whose enrichment is refused**, and names the refusal as what blocks it.
   It ended the whole run there.
 

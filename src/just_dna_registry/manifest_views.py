@@ -53,7 +53,8 @@ class DraftedFrom(BaseModel):
 
 def species(manifest: ModuleManifest | None) -> SpeciesInfo:
     """The module's organism, through upstream's reader and never the raw key: an unstated one is human only for a
-    manifest compiled before 0.14. A compiler stamp nobody can read is *cannot say*, not human."""
+    manifest compiled before 0.14. Under a compiler stamp nobody can read the genome build says it (upstream RM696),
+    and an unknown build is *cannot say*, not human."""
     if manifest is None:
         return SpeciesInfo()
     try:
