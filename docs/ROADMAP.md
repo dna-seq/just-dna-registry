@@ -1776,6 +1776,8 @@ announcement: item 10's step is a `warm-caches` pull.
 
 **Subscribers' probes of upstream's 0.15 preview** (triaged by the pm, 2026-12-26, D8): just-module-creator's (97d82ca1) 1773 passed, 8 red, none upstream's; just-dna-lite's (655148287), on registry 0.44.0 with the format overridden to 0.15.0, says nothing upstream breaks, its 3 pipeline failures being its own test of RM696's old raising, which it adopts. Neither names a registry route or reaches an item above: **blocks nothing**. Our own preview's reports, once it goes out (item 11), are triaged the same way.
 
+**Our 0.45 preview's reports** (note at 55783fd, triaged by the pm, 2026-12-26, D8): just-dna-lite (655191172) ran its suite against registry 55783fd on compiler af3efd31, with no fault from the registry (its 3 pipeline failures are its own RM696 test, expected; 3 root failures are its local environment): **blocks nothing**. just-module-creator (655327278, their ledger 31fb9d47) read the note and handed its lead the parity items; its probe on compiler 0.15 is owed and is triaged when it comes.
+
 **Done means**: both boxes on 0.45 / format 0.15.0 and swept, the note complete, `docs/integration-ledger/0_15.md` accounting
 for the released note (D3).
 
