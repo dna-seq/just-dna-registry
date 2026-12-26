@@ -537,3 +537,32 @@ def test_every_held_lane_has_a_table_a_key_can_ask(lane: str, tmp_path, monkeypa
     source, tables = lanes.lane_tables(lane, Settings(db_path=tmp_path / "r.db"))
     assert source.served_from == "local", source
     assert tables and any(table["keys"] for table in tables), f"{lane}: no table takes a key: {tables}"
+
+
+@pytest.mark.parametrize("key", ["ENSG00000121410", "ENSG00000121410.16", "ensg00000121410"])
+def test_a_gene_id_carried_from_another_source_finds_its_gene(tmp_path, monkeypatch, key: str) -> None:
+    """GTEx versions its Ensembl ids and Open Targets does not, so an id carried over answered an empty list: nothing found,
+    where nothing was compared. GTEx's own rule is upstream's; this is every lane it declares none for."""
+    import polars as pl
+
+    _fake_remote(tmp_path, monkeypatch, size=10, lane="opentargets")
+    pl.DataFrame({"gene_id": ["ENSG00000121410", "ENSG00000154217", None], "l2g_score": [0.9, 0.1, 0.5]}).write_parquet(
+        tmp_path / "hub" / "l2g.parquet"
+    )
+    found = lanes.lookup("opentargets", "l2g", {"gene_id": [key]}, Settings())
+    assert [row["l2g_score"] for row in found.rows] == [0.9]
+    assert found.compares == {"gene_id": lanes.GENE_ID_COMPARE}
+
+
+def test_the_rows_route_answers_with_the_terms_of_the_table_asked(tmp_path, monkeypatch) -> None:
+    import polars as pl
+
+    _fake_remote(tmp_path, monkeypatch, size=10, lane="cpic")
+    for table in ("recommendations", "allele_definitions"):
+        pl.DataFrame({"gene": ["CYP2C19"]}).write_parquet(tmp_path / "hub" / f"{table}.parquet")
+    client = _client(tmp_path)
+    sale = {
+        table: client.post(f"/api/v1/lanes/cpic/{table}", json={"keys": {"gene": ["CYP2C19"]}}).json()["terms"]["commercial_use"]
+        for table in ("recommendations", "allele_definitions")
+    }
+    assert sale == {"recommendations": True, "allele_definitions": False}

@@ -25,7 +25,7 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 - **An animal's assembly with no `species` stated is refused, with the line to add** (upstream RM706): `422 species_unstated` from a publish, `/check`,
   `/derived` and `/drafts`; the last three are refused before anything is charged. 0.44 let such a module through and noted that every answer in it was about
-  humans; that note is gone. `species_to_state` names the taxon of the module's `genome_build`. A module that states another organism is
+  humans; that note is gone. `/validate` says it with `would_publish_module_level: false`. `species_to_state` names the taxon of the module's `genome_build`. A module that states another organism is
   treated as before.
 - **A summary-statistics pass ends with its request** (upstream RM691). It could read for an hour after the caller had its `504`, holding the one
   enrichment permit. It stops at the request's own time now, runs after every other pass so that their tables are not lost to it, and
@@ -42,12 +42,13 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **`/check?pgx=true` asks CPIC without a declaration** (upstream RM721), where the default `unstated` skipped it: CPIC's own curation is CC0. PharmVar and
   ClinPGx still need `non_commercial`, and `commercial` is still refused whole where either would be asked. A module whose licence table records
   no-sale terms keeps them.
-  `/drafts?source=cpic` answers under any declaration too, and hands out the star-allele definitions only under `non_commercial`.
+  `/drafts?source=cpic` into a fresh folder answers under any declaration, and hands out the star-allele definitions only under `non_commercial`.
 - **An empty `unresolved` says whether anything needed a position** (upstream RM686): `subjects` on `/check`'s `enrichment` and in `/derived`'s
   `check.json` counts the variants considered, and `0` is nothing to resolve. The console and `registry-client check` say it.
 - **`registry warm-caches --source` checks the path before any lane downloads** (upstream RM705): a file, or a release folder for the lanes whose
   builder reads one (`gwas_catalog`, `gtex_eqtl`).
 - **A module compiled by a compiler whose stamp nobody can read** takes its organism from its genome build (upstream RM696), where it was *cannot say*.
+- **A table that is not UTF-8 is a coded finding, `not_utf8`** (upstream RM693), where `/validate`, `/check` and `/derived` answered a bare `500`.
 - **`registry revalidate --recompile-check` reads on past a version whose enrichment is refused**, and names the refusal as what blocks it.
   It ended the whole run there.
 

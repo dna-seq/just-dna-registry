@@ -367,11 +367,11 @@ def test_every_reason_a_study_is_unread_has_its_remedy_and_an_unknown_one_has_no
     from just_dna_enricher.gwas_sumstats import SUMMARY_STATS_UNREAD_REASONS
 
     assert len(SUMMARY_STATS_UNREAD_REASONS) >= 6 and set(passes.UNREAD_REMEDY) == SUMMARY_STATS_UNREAD_REASONS
-    said, status = passes._unread_studies(SimpleNamespace(unread={"GCST1": "why"}, unread_reasons={"GCST1": "a_new_one"}))
+    said, status = passes._unread_studies(SimpleNamespace(unread={"GCST1": "why"}, unread_reasons={"GCST1": "a_new_one"}), 1)
     assert status == "failed" and said.endswith("variants: why")
     for reasons, expected in (({"A": "unreachable"}, "unavailable"), ({"A": "retired"}, "retired"),
                               ({"A": "unreachable", "B": "mismatch"}, "failed")):
-        assert passes._unread_studies(SimpleNamespace(unread=dict.fromkeys(reasons, "x"), unread_reasons=reasons))[1] == expected
+        assert passes._unread_studies(SimpleNamespace(unread=dict.fromkeys(reasons, "x"), unread_reasons=reasons), 2)[1] == expected
 
 
 def test_a_study_past_the_requests_time_is_unread_and_says_what_to_do(tmp_path, ebi) -> None:
@@ -385,7 +385,7 @@ def test_a_study_past_the_requests_time_is_unread_and_says_what_to_do(tmp_path, 
     nobody_waits = passes.RunLimit.within(60)
     nobody_waits.stop.set()
     stopped = passes._summary_stats(tmp_path, Settings(), False, [_STUDY], nobody_waits)
-    assert stopped.status == "failed" and "ask for fewer studies" in stopped.detail, stopped
+    assert stopped.status == "failed" and "re-run, or read it with" in stopped.detail, stopped
     late = passes._summary_stats(tmp_path, Settings(), False, [_STUDY], passes.RunLimit.within(0))
     assert late.status == "skipped" and "used all of its time" in late.detail, late
 
@@ -405,6 +405,35 @@ def test_a_request_that_times_out_tells_its_worker_to_stop(tmp_path, monkeypatch
             break
         time.sleep(0.05)
     assert told == [True]
+
+
+def test_a_study_asked_beside_others_may_fit_alone() -> None:
+    """The studies share one time and one size limit, so what failed among five can be read alone; alone, it cannot."""
+    for reason in ("time_limit", "too_large"):
+        result = SimpleNamespace(unread={"GCST1": "why"}, unread_reasons={"GCST1": reason})
+        alone, among = passes._unread_studies(result, 1)[0], passes._unread_studies(result, 5)[0]
+        assert "own command" in alone and "alone" not in alone and "fewer" not in alone
+        assert "fewer" in among or "this one alone" in among
+
+
+def test_the_requests_time_and_its_stop_reach_upstreams_reader(tmp_path, monkeypatch) -> None:
+    """Through the route: without them upstream's own hour applies, under the one enrichment permit."""
+    from just_dna_enricher import gwas_sumstats
+
+    asked: dict = {}
+
+    def reader(*_, **kw):
+        asked.update(kw)
+        raise gwas_sumstats.SummaryStatsError("read no further")
+
+    built: list[passes.RunLimit] = []
+    real = passes.RunLimit.within
+    monkeypatch.setattr(gwas_sumstats, "enrich_gwas_summary_stats", reader)
+    monkeypatch.setattr(passes.RunLimit, "within", lambda seconds: built.append(real(seconds)) or built[-1])
+    resp = _stats(tmp_path, _app(tmp_path, enrich_timeout_seconds=90), study=_STUDY)
+    assert resp.status_code == 200, resp.text
+    [limit] = built
+    assert asked["stop"] is limit.stop and 0 < asked["run_seconds"] == asked["study_seconds"] < 90
 
 
 def test_the_pass_that_can_use_all_the_time_runs_last() -> None:

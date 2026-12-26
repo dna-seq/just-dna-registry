@@ -69,10 +69,17 @@ class RunLimit:
 UNREAD_REMEDY: dict[str, str] = {
     "unreachable": "re-run",
     "retired": "the server's enricher needs an upgrade; re-running will not help",
-    "time_limit": "the request ran out of time: ask for fewer studies at once",
+    "time_limit": "the request ran out of time: re-run, or read it with just-dna-enricher's own command",
     "too_large": "re-running will not help here: read it with just-dna-enricher's own command",
     "mismatch": "re-running will not help: the published file is not what its record says",
     "not_published": "re-running will not help: the study publishes no harmonised file",
+}
+
+#: The same where several studies were asked: they share the request's time and its size limit, so one alone gets more.
+UNREAD_AMONG_SEVERAL: dict[str, str] = {
+    "time_limit": "the request ran out of time: ask for fewer studies at once",
+    "too_large": "the studies of a request share its size limit: ask for this one alone, and if it is still too large read it "
+    "with just-dna-enricher's own command",
 }
 
 #: The passes this server runs on request. Grows to `PASS_ORDER` (0.30); the coverage guard reads the
@@ -521,11 +528,13 @@ def _positions_to_ask(spec_dir: Path) -> int:
     return len({(r.chrom, r.start) for r in asked if r.start is not None})
 
 
-def _unread_studies(result: Any) -> tuple[str, str]:
+def _unread_studies(result: Any, asked: int) -> tuple[str, str]:
     """The sentence on every study that could not be read, and the status where none was: by `unread_reasons` alone,
     with a member we do not know quoted and given no remedy."""
+    remedies = UNREAD_REMEDY | UNREAD_AMONG_SEVERAL if asked > 1 else UNREAD_REMEDY
+
     def said(study: str, why: str) -> str:
-        remedy = UNREAD_REMEDY.get(result.unread_reasons.get(study, ""))
+        remedy = remedies.get(result.unread_reasons.get(study, ""))
         return f"{study} could not be read, so nothing is known of its variants: {why}" + (f" ({remedy})" if remedy else "")
 
     reasons = set(result.unread_reasons.values())
@@ -580,7 +589,7 @@ def _summary_stats(
         return PassOutcome(command, "failed", str(exc))
     finally:
         client.close()
-    unread, unread_status = _unread_studies(result)
+    unread, unread_status = _unread_studies(result, len(studies))
     not_asked = [
         f"{len(keys)} variant(s) not asked: {why}"
         for keys, why in ((result.off_build, "resolved on another build than GRCh38"),

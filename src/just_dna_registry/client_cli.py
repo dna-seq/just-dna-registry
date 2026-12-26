@@ -1823,7 +1823,7 @@ def check(
     use: str | None = typer.Option(
         None,
         "--use",
-        help="unstated | non-commercial | commercial. Every PGx source forbids sale, so without a "
+        help="unstated | non-commercial | commercial. PharmVar and ClinPGx forbid a sale, so without a "
              "declaration each is skipped rather than queried.",
     ),
     pack: bool = typer.Option(False, "--pack", help=_PACK_HELP),

@@ -425,3 +425,12 @@ def test_a_lane_each_host_fetches_for_itself_is_not_called_published(tmp_path) -
     report = enrich.lane_status(Settings(db_path=tmp_path / "r.db"), {})
     said = {lane.name: (lane.route, lane.route_reason) for lane in report.lanes if lane.name in per_host}
     assert said == {name: ("buildable", why) for name, why in per_host.items()} and all(per_host.values())
+
+
+def test_a_lane_whose_tables_differ_in_terms_names_them(client: TestClient) -> None:
+    """`null` is an older server's answer, so a lane with nothing to name says `{}`."""
+    stated = {lane["name"]: lane["table_terms"] for lane in body(client)["lanes"]}
+    own = {name: {table for table, _ in lane.table_terms} for name, lane in enrich.cache_lanes().items()}
+    assert own["cpic"], "upstream states no table of its own any more; the test reads nothing"
+    assert {name: set(tables) for name, tables in stated.items()} == {name: own[name] for name in stated}
+    assert all(terms["commercial_use"] is True for terms in stated["cpic"].values())

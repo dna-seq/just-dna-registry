@@ -13,7 +13,8 @@ the rest of this page becomes 0.46's, so pin a preview to the commit and not to 
 - **State `species` in `module_spec.yaml` when the module's `genome_build` is an animal's assembly.** Without it a publish,
   `/check`, `/derived` and `/drafts` answer `422 species_unstated`, the last three before anything is charged. The body carries `genome_build` and
   `species_to_state`, the taxon to add. 0.44 ran and noted that its answers were about humans. A module that states its organism is
-  treated as in 0.44, and a human module needs nothing.
+  treated as in 0.44, and a human module needs nothing. `/validate` answers `200` with `valid: true`, `would_publish_module_level: false` and
+  the reason in `warnings`.
 - **If you keep your own list of authored file names, add `sv_extents.csv`**, or a re-upload loses it. Its parquet is `sv_extents.parquet`.
 - **If you branch on a pass's `status` in `/derived`'s `check.json`**, `gwas-summary-stats` now answers `unavailable` (re-run) or `retired`
   (re-running will not help) where every study failed for that one reason. Both were `failed`.
@@ -29,9 +30,12 @@ the rest of this page becomes 0.46's, so pin a preview to the commit and not to 
   - `/check?pgx=true` asks CPIC without a declaration (`unstated`), where it was skipped. PharmVar and ClinPGx still need `non_commercial`.
     `commercial` is still `422 license_refused` for the whole request wherever a source that forbids a sale would be asked: PharmVar on a server that
     has it, ClinPGx for a module with `pharm_variants.csv`. Send `unstated` to have CPIC alone.
-  - `/drafts?source=cpic` answers under any `declared_use`. **`haplotypes.csv` and `haplotype_open_positions.csv` come only with
+  - `/drafts?source=cpic` into a fresh folder answers under any `declared_use`. **`haplotypes.csv` and `haplotype_open_positions.csv` come only with
     `declared_use=non_commercial`**; otherwise they are absent and the report's `warnings` says so. Do not read their absence as a gene
     without definitions.
+  - **A folder that already has a licence table is read by it.** Where that table records `non_commercial` and you send no `declared_use`, the recorded one
+    applies: the definitions come, the report still says `declared_use: unstated`, and a line in `warnings` names the recorded use. Where
+    it holds a CPIC row that refuses a sale, `commercial` is refused: `422 draft_failed` on `/drafts`, `422 license_refused` on `/check?pgx=true`.
   - With them the licence table carries a second row, `cpic_definitions`, which refuses a sale, and a module page's `drafted_from` names both.
     The stricter row decides the module's `commercial_use`.
   - A module drafted before 0.45 keeps its old row, and what that row forbids. To separate the two, draft into a fresh folder.
@@ -45,6 +49,14 @@ the rest of this page becomes 0.46's, so pin a preview to the commit and not to 
 - **`gwas-summary-stats` ends with your request** and runs after every other pass. A study it had no time for says so in the pass's `detail`: ask for fewer at once.
 - **`/check?variant_impact=true`**: an allele the Atlas could not be asked about reads `no_credential` (the server has no key) or `unreachable`, where both
   read `no_client`. On the preview's packages the allele still reads `no_client` and `warnings` has the cause (upstream RM727, merged since).
+- **`errors_summary` can say `not_utf8` or `csv_malformed`** (upstream RM693) for a table nobody can decode or parse. A file that is not UTF-8 answered a bare
+  `500` on `/validate`, `/check` and `/derived`.
+- **Three checks 0.44's note asked you to make by hand:**
+  - `include_flank` drafts: a variant between genes has an empty `gene` now, not the nearest one (upstream RM704). Rows drafted on 0.44 keep the
+    gene they were given, so look at those once.
+  - `/check?pgx=true` warns itself of a genotype the cited ClinPGx deletion cannot produce (upstream RM703).
+  - `gwas_summary_stats.csv` no longer gains a row for a mirrored insertion or deletion (upstream RM695). A table filled on 0.44 may hold one, and
+    running the pass again keeps it: delete the file, then run `passes=gwas-summary-stats`.
 - **A module compiled by a compiler whose version nobody can read** takes its `species` from its `genome_build` (upstream RM696); it was *cannot say*.
 - **`compilation.diplotype_ambiguities`** in the manifest lists a pair only where the two state a different `phenotype`, `direction`, `clin_sig`,
   `response` or `recommendation_strength` for a context both carry (upstream RM708, RM717). `conclusion` counts only where a row states no phenotype,

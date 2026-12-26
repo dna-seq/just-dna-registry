@@ -155,6 +155,12 @@ class LaneTerms:
     unpublished: str | None
 
 
+#: How a text `gene_id` is compared where upstream declares no rule for the lane, in words. GTEx has one of its own; Open
+#: Targets and gnomAD's constraint store plain Ensembl ids, and one carried over from GTEx (`ENSG00000154217.16`) matched
+#: nothing there, which reads as nothing found.
+GENE_ID_COMPARE = "by the Ensembl id without its version, case-insensitively"
+
+
 def lane_terms(lane: str, table: str | None = None) -> LaneTerms:
     """The lane's terms, or one table's where the caller names it and upstream states that table's own (0.45, RM721):
     CPIC's curation tables are CC0 in a lane whose allele definitions refuse a sale."""
@@ -544,6 +550,10 @@ def _parquet_rows(
         elif column not in POSITION_COLUMNS and _reads_cells_itself(compare := lane_compare(lane, table.name, column)):
             own_rule.append((column, compare, list(values)))
             continue
+        elif column == "gene_id" and schema[column] == pl.String and lane_compare(lane, table.name, column).exact:
+            stable = [str(v).strip().split(".")[0].upper() for v in values]
+            clause = pl.col(column).str.split(".").list.first().str.to_uppercase().is_in(stable).fill_null(False)
+            compares[column] = GENE_ID_COMPARE
         elif column in POSITION_COLUMNS:
             clause, compares[column] = pl.col(column).is_in([int(v) for v in values]), "exactly"
         else:

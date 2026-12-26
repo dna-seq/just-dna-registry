@@ -1094,8 +1094,9 @@ class ValidationReport(BaseModel):
         default=False,
         description=(
             "The publish gates that do not scale with the variant count, composed into one field: "
-            "the spec validates under `strict`, `module.name` matches the path, and the data is not "
-            "already published under another `(namespace, name)`. **It is not `would_publish`.** It "
+            "the spec validates under `strict`, `module.name` matches the path, the data is not "
+            "already published under another `(namespace, name)`, and an animal's `genome_build` comes with "
+            "its `species` (0.45). **It is not `would_publish`.** It "
             "quantifies over the module-level gates only, so `true` means 'nothing here blocks a "
             "publish', never 'a publish would succeed' — the network tier can still refuse one on a "
             "reference mismatch or a withdrawn rsID, and only `/check` runs that tier."
@@ -1498,9 +1499,9 @@ class LitvarCheck(BaseModel):
 class PgxCheck(BaseModel):
     """Authored PGx assertions against PharmVar, CPIC, ClinPGx and ClinGen dosage.
 
-    `skipped` is the field to read first, and usually the reason nothing happened. Every one of these
-    upstreams forbids sale, so with `declared_use="unstated"` (the default) none is even consulted —
-    the registry will not assert a purpose on your behalf. Declare `non_commercial` to run it.
+    `skipped` is the field to read first, and usually the reason nothing happened. PharmVar and
+    ClinPGx forbid a sale, so with `declared_use="unstated"` (the default) neither is consulted: the
+    registry will not assert a purpose on your behalf. Declare `non_commercial` to run them.
 
     Like every enricher check this reports and never repairs, and — like the `clin_sig` check — it
     does not escalate under strict: making the registry arbitrate between nomenclature authorities is

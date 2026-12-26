@@ -171,6 +171,19 @@ def test_the_unstated_refusal_spends_nothing(tmp_path, monkeypatch) -> None:
     assert not metered and not client.app.state.pace_ledger._entries
 
 
+def test_validate_does_not_promise_a_publish_that_is_refused(tmp_path) -> None:
+    """`would_publish_module_level: true` says nothing here blocks a publish. It is the field a CI job branches on."""
+    said = {
+        yaml: _post(_app(tmp_path / str(i)), f"{_MODULE}/validate", yaml=yaml, strict=False).json()
+        for i, yaml in enumerate((_UNSTATED_YAML, _DOG_YAML))
+    }
+    assert said[_UNSTATED_YAML]["valid"] is True and said[_UNSTATED_YAML]["would_publish_module_level"] is False
+    assert any("species_unstated" in line and f"species: {DOG}" in line for line in said[_UNSTATED_YAML]["warnings"])
+    assert said[_DOG_YAML]["would_publish_module_level"] is True, said[_DOG_YAML]
+    unenriched = _post(_app(tmp_path / "off", enrich_enabled=False), f"{_MODULE}/validate", yaml=_UNSTATED_YAML, strict=False)
+    assert unenriched.json()["would_publish_module_level"] is True, "a server that enriches nothing publishes it"
+
+
 def test_the_line_the_refusal_names_is_the_one_that_works(tmp_path) -> None:
     client = _app(tmp_path)
     taxon = _post(client, f"{_MODULE}/check", yaml=_UNSTATED_YAML).json()["detail"]["species_to_state"]

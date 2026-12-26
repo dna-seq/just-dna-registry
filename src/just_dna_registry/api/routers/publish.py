@@ -556,13 +556,22 @@ def _validate_worker(
     with tempfile.TemporaryDirectory() as tmp:
         spec_dir = _preflight_spec_dir(uploads, tmp)
         normalization = publish_service.normalize_spec(spec_dir)
-        return enrich_service.validation_report(
+        report = enrich_service.validation_report(
             spec_dir, repo, namespace, name, strict,
             scope_account=duplicate_scope_account(settings, publisher),
             ba1_threshold=settings.ba1_threshold,
             normalized=normalization.info, extra_warnings=normalization.warnings,
             client_format=client_format,
         )
+        if settings.enrich_enabled and enrich_service.enricher_available():
+            # A publish enriches, and `enrich` refuses an animal's assembly with no species stated: about the module, not
+            # its rows, so this field has to say it (0.45). `valid` stays the format's own verdict.
+            try:
+                species_gate.refuse_other_species(uploads, {})
+            except publish_service.PublishError as refused:
+                report.would_publish_module_level = False
+                report.warnings.extend(f"a publish refuses this module ({refused.detail}): {why}" for why in refused.errors)
+        return report
 
 
 @router.post(
@@ -602,9 +611,9 @@ async def check_spec(
     declared_use: str | None = Query(
         None,
         description=(
-            "unstated | non_commercial | commercial. Gates the PGx-family sources, every one of "
-            "which forbids sale: on `unstated` (the server default) each is skipped rather than "
-            "queried. Defaults to the deployment's `REGISTRY_DECLARED_USE`."
+            "unstated | non_commercial | commercial. PharmVar and ClinPGx forbid a sale: on `unstated` (the "
+            "server default) each is skipped rather than queried, and `commercial` is refused where either would "
+            "be asked. CPIC's curation and ClinGen are CC0. Defaults to the deployment's `REGISTRY_DECLARED_USE`."
         ),
     ),
 ) -> CheckReport:
@@ -639,10 +648,11 @@ async def check_spec(
     moves `would_publish`: a publish does not run it, so a finding predicts nothing about one.
 
     `?pgx=true` adds the PGx-family cross-checks. They are gated by `declared_use`, a third axis
-    orthogonal to strict/offline: every PGx upstream is CC BY-SA *plus* a no-sale clause, so on
-    `unstated` each source is **skipped with a reason** rather than queried — the registry will not
-    declare a purpose on your behalf. Pass `non_commercial` to actually run them; `commercial` is a
-    direct contradiction and comes back `422 license_refused` having fetched nothing.
+    orthogonal to strict/offline: PharmVar and ClinPGx are CC BY-SA *plus* a no-sale clause, so on
+    `unstated` each is **skipped with a reason** rather than queried: the registry will not declare a
+    purpose on your behalf. CPIC's curation and ClinGen are CC0 and run without one. Pass
+    `non_commercial` to run all four; `commercial` is a direct contradiction wherever one of the first
+    two would be asked and comes back `422 license_refused` having fetched nothing.
 
     `503 enrichment_unavailable` when the network tier cannot run **at all** — today that means
     `just-dna-enricher` is not installed on this server. Deliberately without `Retry-After`:

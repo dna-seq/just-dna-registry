@@ -276,6 +276,12 @@ def test_the_report_says_what_the_enrichment_actually_did(tmp_path, field: str) 
     assert field in enrichment
 
 
+def test_the_report_counts_the_variants_it_considered(tmp_path) -> None:
+    """Upstream RM686: `0` beside an empty `unresolved` is nothing to place, so the count itself has to be right."""
+    client = _app(tmp_path)
+    assert json.loads(_members(_post(client).content)[DERIVED_REPORT_FILE])["enrichment"]["subjects"] == 1
+
+
 # ── 0.30: upstream's other passes, through `pass=` ────────────────────────────────────────────────────
 
 #: The snapshots this run was given (whale's suite passes its own copy); through 0.39.1 a path only october had.
