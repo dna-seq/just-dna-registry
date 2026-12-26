@@ -17,7 +17,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `python3 scripts/release-tail.py cut X --push`; `suite X`; wait with `detached-run.py wait` in the background; merge
   `--no-ff` into main and push; `uv run --no-sync python scripts/release-tail.py publish X --commit M --push --deploy`.
   A minor is stamped by hand and deployed with `--minor`.
-- **Tests:** october is loaded (75-100), so anything over a minute goes to whale: `sh scripts/whale-tests.sh tests/test_x.py ...` (uncommitted edits included), `VENV=` for another
+- **Tests:** never judge by machine load (kit D255, a hook refuses `uptime`). Anything over a minute goes to whale: `sh scripts/whale-tests.sh tests/test_x.py ...` (uncommitted edits included), `VENV=` for another
   environment there. Selecting with `-k` matches the file name too (`-k cli` took all of `test_client_sdk.py`).
   Here: `PYTHONPATH=src JUST_DNA_PIPELINES_CACHE_DIR=/just-dna-cache nice -n 18 uv run --no-sync pytest -p
   no:cacheprovider --basetemp=/just-dna-cache/pytest-<tag>`. The suite's own lane copy on whale (`~/lead-cache`, 17 GB) is
@@ -29,7 +29,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `registry-polygon` (3655, `/home/seats/staging/just-dna-registry`, `--mode test`), git clones run as `uv run --no-sync
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
-  (`--apply` on stale). At v0.8.5 since 2026-12-25.
+  (`--apply` on stale). At v0.8.10 since 2026-12-26.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
@@ -42,7 +42,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-26, 02:25 CET)
+## Now (2026-12-26, 03:05 CET)
 
 - **Live: 0.44.1 on both boxes** since 02:18 CET, on PyPI, tagged (merge 02f895e). **No `upgrade --apply` before 0.45's sweep**: a plan on the polygon
   (run `20261226T011858.429664Z-upgrade`) would re-derive 68 modules, upstream's RM643 and RM601; 0.45's sweep takes them, one PATCH a module.
@@ -60,9 +60,14 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (C5, 7b49e6b). Our own items are done. **At the deploy: `warm-caches --lane gtex_eqtl --apply`** on whale (0.9 GB, one cache for both), then all three states asked of the
   polygon: `/hint/eqtl` has only met a small made-up snapshot.
 - **The 0.15 preview is on its own branch**, `format-0.15-adoption` (worktree `.worktrees/format-0.15`, environment `/just-dna-cache/venvs/format-0.15` with upstream af3efd31's
-  wheels from `/just-dna-cache/preview-0.15`; a `uv sync` there puts PyPI's back). So 0.45 can ship without it if upstream has not cut by 01-03. Nothing is built on it yet.
-  Its first full suite runs on whale since 02:20 CET: log `/home/seats/lead-preview-045-af3efd31.log`, result `~/lead-run-preview-045/result`; it shows what 0.15 breaks. Known red:
-  `test_species_gate.py::test_an_animal_build_with_no_species_says_its_answers_are_human` (ROADMAP item 3: read `SpeciesMismatch.cause == "species_unstated"`, taxon from `ASSEMBLIES`).
+  wheels from `/just-dna-cache/preview-0.15`; a `uv sync` there puts PyPI's back). So 0.45 can ship without it if upstream has not cut by 01-03.
+  **Built and pushed there, each with its changelog line and tests: items 2, 3, 4, 5 (the terms), 6, 7, 8** (e58032b to 77462bd). Left: 9 (`subjects`, `ref_mismatch`/`ref_unreadable`,
+  `source_is_folder`), 11 (`docs/INTEGRATION_0_45.md` as a draft, UPGRADE.md, the `enrich.py` docstring on `.env`), 10 at the sweep, 1 at the cut. Item 5's `/drafts?source=cpic` is unchanged on
+  purpose; read it again after upstream's desk answer on RM721.
+  The first full suite on whale is of 7b49e6b, **before** those items: log `/home/seats/lead-preview-045-af3efd31.log`, result `~/lead-run-preview-045/result`. Its reds seen so far, 4, are items 2 and 3.
+  Next: read its result, then a second suite on the branch's head (the same call with WHEELS and FORMAT_REF, `scripts/whale-suite.sh`'s header).
+- **A strict publish refuses a deletion that carries both its rsID and `<DEL:926>`** (rs1667266283, upstream's own test row; `rsid_coordinate_disagrees`, `authored_event=undecided`), with the
+  reference FASTA bound too. Measured on the 0.15 preview, offline; not tried on 0.14 or online. Sent to correspondence to file upstream.
 - **0.45's sweep-end post names its slowest module's time** from `sweep.json` (the pm, 655153826: their RM467 reopens past an hour).
 - **Upstream 0.14.2 (RM643) declares a correction to `resolution.csv`, so the first sweep on it re-derives nearly every module.** Decided 2026-12-26: 0.44.1 locks it when PyPI has it,
   with **no sweep**; 0.45's sweep, which RM707 needs anyway, picks it up, one PATCH a module instead of two. Low severity upstream. No casual `upgrade --apply` between the two.
@@ -73,7 +78,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   Gene constraint at publish: canceled by the pm. **Upstream 0.14.1 does not hold tonight's sweep**: its release record is a measured zero, its derivation record empty. Our asks upstream (RM690 to RM693) wait on enricher 0.15.
 - **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
 - **october is off 2026-12-28 and 12-29, 07:50 to about 12:00 CET** (planned power cuts; october-mx/sysadmin, 655012377): no run may reach into those hours.
-- **Machine facts:** a seat's login on whale is `whale-seats` (plain `whale` hangs). october runs at load 150 to 250 and `/data` there is slow:
+- **Machine facts:** a seat's login on whale is `whale-seats` (plain `whale` hangs). `/data` on october is slow:
   `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`. Main's `.venv` is empty (cause not found): `release-tail.py publish` runs with
   `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.43.5 PYTHONPATH=src`; run main's tests with that venv too.
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any Ensembl pull**
