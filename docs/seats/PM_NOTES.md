@@ -79,7 +79,11 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
-- **State 2026-12-26, 01:35 CET.** 0.44.0 deployed: both boxes moved 00:02 CET on the person's "move both now" (D15,
+- **State 2026-12-26, 20:10 CET.** Session restarted ~19:59 CET. 0.44.1 live on both boxes (0.14.2), checked 20:09 (44f71c2).
+  0.45 preview note at 55783fd/a412900 sent by correspondence; D8: just-dna-lite blocks nothing, jmc's probe on compiler
+  0.15 owed (triage when it comes). Upstream 0.15 not cut (origin/0.15 4f2995ab); at its cut: docs/integration-ledger/0_15.md
+  and the 0.45 section re-read against the released note. Upstream RM730 (`<DEL:n>`) and RM700 are known limits in the note.
+- **State 2026-12-26, 01:35 CET (superseded).** 0.44.0 deployed: both boxes moved 00:02 CET on the person's "move both now" (D15,
   cdff744), sweeps done 01:28 (68/68, 35/35, none refused); both read 0.44.0 / format 0.14.0 as of 01:33 (ledger, roadmap).
   D16 (ea5dc13): every minor deploys right after PyPI, polygon first, with its sweep; no 03:00 slot, no desk item; the
   lead's priming says so. Upstream v0.14.2 (RM643) goes into 0.44.1's lock (ETA today, a day early; cut 4b4533b, in its
