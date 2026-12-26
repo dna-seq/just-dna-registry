@@ -35,6 +35,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **A lane can be asked by an ontology trait** (upstream RM692): `efo_traits` is a key of the GWAS Catalog's `associations`, matched on each id inside the
   cell, `EFO:0004611` and `EFO_0004611` alike. Where upstream reads a cell by a rule of its own, that rule is what runs here too, never an exact match that
   would answer nothing. `compares.gene_id` on GTEx now says upstream's words.
+- **`sv_extents.csv` is kept, hashed and served** (upstream RM688): how exactly a paper placed a structural variant. It is authored, so it is part of the
+  `content_signature`. It states no claim of its own, and the variant catalogue does not read it.
 - **`registry revalidate --recompile-check` reads on past a version whose enrichment is refused**, and names the refusal as what blocks it.
   It ended the whole run there.
 
