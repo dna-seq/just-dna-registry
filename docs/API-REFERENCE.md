@@ -1595,7 +1595,8 @@ constraint under CC0, CC BY or public domain), or no terms stated (`mane` and `a
 says redistribution was never established). It is never "unrestricted" and never "no licence": a CC BY
 lane's attribution duty holds although `terms` is `null`. **The licence itself is `licence` since 0.44**: a list with
 each source's terms record (a lane joined over two sources has two), or `[]` with upstream's reason in
-`licence_reason`. For Ensembl it is the core's; a group of its snapshot can carry terms of its own. The
+`licence_reason`. For Ensembl it is the core's, whose rows are the ones served; on `GET /caches` each optional
+column group this server holds follows with its own terms and its name in `group` (0.44.1), since CADD's are non-commercial. The
 terms bind what a caller does with the rows; honouring them is the caller's. An older server omits both
 keys. (The ruling is requirement 2 of the 0.30 section of ROADMAP.md.)
 

@@ -2064,8 +2064,9 @@ class CacheLaneStatus(BaseModel):
         description=(
             "Each source's terms this lane is read under (0.44): `source`, `license`, `license_url`, `attribution`, `notice` "
             "and the three axes, as the enricher states them. A derived lane carries every source it joins. `[]` has "
-            "its reason in `licence_reason`; `null` means the server predates the field. Ensembl's is its core's: a "
-            "group of its snapshot can carry terms of its own"
+            "its reason in `licence_reason`; `null` means the server predates the field. Ensembl's is its core's, "
+            "and on `/caches` each optional column group this server holds follows with its own terms and its name in "
+            "`group` (0.44.1)"
         ),
     )
     licence_reason: str | None = Field(

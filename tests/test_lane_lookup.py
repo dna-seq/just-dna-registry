@@ -442,7 +442,6 @@ def test_a_numeric_rs_column_is_asked_by_rsid(tmp_path, monkeypatch) -> None:
     for spelled in ("rs332", "RS332", "332", 332):
         found = lanes.lookup("dbsnp_history", "merged", {"rsid": [spelled]}, Settings())
         assert [r["target"] for r in found.rows] == [121909001], spelled
-        assert found.compares == {"rsid": lanes.RS_COMPARE}
     assert lanes.lookup("dbsnp_history", "merged", {"rsid": ["rs1"]}, Settings()).rows == []
     for bad in ("i5000", "rs", "rs12x", "9" * 30):
         with pytest.raises(lanes.LaneLookupError) as refused:

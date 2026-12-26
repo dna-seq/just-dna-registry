@@ -189,6 +189,8 @@ def test_valid_spec_reports_its_stats(tmp_path: Path) -> None:
     assert set(body["stats"]["genes"]) == {"CYP2C19"}
     assert set(body["stats"]["categories"]) == {"cyp2c19"}
     assert body["stats"]["variant_count"] == 1
+    # Upstream RM678 names every file it neither reads nor carries; nothing this server writes may be among them.
+    assert not [line for line in body["info"] if line.startswith("Files not carried")], body["info"]
 
 
 def test_an_invalid_spec_is_a_200_with_findings(tmp_path: Path) -> None:

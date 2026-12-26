@@ -6,6 +6,26 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.44.1] — unreleased
+
+**Client surface:** unchanged.
+
+- **A server that does not hold the Ensembl lane answers it from the hub again.** The published snapshot keeps optional column groups
+  (`groups/cadd/` and six more) under the core's own file names. `POST /lanes/ensembl/homo_sapiens` read all 200 files as one table and
+  failed on a missing `start`; so would a server that had pulled a group. A group is no table now: it carries no key a lookup takes.
+- **`GET /caches` states the terms of each Ensembl column group a server holds** (upstream RM437, RM583): after the core's, one `licence`
+  entry a group, its name in `group`. CADD's scores are non-commercial in a snapshot whose core refuses no use. Neither of our servers holds one.
+- **A lane keyed on a number says upstream's words for the compare** (upstream RM647): `compares.rsid` on `dbsnp_history` is now
+  the text the enricher declares. How a key is read has not changed.
+- **Upstream 0.14.2** in the lock; the floors stay `~=0.14.0`.
+  - `/validate`, `/check` and a refused publish may carry a new `info` line, *Files not carried into the artifact and not uploaded*
+    (RM678), naming each file the compiler neither reads nor carries. It speaks of the compiled artifact: `draft_rows.csv` is named there and
+    is still stored with the version, which our own line beside it says.
+  - `/check?pgx=true` compares ClinPGx genotypes allele by allele (RM712). It compared sorted letters, so `CTC/TTT` met `CTT/CTT`.
+  - `/validate` no longer says a selector matches nothing when the row it names was refused (RM681).
+- **No sweep.** Upstream corrects `resolution.csv` (RM643, low severity), so `registry upgrade` now plans to re-derive nearly every module.
+  Leave that for 0.45, whose sweep re-derives them anyway: one PATCH a module, not two.
+
 ## [0.44.0] — 2026-12-25
 
 **Client surface:** `list_modules` gains `species=`, `derived` gains `study=`, `draft` gains `trait=`, `include_flank=`, `max_p=` and
