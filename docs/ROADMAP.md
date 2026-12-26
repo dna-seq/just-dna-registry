@@ -1562,7 +1562,7 @@ on a preview branch now and moved to the released floors at upstream's cut (D5).
 inbox holds from just-dna-lite. Sized by the pm on 2026-12-24 from that page; where `INTEGRATION_0_14` differs, it wins
 and this list is corrected.
 
-**State (roadmap-check, the pm, 2026-12-25): published** as 0.44.0 (tag `v0.44.0`, merge 322ca13). Both servers move at **03:00 CET on 2026-12-26** (desk #1315, D10), then the sweeps; item 13 is what is left. **State (the lead, 2026-12-24)**: every item is built on branch `0.44`. Items 4 to 9 are built against upstream's branches before the
+**State (the pm, 2026-12-26): deployed** as 0.44.0 (tag `v0.44.0`, merge 322ca13): both servers moved at 00:02 CET on 2026-12-26 on the person's word (D15), the sweeps ended at 01:28 CET (68 of 68, 35 of 35, none refused), and both read registry 0.44.0 / format 0.14.0 as of 01:33 CET. Item 13 is what is left. **State (the lead, 2026-12-24)**: every item is built on branch `0.44`. Items 4 to 9 are built against upstream's branches before the
 merge, combined by us as `dc78b953`: `rm667` 085cba59 (its conflicts with the rest resolved by us, as a union of both sides), `rm665` 3b0444aa, `rm642` 28d5fc30,
 `rm625` d4f7eddc, `rm668` 6f46dbf5, `rm672` d865639d, `rm533` 237bf204, `rm609` 8b5737a2, `pgs` 7967e8c8, on `rm652`'s 5cce8eb7. When one lands, diff its tip
 here against `origin/0.14` before trusting what was built on it.
@@ -1671,7 +1671,7 @@ holding the cut).
   a 0.13 lane. Measured in the code at 026db77: a 0.13 `RegistryClient` against a 0.14 server still lists and reads cards
   and version lists, but `download`, `is_published`, `validate`, `check`, `draft`, `derived`, `publish` and
   `import_module` refuse, an exact version included, and the HF store refuses the same way. What shortens the window
-  for just-dna-lite: the deploy time (the first 03:00 CET after the minor's desk item) is given to them as an ETA when
+  for just-dna-lite: the deploy time (the first 03:00 CET after the minor's desk item; since D16, right after PyPI serves the minor) is given to them as an ETA when
   the item lands. Asked by just-dna-lite through the embassy and answered so on 2026-12-24.
 
 ## 0.45: adopting upstream 0.15 (placed by the pm, 2026-12-25, from the preview at 11806eca, D5 and D6)
@@ -1733,7 +1733,9 @@ moves none. Both are measured again before the sweep, since modules are publishe
     correct `diplotype_ambiguities`; nothing needs `rederive-signatures`. RM707 can make strict refuse a row only an
     off-primary placement hosted: `upgrade --dry-run --compile` on each box before the night. **Measure now**: stored
     `resolution.csv` rows on non-primary contigs (no discriminator arm sees them, and `resolution_off_primary` is not in
-    `CARRIED_WARNING_CODES`, so the summary would count it as actionable). RM285: `warm-caches` once the refreshed
+    `CARRIED_WARNING_CODES`, so the summary would count it as actionable). Upstream v0.14.2's RM643 re-derives every
+    module with a non-authored `resolution.csv` row; 0.44.1 takes it into the lock with no sweep, so this sweep carries
+    that re-derivation too, one PATCH per module, not two (the lead, 2026-12-26). RM285: `warm-caches` once the refreshed
     `mitomap` is published. RM695's remedy is the author's.
 11. **D4**: `docs/INTEGRATION_0_45.md` (preview to just-dna-lite and just-module-creator by correspondence, as 0.44's) and
     UPGRADE.md: readers first, the rehearsal, the mitomap pull, the cpic draft under `unstated`, RM710 (resolvers no longer
