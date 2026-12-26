@@ -39,7 +39,7 @@ console's `static/app.js`. Default dist folder: `$TMPDIR/just-dna-registry-dist-
 the main checkout's `.env` by python-dotenv and handed over in the environment, never printed; it needs the
 project's environment (`uv run --no-sync python`). A box already running X is skipped. After each move `/health`
 must name X, or production is not touched. A move to another major is refused (the person's); another minor needs
-`--minor`, given only once its desk item's default came (deploy rules, 2026-12-14).
+`--minor`, so that a minor is moved on purpose, with its catalog sweep after it (docs/DECISIONS.md D16).
 
 `pre` runs before a publish is asked of the person: it reads PyPI's status page and says whether uploads look
 paused or degraded (2026-12-07: PyPI had paused uploads and the person found out only by running the publish), and
@@ -648,7 +648,7 @@ def deploy(version: str, boxes: list[str], minor: bool) -> int:
             return 1
         if version_tuple(running)[1] != wanted[1] and not minor:
             print(
-                f"{box}: {running} -> {version} is another minor: --minor once its desk default came; nothing moved"
+                f"{box}: {running} -> {version} is another minor: pass --minor, and run its sweep after; nothing moved"
             )
             return 1
         token = tokens.get(key)
@@ -711,7 +711,7 @@ def main() -> int:
     p_dep.add_argument(
         "--box", choices=list(BOXES), action="append", help="one box (repeatable); default both"
     )
-    p_dep.add_argument("--minor", action="store_true", help="allow a move to another minor")
+    p_dep.add_argument("--minor", action="store_true", help="allow a move to another minor (as soon as PyPI serves it, D16; its sweep follows)")
     args = parser.parse_args()
     listed = git("worktree", "list", "--porcelain").splitlines()
     owner = borrowed_venv(ROOT, [Path(line.split(" ", 1)[1]) for line in listed if line.startswith("worktree ")])
