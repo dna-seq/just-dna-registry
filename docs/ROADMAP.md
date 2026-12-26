@@ -1727,6 +1727,9 @@ moves none. Both are measured again before the sweep, since modules are publishe
    passes no `run_seconds` or `stop`, so the defaults (3,600 s, 600 s a study) outlive `enrich_timeout_seconds` in the worker
    thread. Pass a limit at or under it and a `threading.Event` set on timeout; read `unread_reasons` by member, *cannot say*
    for an unknown one.
+   **Owed when upstream pushes it** (announced 2026-12-26, 655328154; not in `origin/0.15` at 4f2995ab): `SUMMARY_STATS_UNREAD_REASONS` gains `no_study` (a 404 on the
+   study record: mistyped or withdrawn) and `refused` (a 4xx a re-run will not change), each needing its remedy in `passes.UNREAD_REMEDY`. `tests/test_gwas_lane.py`
+   holds the two sets equal and goes red until then; a reader meanwhile gets the reason with no remedy beside it.
 7. **The Atlas client's absence (RM689/RM711).** `_atlas_client` (`lane_checks.py:195-207`) returning `None` now records
    `no_client`: return `ClientAbsence(skip="no_credential")` for a missing key and `skip="unreachable"` for `AtlasError`.
 8. **A bad compiler stamp reads the species off the assembly (RM696).** `tests/test_species.py:67,79` flips to

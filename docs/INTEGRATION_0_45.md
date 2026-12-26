@@ -81,8 +81,10 @@ Filled at the release.
 ## 5. Known limits
 
 - **A strict publish refuses a deletion that states both its rsID and a symbolic allele** (`rs1667266283` with `<DEL:926>`): `rsid_coordinate_disagrees`.
-  Upstream has it as RM730. Leave out the rsID or write the deletion's bases.
+  Upstream's fix (RM730) is announced for the 0.15 cut, for a deletion of the length its table names; one of another length stays refused. Until then leave
+  out the rsID or write the deletion's bases.
 - After a species pass (`enrichment.species_link: asked`), an rsID left unresolved because the assembly's reference base disagrees is not told apart
-  from one with no position: upstream says it in the server's log alone (RM700).
+  from one with no position: upstream says it in the server's log alone (RM700); a result field
+  that names the reason is planned for its 0.16 (RM731).
 - After this release's sweep a module may have moved one PATCH with no change of its author's: placements off the primary chromosomes are gone
   from its `weights.parquet` (upstream RM707), or its `resolution.csv` was read again (RM643). `content_signature` does not move.
