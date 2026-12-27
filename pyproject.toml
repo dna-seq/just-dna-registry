@@ -204,7 +204,6 @@ server = [
     "pydantic>=2.13.4",
     "pydantic-settings>=2.7.0",
     "python-multipart>=0.0.9",
-    "eliot>=1.17.5",
     "huggingface-hub>=0.34.0",
     "pyjwt>=2.10.0",
     "pyyaml>=6.0.2",

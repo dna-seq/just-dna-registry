@@ -575,7 +575,7 @@ class Settings(BaseSettings):
     jwt_ttl_seconds: int = 86400
 
     # Observability. `debug` turns on verbose structured logging to stdout (request tracing +
-    # Eliot publish/import step logs + third-party DEBUG). Off = `log_level` (default INFO).
+    # publish/import step logs + third-party DEBUG). Off = `log_level` (default INFO).
     # ── Console (0.23) ────────────────────────────────────────────────────────────────────────────
     #: Serve the browser console at `/ui/` (and redirect `/` there). It is a static page over the
     #: same API this process serves — no extra dependency, no extra route in the OpenAPI schema —

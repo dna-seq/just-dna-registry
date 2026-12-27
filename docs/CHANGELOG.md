@@ -6,6 +6,15 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+**Client surface:** unchanged.
+
+- **The publish and import steps are written by the standard logger**, and `eliot` is no longer a dependency (with it go `boltons`, `pyrsistent` and
+  `zope-interface`). Under `REGISTRY_DEBUG` the lines are the same kind of JSON, now from the logger `just_dna_registry.steps`: `task_uuid`,
+  `action_type`, `action_status` and `message_type` keep their names, and one request's lines still share one `task_uuid`. `task_level` and
+  Eliot's own `timestamp` are gone; the log line carries the time.
+
 ## [0.45.0] — 2026-12-27
 
 **Client surface:** new `hint_eqtl`; `publish` and `import_module` answer with `publish_notes` beside the manifest; every existing call is unchanged.

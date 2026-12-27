@@ -2822,7 +2822,6 @@ condition is ETA none and asked of its owner.
   again, because it is a promise to keep across package releases and nobody has asked since S2:
   `grep -n -i -E 'contract (v1|version)' docs/CONSUMER_SUGGESTIONS.md docs/CONSUMER_SUGGESTIONS_HISTORY.md` finds
   only S2 itself and S3, which is about `/version` (run 2026-12-16).
-- **Retire Eliot → stdlib `logging`.** (Carried over; still pending.) (owner: lead, assigned by the pm's roadmap-check 2026-12-25; **ETA 2027-01-15**)
 - **Redis-backed limiter *and* concurrency gate.** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; **parked** until one box runs a second `registry serve` process, `pgrep -fa "registry serve"` on the box showing one per port today, checked at the pm's daily pass) Both are process-local today, so with two replicas
   every limit is 2× — and gnomAD pacing in particular does not survive horizontal scaling without a
   shared gate. The gate is the newer half of that problem and the easier one to forget.
@@ -2945,12 +2944,8 @@ condition is ETA none and asked of its owner.
 
 ## Superseded (post-0.10)
 
-- **Retire Eliot → stdlib `logging`.** Rewire the Eliot usage — `start_action` in
-  `services/publish.py` and the Eliot→stdlib bridge in `logging_setup.py` — onto the standard-library
-  `logging` system logger, and drop the `eliot` dependency from `pyproject.toml`. The
-  `just-dna-format` packages already use only stdlib `logging`; this aligns the registry with them
-  and with the CLAUDE.md logging standard. (Was bundled with the format-0.3 adoption; that shipped in
-  0.7 without touching logging, so this is now a standalone task.)
+- ~~Retire Eliot → stdlib `logging`.~~ **Done in 0.45.1**: `steps.py` writes the publish and import steps, and the
+  dependency is gone.
 
 ---
 

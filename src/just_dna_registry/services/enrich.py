@@ -72,6 +72,7 @@ from just_dna_registry.models.api import (
 )
 from just_dna_registry.services.reference import reference_state
 from just_dna_registry.specfiles import SPEC_YAML
+from just_dna_registry.steps import Step
 from just_dna_registry.testdata import duplicate_scope_account
 from just_dna_registry.version import VersionInfo, installed_enricher, schema_gap_advisory
 
@@ -1591,7 +1592,7 @@ def enrich_spec(
     spec_dir: Path,
     settings: Settings,
     *,
-    action: Any | None = None,
+    action: Step | None = None,
     rederive: bool = False,
     fill: Collection[str] | None = None,
     offline: bool | None = None,

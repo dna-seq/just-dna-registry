@@ -34,7 +34,6 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 import yaml
-from eliot import start_action
 from just_dna_compiler.compiler import (
     compile_module,
     content_signature,
@@ -84,6 +83,7 @@ from just_dna_registry.specfiles import (
     carries_spec_content,
     plan_layout,
 )
+from just_dna_registry.steps import Step, start_step
 from just_dna_registry.storage.base import StorageBackend, version_key
 from just_dna_registry.stored_manifest import amend_manifest, manifest_file
 from just_dna_registry.testdata import (
@@ -632,8 +632,8 @@ def import_archive(
     still spending stop counting against occupancy. Same rule as `dry_run`.
     """
     try:
-        with start_action(
-            action_type="import_archive", namespace=namespace, name=name, version=version,
+        with start_step(
+            "import_archive", namespace=namespace, name=name, version=version,
             archive_bytes=len(archive),
         ) as action, tempfile.TemporaryDirectory() as tmp:
             extracted = Path(tmp) / "extracted"
@@ -723,8 +723,8 @@ def _finalize(
     fill) is kept under `keep_as` as `held.REHEARSED`, so the `--apply` after it publishes that spec rather than
     deriving it again; a refusal is kept as a publish's is.
     """
-    with start_action(
-        action_type="publish_finalize", namespace=namespace, name=name, version=version
+    with start_step(
+        "publish_finalize", namespace=namespace, name=name, version=version
     ) as action:
         # Layout and `module:` block, in that order, before anything reads the spec — so validation,
         # the signature and the carry-forward into storage all see one canonical flat directory, and
@@ -1115,7 +1115,7 @@ def _finalize(
 
 
 def _reject_duplicate_content(
-    repo: Repository, spec_dir: Path, namespace: str, name: str, action: Any,
+    repo: Repository, spec_dir: Path, namespace: str, name: str, action: Step,
     *, scope_account: int | None = None,
 ) -> str:
     """Refuse a republish of data already listed under a *different* `(namespace, name)`.
