@@ -1,8 +1,6 @@
 # Integrating registry 0.45 — what changes against 0.44
 
-**A draft, for building a preview branch on.** Everything planned is in it; it is complete at the release, where § 4 will say what
-changed since this text. If upstream's 0.15 is not out by 2027-01-03, our own items (`publish_notes`, `hint_eqtl`, `partial_reason`) ship as 0.45 and
-the rest of this page becomes 0.46's, so pin a preview to the commit and not to the number. Built on upstream's `0.15` branch at b719156f, whose packages are not on PyPI. For **just-dna-lite**,
+**Complete for 0.45.0.** § 4 says what changed since the preview. Built on upstream's 0.15.0, all three packages from PyPI. For **just-dna-lite**,
 **just-module-creator** and anyone else who calls the REST API or `RegistryClient`. Upstream's own list is their
 `docs/INTEGRATION_0_15.md`; this page names an item of theirs only where it changes an answer of ours.
 
@@ -19,6 +17,8 @@ the rest of this page becomes 0.46's, so pin a preview to the commit and not to 
 - **If you branch on a pass's `status` in `/derived`'s `check.json`**, `gwas-summary-stats` now answers `unavailable` (re-run) or `retired`
   (re-running will not help) where every study failed for that one reason. Both were `failed`.
 - **If you wrote CPIC as a source that forbids a sale, change that** (§ 2).
+- **If you publish a structural variant with your own `resolution.csv` written by enricher 0.14.4**, run `just-dna-enricher enrich --rederive` on it once
+  (upstream RM747): its verdict on a symbolic deletion did not name the allele it judged, and a strict publish refuses it.
 
 ## 2. New in answers you already read
 
@@ -52,7 +52,7 @@ the rest of this page becomes 0.46's, so pin a preview to the commit and not to 
   `compares.gene_id` on `gtex_eqtl` keeps its meaning and is worded by upstream now: show it, do not compare it.
 - **`gwas-summary-stats` ends with your request** and runs after every other pass. A study it had no time for says so in the pass's `detail`: ask for fewer at once.
 - **`/check?variant_impact=true`**: an allele the Atlas could not be asked about reads `no_credential` (the server has no key) or `unreachable`, where both
-  read `no_client`. On the preview's packages the allele still reads `no_client` and `warnings` has the cause (upstream RM727, merged since).
+  read `no_client`.
 - **`errors_summary` can say `not_utf8` or `csv_malformed`** (upstream RM693) for a table nobody can decode or parse. A file that is not UTF-8 answered a bare
   `500` on `/validate`, `/check` and `/derived`.
 - **Three checks 0.44's note asked you to make by hand:**
@@ -80,13 +80,24 @@ the rest of this page becomes 0.46's, so pin a preview to the commit and not to 
 
 ## 4. What changed since the preview
 
-Filled at the release.
+The preview was this page at 01f971f, on upstream's branch at b719156f.
+
+- **The floor is upstream's 0.15.0 from PyPI.** Their code did not change after 0d3078e2, which our full suite had passed on.
+- **`/check?variant_impact=true`** says `no_credential` or `unreachable` on the allele itself (upstream RM727), where the preview's packages said it only in `warnings`.
+- **A symbolic deletion's verdict is bound to its allele** (upstream RM747): new in § 1.
+- **`gwas-summary-stats`** tells a study the host timed out on, or a range it would not serve, apart from a withdrawn one (upstream's second review round).
+- **CPIC's phenytoin defect** (upstream RM754): new in § 5.
+- `GET /admin/runs/{id}` carries `seconds` and `drift_to_read` per module. Site admins only.
 
 ## 5. Known limits
 
-- **A strict publish refuses a deletion that states both its rsID and a symbolic allele** (`rs1667266283` with `<DEL:926>`): `rsid_coordinate_disagrees`.
-  Upstream's fix (RM730) is in its 0.14.4 and reaches this server with 0.45, for a deletion of the length its table names; one of another length stays refused. Until then leave
-  out the rsID or write the deletion's bases.
+- **Draft no phenytoin or fosphenytoin row from CPIC until 0.45.1, and check any you hold** (upstream RM754). CPIC gives this advice by *CYP2C9* and *HLA-B*
+  together. `/drafts?source=cpic` reads it as *CYP2C9* alone: it writes "No adjustments needed" and drops "do not use" for carriers of
+  HLA-B\*15:02. The published snapshot has the same rows. Upstream fixes it in its 0.15.1, which 0.45.1 takes.
+- **A live CPIC lookup fails for 73 of its 109 drugs** (upstream RM753): CPIC changed the shape of an answer. The snapshot still answers, so ask with
+  `offline=true`. Fixed in the same release.
+- **A strict publish accepts a deletion that states both its rsID and a symbolic allele** (`rs1667266283` with `<DEL:926>`) where the length is the one its table names (upstream
+  RM730); 0.44 refused every one. One of another length is still `rsid_coordinate_disagrees`: leave out the rsID or write the deletion's bases.
 - After a species pass (`enrichment.species_link: asked`), an rsID left unresolved because the assembly's reference base disagrees is not told apart
   from one with no position: upstream says it in the server's log alone (RM700); a result field
   that names the reason is planned for its 0.16 (RM731).

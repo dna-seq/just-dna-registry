@@ -1,6 +1,6 @@
 # Contract upgrades & the stale-module procedure
 
-## 0.45 — format 0.15 (operator note, a draft — one lane, one sweep per box; not run yet)
+## 0.45 — format 0.15 (operator note — one lane, one sweep per box; not run yet)
 
 A coordinated cut: all three tiers at 0.15.0. A 0.14 reader refuses 0.15 output, so readers first: both boxes move, and clients can, before anything
 is compiled with it. The release and its sweep run together, polygon first (`docs/DECISIONS.md` D16). On the box, from its deployment

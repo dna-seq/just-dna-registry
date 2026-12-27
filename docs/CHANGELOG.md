@@ -6,7 +6,7 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
-## [0.45.0] — unreleased
+## [0.45.0] — 2026-12-27
 
 **Client surface:** new `hint_eqtl`; `publish` and `import_module` answer with `publish_notes` beside the manifest; every existing call is unchanged.
 
@@ -26,7 +26,10 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   caller's format, a module not known to be human apart. It is about bytes: a reader picks the newest version its own format validates. Nothing changed in the answers.
 - **A sweep records how long each module took.** `GET /admin/runs/{id}` carries `seconds` per module, `null` for one decided without a re-publish and
   in every earlier sweep. `drift_to_read`, kept in the run's record since 0.31.1, now reaches the answer; the response model dropped it.
-
+- **Format 0.15.0 on all three tiers.** A 0.14 client and a 0.45 server refuse each other: move both. What to change is in
+  [INTEGRATION_0_45.md](INTEGRATION_0_45.md), and the operator's steps, a sweep among them, in [UPGRADE.md](UPGRADE.md).
+- **Known defect: `/drafts?source=cpic` writes wrong phenytoin and fosphenytoin advice** (upstream RM754, in every release until now). It drops "do not use" for carriers
+  of HLA-B\*15:02. Draft none until 0.45.1, which takes upstream's fix. Production holds none; the polygon holds one test module.
 - **An animal's assembly with no `species` stated is refused, with the line to add** (upstream RM706): `422 species_unstated` from a publish, `/check`,
   `/derived` and `/drafts`; the last three are refused before anything is charged. 0.44 let such a module through and noted that every answer in it was about
   humans; that note is gone. `/validate` says it with `would_publish_module_level: false`. `species_to_state` names the taxon of the module's `genome_build`. A module that states another organism is
