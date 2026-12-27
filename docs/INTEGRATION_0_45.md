@@ -22,6 +22,10 @@ the rest of this page becomes 0.46's, so pin a preview to the commit and not to 
 
 ## 2. New in answers you already read
 
+- **An app on an older format may go on reading what is published** (just-dna-lite's #68). A module's card, version list, manifest, logs, files and download are never
+  refused over the caller's format, a module not known to be human apart (`409 client_format_too_old` below format 0.14), and each file is served as stored. The
+  promise is about bytes: a newer version may not parse on your format, so walk `versions` down to the first one that validates. Construct
+  `RegistryClient(url, check_version=False)` for it; the same switch reaches a HuggingFace `store=`. Every other call still needs one format minor on both sides.
 - **`publish_notes`** on the answer of a publish and an import: what the server rewrote in the spec, what the enrichment found, and each check that
   did not run, with why. `null` is not known: an older server, or an answer the client recovered after a lost connection. It is not
   part of the manifest: `RegistryClient` leaves it out when you dump the answer. If you call the API without the client, take the key
