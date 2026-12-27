@@ -26,7 +26,7 @@ registry upgrade --apply
 
 Run on the polygon on 2026-12-27, all but the rehearsal, which ran on a copy first: the lanes in a minute and a half, then 67 of 67 modules in 18 minutes,
 the slowest 3.7. None refused; no closure, signature or variant count moved (`scripts/sweep-check.py polygon`). `/hint/eqtl` gave each `state` on real rows.
-`--verify` was run there without the `--lane` options, which checks only the default lanes; the form above is unrun.
+`--verify` found every pulled file equal to the hub's; `mitomap_miss` reads `cannot_say`, being built on the box. Without `--lane` it checks the default lanes only.
 **Production waits**: just-dna-lite 0.3.27, public since that day, reads format 0.14 only (desk #1379).
 
 ## 0.44 — format 0.14 (operator note — one lane, one projection, one sweep per box; run on 2026-12-26)
