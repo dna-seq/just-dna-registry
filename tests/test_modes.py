@@ -152,7 +152,9 @@ def test_the_default_is_still_a_refusal_and_the_message_names_the_way_through(
     assert "allow_test_data=true" in " ".join(refused.json()["detail"]["errors"])
 
 
-def test_prod_accepts_a_test_namespace_publish_when_asked_explicitly(tmp_path: Path) -> None:
+def test_prod_accepts_a_test_namespace_publish_when_asked_explicitly(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
     prod = _client(tmp_path, "prod")
     resp = prod.post(
         "/api/v1/modules/test-sandbox/burner/versions",
@@ -161,6 +163,12 @@ def test_prod_accepts_a_test_namespace_publish_when_asked_explicitly(tmp_path: P
         headers=_AUTH,
     )
     assert resp.status_code == 201, resp.text
+    # Production now holds test-prefixed data, so the answer and the server's log both say so, at the default log level.
+    # Read off stdout, where `create_app` puts the log.
+    notes = " ".join(resp.json()["publish_notes"])
+    assert "allow_test_data=true" in notes and "purge-test-data" in notes
+    logged = [line for line in capsys.readouterr().out.splitlines() if "registry.publish" in line]
+    assert len(logged) == 1 and "WARNING" in logged[0] and "test-sandbox/burner@1.0.0" in logged[0]
 
 
 def test_prod_accepts_a_test_prefixed_module_name_when_asked_explicitly(tmp_path: Path) -> None:

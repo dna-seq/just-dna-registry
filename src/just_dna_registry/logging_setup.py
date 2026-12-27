@@ -1,21 +1,16 @@
 """
 Logging configuration. `REGISTRY_DEBUG=true` turns everything up to DEBUG on stdout so a live
 server's console/journal shows exactly what happened — request tracing, the compiler/duckdb/uvicorn
-internals, and the Eliot-structured publish/import steps.
-
-Eliot messages (the app's structured action logs) are bridged into stdlib logging at DEBUG level,
-so they surface only when debug is on and share one stdout stream with everything else.
+internals, and the publish/import steps (`steps.py`, one JSON line each at DEBUG).
 """
 
 import copy
-import json
 import logging
 import re
 import sys
 from logging.handlers import RotatingFileHandler
 from typing import Any
 
-from eliot import add_destinations
 from uvicorn.config import LOGGING_CONFIG
 
 from just_dna_registry.config import Settings
@@ -27,8 +22,6 @@ NOISY_LOGGERS: tuple[str, ...] = (
     "httpx2", "httpcore2",
     "huggingface_hub", "urllib3", "asyncio",
 )
-
-_eliot_wired = False
 
 #: One line format for the terminal, the server's log file and a run's log.
 LOG_FORMAT = "%(asctime)s %(levelname)-7s %(name)s | %(message)s"
@@ -86,11 +79,6 @@ def uvicorn_log_config(settings: Settings) -> dict[str, Any]:
     return config
 
 
-def _eliot_to_stdlib(message: dict) -> None:
-    """Forward each Eliot message to the `eliot` stdlib logger as a JSON line (DEBUG)."""
-    logging.getLogger("eliot").debug(json.dumps(message, default=str))
-
-
 def configure_logging(settings: Settings) -> None:
     """Configure stdout logging from settings. Safe to call repeatedly (tests re-create the app)."""
     level = (
@@ -106,10 +94,5 @@ def configure_logging(settings: Settings) -> None:
     logging.basicConfig(level=level, handlers=handlers, force=True)
     for name in NOISY_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)
-
-    global _eliot_wired
-    if not _eliot_wired:
-        add_destinations(_eliot_to_stdlib)
-        _eliot_wired = True
 
     logging.getLogger("registry").debug("logging configured (debug=%s)", settings.debug)

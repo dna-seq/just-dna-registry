@@ -34,7 +34,6 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 import yaml
-from eliot import start_action
 from just_dna_compiler.compiler import (
     compile_module,
     content_signature,
@@ -84,6 +83,7 @@ from just_dna_registry.specfiles import (
     carries_spec_content,
     plan_layout,
 )
+from just_dna_registry.steps import Step, start_step
 from just_dna_registry.storage.base import StorageBackend, version_key
 from just_dna_registry.stored_manifest import amend_manifest, manifest_file
 from just_dna_registry.testdata import (
@@ -217,6 +217,7 @@ def normalize_module_block(spec_dir: Path) -> list[str]:
 #: timeout, and a second replica would need the same exclusion from the database rather than from here.
 _COMMIT_LOCK = threading.Lock()
 _claims_log = logging.getLogger("registry.claims")
+_publish_log = logging.getLogger("registry.publish")
 
 
 class PublishError(Exception):
@@ -632,8 +633,8 @@ def import_archive(
     still spending stop counting against occupancy. Same rule as `dry_run`.
     """
     try:
-        with start_action(
-            action_type="import_archive", namespace=namespace, name=name, version=version,
+        with start_step(
+            "import_archive", namespace=namespace, name=name, version=version,
             archive_bytes=len(archive),
         ) as action, tempfile.TemporaryDirectory() as tmp:
             extracted = Path(tmp) / "extracted"
@@ -723,8 +724,8 @@ def _finalize(
     fill) is kept under `keep_as` as `held.REHEARSED`, so the `--apply` after it publishes that spec rather than
     deriving it again; a refusal is kept as a publish's is.
     """
-    with start_action(
-        action_type="publish_finalize", namespace=namespace, name=name, version=version
+    with start_step(
+        "publish_finalize", namespace=namespace, name=name, version=version
     ) as action:
         # Layout and `module:` block, in that order, before anything reads the spec — so validation,
         # the signature and the carry-forward into storage all see one canonical flat directory, and
@@ -772,17 +773,18 @@ def _finalize(
         # mistyped namespace puts test data in the production catalog, where the version number and
         # the `content_hash` are spent and only a purge frees them. Asking for it explicitly is
         # cheap; discovering it afterwards is not.
+        overridden: list[str] = []
         refusal = test_data_refusal(namespace, name, settings)
         if refusal is not None:
             if not allow_test_data:
                 action.log(message_type="test_data_on_prod", namespace=namespace, name=name)
                 raise PublishError("test_data_on_prod", errors=[f"{refusal} {override_hint()}"])
-            # Logged rather than only returned: production is now holding test-prefixed data, and
-            # that should be findable later by someone reading logs, not only by whoever passed it.
-            action.log(
-                message_type="test_data_on_prod_allowed", namespace=namespace, name=name,
-                warning=accepted_anyway(refusal),
-            )
+            overridden.append(accepted_anyway(refusal))
+            action.log(message_type="test_data_on_prod_allowed", warning=overridden[0])
+            # At WARNING as well (0.45.1): the step above is DEBUG, so a production log never held it. Only for a
+            # request: a sweep re-publishes a name already admitted, and nobody asked for it there.
+            if active_run() is None:
+                _publish_log.warning("%s/%s@%s: %s", namespace, name, version, overridden[0])
 
         # Dedup before the compile, not after. The signature is a hash of the authored rows — no
         # reference, no parquet build — so it is cheap and available now, and rejecting here saves a
@@ -1109,13 +1111,13 @@ def _finalize(
                 # What a refusal says beside its errors, on the publish that passed (0.45). The compile's own warnings
                 # are left out because the manifest carries them. The route takes this box's paths out of them.
                 notes_out.extend(
-                    [*normalization.warnings, *enriched.notes, *normalization.info, *validation.info]
+                    [*overridden, *normalization.warnings, *enriched.notes, *normalization.info, *validation.info]
                 )
             return manifest
 
 
 def _reject_duplicate_content(
-    repo: Repository, spec_dir: Path, namespace: str, name: str, action: Any,
+    repo: Repository, spec_dir: Path, namespace: str, name: str, action: Step,
     *, scope_account: int | None = None,
 ) -> str:
     """Refuse a republish of data already listed under a *different* `(namespace, name)`.

@@ -541,7 +541,7 @@ def test_the_dry_run_reports_exactly_what_the_publish_rewrites(
         headers={"Authorization": f"Bearer {api_key}"},
     )
     assert resp.status_code == 201, resp.text
-    # The publish emits its notes into the eliot log, not the manifest, so the observable proof that
+    # The publish emits its notes into the step log, not the manifest, so the observable proof that
     # it did the same work is the outcome: prose on the card, table compiled from the root.
     assert client.get("/api/v1/modules/just-dna-seq/cardio").json()["readme"] == "# prose\n"
     assert client.get(f"{_BASE}/files/sources.parquet").status_code == 200

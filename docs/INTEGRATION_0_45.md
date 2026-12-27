@@ -62,9 +62,13 @@
   - `gwas_summary_stats.csv` no longer gains a row for a mirrored insertion or deletion (upstream RM695). A table filled on 0.44 may hold one, and
     running the pass again keeps it: delete the file, then run `passes=gwas-summary-stats`.
 - **A module compiled by a compiler whose version nobody can read** takes its `species` from its `genome_build` (upstream RM696); it was *cannot say*.
-- **`compilation.diplotype_ambiguities`** in the manifest lists a pair only where the two state a different `phenotype`, `direction`, `clin_sig`,
-  `response` or `recommendation_strength` for a context both carry (upstream RM708, RM717). `conclusion` counts only where a row states no phenotype,
-  so the filter 0.44's note asked for is not needed on a module compiled on 0.15. A module keeps its old list until it is compiled again.
+- **`compilation.diplotype_ambiguities`** in the manifest compares two pairs by `phenotype`, `direction`, `clin_sig`, `response` and
+  `recommendation_strength`, context by context (upstream RM708, RM717). `conclusion` counts only where a row states no phenotype, so the filter 0.44's note
+  asked for is not needed on a module compiled on 0.15. An `open` group is compared only where both pairs state the context. **A `phase` or
+  `identical` group is listed too when one pair is silent about a context the other states**: withhold the call there. A module keeps its old list
+  until it is compiled again.
+- **23 more MITOMAP variants carry a rating**: `[VUS*]` reads `uncertain_significance` on `/lanes/mitomap`, where 0.44 withheld it, and
+  `/drafts?source=mitomap-miss` drafts such a variant (upstream RM285).
 
 ## 3. New to call
 
@@ -91,13 +95,17 @@ The preview was this page at 01f971f, on upstream's branch at b719156f.
 
 ## 5. Known limits
 
-- **Draft no phenytoin or fosphenytoin row from CPIC until 0.45.1, and check any you hold** (upstream RM754). CPIC gives this advice by *CYP2C9* and *HLA-B*
-  together. `/drafts?source=cpic` reads it as *CYP2C9* alone: it writes "No adjustments needed" and drops "do not use" for carriers of
-  HLA-B\*15:02. The published snapshot has the same rows. Upstream fixes it in its 0.15.1, which 0.45.1 takes.
-- **A live CPIC lookup fails for 73 of its 109 drugs** (upstream RM753): CPIC changed the shape of an answer. The snapshot still answers, so ask with
-  `offline=true`. Fixed in the same release.
+- **Fixed in 0.45.1: delete any phenytoin or fosphenytoin row drafted from CPIC before it** (upstream RM754). CPIC gives this advice by *CYP2C9* and
+  *HLA-B* together. `/drafts?source=cpic` read it as *CYP2C9* alone: it wrote "No adjustments needed" and dropped "do not use" for carriers of
+  HLA-B\*15:02. It now drafts none and says why in its warnings. A draft never removes a row you already hold, so delete those by hand.
+- **Fixed in 0.45.1: a live CPIC lookup failed for 73 of its 109 drugs** (upstream RM753), because CPIC changed the shape of an answer.
 - **A strict publish accepts a deletion that states both its rsID and a symbolic allele** (`rs1667266283` with `<DEL:926>`) where the length is the one its table names (upstream
   RM730); 0.44 refused every one. One of another length is still `rsid_coordinate_disagrees`: leave out the rsID or write the deletion's bases.
+- **Stating a module's species does not remove human facts already in it.** If a pass ran while an animal module still read as human, delete the derived
+  files it wrote (`gene_metrics.csv` among them; a strict compile publishes them), saving your own and the animal's placements in
+  `resolution.csv` first, then run the checks again. Deleting `verification.json` also drops the other checks and any closure. A refusal here does not name
+  those files.
+- **The warning on a `phase` or `identical` group says the rows conflict even where one pair is only silent** (upstream RM750, its 0.16). Read the two rows.
 - After a species pass (`enrichment.species_link: asked`), an rsID left unresolved because the assembly's reference base disagrees is not told apart
   from one with no position: upstream says it in the server's log alone (RM700); a result field
   that names the reason is planned for its 0.16 (RM731).
