@@ -19,8 +19,9 @@ registry upgrade --apply
 3. **The rehearsal comes before the sweep, on each box.** Upstream drops placements off the primary chromosomes (RM707), so a strict compile can refuse a
    row that only such a placement hosted, and an animal's assembly with no `species` is refused (RM706). On 2026-12-25 neither box
    held a case: 230 and 472 versions, all GRCh38 and no off-primary row in any latest table. Modules are published daily, so read the rehearsal.
-4. **The sweep** makes one PATCH per module and re-derives nearly every `resolution.csv` (upstream RM643 and RM601, in the lock since 0.44.1 and left for
-   this sweep). No signature moves, so `rederive-signatures` is not needed.
+4. **The sweep** makes one PATCH per module and re-derives nearly every `resolution.csv` (upstream RM643, in the lock since 0.44.1 and left for
+   this sweep; RM730; RM699, RM700, RM701 and RM747 in 0.15.0). No signature moves, so `rederive-signatures` is not needed. It never touches
+   `gwas_summary_stats.csv`: the author deletes that file and runs `passes=gwas-summary-stats` (RM695).
 5. **`.env` is still read by this service itself**, at start. Upstream's cache resolvers stopped exporting it (RM710), which matters only to a script
    of your own that imported them to get a credential.
 

@@ -200,6 +200,17 @@ def test_an_invalid_spec_is_a_200_with_findings(tmp_path: Path) -> None:
     assert body["errors"], body
 
 
+@pytest.mark.parametrize("route", ["validate", "check?offline=true"])
+def test_a_table_that_is_not_utf8_is_a_finding(tmp_path: Path, route: str) -> None:
+    """Upstream RM693: it was a bare 500 through 0.44, on the routes whose contract is to report."""
+    files = [*_parts()[:2], ("files", ("studies.csv", _STUDIES.replace("T,0.05", "Köln,0.05").encode("latin-1"), "text/csv"))]
+    resp = _app(tmp_path).post(f"/api/v1/modules/just-dna-seq/coronary/{route}", files=files, headers=_AUTH)
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    report = body if "errors_summary" in body else body["validation"]
+    assert report["valid"] is False and set(report["errors_summary"]) == {"not_utf8"}, report
+
+
 def test_strict_only_changes_severity(tmp_path: Path) -> None:
     """The compiler promises `strict` "changes severity only; it never adds or removes a finding".
 

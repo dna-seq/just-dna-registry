@@ -6,10 +6,14 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased]
+## [0.45.1] — unreleased
 
 **Client surface:** unchanged.
 
+- **A CPIC draft no longer writes phenytoin or fosphenytoin advice as *CYP2C9*'s alone** (upstream RM754, enricher 0.15.1). CPIC gives it by *CYP2C9* and
+  *HLA-B* together; the draft wrote "No adjustments needed" and dropped "do not use" for carriers of HLA-B\*15:02. It now writes no row for
+  either drug and names the partner gene. **Delete such a row if you hold one**: a draft only adds.
+- **Live CPIC lookups work again** (upstream RM753); 73 of its 109 drugs failed. Format and compiler stay at 0.15.0, and no sweep is needed.
 - **The publish and import steps are written by the standard logger**, and `eliot` is no longer a dependency (with it go `boltons`, `pyrsistent` and
   `zope-interface`). Under `REGISTRY_DEBUG` the lines are the same kind of JSON, now from the logger `just_dna_registry.steps`: `task_uuid`,
   `action_type`, `action_status` and `message_type` keep their names, and one request's lines still share one `task_uuid`. `task_level` and

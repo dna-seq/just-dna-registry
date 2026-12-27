@@ -1733,7 +1733,7 @@ moves none. Both are measured again before the sweep, since modules are publishe
 5. **CPIC's terms per table (RM721).** `lane_terms` (`lanes.py:153`) reports `cpic`'s lane-wide no-sale terms beside its
    CC0 curation tables: carry `terms_for_table` where the table is known, and `table_terms` on `/caches`. Publish needs
    nothing (the compiler's strictest-first verdict feeds `commercial_use`). `/drafts?source=cpic` under `unstated` now
-   withholds the allele definitions, said only as a warning: `produces` becomes conditional, and the note says so. Recheck
+   withholds the allele definitions, said only as a warning, and the note says so (`produces` stays as it is: nothing reads it at run time). Recheck
    after upstream's desk answer. **Built 2026-12-26**, and measured: `unstated` and `commercial` both draft the curation tables, where
    0.44 skipped or refused; `non_commercial` adds the definitions and the row `cpic_definitions`. `/check?pgx=true` follows the same terms.
 6. **gwas-summary-stats inside a request (RM691, our S273; unparks 0.44's second upstream wait).** `passes.py:517-521`
@@ -1790,6 +1790,7 @@ moves none. Both are measured again before the sweep, since modules are publishe
     with "draft no phenytoin or fosphenytoin row until 0.15.1"; 0.45 floors at 0.15.1 if it is out before the cut, else
     0.45.1 takes it at once and deploys under D16 (owner: lead); the sweep's check rescans for multi-gene CPIC rows.
     **Built** at the cut, 2026-12-27: the note's § 5 says it, and so does the changelog. 0.15.1 was not on PyPI, so 0.45.0 floors at 0.15.0 and 0.45.1 takes it.
+    **Fixed in 0.45.1**: the enricher floor is 0.15.1, and `tests/test_cpic_two_genes.py` drafts both drugs through the route.
 
 No new lane, producer or drafter (proxy coverage unchanged). **Questions for upstream**, through correspondence: (1) does
 0.15.0's `ReleaseRecord` declare RM707 and RM708/RM717 as `correction`, with which `requires` (no 0.15 record at 11806eca);

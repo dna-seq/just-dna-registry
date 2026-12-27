@@ -179,7 +179,7 @@ def _variant_impact(
         )
         if closed is not None and not offline:
             warnings.append(f"AlphaGenome's Atlas, which holds the exact score, was not asked: {closed}")
-    # The absence's own skip beside the per-variant reasons, which upstream writes `no_client` whatever the cause (RM727).
+    # The absence's own skip beside the per-variant reasons, which carry that same skip since enricher 0.15.0 (RM727).
     reasons = {reason for _, reason in result.unanswered} | {getattr(client, "skip", None) for client in supplied}
     return LaneAgreementCheck(
         release=result.dataset,

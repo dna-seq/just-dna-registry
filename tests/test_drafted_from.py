@@ -53,6 +53,17 @@ def test_a_publish_shows_the_drafted_legs_as_recorded(client: TestClient, repo: 
     assert _shown(client) == _DRAFTED
 
 
+def test_cpics_curation_and_its_definitions_keep_their_own_terms(client: TestClient, repo: Repository) -> None:
+    """Upstream RM721 split CPIC in two: the curation is CC0, the allele definitions forbid sale, and the stricter row decides."""
+    curation = b"source,layer,license,commercial_use,dataset\ncpic,annotation,CC0-1.0,true,cpic_1\n"
+    _publish(client, repo, ledger=curation)
+    detail = f"/api/v1/modules/{_NS}/{_NAME}/versions"
+    assert client.get(f"{detail}/1.0.0/manifest").json()["sources"]["commercial_use"] is True
+    _publish(client, repo, version="1.0.1", ledger=curation + b"cpic_definitions,annotation,CC BY-NC,false,cpic_1\n")
+    assert client.get(f"{detail}/1.0.1/manifest").json()["sources"]["commercial_use"] is False
+    assert _shown(client) == [{"source": "cpic", "dataset": "cpic_1"}, {"source": "cpic_definitions", "dataset": "cpic_1"}]
+
+
 def test_an_older_version_is_shown_with_its_own_once_the_newer_is_yanked(client: TestClient, repo: Repository) -> None:
     _publish(client, repo)
     _publish(client, repo, version="1.0.1", ledger=b"source,layer,dataset\nclinvar,annotation,clinvar_2026-11-15\n")
