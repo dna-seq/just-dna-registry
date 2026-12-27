@@ -1815,6 +1815,10 @@ announcement: item 10's step is a `warm-caches` pull.
 **Done means**: both boxes on 0.45 / format 0.15.0 and swept, the note complete, `docs/integration-ledger/0_15.md` accounting
 for the released note (D3).
 
+**State (the pm, as of 19:52 CET 2026-12-27):** 0.45.0 on PyPI; the polygon on it and swept (67 of 67); the note complete.
+Production stays on 0.44.1 under desk [#1379](https://github.com/fogbank-isles/desk/issues/1379)'s default (just-dna-lite 0.3.28
+or 2027-01-05, whichever is first; owner: lead, its sweep rehearsed 38 of 38). `0_15.md`: drafting, owner pm, ETA 2026-12-28.
+
 ## Next registry version (post-0.11)
 
 **Who checks a park (roadmap-check, the pm, 2026-12-25, kit D406).** Every item in this file parked on a condition (`waits until`,

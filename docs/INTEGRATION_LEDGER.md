@@ -99,3 +99,15 @@ defect found". Triage: **blocks nothing**. just-dna-lite has not reported on thi
 **0.44.0 cut (D3/D4), checked 2026-12-25 18:03 CET.** Published on PyPI, tag `v0.44.0` (merge 322ca13), floored at format 0.14.0 on all three tiers. `docs/INTEGRATION_0_44.md` reads *Complete for the release* with § 3 saying what moved since the preview; the changelog's `Client surface:` line names the moved signatures. The upstream accounting is `docs/integration-ledger/0_14.md`; its post-0.44 residue is roadmap 0.44 item 13. just-dna-lite's preview answer (654975698) reports no defect: it holds its app release for 0.14 and asks for posts at the switch, at the sweep's end and at once on a slip, which correspondence took (64fce04). Triage: **blocks nothing**. Both servers moved at 00:02 CET on 2026-12-26 on the person's word (D15), and the sweeps ended at 01:28 CET: 68 of 68 on the polygon, 35 of 35 on production, none refused (the lead, 655146494). **Deployed check, as of 01:33 CET 2026-12-26**: both `/api/v1/version` read registry 0.44.0, format 0.14.0, compiler 0.14.0. Upstream's v0.14.2 (RM643, a `resolution.csv` derivation correction) goes into 0.44.1's lock with no sweep; 0.45's sweep takes its re-derivation (the lead, 655139938).
 
 **0.44.1 (D3/D4), checked 2026-12-26 20:09 CET.** On PyPI and on both servers since 02:20 CET (the lead, 655157142); both `/api/v1/version` read registry 0.44.1, format 0.14.2, compiler 0.14.2 as of the check. It takes upstream 0.14.2 into the lock with no sweep and builds roadmap 0.44 item 13 but `lookup_eqtl`; no client signature moved, so it owes no integration note (D4). just-module-creator read it at the tag: nothing of theirs moves (655327287). Upstream v0.14.3 (the enricher alone, empty derivation record) waits for the weekly bump, read in `docs/UPSTREAM_COMPILER.md`.
+
+**0.45.0 (D3/D4), checked 2026-12-27 19:52 CET.** On PyPI since 18:43 CET (tag `v0.45.0`), floored at upstream 0.15.0 on all
+three tiers (0.15.1 not yet on PyPI at the cut, so 0.45.1 takes it: roadmap 0.45 item 13). `docs/INTEGRATION_0_45.md` reads
+*Complete for 0.45.0*; the changelog's `Client surface:` line names the new `hint_eqtl` and `publish_notes` and says every
+existing call is unchanged. **The polygon** reads registry 0.45.0, format 0.15.0, compiler 0.15.0 as of the check; its sweep
+republished 67 of 67 in 18 minutes, none refused, no closure, signature or variant count moved, slowest module 3.7 minutes, so
+RM467 stays closed (the lead, 655543337). **Production** reads registry 0.44.1, format 0.14.2 as of the check, held there on
+desk [#1379](https://github.com/fogbank-isles/desk/issues/1379)'s default until just-dna-lite 0.3.28 is out or 2027-01-05,
+whichever is first, against D16 and pending the person's answer; its sweep is rehearsed, 38 of 38 compile (c5fb92e).
+just-dna-lite checked that a 0.45.0 / 0.15.0 client with `check_version=False` reads the newest version of all 19 of its default
+modules from production on 0.44.1 (655539437), so their 0.3.28 can go out before the move. The upstream accounting,
+`docs/integration-ledger/0_15.md`, is being drafted against the released note (D3).
