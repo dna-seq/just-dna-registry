@@ -4,7 +4,7 @@ Exhaustive reference for the registry HTTP API (v1). For the design rationale se
 [SPEC.md](SPEC.md); for the reference client see [CLIENT.md](CLIENT.md). Every route with its client method, on one
 page and held current by a test: [ROUTES.md](ROUTES.md).
 
-- **Normative for:** registry **0.14.x–0.44.x**, API `v1` (0.44 adds no route: `species` on every card, detail and version entry and as a filter of `GET /modules`, `422 species_mismatch`, `409 client_format_too_old`, `errors_summary` beside `errors`, `study=` on `POST .../derived`, `source=gwas` on `POST /drafts`; 0.43 adds no route: `drafted_from` on the module detail, `closed_because` on `/caches`' live legs; 0.42 adds no route: `plan_only` on `POST .../derived`, `written_here` and `drafted_copies` on a detail's checks, `code` on a hint's findings; 0.41 adds no route: `index` on `/health` of a server that stores on HuggingFace, and `start` alone as a key on a lane table with no `chrom`; **0.40 adds one route**, `GET /hint/litvar`, and `repeat_bands`, `drug_labels`, `variant_impact` and `litvar` on the check; `import_notes` on an import; `stale` and `stale_reason` on `GET /caches`; **0.39 adds one route**, `POST /lanes/{lane}/{table}/range`, `unreadable` on `GET /caches`, `rsid_warnings` on the check, `source`, `rsid_live_asked`, `consider`, `starting_here` and `service_error` on the hints; **0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
+- **Normative for:** registry **0.14.x–0.45.x**, API `v1` (**0.45 adds one route**, `GET /hint/eqtl`, and `publish_notes` on a publish and an import, `partial_reason` and `table_terms` on `GET /caches`, `efo_traits` as a lane key, `subjects` on the check's `enrichment`, `422 species_unstated`, `seconds` and `drift_to_read` on a sweep's modules; 0.44 adds no route: `species` on every card, detail and version entry and as a filter of `GET /modules`, `422 species_mismatch`, `409 client_format_too_old`, `errors_summary` beside `errors`, `study=` on `POST .../derived`, `source=gwas` on `POST /drafts`; 0.43 adds no route: `drafted_from` on the module detail, `closed_because` on `/caches`' live legs; 0.42 adds no route: `plan_only` on `POST .../derived`, `written_here` and `drafted_copies` on a detail's checks, `code` on a hint's findings; 0.41 adds no route: `index` on `/health` of a server that stores on HuggingFace, and `start` alone as a key on a lane table with no `chrom`; **0.40 adds one route**, `GET /hint/litvar`, and `repeat_bands`, `drug_labels`, `variant_impact` and `litvar` on the check; `import_notes` on an import; `stale` and `stale_reason` on `GET /caches`; **0.39 adds one route**, `POST /lanes/{lane}/{table}/range`, `unreadable` on `GET /caches`, `rsid_warnings` on the check, `source`, `rsid_live_asked`, `consider`, `starting_here` and `service_error` on the hints; **0.37 adds three routes**, `GET /seqrepo/1/ping`, `GET /seqrepo/1/metadata/{id}` and `GET /seqrepo/1/sequence/{id}`; 0.35 adds `compares` on `POST /lanes/{lane}/{table}` and `routes` on the variant hints; 0.34.2 adds `pinned_at` on `DeployPoint`; **0.34.1 adds one route**, `POST /auth/rotate`; **0.34 adds two site-admin routes**, `GET` and `POST /admin/deploy`; 0.33 adds `release`, `release_unreadable` and `revision` on both lane routes, and a changed review verdict unpins the owner's highlight; **0.32 adds one route**, `GET /upgrade/status`; `curated` counts only outside `verified` reviews; `spellings` and `matched` on `GET /variants`, `haplotype` on each claim; `terms` and `unpublished` on both lane routes, `proxy_live_legs`, `approx_mb`, `provision_lanes` and `provision_mb` on `GET /caches`, `member_of` and `orgs` on `whoami` and `register`; **0.31 adds two routes**, `GET /variants?key=` and `GET /genes/{symbol}/claims`, and `?pgs_id=` on `GET /modules`; **0.30 adds two routes**, `GET /lanes/{lane}` and `POST /lanes/{lane}/{table}`, and `passes=` on `POST .../derived`; **0.29 adds one route**, `POST /namespaces/{ns}/rename`, and the old-name alias every namespace path follows; **0.28.3 adds three site-admin routes**, `GET /admin/runs[/{id}[/log]]`; **0.28 adds three routes**: `POST /auth/rename`, `POST /admin/accounts/{account}/rename` and `GET /stats`, beside merge's; `GET /modules` gains `clin_sig=`). (**0.27 adds no route**: `POST
   /versions` takes a spec as one compressed `archive` part as well as loose `files`, carrying every
   member, logo included, and a second publish of a version that was indexed while it compiled now
   gets `409 version_exists` instead of a `500`. **0.26 adds no route either**: a `429
@@ -124,6 +124,7 @@ use an object.
 | `503` | `{ "error": "enrichment_unavailable", "missing": [...] }` | `/check` on a server where the enrichment tier cannot run at all (e.g. `just-dna-enricher` not installed). **No `Retry-After`** — retrying does not help until an operator changes the deployment. A *missing snapshot* is **not** this: it degrades with a note in `enrichment.notes`, since an online run resolves via live Ensembl without one |
 | `422` | `license_refused` | `/check?pgx=true&declared_use=commercial` against a source that forbids sale — a contradiction, refused at acquisition, nothing fetched |
 | `422` | `{ "error": "species_mismatch", "passes": [...], "species": 9615, "errors": [...] }` | a pass you named answers for human only and the module states another organism (0.44): an optional `/check` pass, a `/derived` `passes=` command or a `/drafts` source. Nothing ran and no token is spent; ask again without the ones in `passes`. `literature` answers for any organism |
+| `422` | `{ "error": "species_unstated", "genome_build": "ROS_Cfam_1.0", "species_to_state": 9615, "errors": [...] }` | `genome_build` is an animal's assembly and `module_spec.yaml` states no `species` (0.45, format 0.15): `/check`, `/derived`, `/drafts` and a publish. The sources here answer for humans only, so nothing ran, and a dry run's token is not spent. Add the `species:` line named in `errors`. `/validate` answers `200` with it as a warning and `would_publish_module_level: false` |
 | `503` | `enrichment_busy` | `/check` while `enrich_max_concurrency` runs are already in flight |
 | `503` | `{ "error": "spec_memory_busy", "errors": [...] }` | a dry run, `/derived` or `/drafts` (0.38.5) while other large specs are being read: their unpacked bytes together would pass `max_inflight_spec_bytes`. Nothing is wrong with the spec and no token is spent; send it again after `Retry-After`. A spec under 1 MiB is never refused this way, and a publish waits instead |
 | `504` | `enrichment_timeout` | `/check` exceeded `enrich_timeout_seconds` |
@@ -151,6 +152,7 @@ Publish/import `422.error` codes: `missing_spec_files`, `invalid_spec` (carries
 | 29e | GET | `/api/v1/hint/citation` | bearer | Does this citation exist, and is it the right paper |
 | 29f | GET | `/api/v1/hint/gene` · `/trait` | bearer | HGNC symbol / OLS4 CURIE currency |
 | 29h | GET | `/api/v1/hint/litvar` | bearer | LitVar's nodes under a gene, by tier (0.40) |
+| 29i | GET | `/api/v1/hint/eqtl` | — | A GTEx v8 eQTL: significant, tested with none, or never tested (0.45) |
 | 29g | GET | `/api/v1/hint/old-assembly` | bearer | An hg19 coordinate to an rs-number |
 | 2 | GET | `/api/v1/modules` | — | List / search (card grid) |
 | 3 | GET | `/api/v1/modules/lookup?digest=` | — | Find versions by artifact digest |
@@ -412,8 +414,9 @@ branching on it.
 
 **`declared_use` is a third axis, orthogonal to `strict` and `offline`** (format Principle 5):
 `strict` says how hard to fail on a finding, this says who is using the data and why, and it is
-checked at *acquisition*, because that is when a data-usage policy is accepted. Every PGx upstream is
-CC BY-SA **plus a no-sale clause**, so:
+checked at *acquisition*, because that is when a data-usage policy is accepted. PharmVar and ClinPGx are
+CC BY-SA **plus a no-sale clause** (CPIC's own curation and ClinGen are CC0, so those legs run without a
+declaration; CPIC since 0.45, upstream RM721; one refused source still refuses the whole request), so:
 
 | `declared_use` | effect on a source that forbids sale |
 |---|---|
@@ -594,6 +597,8 @@ WHERE-THIS-CAME-FROM.md             # the one caveat that bites; see below
   have been there since 0.6 and do it portably, and `layout.sidecar_key()` does it in one call **from
   format 0.7.0** — it does not exist before that, so a consumer on 0.6.x wants the two constants. The
   archive's note says the same.
+- **`check.json`'s `enrichment.subjects`** (0.45, and on `/check`'s `enrichment`) is how many distinct variants the
+  run considered. `0` beside `fully_resolved: true` means nothing needed a position; `null` is not counted.
 - **`check.json`'s digests let a caller verify what arrived; they are not an attestation.** There is
   no manifest before a compile. Attestation is the publish's — to hold this service to *"these are
   the bytes it would have compiled"*, publish and compare `artifact.digest`.
@@ -652,6 +657,9 @@ drafter would make the box a free panel generator whose licence acceptance belon
 - **A parameter the chosen source does not read is `422 param_not_for_source`**, carrying both what
   was rejected and what that source does accept. A silently dropped `min_evidence_level` produces a
   draft answering a different question from the one asked.
+- **A CPIC draft depends on `declared_use`** (0.45, upstream RM721). Its curation tables are CC0 and come under any declaration;
+  `haplotypes.csv` and `haplotype_open_positions.csv` come only with `non_commercial`, with a second licence row, `cpic_definitions`,
+  that refuses a sale. Otherwise the report's `warnings` says they were withheld.
 - Gene arity is checked up front: `cpic` drafts exactly one gene per call, `clinvar` and `pubmind`
   need at least one, the rest are optional. `422 gene_count` rather than an error from inside a
   drafter.
@@ -666,7 +674,7 @@ tables: `variants.csv` rows holding an rsID and its gene, and `gwas_effects.csv`
 failure after `variants.csv` was written. `warnings` says which associations drafted nothing. More than one gene, both, or neither is
 `422 gene_count`; more variants than `max_variants` is `422 draft_failed` with the count, nothing written.
 
-### 29c–g. `/api/v1/hint/*`
+### 29c–i. `/api/v1/hint/*`
 The enricher's authoring lookups, answered from this deployment's snapshots. Named `hint`, not
 `lookup`: `/modules/lookup` already means *"is this content published?"*, and `hint` is the
 enricher's own word for this surface.
@@ -678,6 +686,7 @@ enricher's own word for this surface.
 | `GET /hint/citation` | does this citation exist, and *which paper is it* |
 | `GET /hint/gene` · `GET /hint/trait` | HGNC symbol / OLS4 CURIE currency |
 | `GET /hint/litvar?gene=` | LitVar's nodes under a gene by tier (0.40): `tiers` and `total` count all, `nodes` lists the first `limit`. `503 upstream_unavailable` when LitVar does not answer |
+| `GET /hint/eqtl?chrom=&start=&ref=&alt=` | what GTEx v8 says of one placed GRCh38 allele (0.45): `state` is `significant`, `tested_null` or `untested`. `gene_id` (an Ensembl id, never a symbol) and `tissue` narrow the scope. Every `slope` is on `effect_allele`, GTEx's ALT, which is your `ref` where GTEx spells the substitution the other way round. Anonymous, from the snapshot. `503 snapshot_unavailable` where the server does not hold the lane, `503 lane_unreadable`, `422 bad_query` |
 | `GET /hint/old-assembly` | an hg19 coordinate to an rs-number |
 
 **Nothing is written and nothing is decided.** Every suggestion comes back as an entry in
@@ -949,6 +958,11 @@ matches no taxon, human included. A taxon that is not a number is a `422`.
 manifest's species without a word. Every read under `/modules/{ns}/{name}` answers it `409 {"error": "client_format_too_old"}`
 for a module not known to be human. A request with no `X-Format-Version` is served, with the species beside the module.
 
+**Reading what is published is open to every format (0.45).** A module's card, version list, manifest, logs, files and download are never refused over the caller's
+`X-Format-Version`, the organism rule above apart, and each manifest and file is served as it was stored. That promises the bytes, never that an older reader parses a
+newer version: pick the newest version your own format validates. `RegistryClient` refuses a server on another format minor before it downloads;
+`check_version=False` turns that off for reading. Publishing, checking, drafting and deriving stay one format minor on both sides.
+
 **`enrichment.species_link` on `/check` (0.44)**: `{species, genome_build, served, outcome}` beside `declined`, when Ensembl serves the
 module's own species: `asked`, `other_build`, `not_asked` or `unreachable`. `null` for a human module, a species Ensembl does not serve, or no
 rsID without a position.
@@ -1082,6 +1096,11 @@ Increments the module's `downloads` counter **and** the version's `downloads` co
 `404 version_not_found`.
 
 ### 10. `POST /api/v1/modules/{ns}/{name}/versions`  *(bearer)*
+
+The answer is the published manifest plus **`publish_notes`** (0.45), one line each: what the server rewrote in the spec, what the
+enrichment found (a reference allele that does not match, a retired rsID), and which check did not run and why. They are the lines a
+refused publish has always carried in `warnings` and `info`; through 0.44 a publish that passed dropped them. The compiler's own warnings
+stay in the manifest's `compilation`. The notes are about the run, so the stored `manifest.json` never holds them.
 Publish a new version. `multipart/form-data`:
 - `version` (form, required) — SemVer.
 - `changelog` (form, optional).
@@ -1209,7 +1228,8 @@ A spec archive (contains `module_spec.yaml`) is recompiled directly, with every 
 a `logo.png` or `README.md` in the archive reaches the card exactly as it does through endpoint 10.
 The `title`/`icon`/`color` fields do not set a logo; they fill display metadata for a legacy archive
 only. The answer is the manifest plus `import_notes` (0.40): what reversing a legacy archive dropped, today the
-verification records its manifest carried. The stored manifest never holds it. For a spec, endpoint 10's `archive` form (0.27) is the same publish and the one to prefer. A legacy archive (only
+verification records its manifest carried. The stored manifest never holds it. `publish_notes` (0.45) is beside it, as on
+endpoint 10. For a spec, endpoint 10's `archive` form (0.27) is the same publish and the one to prefer. A legacy archive (only
 `weights.parquet`, no spec) is reverse-engineered via `reverse_module` then recompiled. Extraction
 is path-traversal-safe. Same guards/response as endpoint 10, plus `422 {error: unsafe_archive|bad_archive|no_module_content}`.
 The *Spec layout* rules under endpoint 10 apply here too, and this is where they matter most: a zip is
@@ -1611,12 +1631,18 @@ and reports it as `revision`, so one answer never mixes two commits. A held lane
 names a release, never the bytes**: a copy pulled before 2026-11-08 could carry the hub's newer `release.json`
 over older parquets (enricher RM445), and would read the newer label. An older server omits all three.
 
+**A table under terms of its own (0.45).** CPIC's curation tables are CC0, its `allele_definitions` refuse a sale. A rows answer's
+`terms` and `licence` are those of the table asked; `GET /lanes/{lane}` and `GET /caches` state the lane's strictest and name the
+exceptions in `table_terms`, by table (`{}` where there is none, absent from an older server).
+
 **How a key is compared (0.35, S36).** Each key column is compared the way upstream's own reader for that lane
 compares it, read from the enricher's `key_compare.KEY_COMPARES` (one registry, never a copy here): a gene folds
 case and surrounding space where the reader does (`cyp2c9` finds `CYP2C9` in CPIC, CIViC, ClinPGx, drug labels,
 PharmVar, MANE, constraint), matches any member of a `;`-joined cell where the reader splits one (ClinPGx `gene`,
 drug labels `genes`: `CYP2C9` finds `CYP2C9;CYP4F2`), an rsID key is read as one (`RS334` and `334` are `rs334`
-where the lane declares it), and a column declared for nothing compares the whole cell exactly. `chrom` matches
+where the lane declares it), and a column declared for nothing compares the whole cell exactly. Where upstream reads a cell by a rule of its own (0.45),
+that rule is applied: `gene_id` on GTEx without its version, `efo_traits` on the GWAS Catalog's `associations` by each
+ontology id in the cell. `chrom` matches
 with or without the `chr` prefix on every lane, positions exactly. `POST` answers `compares`: per key column asked,
 the compare applied, in words, so a short answer can be told from an absent one. Through 0.34 every cell compared
 exactly. An older server omits it.
@@ -1755,7 +1781,8 @@ snapshots: `upgrade`, `replay-upgrade`, `revalidate`, `warm-caches`. A run of an
   is the sweep keyed rather than worded: `counts` (modules per status), `problems` and `warnings` (the
   summary lines the terminal printed), `logged_warnings` (records upstream logged, by logger), and
   `items`, one per module: `label`, `status`, `code`, `problem_type`, `head`, `detail[]`,
-  `warnings_summary`, `errors_summary` (0.44: a refused module's errors by code), `online_subjects`. Kept for sweeps from 0.28.3 on; an earlier run has `sweep: null`
+  `warnings_summary`, `errors_summary` (0.44: a refused module's errors by code), `online_subjects`,
+  `drift_to_read` and `seconds` (0.45: how long its re-publish took, `null` where none ran or an earlier sweep). Kept for sweeps from 0.28.3 on; an earlier run has `sweep: null`
   and the same blocks in its log.
 - **`GET /admin/runs/{run_id}/log`** → `text/plain`, the whole `run.log`, or its last `tail` lines.
 

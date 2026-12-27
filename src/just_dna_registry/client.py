@@ -22,10 +22,12 @@ from just_dna_registry.models.api import (
     CacheStatusReport,
     CheckReport,
     CitationHintReport,
+    EqtlHintReport,
     GeneHintReport,
     ImportedManifest,
     LitvarGeneHintReport,
     OldAssemblyHintReport,
+    PublishedManifest,
     TraitHintReport,
     UpgradeStatusReport,
     ValidationReport,
@@ -832,6 +834,19 @@ class RegistryClient:
             self._json(self._http.get("/hint/litvar", params={"gene": gene, "limit": limit}))
         )
 
+    def hint_eqtl(
+        self, *, chrom: str, start: int, ref: str, alt: str, gene_id: str | None = None, tissue: str | None = None
+    ) -> EqtlHintReport:
+        """What GTEx v8 says of one placed GRCh38 allele (0.45): `state` is `significant`, `tested_null` or `untested`.
+
+        Free and anonymous, from the server's snapshot. Slopes are on `effect_allele`, which is your `ref` where GTEx spells
+        the substitution the other way round. A server without the lane is `RegistryError(503, snapshot_unavailable)`,
+        never `untested`."""
+        asked = {"chrom": chrom, "start": start, "ref": ref, "alt": alt, "gene_id": gene_id, "tissue": tissue}
+        return EqtlHintReport.model_validate(self._json(
+            self._http.get("/hint/eqtl", params={k: v for k, v in asked.items() if v is not None})
+        ))
+
     def hint_trait(self, *, curie: str) -> TraitHintReport:
         """Is this trait CURIE current, obsolete or unknown? OLS4, online only, needs a token."""
         return TraitHintReport.model_validate(
@@ -1026,9 +1041,10 @@ class RegistryClient:
         not run it.
 
         `pgx=True` adds the PharmVar / CPIC / ClinPGx / ClinGen cross-checks. They are gated by
-        `declared_use` (`unstated` | `non_commercial` | `commercial`) — every PGx upstream forbids
-        sale, so on the server's default each is skipped with a reason rather than queried. Pass
-        `non_commercial` to run them.
+        `declared_use` (`unstated` | `non_commercial` | `commercial`): PharmVar and ClinPGx forbid a
+        sale, so on the server's default each is skipped with a reason rather than queried. CPIC's own
+        curation and ClinGen are CC0 and run without one (upstream RM721). Pass `non_commercial` to
+        run all four; `commercial` is refused whole where PharmVar or ClinPGx would be asked.
 
         Four more legs since 0.40, each reported beside the module's claims and none moving `would_publish`:
         `repeat_bands` (STRchive), `drug_labels` (five regulators; `declared_use` as for `pgx`), `variant_impact`
@@ -1075,8 +1091,12 @@ class RegistryClient:
         allow_test_data: bool = False,
         pack: bool = False,
         recover_within: float = 600.0,
-    ) -> ModuleManifest:
+    ) -> PublishedManifest:
         """Upload a spec directory and publish it as a new version (server-side recompile).
+
+        The answer is the published manifest with `publish_notes` beside it (0.45): what the server rewrote, found and
+        could not check, or `None` where that is not known. It is never dumped, so writing the answer to disk as
+        `manifest.json` stays the module's own manifest.
 
         A `README.md` in `spec_dir` becomes the module's card prose; `amend_readme()` fixes it later
         without a version bump. A `logo.png` / `logo.jpg` beside it becomes the card's logo.
@@ -1121,7 +1141,7 @@ class RegistryClient:
             if recover_within <= 0:
                 raise
             return self._recover_publish(namespace, name, version, sent, exc, recover_within)
-        return ModuleManifest.model_validate(self._json(resp))
+        return PublishedManifest.model_validate(self._json(resp))
 
     #: Seconds between polls while recovering a lost publish response.
     recover_poll_seconds: float = 15.0
@@ -1134,7 +1154,7 @@ class RegistryClient:
         sent: dict[str, str],
         exc: httpx.TransportError,
         within: float,
-    ) -> ModuleManifest:
+    ) -> PublishedManifest:
         where = f"{namespace}/{name}@{version}"
         _log.warning("publish %s: connection lost (%s); waiting up to %gs for it to land",
                        where, type(exc).__name__, within)
@@ -1155,7 +1175,7 @@ class RegistryClient:
                              f"A retry is `409 version_exists`.")
                 raise exc
             _log.warning("publish %s: the response was lost and the version landed; recovered", where)
-            return stored
+            return PublishedManifest.model_validate(stored.model_dump())  # its `publish_notes` were lost: `None`
         exc.add_note(
             f"publish: gave up after {within:g}s: {where} had not appeared. The server may still be "
             f"compiling it, or the upload never arrived. Check with `manifest()` or `is_published` "

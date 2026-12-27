@@ -38,7 +38,7 @@ from just_dna_registry.services.enrich import (
     validation_report,
 )
 from just_dna_registry.services.hints import HintScrubber
-from just_dna_registry.services.passes import PassOutcome, run_passes
+from just_dna_registry.services.passes import PassOutcome, RunLimit, run_passes
 from just_dna_registry.services.publish import PublishError, normalize_spec
 from just_dna_registry.services.species_gate import enrich_declines
 from just_dna_registry.specfiles import (
@@ -121,6 +121,7 @@ def build_derived_tree(
     offline: bool = True,
     interval: Any = None,
     studies: list[str] | None = None,
+    limit: RunLimit | None = None,
 ) -> DerivedArchive:
     """Normalize, validate, enrich, and hand the derived tables back as a `.tar.gz`.
 
@@ -177,7 +178,7 @@ def build_derived_tree(
         offline_run = offline
         outcomes = run_passes(
             spec_dir, settings, passes or [], offline=offline_run,
-            clients=None if offline_run else shared_lookup_clients(), interval=interval, studies=studies,
+            clients=None if offline_run else shared_lookup_clients(), interval=interval, studies=studies, limit=limit,
         ) if passes else []
         scrub = HintScrubber.build(settings)
         for outcome in outcomes:
@@ -231,6 +232,8 @@ def _pack(
             "offline": enrichment.offline,
             "skipped_reason": enrichment.skipped_reason,
             "fully_resolved": enrichment.fully_resolved,
+            # Beside it (0.45): `0` is nothing to resolve, never everything resolved; null is not counted.
+            "subjects": enrichment.subjects,
             "unresolved": enrichment.unresolved,
             "notes": enrichment.notes,
             # What was asked of an animal module's own species at Ensembl, as `/check` reports it; null for a human one.

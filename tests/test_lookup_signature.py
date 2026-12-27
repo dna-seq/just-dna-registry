@@ -15,7 +15,9 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 from just_dna_compiler.compiler import content_signature
+from typer.testing import CliRunner
 
+from just_dna_registry import client_cli
 from just_dna_registry.api.app import create_app
 from just_dna_registry.config import Settings
 from just_dna_registry.services.publish import normalize_module_block
@@ -172,3 +174,11 @@ def test_an_empty_signature_never_matches(tmp_path: Path) -> None:
 
     body = client.get("/api/v1/modules/lookup", params={"signature": ""}).json()
     assert body["matches"] == []
+
+
+def test_a_spec_nobody_can_read_has_no_signature_and_is_not_called_published(tmp_path: Path) -> None:
+    """Format 0.15 raises where it once hashed a spec without its genome build. Exit 1 is `--lookup`'s *already published*."""
+    (tmp_path / "module_spec.yaml").write_text("module: [broken\n")
+    result = CliRunner().invoke(client_cli.app, ["signature", str(tmp_path)])
+    assert result.exit_code == 2 and isinstance(result.exception, SystemExit), result.exception
+    assert "no signature" in result.output and "not valid YAML" in result.output

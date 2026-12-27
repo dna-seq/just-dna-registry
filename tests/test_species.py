@@ -45,6 +45,7 @@ def kennel(repo: Repository) -> Repository:
     _seed(repo, "dog_build", build=DOG_BUILD)
     _seed(repo, "untold", build="MadeUp_1")
     _seed(repo, "bad_stamp", stamp="a compiler of my own")
+    _seed(repo, "bad_stamp_untold", stamp="a compiler of my own", build="MadeUp_1")
     return repo
 
 
@@ -64,7 +65,8 @@ def test_every_card_and_version_says_which_organism_and_where_it_was_read(client
         "dog_stated": (DOG, "stated"),
         "dog_build": (DOG, "genome_build"),
         "untold": (None, "unknown"),
-        "bad_stamp": (None, "unknown"),
+        "bad_stamp": (HUMAN, "genome_build"),
+        "bad_stamp_untold": (None, "unknown"),
     }
     assert told["dog_stated"]["name"] == "Canis lupus familiaris"
     detail = client.get("/api/v1/modules/ns1/dog_stated").json()
@@ -75,8 +77,8 @@ def test_every_card_and_version_says_which_organism_and_where_it_was_read(client
 
 def test_the_filter_matches_a_taxon_and_never_an_organism_that_cannot_be_told(client: TestClient, kennel: Repository) -> None:
     human, dog = _names(client, species=HUMAN), _names(client, species=DOG)
-    assert human == {"human_stated", "human_old", "human_build"} and dog == {"dog_stated", "dog_build"}
-    assert _names(client) - human - dog == {"untold", "bad_stamp"}
+    assert human == {"human_stated", "human_old", "human_build", "bad_stamp"} and dog == {"dog_stated", "dog_build"}
+    assert _names(client) - human - dog == {"untold", "bad_stamp_untold"}
     assert client.get("/api/v1/modules", params={"species": "dog"}).status_code == 422
 
 
@@ -87,7 +89,7 @@ def test_the_filter_reads_the_current_version(client: TestClient, repo: Reposito
 
 
 def test_a_reader_older_than_0_14_is_listed_human_modules_only(client: TestClient, kennel: Repository) -> None:
-    human = {"human_stated", "human_old", "human_build"}
+    human = {"human_stated", "human_old", "human_build", "bad_stamp"}
     assert _names(client, {"X-Format-Version": "0.13.1"}) == human
     assert _names(client, {"X-Format-Version": "0.13.1"}, species=DOG) == set()
     everything = _names(client)

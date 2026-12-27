@@ -267,13 +267,19 @@ def test_the_note_names_the_collision_a_caller_is_about_to_hit(tmp_path) -> None
     assert "just-dna-seq" in note and "coronary" in note
 
 
-@pytest.mark.parametrize("field", ["ran", "offline", "fully_resolved", "unresolved", "notes"])
+@pytest.mark.parametrize("field", ["ran", "offline", "fully_resolved", "subjects", "unresolved", "notes"])
 def test_the_report_says_what_the_enrichment_actually_did(tmp_path, field: str) -> None:
     """A tree with no account of the pass that made it is a tree a caller has to guess about."""
     client = _app(tmp_path)
     enrichment = json.loads(_members(_post(client).content)[DERIVED_REPORT_FILE])["enrichment"]
 
     assert field in enrichment
+
+
+def test_the_report_counts_the_variants_it_considered(tmp_path) -> None:
+    """Upstream RM686: `0` beside an empty `unresolved` is nothing to place, so the count itself has to be right."""
+    client = _app(tmp_path)
+    assert json.loads(_members(_post(client).content)[DERIVED_REPORT_FILE])["enrichment"]["subjects"] == 1
 
 
 # ── 0.30: upstream's other passes, through `pass=` ────────────────────────────────────────────────────

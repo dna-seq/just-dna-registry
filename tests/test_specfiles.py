@@ -801,6 +801,49 @@ def test_a_modules_prediction_rules_are_stored_attested_and_served(pgx_client, t
         sdk.download("just-dna-seq", "hart_2013", manifest.identity.version, tmp_path / "altered")
 
 
+def test_a_structural_variants_extent_is_the_modules_own_and_travels_with_it(client, api_key, app, tmp_path) -> None:
+    """RM688 (0.15): `sv_extents.csv` is authored and inside the content signature, so a rebuild that dropped it would
+    move the module's identity. Sent in a folder, it is laid flat, swept, and comes back with its parquet."""
+    from just_dna_registry.services.upgrade import upgrade_version
+
+    extents = ("rsid,chrom,start,allele,start_min,start_max,length_min,length_max,contained_counts\n"
+               ",2,47475521,<DEL:926>,47475421,47475621,800,1100,true\n")
+    parts = {
+        "module_spec.yaml": 'schema_version: "1.0"\nmodule:\n  name: extents\n  title: T\n  description: D\n'
+                            '  report_title: R\n  icon: heart\n  color: "#21ba45"\ngenome_build: GRCh38\nspecies: 9606\n',
+        "variants.csv": "rsid,chrom,start,ref,alts,genotype,weight,state,conclusion,gene,category,direction,stat_significance,effect_allele\n"
+                        ",2,47475521,G,<DEL:926>,<DEL:926>/G,-0.8,risk,a 926 bp MSH2 deletion,MSH2,c,risk,significant,<DEL:926>\n",
+        "studies.csv": "rsid,chrom,start,ref,pmid,conclusion\n,2,47475521,G,16199547,c\n",
+        "authored/sv_extents.csv": extents,
+    }
+
+    def send(name: str, sent: dict[str, str]):
+        return client.post(
+            f"/api/v1/modules/just-dna-seq/{name}/versions", data={"version": "1.0.0"},
+            files=[("files", (n, text.encode().replace(b"name: extents", f"name: {name}".encode()), "text/plain")) for n, text in sent.items()],
+            headers={"Authorization": f"Bearer {api_key}"},
+        )
+
+    published = send("extents", parts)
+    assert published.status_code == 201, published.text
+    first = ModuleManifest.model_validate(published.json())
+    without = send("no_extents", {n: text for n, text in parts.items() if "sv_extents" not in n})
+    assert without.status_code == 201, "another module's data, so no duplicate"
+    assert without.json()["content_signature"] != first.content_signature
+    swept = upgrade_version(
+        repo=app.state.repo, storage=app.state.storage, settings=app.state.settings,
+        namespace="just-dna-seq", name="extents", version="1.0.0", manifest=first, recompile=True,
+    )
+    assert swept is not None and swept[1].content_signature == first.content_signature
+    sdk = RegistryClient("http://testserver", transport=sdk_transport(client))
+    for version, layout in (("1.0.0", "flat"), (swept[0], "split")):
+        dest = tmp_path / version
+        sdk.download("just-dna-seq", "extents", version, dest, include_inputs=True, layout=layout)
+        assert pl.read_parquet(dest / "sv_extents.parquet")["contained_counts"].to_list() == [True]
+        (held,) = dest.rglob("sv_extents.csv")
+        assert held.read_text() == extents and held.parent.name != "derived", "authored, so never among the derived"
+
+
 def test_gwas_summary_statistics_are_stored_attested_and_verified(client, api_key, app, tmp_path) -> None:
     """RM609 (0.14): a derived table the author supplies until upstream's pass exists. Sent in `derived/`, it survives the
     publish and a sweep, compiles to its parquet, and reaches a downloader with both checked."""

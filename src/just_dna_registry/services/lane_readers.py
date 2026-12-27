@@ -10,7 +10,7 @@ assembled from the tuples the call sites themselves use:
   `dbsnp_history` too, which 0.38 exported for `enrich()`'s own ladder); every publish, `/check` and
   `POST .../derived` runs it.
 * `check: <group>` — `enrich.LANE_GROUPS`, the `/check` passes beyond enrichment (PGx, ACMG, metrics).
-* `proxy: hints` — `hints.HINT_LANES`; `proxy: drafts` — every `drafting.DRAFT_SOURCES` entry's lanes;
+* `proxy: hints` — `hints.HINT_LANES` and `hints.EQTL_LANES`; `proxy: drafts` — every `drafting.DRAFT_SOURCES` entry's lanes;
   `proxy: derived` — `ENRICH_LANES` again, since that route is an enrichment.
 * `builds: <lane>` — a parent of a derived lane something here reads (`mitomap` for `mitomap_miss`).
 
@@ -28,7 +28,7 @@ from just_dna_registry.services.enrich import (
     LANE_GROUPS,
     cache_lanes,
 )
-from just_dna_registry.services.hints import HINT_LANES
+from just_dna_registry.services.hints import EQTL_LANES, HINT_LANES
 from just_dna_registry.services.passes import PASS_LANES
 
 
@@ -47,7 +47,7 @@ def lane_readers() -> dict[str, tuple[str, ...]]:
         add(lane, f"check: {group}")
     for lane in ENRICH_LANES:
         add(lane, f"{PROXY_PREFIX}derived")
-    for lane in HINT_LANES:
+    for lane in (*HINT_LANES, *EQTL_LANES):
         add(lane, f"{PROXY_PREFIX}hints")
     for source in DRAFT_SOURCES.values():
         for lane in source.lanes:

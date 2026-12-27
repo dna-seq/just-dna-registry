@@ -548,6 +548,7 @@ export interface EnrichmentReport {
   offline: boolean;
   declined: SpeciesDeclined | null;
   species_link: SpeciesLinkReport | null;
+  subjects: number | null;
   unresolved: string[];
   unreachable_rsids: string[];
   allele_mismatches: AlleleMismatchEntry[];
@@ -618,12 +619,14 @@ export interface CacheLaneStatus {
   release_unreadable: boolean;
   unreadable_reason: string | null;
   stale_reason: string | null;
+  partial_reason: string | null;
   route: string;
   route_reason: string | null;
   build_command: string | null;
   licence_gated: boolean;
   licence: Record<string, string | boolean | null>[] | null;
   licence_reason: string | null;
+  table_terms: Record<string, Record<string, string | boolean | null>> | null;
   licence_skip: string | null;
   read_here: boolean;
   readers: string[] | null;

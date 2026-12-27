@@ -37,7 +37,8 @@ function laneRow(lane: CacheLaneStatus): HTMLElement {
   const notes: HTMLElement[] = [];
   if (lane.state === "partial") {
     notes.push(h("div", { class: "note warn" },
-      "The directory holds no readable snapshot. Provisioning refuses rather than deleting, so move it aside (or prune it) before pulling."));
+      "The directory holds no readable snapshot. Provisioning refuses rather than deleting, so move it aside (or prune it) before pulling.",
+      lane.partial_reason ? ` ${lane.partial_reason}` : ""));
   }
   if (lane.state === "stale") {
     notes.push(h("div", { class: "note warn" },

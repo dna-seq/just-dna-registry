@@ -851,6 +851,28 @@ def test_a_pgx_leg_says_when_it_ran_under_the_modules_recorded_use(tmp_path: Pat
     assert pgx["recorded_use"] == {"cpic": "non_commercial"}
 
 
+#: A PGx module: genes and alleles, and no variant.
+_PGX_ONLY = [
+    ("files", ("module_spec.yaml", _YAML.encode(), "text/yaml")),
+    ("files", ("allele_function.csv", b"gene,allele,function_status\nCYP2C19,*2,no_function\n", "text/csv")),
+]
+
+
+@pytest.mark.parametrize(("files", "unresolved", "subjects"), [
+    pytest.param(None, [], 1, id="placed"), pytest.param("rsid", ["rs4244285"], 1, id="unplaced"),
+    pytest.param("pgx", [], 0, id="nothing to place"),
+])
+def test_an_empty_unresolved_list_says_whether_anything_needed_a_position(
+    tmp_path: Path, files: str | None, unresolved: list[str], subjects: int
+) -> None:
+    """Upstream RM686: "every variant was placed" and "there was no variant" are the same empty list."""
+    parts = {None: _parts(), "rsid": _parts(variants=_VARIANTS_RSID_ONLY), "pgx": _PGX_ONLY}[files]
+    report = _app(tmp_path).post(
+        "/api/v1/modules/just-dna-seq/coronary/check", params={"offline": True}, files=parts, headers=_AUTH,
+    ).json()["enrichment"]
+    assert (report["unresolved"], report["subjects"]) == (unresolved, subjects)
+
+
 def test_a_pharmvar_snapshot_enables_the_leg_without_a_key(tmp_path: Path) -> None:
     """The key stopped being the only switch when PharmVar got a cache (0.5.1 / RM38).
 

@@ -6,6 +6,62 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [0.45.0] — 2026-12-27
+
+**Client surface:** new `hint_eqtl`; `publish` and `import_module` answer with `publish_notes` beside the manifest; every existing call is unchanged.
+
+- **A publish that passes says what it found.** `publish_notes` on the answer of `POST .../versions` and `.../versions/import`: what the server rewrote in
+  the spec, the enrichment's findings, and each check that did not run, with why. Only a refused publish said so until now. The
+  notes are about the run: the stored `manifest.json` never holds them, and dumping the client's answer leaves them out. `null` means not
+  known: an older server, or an answer the client recovered after a lost connection. `registry-client publish` and `import` print them.
+- **`GET /caches` reads each lane's state from upstream's own report**, where a second loop here answered it. `partial_reason` is new: what is wrong
+  with the files a `partial` lane holds, where the lane can say. States keep their names, and no path is in any reason. The
+  console and `registry-client caches` print it.
+- **Whether a variant is an eQTL, with *tested, none* told from *never tested*.** `GET /hint/eqtl` (`hint_eqtl`, `registry-client hint eqtl`) asks
+  upstream's own GTEx v8 reader about one placed GRCh38 allele, for every gene and tissue or for one. An empty `significant` answer from
+  `/lanes/gtex_eqtl` could mean either. A substitution spelled the other way round is found, and its slopes are named as on
+  GTEx's ALT (`effect_allele`). A server that does not hold the lane says so (`503`); it never answers `untested`. **An operator pulls the lane once**:
+  `registry warm-caches --lane gtex_eqtl --apply`, about 0.9 GB.
+- **An app on an older format may go on reading what is published**, now a promise with a test (just-dna-lite's #68): no read of a module is refused over the
+  caller's format, a module not known to be human apart. It is about bytes: a reader picks the newest version its own format validates. Nothing changed in the answers.
+- **A sweep records how long each module took.** `GET /admin/runs/{id}` carries `seconds` per module, `null` for one decided without a re-publish and
+  in every earlier sweep. `drift_to_read`, kept in the run's record since 0.31.1, now reaches the answer; the response model dropped it.
+- **Format 0.15.0 on all three tiers.** A 0.14 client and a 0.45 server refuse each other: move both. What to change is in
+  [INTEGRATION_0_45.md](INTEGRATION_0_45.md), and the operator's steps, a sweep among them, in [UPGRADE.md](UPGRADE.md).
+- **Known defect: `/drafts?source=cpic` writes wrong phenytoin and fosphenytoin advice** (upstream RM754, in every release until now). It drops "do not use" for carriers
+  of HLA-B\*15:02. Draft none until 0.45.1, which takes upstream's fix. Production holds none; the polygon holds one test module.
+- **An animal's assembly with no `species` stated is refused, with the line to add** (upstream RM706): `422 species_unstated` from a publish, `/check`,
+  `/derived` and `/drafts`; the last three are refused before anything is charged. 0.44 let such a module through and noted that every answer in it was about
+  humans; that note is gone. `/validate` says it with `would_publish_module_level: false`. `species_to_state` names the taxon of the module's `genome_build`. A module that states another organism is
+  treated as before.
+- **A summary-statistics pass ends with its request** (upstream RM691). It could read for an hour after the caller had its `504`, holding the one
+  enrichment permit. It stops at the request's own time now, runs after every other pass so that their tables are not lost to it, and
+  says for each unread study what to do: re-run, ask for fewer studies, or nothing helps. A study the host did not answer for is `unavailable`, no longer `failed`.
+  A mistyped or withdrawn accession, and a request the Catalog refuses, are told apart from a study with no published file.
+- **A variant-impact check that could not ask AlphaGenome's Atlas says whose remedy it is** (upstream RM711): no key on this server, or no answer,
+  once and in one line, where both read as *no client*.
+- **A lane can be asked by an ontology trait** (upstream RM692): `efo_traits` is a key of the GWAS Catalog's `associations`, matched on each id inside the
+  cell, `EFO:0004611` and `EFO_0004611` alike. Where upstream reads a cell by a rule of its own, that rule is what runs here too, never an exact match that
+  would answer nothing. `compares.gene_id` on GTEx now says upstream's words.
+- **`sv_extents.csv` is kept, hashed and served** (upstream RM688): how exactly a paper placed a structural variant. It is authored, so it is part of the
+  `content_signature`. It states no claim of its own, and the variant catalogue does not read it.
+- **CPIC's terms are said per table** (upstream RM721): a keyed read of its curation tables answers CC0, one of `allele_definitions` the terms that refuse a
+  sale. `table_terms` on `GET /caches` and `GET /lanes/{lane}` names the tables that differ from their lane.
+- **`/check?pgx=true` asks CPIC without a declaration** (upstream RM721), where the default `unstated` skipped it: CPIC's own curation is CC0. PharmVar and
+  ClinPGx still need `non_commercial`, and `commercial` is still refused whole where either would be asked. A module whose licence table records
+  no-sale terms keeps them.
+  `/drafts?source=cpic` into a fresh folder answers under any declaration, and hands out the star-allele definitions only under `non_commercial`.
+- **An empty `unresolved` says whether anything needed a position** (upstream RM686): `subjects` on `/check`'s `enrichment` and in `/derived`'s
+  `check.json` counts the variants considered, and `0` is nothing to resolve. The console and `registry-client check` say it.
+- **`registry warm-caches --source` checks the path before any lane downloads** (upstream RM705): a file, or a release folder for the lanes whose
+  builder reads one (`gwas_catalog`, `gtex_eqtl`).
+- **A module compiled by a compiler whose stamp nobody can read** takes its organism from its genome build (upstream RM696), where it was *cannot say*.
+- **A table that is not UTF-8 is a coded finding, `not_utf8`** (upstream RM693), where `/validate`, `/check` and `/derived` answered a bare `500`.
+- **`registry revalidate --recompile-check` reads on past a version whose enrichment is refused**, and names the refusal as what blocks it.
+  It ended the whole run there.
+- **`registry-client signature` on a spec that cannot be read** says why and exits 2 (upstream's review of 0.15). A broken `module_spec.yaml` got a
+  signature computed without its genome build.
+
 ## [0.44.1] — 2026-12-26
 
 **Client surface:** unchanged.

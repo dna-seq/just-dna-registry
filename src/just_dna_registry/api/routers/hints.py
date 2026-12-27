@@ -28,11 +28,13 @@ from just_dna_registry.api.deps import (
     _rate_identity,
     optional_account,
     rate_limit,
+    refund_rate_charge,
     settings_dep,
 )
 from just_dna_registry.config import Settings
 from just_dna_registry.models.api import (
     CitationHintReport,
+    EqtlHintReport,
     GeneHintReport,
     HintCost,
     LitvarGeneHintReport,
@@ -45,7 +47,8 @@ from just_dna_registry.models.api import (
 from just_dna_registry.proxy_coverage import proxies
 from just_dna_registry.services import hints as hint_service
 from just_dna_registry.services.enrich import enricher_available
-from just_dna_registry.services.hints import HINT_LANES
+from just_dna_registry.services.hints import EQTL_LANES, HINT_LANES
+from just_dna_registry.services.lanes import LaneLookupError
 from just_dna_registry.services.passes import leg_open
 
 router = APIRouter(prefix="/hint", tags=["hints"])
@@ -375,6 +378,36 @@ async def hint_litvar(
             detail={"error": "upstream_unavailable", "upstream": "litvar", "errors": [str(exc)]},
         ) from exc
     return LitvarGeneHintReport(**answer.payload, cost=cost)
+
+
+@router.get("/eqtl", response_model=EqtlHintReport,
+            dependencies=[Depends(rate_limit("hint")), Depends(proxies(lanes=EQTL_LANES))])
+async def hint_eqtl(
+    request: Request,
+    settings: SettingsDep,
+    chrom: str = Query(..., description="GRCh38 chromosome, with or without `chr`"),
+    start: int = Query(..., ge=1, le=2**31 - 1, description="1-based, as in a VCF"),
+    ref: str = Query(...),
+    alt: str = Query(..., description="One ALT"),
+    gene_id: str | None = Query(None, description="An Ensembl gene id, with or without its version; never a symbol"),
+    tissue: str | None = Query(None, description="One GTEx v8 tissue, e.g. `Liver`"),
+) -> EqtlHintReport:
+    """Is this variant an eQTL in GTEx v8: significant, tested with none, or never tested? (0.45)
+
+    Read from this server's own snapshot, so it is free and needs no token. `503 snapshot_unavailable` where the server
+    does not hold the lane, `503 lane_unreadable` where it cannot be read, `422 bad_query` for an allele, gene id or
+    tissue GTEx cannot be asked about.
+    """
+    _require_enabled(settings)
+    try:
+        answer = await run_in_threadpool(
+            hint_service.run_eqtl, settings=settings, chrom=chrom, start=start, ref=ref, alt=alt,
+            gene_id=gene_id, tissue=tissue,
+        )
+    except LaneLookupError as exc:
+        refund_rate_charge(request)
+        raise HTTPException(exc.status, detail={"error": exc.code, "lane": EQTL_LANES[0], "errors": [str(exc)]}) from exc
+    return EqtlHintReport(**answer.payload, cost=HintCost(served_from=answer.served_from))
 
 
 @router.get("/trait", response_model=TraitHintReport, dependencies=[Depends(rate_limit("hint"))])

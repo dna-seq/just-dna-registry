@@ -5,7 +5,7 @@ re-implementing REST calls + integrity verification. It ships as a Python librar
 (`RegistryClient`) and an equivalent CLI (`registry-client`). Wire protocol:
 [API-REFERENCE.md](API-REFERENCE.md). Every route and the method that calls it: [ROUTES.md](ROUTES.md).
 
-**Normative for:** client **0.14.x–0.44.x** against a server speaking API `v1` (0.44 adds no method: `list_modules(species=)`, `derived(study=)` and `draft`'s `trait=`, `include_flank=`, `max_p=`, `max_variants=`, and it reads format 0.14, which an older client cannot; 0.43 adds no method: `get_module` answers carry `drafted_from`; 0.42 adds `derived(plan_only=)`, and reads format 0.13, which an older client cannot; 0.41 adds `store=` and an `hf://datasets/ORG/REPO` URL; 0.37 adds `seqrepo_ping`, `seqrepo_metadata` and `seqrepo_sequence`; 0.34.1 adds `rotate_key`; 0.34 adds `deploy_status` and `deploy`; 0.33 adds no method: `lane_tables` and `lane_rows` answers carry `release`, `release_unreadable` and `revision`; 0.32 adds `upgrade_status`; 0.31 adds `variant_claims`, `gene_claims` and `list_modules(pgs_id=)`; 0.30 adds `lane_tables`, `lane_rows`, and `derived(passes=, offline=, gene=, chrom=, start=, end=)`; 0.29 adds `rename_namespace`; 0.25 added nine methods
+**Normative for:** client **0.14.x–0.45.x** against a server speaking API `v1` (0.45 adds `hint_eqtl`, gives `publish` and `import_module` answers `publish_notes`, and reads format 0.15, which an older client cannot; 0.44 adds no method: `list_modules(species=)`, `derived(study=)` and `draft`'s `trait=`, `include_flank=`, `max_p=`, `max_variants=`, and it reads format 0.14, which an older client cannot; 0.43 adds no method: `get_module` answers carry `drafted_from`; 0.42 adds `derived(plan_only=)`, and reads format 0.13, which an older client cannot; 0.41 adds `store=` and an `hf://datasets/ORG/REPO` URL; 0.37 adds `seqrepo_ping`, `seqrepo_metadata` and `seqrepo_sequence`; 0.34.1 adds `rotate_key`; 0.34 adds `deploy_status` and `deploy`; 0.33 adds no method: `lane_tables` and `lane_rows` answers carry `release`, `release_unreadable` and `revision`; 0.32 adds `upgrade_status`; 0.31 adds `variant_claims`, `gene_claims` and `list_modules(pgs_id=)`; 0.30 adds `lane_tables`, `lane_rows`, and `derived(passes=, offline=, gene=, chrom=, start=, end=)`; 0.29 adds `rename_namespace`; 0.25 added nine methods
 and moved none; 0.26 adds none and gives `RegistryError` its `headers`, `retry_after` and `bucket`;
 0.27 adds none and gives `publish` a `pack=` keyword and an archive path, needing a 0.27 server;
 0.28 adds `merge_accounts`, `rename_account` and `admin_rename_account`, gives `publish` `recover_within=`
@@ -71,6 +71,7 @@ export REGISTRY_TOKEN=mk_live_…
 | Many variants at once | `hint_variants(keys)` | *(programmatic)* | — (offline) |
 | Does this citation exist? | `hint_citation(pmid=…)` | `hint citation` | bearer |
 | Gene / trait currency | `hint_gene(symbol=…)` · `hint_trait(curie=…)` | `hint gene` · `hint trait` | bearer |
+| Is it a GTEx v8 eQTL? | `hint_eqtl(chrom=…, start=…, ref=…, alt=…)` | `hint eqtl` | — (snapshot) |
 | hg19 coordinate → rsID | `hint_old_assembly(chrom=…, start=…)` | `hint old-assembly` | bearer |
 | Exchange key for a JWT | `issue_jwt_token(api_key)` | *(programmatic)* | api key |
 | Self-register | `register(install_id, account)` | `register` | install-id |
@@ -220,7 +221,9 @@ The whole contract, the index's shape included: [INTEGRATION_0_41.md](INTEGRATIO
 
 ### Writes (token required)
 
-- **`publish(namespace, name, version, spec_dir, changelog="", *, allow_test_data=False, pack=False, recover_within=600.0) -> ModuleManifest`**
+- **`publish(namespace, name, version, spec_dir, changelog="", *, allow_test_data=False, pack=False, recover_within=600.0) -> PublishedManifest`**
+  The answer is a `ModuleManifest` with `publish_notes` (0.45): what the publish rewrote, found or could not check; `None` where that is
+  not known (an older server, or an answer recovered after a lost connection). Dumping it leaves the notes out.
   — uploads the spec directory (`gather_spec_files` collects yaml/csv/md/logo/logs, skipping parquets +
   `manifest.json`) and returns the compiled manifest. **`spec_dir` may be a `.tar.gz`/`.zip`, and
   `pack=True` compresses a directory client-side** (0.27, needs a 0.27 server): the same files travel
@@ -610,16 +613,16 @@ has no ceiling and answers everything the deployment's snapshots can. Above it a
 refused, and the refusal prints the module-level verdict the server computed before stopping rather
 than a bare `HTTP 422`.
 
-`--pgx` needs `--use`. Every PGx upstream (PharmVar, CPIC, ClinPGx, ClinGen) is CC BY-SA *plus* a
-no-sale clause, so without a declaration each is skipped rather than queried — the registry will not
-assert a purpose on your behalf:
+`--pgx` needs `--use` to run whole. PharmVar and ClinPGx are CC BY-SA *plus* a no-sale clause, so without
+a declaration each is skipped rather than queried: the registry will not assert a purpose on your
+behalf. CPIC's curation and ClinGen are CC0 and run without one (CPIC since 0.45):
 
 ```bash
 registry-client check my-ns my-module spec/ --pgx --use non-commercial
 ```
 
-`--use commercial` against those sources is a contradiction and comes back refused, having fetched
-nothing. PharmVar is consulted only when the *server* holds a key (it is personal to an account under
+`--use commercial` against PharmVar or ClinPGx is a contradiction: the whole check comes back refused,
+having fetched nothing. Leave `--use` out to have CPIC alone. PharmVar is consulted only when the *server* holds a key (it is personal to an account under
 their terms §2); otherwise CPIC carries the check and the report says so.
 
 This is the expensive one, and the cost lands on the whole deployment rather than on you: gnomAD is

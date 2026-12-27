@@ -246,7 +246,8 @@ def cache_status(
         if lane.state == "partial":
             typer.secho(
                 f"  ! {lane.name:14} partial  {tag} — holds no readable snapshot; provisioning "
-                f"refuses rather than deleting, so move it aside first",
+                f"refuses rather than deleting, so move it aside first"
+                + (f" ({lane.partial_reason})" if lane.partial_reason else ""),
                 fg=typer.colors.RED,
             )
             continue
@@ -532,6 +533,14 @@ def download(
         typer.echo(f"  logs: {', '.join(e.name for e in manifest.logs)}")
 
 
+def _echo_publish_notes(notes: list[str] | None) -> None:
+    """What the publish found and still passed, one line each; that it is unknown is said, never left as silence."""
+    if notes is None:
+        typer.echo("  notes: not known (an older server, or its answer was lost)")
+    for note in notes or []:
+        typer.secho(f"  ! {note}", fg=typer.colors.YELLOW)
+
+
 @app.command("import-module")
 def import_module(
     namespace: str,
@@ -563,6 +572,7 @@ def import_module(
     typer.echo(f"✓ imported {manifest.identity.canonical_id}  digest {manifest.artifact.digest}")
     for note in manifest.import_notes:
         typer.secho(f"  ! {note}", fg=typer.colors.YELLOW)
+    _echo_publish_notes(manifest.publish_notes)
 
 
 @app.command()
@@ -599,6 +609,7 @@ def publish(
             raise typer.Exit(code=1) from exc
     typer.echo(f"✓ published {manifest.identity.canonical_id}")
     typer.echo(f"  digest {manifest.artifact.digest}  compile_success={manifest.compilation.compile_success}")
+    _echo_publish_notes(manifest.publish_notes)
     if spec_dir.is_dir():
         # Stamp the published identity into the local spec dir so it's discernible as "published-by-me".
         write_manifest(manifest, spec_dir / "manifest.json")
@@ -1469,6 +1480,30 @@ def hint_litvar(
     _echo_cost(report.cost)
 
 
+@hint_app.command("eqtl")
+def hint_eqtl(
+    chrom: str = typer.Option(..., "--chrom", help="GRCh38"),
+    start: int = typer.Option(..., "--start", help="1-based, as in a VCF"),
+    ref: str = typer.Option(..., "--ref"),
+    alt: str = typer.Option(..., "--alt"),
+    gene_id: str | None = typer.Option(None, "--gene-id", help="An Ensembl gene id, never a symbol"),
+    tissue: str | None = typer.Option(None, "--tissue", help="One GTEx v8 tissue, e.g. Liver"),
+    url: str | None = UrlOpt, token: str | None = TokenOpt,
+) -> None:
+    """Is this variant an eQTL in GTEx v8: significant, tested with none, or never tested?"""
+    with _client(url, token) as c:
+        report = c.hint_eqtl(chrom=chrom, start=start, ref=ref, alt=alt, gene_id=gene_id, tissue=tissue)
+    typer.secho(f"{report.chrom}:{report.start} {report.ref}>{report.alt}: {report.state}", bold=True)
+    typer.echo(f"  {report.tested_pairs} (gene, tissue) pair(s) tested, {len(report.significant)} significant ({report.release})")
+    if report.significant:
+        typer.echo(f"  slopes are per copy of {report.effect_allele}")
+        if report.effect_allele == report.ref:
+            typer.secho("  GTEx's ALT is your REF: turn the sign round before you use it for your ALT", fg=typer.colors.YELLOW)
+    for pair in report.significant:
+        typer.echo(f"  {pair.gene_symbol} ({pair.gene_id})  {pair.tissue}  slope {pair.slope:+.3g}  p {pair.pval_nominal:.2g}")
+    _echo_cost(report.cost)
+
+
 @hint_app.command("trait")
 def hint_trait(
     curie: str, url: str | None = UrlOpt, token: str | None = TokenOpt
@@ -1788,7 +1823,7 @@ def check(
     use: str | None = typer.Option(
         None,
         "--use",
-        help="unstated | non-commercial | commercial. Every PGx source forbids sale, so without a "
+        help="unstated | non-commercial | commercial. PharmVar and ClinPGx forbid a sale, so without a "
              "declaration each is skipped rather than queried.",
     ),
     pack: bool = typer.Option(False, "--pack", help=_PACK_HELP),
@@ -1873,6 +1908,8 @@ def check(
                 + (f" (it serves {link.served})" if link.served else ""),
                 fg=None if link.outcome == "asked" else typer.colors.YELLOW,
             )
+        if e.subjects == 0:
+            typer.echo("  · no variant here needed a position, so none is unresolved")
         if e.unresolved:
             typer.secho(
                 f"  ! {len(e.unresolved)} variant(s) unresolved: {', '.join(e.unresolved[:5])}",
@@ -2154,10 +2191,15 @@ def signature(
 
     NOTE the exit code with `--lookup` is the **inverse** of `find-by-hash`'s. That one asks "is this
     artifact published?" and fails when it is not. This one is a pre-publish dedup gate, so a match
-    is the failure: exit 1 means the registry already has this data under some name.
+    is the failure: exit 1 means the registry already has this data under some name. Exit 2 means there
+    is no signature to look up: the spec cannot be read.
     """
     with _client(url, None) as c:
-        sig = c.content_signature(spec_dir)
+        try:
+            sig = c.content_signature(spec_dir)
+        except ValueError as exc:  # since format 0.15 an unreadable module_spec.yaml too, never a hash without it
+            typer.secho(f"✗ no signature: {exc}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=2) from exc
         typer.echo(sig)
         if not lookup:
             return

@@ -194,6 +194,26 @@ def test_a_lane_neither_held_nor_published_says_so(tmp_path, monkeypatch) -> Non
     assert (refused.value.code, refused.value.status) == ("lane_not_available", 404)
 
 
+def test_a_table_under_terms_of_its_own_says_them_and_not_the_lanes(tmp_path, monkeypatch) -> None:
+    """RM721 (0.45): CPIC's curation tables are CC0, its allele definitions refuse a sale, and one lane holds both."""
+    from dataclasses import asdict
+
+    from just_dna_enricher.caches import LANES_BY_NAME
+
+    cpic = LANES_BY_NAME["cpic"]
+    own = dict(cpic.table_terms)
+    assert "recommendations" in own and "allele_definitions" not in own
+    curated, defined = lanes.lane_terms("cpic", "recommendations"), lanes.lane_terms("cpic", "allele_definitions")
+    assert curated.terms == asdict(own["recommendations"]) and curated.terms["commercial_use"] is True
+    assert defined.terms == asdict(cpic.terms) and defined.terms["commercial_use"] is False
+    assert [curated.licence, defined.licence] == [[curated.terms], [defined.terms]], "the other table's source is not read"
+    assert lanes.lane_terms("cpic").terms == asdict(cpic.terms), "the whole lane is under its strictest"
+    _fake_remote(tmp_path, monkeypatch, size=10, lane="cpic")
+    listed = _client(tmp_path).get("/api/v1/lanes/cpic").json()
+    assert set(listed["table_terms"]) == set(own) and listed["terms"]["commercial_use"] is False
+    assert lanes.lane_table_terms(LANES_BY_NAME["clinvar"]) == {}
+
+
 def test_every_answer_carries_the_lanes_terms_as_upstream_states_them(tmp_path, monkeypatch) -> None:
     """S29 (0.32): a keyed read is served whatever the lane's terms, and the answer says them. Two lanes,
     chosen at runtime from upstream's registry: one stating terms, and one stating none whose snapshot is
@@ -517,3 +537,32 @@ def test_every_held_lane_has_a_table_a_key_can_ask(lane: str, tmp_path, monkeypa
     source, tables = lanes.lane_tables(lane, Settings(db_path=tmp_path / "r.db"))
     assert source.served_from == "local", source
     assert tables and any(table["keys"] for table in tables), f"{lane}: no table takes a key: {tables}"
+
+
+@pytest.mark.parametrize("key", ["ENSG00000121410", "ENSG00000121410.16", "ensg00000121410"])
+def test_a_gene_id_carried_from_another_source_finds_its_gene(tmp_path, monkeypatch, key: str) -> None:
+    """GTEx versions its Ensembl ids and Open Targets does not, so an id carried over answered an empty list: nothing found,
+    where nothing was compared. GTEx's own rule is upstream's; this is every lane it declares none for."""
+    import polars as pl
+
+    _fake_remote(tmp_path, monkeypatch, size=10, lane="opentargets")
+    pl.DataFrame({"gene_id": ["ENSG00000121410", "ENSG00000154217", None], "l2g_score": [0.9, 0.1, 0.5]}).write_parquet(
+        tmp_path / "hub" / "l2g.parquet"
+    )
+    found = lanes.lookup("opentargets", "l2g", {"gene_id": [key]}, Settings())
+    assert [row["l2g_score"] for row in found.rows] == [0.9]
+    assert found.compares == {"gene_id": lanes.GENE_ID_COMPARE}
+
+
+def test_the_rows_route_answers_with_the_terms_of_the_table_asked(tmp_path, monkeypatch) -> None:
+    import polars as pl
+
+    _fake_remote(tmp_path, monkeypatch, size=10, lane="cpic")
+    for table in ("recommendations", "allele_definitions"):
+        pl.DataFrame({"gene": ["CYP2C19"]}).write_parquet(tmp_path / "hub" / f"{table}.parquet")
+    client = _client(tmp_path)
+    sale = {
+        table: client.post(f"/api/v1/lanes/cpic/{table}", json={"keys": {"gene": ["CYP2C19"]}}).json()["terms"]["commercial_use"]
+        for table in ("recommendations", "allele_definitions")
+    }
+    assert sale == {"recommendations": True, "allele_definitions": False}

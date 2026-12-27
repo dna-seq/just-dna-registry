@@ -326,8 +326,8 @@ class Settings(BaseSettings):
     #   commercial         — it is REFUSED, and nothing is fetched
     # "Unknown terms" is skipped in every column: not having established the terms is not permission.
     #
-    # Only the annotation-layer passes consult it (`pgx`, `clinpgx`, ClinGen dosage) — every PGx
-    # upstream is CC BY-SA *plus* a no-sale clause. Resolution, frequency and gene-metrics never have
+    # Only the annotation-layer passes consult it (`pgx`, `clinpgx`, ClinGen dosage): PharmVar and
+    # ClinPGx are CC BY-SA *plus* a no-sale clause, CPIC's curation and ClinGen CC0. Resolution, frequency and gene-metrics never have
     # to ask, since none of those sources forbids sale; they record attribution instead.
     declared_use: str = "unstated"
 

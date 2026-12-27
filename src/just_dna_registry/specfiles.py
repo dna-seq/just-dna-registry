@@ -171,7 +171,7 @@ OVERRIDES_CSV: str = "overrides.csv"
 #: Every authored table that is not a table kind (upstream's `AUTHORED_NON_KIND_TABLES`, public from
 #: format 0.8): the overlay, and 0.8's `meta.csv` (meta-analysis rows) and `model_organisms.csv`
 #: (model-organism evidence), and 0.12's `score_references.csv` (published statistics of a model's score
-#: distribution, RM542). All four are authored and inside `content_signature`, so a rebuild that
+#: distribution, RM542), and 0.15's `sv_extents.csv` (how exactly a structural variant was placed, RM688). All are authored and inside `content_signature`, so a rebuild that
 #: dropped one would move the module's identity, not only shrink it. Hand-kept because this module
 #: must not import the compiler (`client_cli` imports it on a base install);
 #: `test_signature_inputs_match_the_compilers_input_set` ties it back.
@@ -180,6 +180,7 @@ AUTHORED_NON_KIND_CSVS: tuple[str, ...] = (
     "meta.csv",
     "model_organisms.csv",
     "score_references.csv",
+    "sv_extents.csv",
 )
 
 # Optional structured provenance authored beside the spec. Shipped and hashed like a log, kept out

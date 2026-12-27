@@ -9,6 +9,7 @@ import os
 import secrets
 import shlex
 import signal
+import time
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from pathlib import Path
@@ -1595,6 +1596,15 @@ def _publish_one(
     )
 
 
+def _timed_publish(settings: Settings, repo: Repository, db_file: str | None, storage: StorageBackend,
+                   todo: _ToPublish, **options: bool) -> SweepItem:
+    """`_publish_one` with how long it took on the item, waits for the shared pacing and the commit lock included."""
+    started = time.monotonic()
+    item = _publish_one(settings, repo, db_file, storage, todo, **options)
+    item.seconds = round(time.monotonic() - started, 1)
+    return item
+
+
 def _upgrade_sweep(
     settings: Settings,
     repo: Repository,
@@ -1706,7 +1716,7 @@ def _upgrade_sweep(
                 collect(at_most=workers - 1)
                 handed += 1
                 future = pool.submit(
-                    _publish_one, settings, repo, db_file, storage, planned,
+                    _timed_publish, settings, repo, db_file, storage, planned,
                     force=force, trim=trim, online=online, withhold=withhold, rehearse=rehearse,
                 )
                 running[future] = planned.label
@@ -2047,7 +2057,7 @@ def warm_caches(
     source: list[str] = typer.Option(
         [], "--source",
         help="`<lane>=<path>` for a lane that builds from a file you hold (ACMG's workbook, a "
-             "ClinVar VCF). Repeatable.",
+             "ClinVar VCF), or from a release folder (gwas_catalog, gtex_eqtl). Repeatable.",
     ),
     pin: list[str] = typer.Option(
         [], "--pin",
@@ -2753,8 +2763,22 @@ def _lane_pairs(pairs: list[str], flag: str, lanes: dict[str, Any]) -> dict[str,
                 f"{flag} takes `<lane>=<value>` for a known lane, got {raw!r}", fg=typer.colors.RED
             )
             raise typer.Exit(code=2)
+        if flag == "--source" and (refused := _source_refusal(lanes[name], Path(value))):
+            typer.secho(f"{flag} {raw}: {refused}", fg=typer.colors.RED)
+            raise typer.Exit(code=2)
         out[name] = Path(value) if flag == "--source" else value
     return out
+
+
+def _source_refusal(lane: Any, path: Path) -> str | None:
+    """Why this lane's builder cannot read `path`, asked before any lane downloads, or None.
+
+    `source_is_folder` is upstream's own word (RM705): such a builder reads several inputs at their published paths, and
+    still takes the one file it accepts in their place. Every other lane reads one file.
+    """
+    if path.is_file() or (lane.source_is_folder and path.is_dir()):
+        return None
+    return f"not a readable {'folder or file' if lane.source_is_folder else 'file'}. Nothing fetches it for you"
 
 
 def _gate_forecast(lane: Any, declared: str) -> str:

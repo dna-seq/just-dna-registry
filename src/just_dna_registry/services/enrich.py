@@ -33,7 +33,6 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
 from just_dna_compiler.compiler import content_signature, validate_spec
 from just_dna_compiler.hints import DERIVED_TABLE_MODELS
 from just_dna_format.layout import sidecar_key
@@ -74,7 +73,7 @@ from just_dna_registry.models.api import (
 from just_dna_registry.services.reference import reference_state
 from just_dna_registry.specfiles import SPEC_YAML
 from just_dna_registry.testdata import duplicate_scope_account
-from just_dna_registry.version import HUMAN, VersionInfo, installed_enricher, schema_gap_advisory
+from just_dna_registry.version import VersionInfo, installed_enricher, schema_gap_advisory
 
 logger = logging.getLogger("registry.enrich")
 
@@ -254,6 +253,9 @@ class EnrichOutcome:
     offline: bool = True
     skipped_reason: str | None = None
     fully_resolved: bool = True
+    #: How many distinct variants the run considered (upstream RM686): `0` beside `fully_resolved` is nothing to
+    #: resolve, never everything resolved. `None` is not counted, which is also a run that did not happen.
+    subjects: int | None = None
     unresolved: list[str] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
     #: Ref mismatches, clin-sig conflicts, stale rsIDs and PAR drops, pre-rendered one per line.
@@ -622,36 +624,15 @@ def available_references(settings: Settings) -> dict[str, Path | None]:
     build the arguments `enrich()` is called with (see `configured_caches` for why). Resolves through
     the same ladder the enricher would, so what this reports is what a run would find.
 
-    **The `.env` is loaded here, and dropping `load_dotenv_file=False` in 0.18.1 is what keeps that
-    sentence true.** We passed `False` from the start, on the reasoning that `config.py` had already
-    loaded the file. Through enricher 0.6.2 the argument was inert — `_cache_dir` called `load_env()`
-    unconditionally, so the ladder read the `.env` whatever we asked for — and enricher 0.6.3 (S39)
-    threads the flag through, which makes *keeping* it the behaviour change rather than the upgrade.
+    **The resolvers are called with their default, so each reads its lane's variable from the nearest `.env`
+    as the run does.** Never pass `load_dotenv_file=False` here: `enrich()` calls them with the default, so
+    the report would stop predicting the run (S6's rule), and would fall through to platformdirs and
+    describe whatever stray cache the host has, which `configured_caches` exists to forbid. A container
+    shows it: the package in `site-packages`, the `.env` in the working directory. A real environment
+    variable wins over the file, and the configured setting over both.
 
-    What it would have changed is a report that no longer predicts its own run. `enrich()` calls
-    `resolve_*_reference` with the default, so the run still loads the `.env`; only the reporting
-    caller would have stopped. Through 0.27 the two loads did not search the same place: `config.py`
-    used python-dotenv's frame-walking `find_dotenv()`, which starts from wherever *this package* is
-    installed, while the enricher uses `usecwd=True` and starts from the process CWD (since 0.28
-    `config.choose_dotenv` starts from the CWD too, keeping the package walk only as a reported
-    fallback). In a checkout those are the same tree. In a container — package in `site-packages`, `.env` beside the compose
-    file in the working directory — they are not, and the old docstring's "`config.py` loads `.env` at
-    import" is simply false there. Measured rather than reasoned, in the test below: the
-    frame-walking load returns nothing while the enricher's finds the file. And the result is worse
-    than an absence — with the flag restored the ladder falls through to **platformdirs** and reports
-    whatever stray `~/.cache/just-dna-pipelines` the host happens to have, which is exactly the ambient
-    discovery `configured_caches` exists to forbid. So a deployment pointing at its snapshots from a
-    `.env` in the working directory would have had the boot check and `warm-caches` describe somebody
-    else's cache while enrichment ran against the right one.
-
-    That is S6's rule one layer down — a read-only pre-flight must predict the operation it precedes —
-    and it is why this resolves through the ladder in the first place. `override=False` throughout, so
-    a real environment variable still wins and the configured setting still takes precedence over
-    both; loading twice is therefore idempotent. It does mutate `os.environ` from library code, which
-    is upstream's RM102 and a real sharp edge — but it is the same mutation the run path already
-    performs, so the honest choice is to match it, not to diverge from it silently.
-
-    Never downloads: that is `registry warm-caches`, deliberately not a request-path concern.
+    Since enricher 0.15 (RM710) a resolver reads the file without exporting it into `os.environ`. What this
+    service needs exported (credentials, `REGISTRY_*`), `config.py` loads itself at import.
     """
     if not enricher_available():
         return dict.fromkeys(REFERENCE_NAMES)
@@ -746,7 +727,7 @@ def lane_staleness(lanes: Mapping[str, Any], inspection: LaneInspection) -> Lane
     The parents are the paths this box resolved, `None` for one it does not hold, which upstream leaves out: a
     parent it cannot compare did not move. As in upstream's own status projection, a lane whose parent is
     unreadable is unreadable too, and so is one whose `stale_reason` raises `OSError` reading a parent's record;
-    that catch is at this call only, never around a resolve.
+    that catch is at this call only, never around a resolve. `/caches` reads upstream's projection itself.
     """
     stale: dict[str, str] = {}
     unreadable: dict[str, str] = {}
@@ -1066,6 +1047,11 @@ def lane_licence(lane: Any) -> tuple[list[dict[str, Any]], str | None]:
     return [asdict(TERMS_BY_SOURCE[source]) for source in lane.licence_sources], lane.no_licence_sources_reason
 
 
+def lane_table_terms(lane: Any) -> dict[str, dict[str, Any]]:
+    """The tables of a lane that are under terms of their own, not the lane's (0.45, upstream RM721), by table."""
+    return {table: asdict(terms) for table, terms in lane.table_terms}
+
+
 def held_group_licences(where: Path) -> list[dict[str, Any]]:
     """The terms of each optional column group a pull put beside the Ensembl core at `where`, with its name in `group`.
 
@@ -1102,11 +1088,10 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
     download, no build, nothing written — so it is safe on a box with no network and it is the first
     thing to run when a `/check` reports that a source was skipped.
 
-    **It composes `lane_presence()` rather than re-resolving.** Presence is that function's answer and
-    it is keyed by every provisionable lane; deriving it a second time here would be the two-projections
-    drift that upstream's registry (RM176) and our own `6ddd430` each exist to end. What this adds is
-    the half a dashboard needs and a resolver does not: the release on disk, the route, the recorded
-    reason, and the discrimination below.
+    **Each lane's state is upstream's `caches.lane_status`** (0.45, C5), asked with every path this server
+    configured (`locations`, since enricher 0.9), so it reads no `.env` and exports nothing. Through 0.44 a loop
+    here answered it a second time. What this adds is what a dashboard needs beside it: the route, the terms,
+    who reads the lane, and no path in any sentence. Upstream's `occupied` stays `partial` on the wire.
 
     **Three states, because `absent` and `partial` send an operator to different places.** A lane whose
     directory holds something that is not a readable snapshot — a build that died after its downloads,
@@ -1131,15 +1116,15 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
     if not lanes:
         return CacheStatusReport(enricher_available=False, declared_use=declared_use, lanes=[])
 
+    from just_dna_enricher.caches import lane_status as upstream_status
     from just_dna_enricher.caches import provisioning_closure
     from just_dna_enricher.licensing import LicenseRefusal, check_declared_use
 
-    inspection = lane_inspection(settings)
-    present = inspection.present
-    # `stale` (V5): a derived lane over parents that moved, and one whose staleness cannot be read is unreadable.
-    moved = lane_staleness(lanes, inspection)
-    unreadable_reasons = {**inspection.unreadable, **moved.unreadable}
+    from just_dna_registry.services.runs import PathScrubber
+
+    scrub = PathScrubber(settings)
     configured = lane_destinations(settings)
+    said = {status.lane.name: status for status in upstream_status(list(lanes.values()), configured)}
     statuses: list[CacheLaneStatus] = []
     # A lane the box does not hold is still answered by the caching proxy when it has a repo to read
     # remotely (0.30, `services/lanes.py`); upstream's map is the one the pull itself uses.
@@ -1147,23 +1132,8 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
 
     published = set(SNAPSHOT_REPO_IDS)
     for name, lane in lanes.items():
-        where = present.get(name)
-        release: str | None = None
-        unreadable = False
-        if name in moved.unreadable:
-            state = "unreadable"
-        elif where is not None:
-            # `stale`: on disk over parents that moved since it was built. The release is still read: its label
-            # names the parent release it was joined over.
-            state = "stale" if name in moved.stale else "present"
-            release, unreadable = lane_release(lane, where)
-        elif name in inspection.unreadable:
-            # Before any probe of our own: listing a directory the server may not read raises too (0.39).
-            state = "unreadable"
-        else:
-            directory = _lane_directory(lane, configured.get(name))
-            occupied = directory is not None and directory.is_dir() and any(directory.iterdir())
-            state = "partial" if occupied else "absent"
+        status = said[name]
+        where = status.path
 
         skip: str | None = None
         if lane.terms is not None:
@@ -1179,7 +1149,7 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
         # first, less what is already present. `mitomap_miss` stores under a megabyte; its closure is ClinVar.
         fetch = [
             member.name for member in provisioning_closure(lane)
-            if present.get(member.name) is None and member.name not in inspection.unreadable
+            if said[member.name].path is None and said[member.name].state != "unreadable"
         ]
 
         if lane.per_host:
@@ -1199,13 +1169,15 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
         statuses.append(CacheLaneStatus(
             licence=licence,
             licence_reason=licence_reason,
+            table_terms=lane_table_terms(lane),
             name=name,
             serves=lane.serves,
-            state=state,
-            release=release or None,
-            release_unreadable=unreadable,
-            unreadable_reason=unreadable_reasons.get(name),
-            stale_reason=moved.stale.get(name),
+            state="partial" if status.state == "occupied" else status.state,
+            release=status.release or None,
+            release_unreadable=status.release_unreadable,
+            unreadable_reason=f"{scrub(status.unreadable_reason)}; fix its permissions" if status.unreadable_reason else None,
+            stale_reason=scrub(status.stale) if status.stale else None,
+            partial_reason=scrub(status.occupied_reason) if status.occupied_reason else None,
             route=route,
             route_reason=reason,
             build_command=lane.build_command,
@@ -1213,7 +1185,7 @@ def lane_status(settings: Settings, readers: Mapping[str, tuple[str, ...]]) -> C
             licence_skip=skip,
             read_here=bool(readers.get(name)),
             readers=list(readers.get(name, ())),
-            proxied="local" if state in ("present", "stale") else "remote" if name in published else "unavailable",
+            proxied="local" if status.state in ("present", "stale") else "remote" if name in published else "unavailable",
             group=LANE_GROUPS.get(name),
             configured=configured.get(name) is not None,
             parents=list(lane.parents),
@@ -1455,25 +1427,6 @@ def _place_another_organism(link: Any) -> str:
     return f"{author}. {ask}."
 
 
-def human_answers_note(spec_dir: Path) -> str | None:
-    """Said where a module names an animal's assembly and no species: upstream asks the human sources all the same and says
-    so in its log alone (their 0.14 review S1), so the rows and checks beside this read as facts about the animal."""
-    from just_dna_format.spelling import ASSEMBLIES
-
-    try:
-        stated = yaml.safe_load((spec_dir / SPEC_YAML).read_bytes())
-    except (OSError, yaml.YAMLError, UnicodeDecodeError):
-        return None  # the validation's to say, in its own words
-    build = stated.get("genome_build") if isinstance(stated, dict) else None
-    assembly = ASSEMBLIES.get(build) if isinstance(build, str) else None
-    if assembly is None or assembly.taxon == HUMAN or stated.get("species") is not None:
-        return None
-    return (
-        f"every answer here is about humans: genome_build {build} is an assembly of NCBI taxon {assembly.taxon} and the module "
-        f"states no species, so the human sources were asked. Add `species: {assembly.taxon}` to {SPEC_YAML}"
-    )
-
-
 def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     """Flatten an `EnrichmentResult`'s findings into one line each.
 
@@ -1670,6 +1623,7 @@ def enrich_spec(
     other recorded row is carried verbatim.
     """
     from just_dna_registry.services.publish import PublishError
+    from just_dna_registry.services.species_gate import whole_run_refusal
 
     if not settings.enrich_enabled:
         return EnrichOutcome(ran=False, skipped_reason="enrichment disabled")
@@ -1682,6 +1636,7 @@ def enrich_spec(
         )
 
     from just_dna_enricher.enrich import EnrichmentError, enrich
+    from just_dna_enricher.pass_species import SpeciesMismatch
 
     caches = configured_caches(settings)
     # `offline` is the caller's word, given only by `/derived` for an organism no snapshot here covers.
@@ -1764,6 +1719,8 @@ def enrich_spec(
             # left-align possible and an online sweep stop reading sequence over HTTP.
             sequences=shared_sequences(settings),
         )
+    except SpeciesMismatch as exc:  # a ValueError, so no arm below would take it (upstream RM706)
+        raise whole_run_refusal(exc, (spec_dir / SPEC_YAML).read_bytes()) from exc
     except EnrichmentError as exc:
         # In best-effort the reachable causes are an invalid CSV (which validation should already
         # have caught) and a withdrawn rsID, which is fatal in both modes because dbSNP repudiating
@@ -1782,6 +1739,7 @@ def enrich_spec(
         mode=result.mode,
         offline=offline,
         fully_resolved=result.fully_resolved,
+        subjects=result.subjects,
         unresolved=list(result.unresolved),
         unreachable_rsids=list(result.unreachable_rsids),
         **_withheld_states(result),
@@ -1789,7 +1747,7 @@ def enrich_spec(
         allele_mismatches=[m.rsid for m in result.allele_mismatches],
         strand_flipped=[m.rsid for m in result.allele_mismatches if m.strand_flip],
         sources=list(result.sources),
-        notes=[*filter(None, [human_answers_note(spec_dir)]), *_render_notes(result, offline=offline)],
+        notes=_render_notes(result, offline=offline),
         vrs=result.vrs,
         rederived=rederive,
         filled=sorted(fill) if fill else [],
@@ -2366,8 +2324,10 @@ def _run_enrichment_passes(
     """Run `enrich` plus whichever optional passes were asked for, and project the findings. `legs` is a
     `lane_checks.LaneLegs` (0.40)."""
     from just_dna_enricher.enrich import EnrichmentError, enrich
+    from just_dna_enricher.pass_species import SpeciesMismatch
 
     from just_dna_registry.services.publish import PublishError
+    from just_dna_registry.services.species_gate import whole_run_refusal
 
     # Only reached online: with `offline=True` the enricher constructs neither a resolver nor a
     # gnomAD client, so there is nothing to share and nothing to pace.
@@ -2401,6 +2361,8 @@ def _run_enrichment_passes(
             keep_par_twin=settings.enrich_keep_par_twin,
             sequences=shared_sequences(settings),  # as in `enrich_spec`: the dry run reads what the publish reads
         )
+    except SpeciesMismatch as exc:  # a ValueError, so no arm below would take it (upstream RM706)
+        raise whole_run_refusal(exc, (spec_dir / SPEC_YAML).read_bytes()) from exc
     except EnrichmentError as exc:
         raise PublishError(
             "enrichment_failed", errors=[part.strip() for part in str(exc).split(";")]
@@ -2418,7 +2380,7 @@ def _run_enrichment_passes(
     # for want of a CPIC snapshot. The `?pgx=` check reports its own sources itself.
     present = available_references(settings)
     missing = [name for name in RESOLUTION_REFERENCES if present[name] is None]
-    notes: list[str] = [*filter(None, [human_answers_note(spec_dir)])]
+    notes: list[str] = []
     if result.declined is not None:
         notes.append(declined_sentence(result.declined, result.species_link))
     elif missing and offline:
@@ -2461,6 +2423,7 @@ def _run_enrichment_passes(
         offline=offline,
         declined=SpeciesDeclined(**result.declined._asdict()) if result.declined is not None else None,
         species_link=_species_link(result),
+        subjects=result.subjects,
         unresolved=list(result.unresolved),
         unreachable_rsids=list(result.unreachable_rsids),
         **_withheld_states(result),
@@ -3152,11 +3115,13 @@ def _pgx_check(
     reach: PharmVar + CPIC (`enrich_pgx`), ClinPGx (`enrich_clinpgx`), ClinGen dosage
     (`enrich_dosage_sensitivity`).
 
-    **`declared_use` gates all three**, and that is the point of running them together. Every PGx
-    upstream is CC BY-SA *plus* a no-sale clause, so on the default `unstated` each is skipped with a
-    reason rather than queried — the registry will not declare a purpose on a publisher's behalf.
-    Declaring `commercial` is a direct contradiction and raises, which surfaces as `422
-    license_refused`. (The resolution / frequency / gene-metrics passes never consult it: none of
+    **`declared_use` is asked per source, by upstream's own gate.** PharmVar and ClinPGx are CC BY-SA
+    *plus* a no-sale clause, so on the default `unstated` each is skipped with a reason rather than
+    queried: the registry will not declare a purpose on a publisher's behalf. Declaring `commercial` is
+    a direct contradiction and raises, which surfaces as `422 license_refused`. CPIC's own curation and
+    ClinGen are CC0 and refuse no declaration (CPIC since enricher 0.15, RM721), unless the module's
+    licence table already records no-sale terms; under `commercial` they still answer only where
+    neither of the other two is asked, since one refusal ends the request. (The resolution / frequency / gene-metrics passes never consult it: none of
     *those* sources forbids sale, so they record attribution and move on.)
 
     **Snapshot first, live second, skipped with a reason third** — the shape enricher 0.5.1 gave the

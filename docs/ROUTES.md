@@ -8,8 +8,8 @@ What each route takes and answers is in [API-REFERENCE.md](API-REFERENCE.md), an
 [CLIENT.md](CLIENT.md). Which release added a route is in the first paragraph of the API reference. This list
 has no version of its own: it is the package's, read with the release it ships in.
 
-78 routes, 2 of them served only by a test instance
-(`REGISTRY_MODE=test`), reached through 80 public methods.
+79 routes, 2 of them served only by a test instance
+(`REGISTRY_MODE=test`), reached through 81 public methods.
 
 | Route | Client method | Served by |
 |---|---|---|
@@ -30,6 +30,7 @@ has no version of its own: it is the package's, read with the release it ships i
 | `POST /api/v1/drafts` | `draft` | every instance |
 | `GET /api/v1/genes/{symbol}/claims` | `gene_claims` | every instance |
 | `GET /api/v1/hint/citation` | `hint_citation` | every instance |
+| `GET /api/v1/hint/eqtl` | `hint_eqtl` | every instance |
 | `GET /api/v1/hint/gene` | `hint_gene` | every instance |
 | `GET /api/v1/hint/litvar` | `hint_litvar` | every instance |
 | `GET /api/v1/hint/old-assembly` | `hint_old_assembly` | every instance |

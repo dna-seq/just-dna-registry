@@ -56,6 +56,8 @@ TYPE_OF: dict[tuple[str, str], str] = {
     (REFUSED, "enrich_failed"): "enrichment",
     (REFUSED, "enrichment_failed"): "enrichment",
     (REFUSED, "license_refused"): "enrichment",
+    (REFUSED, "species_unstated"): "validation",
+    (REFUSED, "species_mismatch"): "validation",
     (REFUSED, "enrichment_unavailable"): "network",
     (REFUSED, "enrichment_busy"): "network",
     (REFUSED, "too_many_variants"): "network",
@@ -129,6 +131,8 @@ class SweepItem:
     #: A published re-derivation's subjects in an arm worth reading (`enrich.QUIET_DRIFT`'s complement),
     #: listed in `detail`; counted here so the summary need not parse a line.
     drift_to_read: int = 0
+    #: How long the module's worker took, whatever came of it (0.45); None for one decided at planning.
+    seconds: float | None = None
 
     def block(self) -> str:
         """The head with its detail indented under it: the shape `replay.SweepLines.parse` reads."""
@@ -225,6 +229,7 @@ class SweepResult:
                     "errors_summary": dict(item.errors_summary),
                     "online_subjects": item.online_subjects,
                     "drift_to_read": item.drift_to_read,
+                    "seconds": item.seconds,
                 }
                 for item in self.items
             ],

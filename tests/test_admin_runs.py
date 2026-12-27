@@ -18,7 +18,7 @@ from just_dna_registry.config import Settings, get_settings
 from just_dna_registry.db.repository import Repository
 from just_dna_registry.maintenance import SWEEP_FILE, maintenance_run, run_root, write_sweep
 from just_dna_registry.services.runs import PathScrubber
-from just_dna_registry.sweep_report import HELD, SweepItem, SweepResult
+from just_dna_registry.sweep_report import HELD, PUBLISHED, SweepItem, SweepResult
 
 
 def _key(repo: Repository, name: str, *, admin: bool) -> dict:
@@ -73,6 +73,18 @@ def test_the_sweep_is_served_structured_and_scrubbed(client: TestClient, setting
     assert body["run"]["invocation"] == "registry upgrade --out <data>/x"
     rendered = json.dumps(body)
     assert not {p for p in _forbidden_paths(settings) if p in rendered}, rendered
+
+
+def test_every_fact_a_sweep_keeps_about_a_module_is_served(client: TestClient, settings: Settings, admin) -> None:
+    """The response model drops a key it does not name, in silence: `drift_to_read` was one through 0.44."""
+    item = SweepItem("ns/mod@1.0.0", PUBLISHED, "1.0.1", "head", drift_to_read=2, seconds=61.5)
+    with maintenance_run(settings, "upgrade", "registry upgrade --apply") as run:
+        write_sweep(run, SweepResult(items=[item]).to_json())
+        run_id = run.id
+    (kept,) = json.loads((run_root(settings) / run_id / SWEEP_FILE).read_text())["items"]
+    (served,) = client.get(f"/api/v1/admin/runs/{run_id}", headers=admin).json()["sweep"]["items"]
+    assert served == kept
+    assert (served["drift_to_read"], served["seconds"]) == (2, 61.5)
 
 
 def test_the_log_is_served_scrubbed_and_tailed(client: TestClient, settings: Settings, admin) -> None:

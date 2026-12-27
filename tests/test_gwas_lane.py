@@ -7,7 +7,9 @@ import gzip
 import io
 import json
 import tarfile
+import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -24,6 +26,7 @@ from test_preflight_api import (  # noqa: F401 — the two autouse fixtures regi
 from typer.testing import CliRunner
 
 from just_dna_registry import client_cli
+from just_dna_registry.api.routers import publish as publish_router
 from just_dna_registry.config import Settings
 from just_dna_registry.services import enrich, lanes, passes
 from just_dna_registry.specfiles import DERIVED_DIR, DERIVED_REPORT_FILE, DRAFT_REPORT_FILE
@@ -81,11 +84,66 @@ def test_the_eqtl_lanes_tables_can_all_be_asked(tmp_path, monkeypatch) -> None:
     _, tables = lanes.lane_tables("gtex_eqtl", Settings())
     assert {t["table"]: t["keys"] for t in tables} == {"tested_genes": ["gene_id"], "tested_variants": ["chrom", "start"]}
     # GTEx stores a versioned id: asked whole, the plain one found nothing and read as a gene with no eQTL.
+    from just_dna_enricher.key_compare import lane_compare
+
+    declared = lane_compare("gtex_eqtl", "tested_genes", "gene_id")
     for asked in ("ENSG2", "ensg2", "ENSG2.16", "ENSG2.3"):
         found = lanes.lookup("gtex_eqtl", "tested_genes", {"gene_id": [asked]}, Settings())
         assert [r["tss"] for r in found.rows] == [20], asked
-        assert "without its version" in found.compares["gene_id"]
+        assert found.compares["gene_id"] == declared.described, "upstream's reader matches these words byte for byte"
     assert lanes.lookup("gtex_eqtl", "tested_genes", {"gene_id": ["ENSG"]}, Settings()).rows == []
+
+
+def _traits(tmp_path, monkeypatch, cells: list) -> None:
+    import polars as pl
+
+    data = tmp_path / "gwas" / "data"
+    data.mkdir(parents=True)
+    kind = pl.List(pl.Struct({"efo_id": pl.String, "efo_trait": pl.String}))
+    frame = pl.DataFrame({
+        "association_id": list(range(len(cells))), "linked_rsid": ["rs1", *["rs2"] * (len(cells) - 1)],
+        "efo_traits": pl.Series([c if c is None else [{"efo_id": i, "efo_trait": "t"} for i in c] for c in cells], dtype=kind),
+    })
+    frame.write_parquet(data / "associations.parquet")
+    monkeypatch.setattr(lanes, "lane_presence", lambda settings: {"gwas_catalog": tmp_path / "gwas"})
+
+
+def test_a_trait_is_asked_by_its_ontology_id_inside_each_cell(tmp_path, monkeypatch) -> None:
+    """The cell is a list of structs, which a compare of the whole cell never matches: that reads as no association."""
+    import polars as pl
+    from just_dna_enricher.key_compare import lane_compare
+
+    cells = [["EFO_0004611", "OBA_1"], ["efo:0004611"], ["EFO_00046110"], [], None, ["OBA_1"], [None]]
+    _traits(tmp_path, monkeypatch, cells)
+    declared = lane_compare("gwas_catalog", "associations", "efo_traits")
+    rows = pl.read_parquet(tmp_path / "gwas" / "data" / "associations.parquet").to_dicts()
+    for asked in (["EFO:0004611"], ["efo_0004611"], ["OBA:1", "EFO:00046110"], ["EFO:9"]):
+        found = lanes.lookup("gwas_catalog", "associations", {"efo_traits": asked}, Settings())
+        want = {declared.key(a) for a in asked}
+        assert [r["association_id"] for r in found.rows] == [
+            r["association_id"] for r in rows if want & set(declared.members(r["efo_traits"]))
+        ], asked
+        assert found.compares == {"efo_traits": declared.described}
+    both = lanes.lookup("gwas_catalog", "associations", {"efo_traits": ["EFO:0004611"], "rsid": ["rs2"]}, Settings())
+    assert [r["association_id"] for r in both.rows] == [1]
+    _, tables = lanes.lane_tables("gwas_catalog", Settings())
+    assert "efo_traits" in tables[0]["keys"]
+
+
+def test_every_compare_upstream_gives_a_rule_of_its_own_is_asked_of_upstream() -> None:
+    """A new one matched whole and exact would answer nothing, which reads as nothing found."""
+    from just_dna_enricher.key_compare import KEY_COMPARES, KeyCompare
+
+    own = {
+        (lane, table, column) for lane, tables in KEY_COMPARES.items() for table, columns in tables.items()
+        for column, compare in columns.items() if lanes._reads_cells_itself(compare)
+    }
+    assert {("gtex_eqtl", "significant", "gene_id"), ("gwas_catalog", "associations", "efo_traits")} <= own
+    declared = [c for tables in KEY_COMPARES.values() for columns in tables.values() for c in columns.values()]
+    assert len(declared) >= 40
+    for compare in declared:
+        translated = compare.cell_exact or compare.fold or compare.separator is not None
+        assert lanes._reads_cells_itself(compare) or (translated and (type(compare) is KeyCompare or compare.cell_exact))
 
 
 @pytest.mark.parametrize(
@@ -303,6 +361,83 @@ def test_concurrent_studies_wait_on_one_gate(tmp_path, ebi) -> None:
     for _ in range(2):
         passes._summary_stats(tmp_path, Settings(), False, [_STUDY])
     assert len(clients) == 2 and clients[0] is not clients[1] and clients[0].gate is clients[1].gate
+
+
+def test_every_reason_a_study_is_unread_has_its_remedy_and_an_unknown_one_has_none() -> None:
+    from just_dna_enricher.gwas_sumstats import SUMMARY_STATS_UNREAD_REASONS
+
+    assert len(SUMMARY_STATS_UNREAD_REASONS) >= 8 and set(passes.UNREAD_REMEDY) == SUMMARY_STATS_UNREAD_REASONS
+    said, status = passes._unread_studies(SimpleNamespace(unread={"GCST1": "why"}, unread_reasons={"GCST1": "a_new_one"}), 1)
+    assert status == "failed" and said.endswith("variants: why")
+    for reasons, expected in (({"A": "unreachable"}, "unavailable"), ({"A": "retired"}, "retired"),
+                              ({"A": "unreachable", "B": "mismatch"}, "failed")):
+        assert passes._unread_studies(SimpleNamespace(unread=dict.fromkeys(reasons, "x"), unread_reasons=reasons), 2)[1] == expected
+
+
+def test_a_study_past_the_requests_time_is_unread_and_says_what_to_do(tmp_path, ebi) -> None:
+    """Upstream's own limit is an hour, and this worker holds the one enrichment permit until it ends."""
+    ebi([])
+    (tmp_path / "module_spec.yaml").write_bytes(next(p[1][1] for p in _parts() if p[1][0] == "module_spec.yaml").replace(b"  namespace: not-yours\n", b""))
+    (tmp_path / "variants.csv").write_text(_many(1))
+    (tmp_path / "resolution.csv").write_text(
+        "variant_key,rsid,chrom,start,ref,alts,genome_build,locus_index,source,status\nrs1,rs1,1,100,A,G,GRCh38,0,ensembl-rest,resolved\n"
+    )
+    nobody_waits = passes.RunLimit.within(60)
+    nobody_waits.stop.set()
+    stopped = passes._summary_stats(tmp_path, Settings(), False, [_STUDY], nobody_waits)
+    assert stopped.status == "failed" and "re-run, or read it with" in stopped.detail, stopped
+    late = passes._summary_stats(tmp_path, Settings(), False, [_STUDY], passes.RunLimit.within(0))
+    assert late.status == "skipped" and "used all of its time" in late.detail, late
+
+
+def test_a_request_that_times_out_tells_its_worker_to_stop(tmp_path, monkeypatch) -> None:
+    told: list[bool] = []
+
+    def worker(*, limit, **_):
+        assert 0 < limit.remaining < 0.5, "less than the request's own time, so what was read can be packed"
+        told.append(limit.stop.wait(20))
+
+    monkeypatch.setattr(publish_router.derived_service, "build_derived_tree", worker)
+    resp = _app(tmp_path, enrich_timeout_seconds=0.5).post(_DERIVED, files=_parts(), headers=_AUTH)
+    assert resp.status_code == 504, resp.text
+    for _ in range(100):
+        if told:
+            break
+        time.sleep(0.05)
+    assert told == [True]
+
+
+def test_a_study_asked_beside_others_may_fit_alone() -> None:
+    """The studies share one time and one size limit, so what failed among five can be read alone; alone, it cannot."""
+    for reason in ("time_limit", "too_large"):
+        result = SimpleNamespace(unread={"GCST1": "why"}, unread_reasons={"GCST1": reason})
+        alone, among = passes._unread_studies(result, 1)[0], passes._unread_studies(result, 5)[0]
+        assert "own command" in alone and "alone" not in alone and "fewer" not in alone
+        assert "fewer" in among or "this one alone" in among
+
+
+def test_the_requests_time_and_its_stop_reach_upstreams_reader(tmp_path, monkeypatch) -> None:
+    """Through the route: without them upstream's own hour applies, under the one enrichment permit."""
+    from just_dna_enricher import gwas_sumstats
+
+    asked: dict = {}
+
+    def reader(*_, **kw):
+        asked.update(kw)
+        raise gwas_sumstats.SummaryStatsError("read no further")
+
+    built: list[passes.RunLimit] = []
+    real = passes.RunLimit.within
+    monkeypatch.setattr(gwas_sumstats, "enrich_gwas_summary_stats", reader)
+    monkeypatch.setattr(passes.RunLimit, "within", lambda seconds: built.append(real(seconds)) or built[-1])
+    resp = _stats(tmp_path, _app(tmp_path, enrich_timeout_seconds=90), study=_STUDY)
+    assert resp.status_code == 200, resp.text
+    [limit] = built
+    assert asked["stop"] is limit.stop and 0 < asked["run_seconds"] == asked["study_seconds"] < 90
+
+
+def test_the_pass_that_can_use_all_the_time_runs_last() -> None:
+    assert passes.PASS_ORDER[-1] == "gwas-summary-stats"
 
 
 def test_offline_the_studies_are_not_asked(tmp_path) -> None:

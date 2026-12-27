@@ -10,7 +10,22 @@ from just_dna_format.manifest import ModuleManifest, Stats
 from pydantic import BaseModel, Field, field_serializer, field_validator
 
 
-class ImportedManifest(ModuleManifest):
+class PublishedManifest(ModuleManifest):
+    """What `POST .../versions` answers: the published manifest, and what the publish had to say about it (0.45)."""
+
+    #: Never dumped: a caller that writes the answer to disk as the module's `manifest.json` must not add a key to it.
+    publish_notes: list[str] | None = Field(
+        default=None, exclude=True,
+        description=(
+            "What this publish changed, found or could not check, one line each: what it rewrote in the spec, the "
+            "enrichment's findings (a reference allele that does not match, a retired rsID, a check that did not run "
+            "and why). The lines a refused publish carries, on one that passed. About this run, so the stored "
+            "`manifest.json` never holds it. `null`: not known (a server before 0.45, or a lost answer recovered)"
+        ),
+    )
+
+
+class ImportedManifest(PublishedManifest):
     """What `POST .../versions/import` answers: the published manifest, and what the import could not carry (0.40).
 
     `import_notes` is about this import and not about the module, so the stored `manifest.json` never holds it."""
@@ -1079,8 +1094,9 @@ class ValidationReport(BaseModel):
         default=False,
         description=(
             "The publish gates that do not scale with the variant count, composed into one field: "
-            "the spec validates under `strict`, `module.name` matches the path, and the data is not "
-            "already published under another `(namespace, name)`. **It is not `would_publish`.** It "
+            "the spec validates under `strict`, `module.name` matches the path, the data is not "
+            "already published under another `(namespace, name)`, and an animal's `genome_build` comes with "
+            "its `species` (0.45). **It is not `would_publish`.** It "
             "quantifies over the module-level gates only, so `true` means 'nothing here blocks a "
             "publish', never 'a publish would succeed' — the network tier can still refuse one on a "
             "reference mismatch or a withdrawn rsID, and only `/check` runs that tier."
@@ -1483,9 +1499,9 @@ class LitvarCheck(BaseModel):
 class PgxCheck(BaseModel):
     """Authored PGx assertions against PharmVar, CPIC, ClinPGx and ClinGen dosage.
 
-    `skipped` is the field to read first, and usually the reason nothing happened. Every one of these
-    upstreams forbids sale, so with `declared_use="unstated"` (the default) none is even consulted —
-    the registry will not assert a purpose on your behalf. Declare `non_commercial` to run it.
+    `skipped` is the field to read first, and usually the reason nothing happened. PharmVar and
+    ClinPGx forbid a sale, so with `declared_use="unstated"` (the default) neither is consulted: the
+    registry will not assert a purpose on your behalf. Declare `non_commercial` to run them.
 
     Like every enricher check this reports and never repairs, and — like the `clin_sig` check — it
     does not escalate under strict: making the registry arbitrate between nomenclature authorities is
@@ -1797,6 +1813,12 @@ class EnrichmentReport(BaseModel):
         "rsIDs sit. Null: a human module, a species Ensembl does not serve, or no rsID without a position. A position "
         "found this way still has to be authored: the compiler applies no resolution table outside GRCh38",
     )
+    subjects: int | None = Field(
+        None,
+        description="How many distinct variants the run considered, those already placed included (0.45, upstream RM686). "
+        "Read it beside an empty `unresolved`: `0` means nothing needed a position, not that every one was found. "
+        "Null: not counted",
+    )
     unresolved: list[str] = Field(default_factory=list)
     unreachable_rsids: list[str] = Field(
         default_factory=list,
@@ -2031,6 +2053,9 @@ class CacheLaneStatus(BaseModel):
             "and the one present now. `null` for every other state. `registry warm-caches --lane <name> --apply` rebuilds it."
         ),
     )
+    partial_reason: str | None = Field(default=None, description=(
+        "What is wrong with the files a `partial` lane holds, in upstream's words, where the lane can say (0.45); else `null`"
+    ))
     route: str = Field(
         description=(
             "How this lane would arrive: `pullable` (published, download it), `buildable` (nothing "
@@ -2071,6 +2096,13 @@ class CacheLaneStatus(BaseModel):
     )
     licence_reason: str | None = Field(
         default=None, description="Why `licence` is empty, in upstream's words; `null` where it is not (0.44)"
+    )
+    table_terms: dict[str, dict[str, Any]] | None = Field(
+        default=None,
+        description=(
+            "Tables of this lane under terms of their own, by table (0.45): CPIC's curation tables are CC0 beside allele "
+            "definitions that refuse a sale. A table not named here is under the lane's. `null` from an older server"
+        ),
     )
     licence_skip: str | None = Field(
         default=None,
@@ -2398,6 +2430,48 @@ class LitvarGeneHintReport(BaseModel):
     cost: HintCost = Field(default_factory=HintCost)
 
 
+class EqtlEffectEntry(BaseModel):
+    """One significant (gene, tissue) pair."""
+
+    gene_id: str = Field(description="GTEx's Ensembl id, version included")
+    gene_symbol: str
+    tissue: str
+    slope: float = Field(description="Per copy of `effect_allele`, which is not always the `alt` you asked")
+    slope_se: float
+    pval_nominal: float
+
+
+class EqtlHintReport(BaseModel):
+    """`GET /hint/eqtl`: what GTEx v8 says of one placed GRCh38 allele (0.45).
+
+    An association is a statement about expression in a tissue. It is not a claim that the gene causes a trait."""
+
+    state: str = Field(description=(
+        "`significant`: at least one tested pair in scope is. `tested_null`: GTEx tested the variant in scope and no "
+        "pair is significant. `untested`: GTEx did not test it, so nothing is known either way. A server that cannot "
+        "read the lane answers `503`, never `untested`."
+    ))
+    chrom: str = Field(description="The variant as compared: alleles trimmed, a chrY PAR locus at its X partner")
+    start: int
+    ref: str
+    alt: str
+    gene_id: str | None = Field(default=None, description="The gene asked for, without its version; `null` for every gene")
+    tissue: str | None = Field(default=None, description="The tissue asked for, as GTEx spells it; `null` for every tissue")
+    effect_allele: str | None = Field(default=None, description=(
+        "The allele every `slope` is stated on: GTEx's ALT. **It is your `ref` when GTEx spells the substitution the other "
+        "way round**; the slope is GTEx's own, never negated here. `null` when the variant was not tested."
+    ))
+    other_allele: str | None = None
+    tested_pairs: int = Field(description="(gene, tissue) pairs in scope GTEx tested for this variant, significant ones included")
+    significant: list[EqtlEffectEntry] = Field(default_factory=list)
+    release: str = Field(description="The snapshot's release label")
+    terms: dict[str, Any] | None = Field(default=None, description="The lane's declared-use gate, as on `/lanes`")
+    licence: list[dict[str, Any]] | None = Field(default=None, description="Each source's licence and attribution, as on `/lanes`")
+    licence_reason: str | None = None
+    unpublished: str | None = None
+    cost: HintCost = Field(default_factory=HintCost)
+
+
 class TraitHintReport(BaseModel):
     """`GET /hint/trait` — is this trait CURIE current, obsolete or unknown? (OLS4.)"""
 
@@ -2529,6 +2603,11 @@ class RunSweepItem(BaseModel):
     errors_summary: dict[str, int] = Field(default_factory=dict)
     #: Recorded subjects an online re-derivation re-asked (or, in a dry run, would).
     online_subjects: int = 0
+    #: A published re-derivation's subjects whose drift is worth reading, listed in `detail`.
+    drift_to_read: int = 0
+    #: How long the module's re-publish took, whatever came of it (0.45). `null`: decided at planning, or an
+    #: earlier sweep, which kept no time.
+    seconds: float | None = None
 
 
 class RunSweep(BaseModel):

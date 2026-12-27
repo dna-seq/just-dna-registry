@@ -462,7 +462,10 @@ def test_one_refusal_does_not_end_the_sweep(
     assert "2 refused" in out
     assert "by type: validation 2 (refused compile_failed 2)" in out
     [kept] = run_root(settings).glob(f"*-upgrade/{SWEEP_FILE}")
-    assert [i["errors_summary"] for i in json.loads(kept.read_text())["items"]] == [{"unresolved_positions": 1}] * 2
+    items = json.loads(kept.read_text())["items"]
+    assert [i["errors_summary"] for i in items] == [{"unresolved_positions": 1}] * 2
+    # A refusal costs its time too: what every handed-over module took is on its record.
+    assert all(isinstance(i["seconds"], float) for i in items)
 
 
 def test_the_terminal_gets_one_line_per_module_and_the_log_gets_the_rest(

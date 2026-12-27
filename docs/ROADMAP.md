@@ -1675,6 +1675,8 @@ holding the cut).
 13. **Left for 0.45 from the pm's reading of the released note** (`docs/integration-ledger/0_14.md`, 2026-12-25; owner: lead, `unattended`; **ETA**: RM647's text, RM583's groups and the docstring as 0.44.1 on 2026-12-27, `lookup_eqtl` in 0.45 on 2027-01-05, ETA from the lead, roadmap-check 2026-12-25): the
     comparison text of a numeric rsID key from upstream's `lane_compare` (RM647); `gtex_eqtl` through `lookup_eqtl`, which tells *tested, none* from
     *untested*; `snapshot_group_terms` in a lane's `licence` (RM583); and `services/lanes.py`'s docstring naming `gwas_catalog` as unpublished.
+    **`lookup_eqtl` built on 0.45** as `GET /hint/eqtl` (the lead, 2026-12-26), tried on a small snapshot only: neither server holds the lane, so
+    the deploy pulls it once (`warm-caches --lane gtex_eqtl --apply`, 0.9 GB, one cache for both) and asks the polygon for all three states.
     **All but `lookup_eqtl` built in 0.44.1** (the lead, 2026-12-26). RM583's groups are stated on `/caches` for the ones a server holds, never on
     the lane routes, which serve the core's rows only. Found on the way: the hub's group files were read as the core's table, fixed there too.
 
@@ -1732,18 +1734,22 @@ moves none. Both are measured again before the sweep, since modules are publishe
    CC0 curation tables: carry `terms_for_table` where the table is known, and `table_terms` on `/caches`. Publish needs
    nothing (the compiler's strictest-first verdict feeds `commercial_use`). `/drafts?source=cpic` under `unstated` now
    withholds the allele definitions, said only as a warning: `produces` becomes conditional, and the note says so. Recheck
-   after upstream's desk answer.
+   after upstream's desk answer. **Built 2026-12-26**, and measured: `unstated` and `commercial` both draft the curation tables, where
+   0.44 skipped or refused; `non_commercial` adds the definitions and the row `cpic_definitions`. `/check?pgx=true` follows the same terms.
 6. **gwas-summary-stats inside a request (RM691, our S273; unparks 0.44's second upstream wait).** `passes.py:517-521`
    passes no `run_seconds` or `stop`, so the defaults (3,600 s, 600 s a study) outlive `enrich_timeout_seconds` in the worker
    thread. Pass a limit at or under it and a `threading.Event` set on timeout; read `unread_reasons` by member, *cannot say*
    for an unknown one.
+   `no_study` and `refused` joined the reasons at upstream's b719156f (its review round 1) and have their remedies.
 7. **The Atlas client's absence (RM689/RM711).** `_atlas_client` (`lane_checks.py:195-207`) returning `None` now records
    `no_client`: return `ClientAbsence(skip="no_credential")` for a missing key and `skip="unreachable"` for `AtlasError`.
 8. **A bad compiler stamp reads the species off the assembly (RM696).** `tests/test_species.py:67,79` flips to
    `(9606, genome_build)` and the `manifest_views.py:55` docstring changes; stored NULLs correct themselves at boot.
 9. **Smaller reads**: `EnrichmentResult.subjects` (RM686) beside `fully_resolved`, the sibling that tells "nothing to
    resolve" from "all resolved"; `ref_mismatch`/`ref_unreadable` (RM700) in `SpeciesLinkReport`; `warm-caches --source`
-   checks `lane.source_is_folder` first (RM705).
+   checks `lane.source_is_folder` first (RM705). **Built 2026-12-26 but for RM700**: upstream keeps those two counts on
+   `SpeciesPlacement` and `EnrichmentResult` carries neither, only a line in the run's log (af3efd31 and e8c30076), so there is
+   nothing of theirs to report. Asked upstream to carry them; ours follows when they do, and holds nothing.
 10. **The sweep.** RM707 drops off-primary placements (`artifact.digest` moves, `content_signature` does not), RM708/RM717
     correct `diplotype_ambiguities`; nothing needs `rederive-signatures`. RM707 can make strict refuse a row only an
     off-primary placement hosted: `upgrade --dry-run --compile` on each box before the night. **Measure now**: stored
@@ -1755,7 +1761,8 @@ moves none. Both are measured again before the sweep, since modules are publishe
 11. **D4**: `docs/INTEGRATION_0_45.md` (preview to just-dna-lite and just-module-creator by correspondence, as 0.44's) and
     UPGRADE.md: readers first, the rehearsal, the mitomap pull, the cpic draft under `unstated`, RM710 (resolvers no longer
     export `.env`; we load it ourselves, `config.py:77`; the `enrich.py:625-652` docstring changes). `Client surface:` names
-    items 3 and 9's fields if they reach the SDK.
+    items 3 and 9's fields if they reach the SDK. **Drafted 2026-12-26**, both files; at the cut the note's § 4 and the operator
+    section's "not run yet" are filled.
 12. **Older readers keep reading** (just-dna-lite's #68, asked through correspondence 655348358; placed by the pm,
     2026-12-27; owner: lead, `unattended`, ETA with 0.45, 2027-01-05). Each format minor leaves every installed
     just-dna-lite with no modules until its owner upgrades; they measured that an older client with `check_version=False`
@@ -1782,7 +1789,7 @@ moves none. Both are measured again before the sweep, since modules are publishe
     authors who draft CPIC are told by upstream and by correspondence. **What we do**: the note's known limits name RM754
     with "draft no phenytoin or fosphenytoin row until 0.15.1"; 0.45 floors at 0.15.1 if it is out before the cut, else
     0.45.1 takes it at once and deploys under D16 (owner: lead); the sweep's check rescans for multi-gene CPIC rows.
-    **Built** 2026-12-27 on branch `0.45` (6d9bf1a and its follow-up), merged into `format-0.15-adoption` with the note's line.
+    **Built** at the cut, 2026-12-27: the note's § 5 says it, and so does the changelog. 0.15.1 was not on PyPI, so 0.45.0 floors at 0.15.0 and 0.45.1 takes it.
 
 No new lane, producer or drafter (proxy coverage unchanged). **Questions for upstream**, through correspondence: (1) does
 0.15.0's `ReleaseRecord` declare RM707 and RM708/RM717 as `correction`, with which `requires` (no 0.15 record at 11806eca);
@@ -2407,7 +2414,7 @@ condition is ETA none and asked of its owner.
     `revalidate --check-pmids` misses PMIDs in `pharm_variants.csv` and the binning kinds; use upstream's
     `compiler.load_citing_rows` / `table_citations`. About an hour.
 
-- **Read what upstream made public instead of mirroring it** (**C13 and C15 built, 612b059 and b2ed6db, and folded into 0.32.0 (merged to main at e2e172b, 2026-11-15); C5 no longer waits: S154 shipped in upstream 0.9 (`lane_status(lanes, locations)`), ours since 0.35; **C5 ETA 0.45, 2027-01-05**, ETA from the lead, roadmap-check 2026-12-25**: `caches.lane_status()` takes no per-lane location, so composing it would read the env/default directory, not the configured one; filed by the liaison 2026-11-14) (**severity low, unattended, after the 0.27.x
+- ✅ **done** (C5 on 0.45, 2026-12-26: `/caches` reads upstream's `lane_status`, the wire keeps `partial`, `partial_reason` is new). **Read what upstream made public instead of mirroring it** (**C13 and C15 built, 612b059 and b2ed6db, and folded into 0.32.0 (merged to main at e2e172b, 2026-11-15); C5 no longer waits: S154 shipped in upstream 0.9 (`lane_status(lanes, locations)`), ours since 0.35; **C5 ETA 0.45, 2027-01-05**, ETA from the lead, roadmap-check 2026-12-25**: `caches.lane_status()` takes no per-lane location, so composing it would read the env/default directory, not the configured one; filed by the liaison 2026-11-14) (**severity low, unattended, after the 0.27.x
   patches**, owner: lead; the liaison's **C5**, **C13** and **C15**). `caches.lane_status()` (RM204) does what
   our `lane_status(settings)` loop does, with `occupied` for our `partial`: compose it and keep the
   `declared_use` licence skip and the path scrub, one word for the third state. `GET /caches` can then say what a
@@ -2769,7 +2776,7 @@ condition is ETA none and asked of its owner.
   declared authoring finished, not who. An Ed25519 signature over it would add a *who*, and that is
   worth revisiting only if signed closures start appearing in the wild.
 
-- **A successful publish drops its enrichment findings.** (owner: lead, assigned by the pm's roadmap-check 2026-12-25; **ETA 0.45, 2027-01-05**) `EnrichOutcome.notes` is read in exactly one
+- ✅ **A successful publish drops its enrichment findings.** (**built for 0.45**, 2026-12-26, on branch `0.45`: `publish_notes` on the publish's and the import's answer; the upstream half below stands) `EnrichOutcome.notes` is read in exactly one
   place — a *failed* compile's `warnings` (`services/publish.py`) — so on the happy path the ref-allele
   result, the non-fatal stale rsIDs, the PAR drops and the new `clin_sig_not_checked` reason are
   computed and discarded. The publisher is told least when the publish worked, which is backwards, and

@@ -149,12 +149,17 @@ def _variant_impact(
 
     threshold = legs.impact_threshold
     closed = leg_closed_because(settings, "alphagenome")
-    not_opened: dict[str, str] = {}
+    supplied: list[Any] = []
+
+    def atlas() -> Any:
+        supplied.append(_atlas_client())
+        return supplied[-1]
+
     warnings: list[str] = []
     try:
         result = check_variant_impact(
             spec_dir, threshold=threshold, offline=offline or closed is not None, write=False,
-            declared_use=legs.caller_use, client_factory=lambda: _atlas_client(not_opened),
+            declared_use=legs.caller_use, client_factory=atlas,
             refinement_cap=ATLAS_MAX_ALLELES,
         )
     except LicenseRefusal as exc:
@@ -174,8 +179,8 @@ def _variant_impact(
         )
         if closed is not None and not offline:
             warnings.append(f"AlphaGenome's Atlas, which holds the exact score, was not asked: {closed}")
-        warnings.extend(scrub(f"AlphaGenome's Atlas was not asked: {why}") for why in not_opened.values())
-    reasons = {reason for _, reason in result.unanswered}
+    # The absence's own skip beside the per-variant reasons, which upstream writes `no_client` whatever the cause (RM727).
+    reasons = {reason for _, reason in result.unanswered} | {getattr(client, "skip", None) for client in supplied}
     return LaneAgreementCheck(
         release=result.dataset,
         compared=len(set(result.decided)),
@@ -183,27 +188,26 @@ def _variant_impact(
         **_withheld([f"{variant}: {reason}" for variant, reason in result.unanswered]),
         sides=[ThresholdSideEntry(**asdict(side)) for side in result.sides[:WITHHELD_LISTED]],
         side_counts=dict(Counter(side.side for side in result.sides)),
-        unreachable=["alphagenome"] if "unreachable" in reasons or "unreachable" in not_opened else [],
+        unreachable=["alphagenome"] if "unreachable" in reasons else [],
         retired=["alphagenome"] if "retired" in reasons else [],
         warnings=warnings,
     )
 
 
-def _atlas_client(not_opened: dict[str, str]) -> Any:
-    """A client on the process's one Atlas gate, or `None` with why in `not_opened`. Upstream calls it only once it has an
-    allowed, bounded request to make, and lets an exception from it through."""
+def _atlas_client() -> Any:
+    """A client on the process's one Atlas gate, or upstream's `ClientAbsence` with the skip that names the remedy (RM711).
+    Upstream calls it only once it has an allowed, bounded request to make, and lets an exception from it through."""
+    from just_dna_enricher.alphagenome_check import ClientAbsence
     from just_dna_enricher.atlas_client import ATLAS_REQUEST_INTERVAL, AtlasError, connect
     from just_dna_enricher.locations import env_value
 
     key = env_value("ALPHAGENOME_API_KEY")
     if not key:
-        not_opened["no_key"] = "this server has no ALPHAGENOME_API_KEY"
-        return None
+        return ClientAbsence(skip="no_credential", detail="this server has no ALPHAGENOME_API_KEY, which is its operator's to add.")
     try:
         return connect(key, gate=paced_gate("alphagenome", ATLAS_REQUEST_INTERVAL))
     except AtlasError as exc:
-        not_opened["unreachable"] = str(exc)
-        return None
+        return ClientAbsence(skip="unreachable", detail=f"AlphaGenome's Atlas could not be reached ({exc}); re-run.")
 
 
 def _litvar(spec_dir: Path, scrub: Callable[[str], str], offline: bool) -> LitvarCheck:
