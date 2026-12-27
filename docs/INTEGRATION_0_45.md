@@ -81,7 +81,7 @@ Filled at the release.
 ## 5. Known limits
 
 - **A strict publish refuses a deletion that states both its rsID and a symbolic allele** (`rs1667266283` with `<DEL:926>`): `rsid_coordinate_disagrees`.
-  Upstream's fix (RM730) is announced for the 0.15 cut, for a deletion of the length its table names; one of another length stays refused. Until then leave
+  Upstream's fix (RM730) is in its 0.14.4 and reaches this server with 0.45, for a deletion of the length its table names; one of another length stays refused. Until then leave
   out the rsID or write the deletion's bases.
 - After a species pass (`enrichment.species_link: asked`), an rsID left unresolved because the assembly's reference base disagrees is not told apart
   from one with no position: upstream says it in the server's log alone (RM700); a result field
