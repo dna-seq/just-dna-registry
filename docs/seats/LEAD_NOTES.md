@@ -42,7 +42,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-27, 19:04 CET)
+## Now (2026-12-27, 19:52 CET)
 
 - **0.45.0 is on PyPI, tagged (4015d5c), and live on the polygon** since 18:42 CET; suite 1568 passed; the sweep rehearsed on a copy moved no closure, signature or count in 67 modules. Lanes pulled for both boxes
   (`gtex_eqtl`, `mitomap` of 12-03, `mitomap_miss` rebuilt); `/hint/eqtl` right for all three states on real rows. The phenytoin test module is withdrawn (every version yanked), so no sweep takes it.
@@ -52,52 +52,26 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **PRODUCTION IS HELD on 0.44.1** (2026-12-27, desk #1379, asked by just-dna-lite 655532213): their public 0.3.27 reads format 0.14 only. Until their 0.3.28 is out or 2027-01-05, whichever is first, unless the
   person answers sooner. So **never `publish ... --deploy`, nor `deploy` without `--box polygon`** until then: both move both boxes. 0.45.1 goes to PyPI and the polygon the same way. Correspondence gets the hour before production moves.
   One cache serves both boxes: a lane pulled for the polygon reaches production's 0.44.1, so pull only what 0.14 can read.
-- **Production: 0.44.1** since 12-26 02:18 CET, tagged (merge 02f895e). **No `upgrade --apply` before 0.45's sweep**: a plan on the polygon
-  (run `20261226T011858.429664Z-upgrade`) would re-derive 68 modules, upstream's RM643 and RM601; 0.45's sweep takes them, one PATCH a module.
+  **When it is released** (0.45.1 by then, if out): tell correspondence the hour; `release-tail.py deploy X --box production --minor`; on whale from its folder `registry --mode prod warm-caches` (list; the lanes are in),
+  `upgrade --apply` detached (about 70 minutes), `sweep-check.py production`, the sweep-end post with the slowest module (the pm: their RM467 reopens past an hour; `pathogenic` took 38 minutes in the rehearsal), UPGRADE 0.45's last lines.
+- **Production: 0.44.1** since 12-26 02:18 CET (merge 02f895e). **No `upgrade --apply` there on 0.44.1**: it would re-derive nearly every module, which 0.45's sweep does.
 - **Production stores on HuggingFace since 2026-12-25 09:50 CET** (`just-dna-seq/registry`, desk #988, D9, D14, the grant in LEAD.md). 35 modules, 221
   versions, 2.0 GB, a second fill `0 to send`. Checked from outside: a `302` to the hub, a client before 0.41 gets the bytes, and download, archive and the store
   alone verify. The key is `HF_TOKEN` in production's `.env` (Anton's, `write` role). The disk's copy stays (`data/artifacts`): deleting it is the person's.
   **Back to disk** is `REGISTRY_STORAGE_BACKEND=local` and one restart, clean only while nothing was published since. A `registry` run from before the switch
   can no longer be reverted. The polygon stays on disk.
-- **0.44.0 finished on both boxes on 2026-12-26** (the person: "move both now", D15): served since 00:02 CET, every module republished, the polygon's 68 by 00:16 and production's 35 by 01:28, none
-  refused; no closure, signature or variant count moved. Production's was the first sweep that wrote to HuggingFace: one commit a module, no limit met, downloads verified through the server and from the
-  hub. Both can be undone with `revert-run` while nobody has published since. That night `warm-caches` also refreshed ClinVar (2026-12-21), CIViC and ClinVar-GKM.
-  Deploying from here needs an environment on the release's format: `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.44.0`, no PYTHONPATH.
-- **0.45** (branch and worktree `0.45`, on 0.44.1; its `.venv` links to `/just-dna-cache/venvs/0.44.1`, whose package path is the 0.44.1 worktree: always
-  `PYTHONPATH=src`, and keep that worktree until 0.45 has its own). Built and pushed: `publish_notes` (e0ce9f3), `GET /hint/eqtl` (e26e96f), `/caches` on upstream's `lane_status`
-  (C5, 7b49e6b). Item 12 (older formats keep reading, just-dna-lite's #68; 6d9bf1a, c2cc0a8) is built too; all merged into `format-0.15-adoption`. `seconds` per module in `sweep.json` (23993e8, for the pm's slowest-module line; `sweep-check.py` prints it). Our own items are done. **At the deploy: `warm-caches --lane gtex_eqtl --apply`** on whale (0.9 GB, one cache for both), then all three states asked of the
-  polygon: `/hint/eqtl` has only met a small made-up snapshot.
-- **The 0.15 preview is on its own branch**, `format-0.15-adoption` (worktree `.worktrees/format-0.15`, environment `/just-dna-cache/venvs/format-0.15` with upstream 0d3078e2's
-  wheels; a `uv sync` there puts PyPI's back). So 0.45 can ship
-  without it if upstream has not cut by 01-03.
-  **Every item is built and pushed there: 2 to 9 and 11's drafts.** Left: 10 at the sweep, 1 at the cut (the pins, `uv lock`, the note's § 4, UPGRADE's "not run yet").
-  Item 9 is without RM700's two counts: upstream places the reason on the result in its 0.16 (RM731). The draft note `docs/INTEGRATION_0_45.md` is with the subscribers; just-dna-lite and
-  just-module-creator ran their suites on the preview, no fault of ours.
-  **Suite on whale green 2026-12-27: 33ab831 on b719156f (upstream's review round 1), 1539 passed**: log `/home/seats/lead-preview-045-33ab831.log`, started by the `.sh` beside it. An audit on 12-26
-  found ten things, nine fixed; the tenth, `/check` on a server with enrichment off, is left: neither box runs so.
-  **Then a531826 on 0d3078e2 (0.45 merged in, upstream's round 2), green 2026-12-27, 1541 passed**, log `whale-seats:~/lead-preview-045-a531826-on-0d3078e2.log`. Upstream is still in its review rounds;
-  2cdc9051 after it re-drafts four CPIC examples. Next suite when their rounds end. Before the cut read `git log 0d3078e2..origin/0.15` and their note again, one more suite on the released packages.
-- **A strict publish refuses a deletion that carries both its rsID and `<DEL:926>`** (upstream's RM730; rs1667266283, upstream's own test row; `rsid_coordinate_disagrees`, `authored_event=undecided`), with the
-  reference FASTA bound too. Measured on the 0.15 preview, offline; not tried on 0.14 or online. Sent to correspondence to file upstream.
-- **0.45's sweep-end post names its slowest module's time** from `sweep.json` (the pm, 655153826: their RM467 reopens past an hour).
-- **Upstream 0.14.2 (RM643) declares a correction to `resolution.csv`, so the first sweep on it re-derives nearly every module.** Decided 2026-12-26: 0.44.1 locks it when PyPI has it,
-  with **no sweep**; 0.45's sweep, which RM707 needs anyway, picks it up, one PATCH a module instead of two. Low severity upstream. No casual `upgrade --apply` between the two.
-- **0.45 is upstream's 0.15** (ROADMAP "0.45: adopting upstream 0.15", placed by the pm from 11806eca; not cut). Preview branch from 2026-12-26, after the sweeps. ETA 2027-01-05 with the
-  items below; if upstream has not cut by 01-03, ours ship as 0.45 and the adoption is 0.46. Measured on both boxes 12-25 23:15 CET: no build but GRCh38, no off-primary row in any latest table.
-- **ETAs given the pm on 2026-12-25** (its daily roadmap-check, kit D406; the roadmap holds them): 0.44.1 shipped 12-26;
-  0.45 on 2027-01-05; duckdb 2 on its own night, 01-08; Eliot 01-15.
-  Gene constraint at publish: canceled by the pm. **Upstream 0.14.1 does not hold tonight's sweep**: its release record is a measured zero, its derivation record empty. Our asks upstream (RM690 to RM693) wait on enricher 0.15.
+- The 0.45 and 0.15-preview worktrees (`0.45`, `format-0.15`, `0.44.1`) are merged and unlocked; removing them is the person's. An audit of 12-26 left one finding: `/check` on a server with enrichment off; neither box runs so.
+- **ETAs given the pm** (the roadmap holds them): duckdb 2 on its own night, 01-08; Eliot 01-15.
 - **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
 - **october is off 2026-12-28 and 12-29, 07:50 to about 12:00 CET** (planned power cuts; october-mx/sysadmin, 655012377): no run may reach into those hours.
 - **Machine facts:** a seat's login on whale is `whale-seats` (plain `whale` hangs). `/data` on october is slow:
-  `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`. Main's `.venv` is empty (cause not found): `release-tail.py publish` runs with
-  `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.43.5 PYTHONPATH=src`; run main's tests with that venv too.
+  `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`. **Main's environment is `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.45.0`** (upstream 0.15.0 from PyPI, since 2026-12-27): use it for main's tests, `release-tail.py`, `sweep-check.py`; no PYTHONPATH.
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any Ensembl pull**
   (`warm-caches --lane ensembl_rsid_index --apply`): a stale one is a silent return to the 17 s scan.
 - **The `atlas` extra is installed on both boxes** (`REGISTRY_DEPLOY_EXTRAS="server compat atlas"`), and later moves keep it.
 - **Known limit from 0.42's sweep:** `declared_derivation_reason` gives a table of authored rows only no reason, so a module of coordinate-only haplotype sites
   with a `ref` would miss RM601's fill (none exists today).
-- Weekly dependency bump next about 2026-12-31, **without upstream's trio: the lock stays at 0.14.2 until 0.45** (decided 2026-12-27). 0.14.4 (on PyPI 12-27) fixes RM730, but its verdict for a `<DEL:n>` must be derived again under 0.15 (their RM747) and its derivation record reopens nearly every module, so a 0.44.x on it pays twice; duckdb 2 waits until both servers run one release that locks 2.x (ROADMAP).
+- Weekly dependency bump next about 2026-12-31; duckdb 2 waits until both servers run one release that locks 2.x (ROADMAP).
 - Waiting on others: the pm on V14's exemption (654055812); upstream on RM678's "not uploaded" words for `draft_rows.csv` (655152937, correspondence relays).
 - Scratch on whale, mine: `~/lead-0392*`, `~/lead-preview-*` (`~/lead-preview-cache` is 23 GB, kept between runs), `~/lead-run-*`, `~/lead-fill-store-production*.log`.
 
