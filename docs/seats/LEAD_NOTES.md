@@ -42,7 +42,13 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-27, 06:30 CET)
+## Now (2026-12-27, 18:06 CET)
+
+- **0.45.0 is cut and in its suite**: 181d276 on `format-0.15-adoption`, floors at upstream's 0.15.0 (on PyPI since 17:50 CET). Item 13: no guard for RM754; **0.45.1 takes upstream's 0.15.1 at once**.
+  Suite `whale-seats:~/lead-run-0.45.0.log`; the sweep rehearsed on copies beside it, `~/lead-rehearse-045.log` (the polygon applied on a copy, production `--dry-run --compile` reading the public store with no key).
+  **Then, in order:** both green → merge into main `--no-ff`, push → `release-tail.py publish 0.45.0 --commit M --push` → `deploy 0.45.0 --minor` (polygon first) → on whale
+  `warm-caches --apply --lane gtex_eqtl --lane mitomap --lane mitomap_miss` → `/hint/eqtl` asked for each `state` → the polygon's sweep, `sweep-check.py polygon` → production's, `sweep-check.py production`
+  → UPGRADE's "not run yet", the slowest module's time in the sweep-end post (the pm). october is off 12-28 and 12-29 from 07:50 CET: runs on whale survive it, a waiter here does not.
 
 - **Live: 0.44.1 on both boxes** since 02:18 CET, on PyPI, tagged (merge 02f895e). **No `upgrade --apply` before 0.45's sweep**: a plan on the polygon
   (run `20261226T011858.429664Z-upgrade`) would re-derive 68 modules, upstream's RM643 and RM601; 0.45's sweep takes them, one PATCH a module.
