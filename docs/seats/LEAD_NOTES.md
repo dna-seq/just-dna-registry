@@ -42,7 +42,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-27, 05:45 CET)
+## Now (2026-12-27, 06:01 CET)
 
 - **Live: 0.44.1 on both boxes** since 02:18 CET, on PyPI, tagged (merge 02f895e). **No `upgrade --apply` before 0.45's sweep**: a plan on the polygon
   (run `20261226T011858.429664Z-upgrade`) would re-derive 68 modules, upstream's RM643 and RM601; 0.45's sweep takes them, one PATCH a module.
@@ -57,18 +57,18 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   Deploying from here needs an environment on the release's format: `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.44.0`, no PYTHONPATH.
 - **0.45** (branch and worktree `0.45`, on 0.44.1; its `.venv` links to `/just-dna-cache/venvs/0.44.1`, whose package path is the 0.44.1 worktree: always
   `PYTHONPATH=src`, and keep that worktree until 0.45 has its own). Built and pushed: `publish_notes` (e0ce9f3), `GET /hint/eqtl` (e26e96f), `/caches` on upstream's `lane_status`
-  (C5, 7b49e6b). Item 12 (older formats keep reading, just-dna-lite's #68; 6d9bf1a, c2cc0a8) is built too and merged into `format-0.15-adoption`; that branch's head has not had a full suite since. Our own items are done. **At the deploy: `warm-caches --lane gtex_eqtl --apply`** on whale (0.9 GB, one cache for both), then all three states asked of the
+  (C5, 7b49e6b). Item 12 (older formats keep reading, just-dna-lite's #68; 6d9bf1a, c2cc0a8) is built too; all merged into `format-0.15-adoption`. `seconds` per module in `sweep.json` (23993e8, for the pm's slowest-module line; `sweep-check.py` prints it). Our own items are done. **At the deploy: `warm-caches --lane gtex_eqtl --apply`** on whale (0.9 GB, one cache for both), then all three states asked of the
   polygon: `/hint/eqtl` has only met a small made-up snapshot.
-- **The 0.15 preview is on its own branch**, `format-0.15-adoption` (worktree `.worktrees/format-0.15`, environment `/just-dna-cache/venvs/format-0.15` with upstream b719156f's
-  wheels, `/just-dna-cache/preview-0.15/wheels-b719156f`, built with `git archive` and `uv build --wheel --all-packages`; a `uv sync` there puts PyPI's back). So 0.45 can ship
+- **The 0.15 preview is on its own branch**, `format-0.15-adoption` (worktree `.worktrees/format-0.15`, environment `/just-dna-cache/venvs/format-0.15` with upstream 0d3078e2's
+  wheels; a `uv sync` there puts PyPI's back). So 0.45 can ship
   without it if upstream has not cut by 01-03.
   **Every item is built and pushed there: 2 to 9 and 11's drafts.** Left: 10 at the sweep, 1 at the cut (the pins, `uv lock`, the note's § 4, UPGRADE's "not run yet").
   Item 9 is without RM700's two counts: upstream places the reason on the result in its 0.16 (RM731). The draft note `docs/INTEGRATION_0_45.md` is with the subscribers; just-dna-lite and
   just-module-creator ran their suites on the preview, no fault of ours.
   **Suite on whale green 2026-12-27: 33ab831 on b719156f (upstream's review round 1), 1539 passed**: log `/home/seats/lead-preview-045-33ab831.log`, started by the `.sh` beside it. An audit on 12-26
   found ten things, nine fixed; the tenth, `/check` on a server with enrichment off, is left: neither box runs so.
-  Upstream is in its review rounds: read to c71c0f52 (round 2: 0.14.4 merged in, RM747, a 416 and a 408 get their reasons, `SpeciesMismatch.advice`; nothing of ours to change, not run here). Next suite when their rounds end. Before the cut read `git log c71c0f52..origin/0.15` and their note again, one more suite
-  on the released packages.
+  **Running since 06:00 CET: a531826 on 0d3078e2** (0.45 merged in, upstream's round 2), log `whale-seats:~/lead-preview-045-a531826-on-0d3078e2.log`. Upstream is in its review rounds, read to 0d3078e2:
+  nothing of ours to change. Before the cut read `git log 0d3078e2..origin/0.15` and their note again, one more suite on the released packages.
 - **A strict publish refuses a deletion that carries both its rsID and `<DEL:926>`** (upstream's RM730; rs1667266283, upstream's own test row; `rsid_coordinate_disagrees`, `authored_event=undecided`), with the
   reference FASTA bound too. Measured on the 0.15 preview, offline; not tried on 0.14 or online. Sent to correspondence to file upstream.
 - **0.45's sweep-end post names its slowest module's time** from `sweep.json` (the pm, 655153826: their RM467 reopens past an hour).
@@ -111,11 +111,10 @@ or in Standing. Habits kept: act on the obvious reading on the polygon at once, 
 answer first; ask a measurement's owner before raising a limit; any run over 10 minutes detached with a waiter; a question
 sent mid-work is answered in the next message.
 
-**Items of #1375, decided, `unattended`, nothing blocks them, in this order:**
-1. `scripts/` sweep check: every closure before and after, each moved `content_signature` and variant count named against the forecast, a verified download (through the server, and the hub for
-   production). Start from `whale-seats:~/lead-sweep-checks/lead-*.py`. Before 0.45's sweep.
-2. `scripts/` preview follow from one upstream commit: wheels by `git archive` and `uv build`, installed in the branch's environment and copied to whale, the suite started with its PROBE, the log named by commit.
-   By hand it is in `whale-seats:~/lead-preview-045-33ab831.sh` and `scripts/whale-suite.sh`'s header.
+**Items of #1375 are built, both on `main` (2026-12-27):**
+- **After every sweep: `scripts/sweep-check.py BOX [--expect KIND:NS/NAME]`** (with the release's environment, as `release-tail.py`). It compares closures, signatures and
+  variant counts with the forecast, and downloads three versions through the server and, for production, the store. Few on purpose: a served parquet counts in the module's public download number.
+- **To follow an upstream commit: `scripts/preview-follow.py COMMIT --worktree W --probe MODULE:NAME`** (`git fetch` in the upstream clone first; `UV_CACHE_DIR` as above). `--clone lead-preview-045` for this one.
 Kept as habits: audit, fixes, full suite, then the note to consumers, in that order; a request of the person's is done when each part is read back from the live server; before asking them for a manual step, look at
 the box's key names and their earlier answers; a claim about our code sent to another seat is read off the line first; clock times come from `date`; no `timeout` of ours around a command that writes state.
 Kit #2078: a held release still wakes this seat.
