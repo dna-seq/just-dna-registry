@@ -1756,6 +1756,19 @@ moves none. Both are measured again before the sweep, since modules are publishe
     UPGRADE.md: readers first, the rehearsal, the mitomap pull, the cpic draft under `unstated`, RM710 (resolvers no longer
     export `.env`; we load it ourselves, `config.py:77`; the `enrich.py:625-652` docstring changes). `Client surface:` names
     items 3 and 9's fields if they reach the SDK.
+12. **Older readers keep reading** (just-dna-lite's #68, asked through correspondence 655348358; placed by the pm,
+    2026-12-27; owner: lead, `unattended`, ETA with 0.45, 2027-01-05). Each format minor leaves every installed
+    just-dna-lite with no modules until its owner upgrades; they measured that an older client with `check_version=False`
+    finds a version it can read for each of the 19 default modules in 2 to 6 lookups, which S49 (0.43.7, manifests served
+    as stored) makes possible. **The promise**: reading a published version's card, version list, manifest and files stays
+    open to a caller of any format, read only. The server refuses no such read by format (a pre-0.14 caller still sees
+    human modules only) and serves each stored manifest and file as stored. It promises bytes, never that an older reader
+    parses a newer version: the reader picks the newest version it validates. Publishing, and every route that validates,
+    checks, drafts or derives, stays one contract per minor (desk #972, "A: 2"); the HuggingFace store read with no server
+    keeps refusing, the cost #972 accepted. The promise costs no code today (the lead, 655384252: production answers an
+    older caller `200`); **built**: a test that holds those read routes open to an older `X-Format-Version`, so it is
+    enforced, and a line in `docs/INTEGRATION_0_45.md`. Their second ask, a route for "the newest version format X reads",
+    is not built; it reopens if just-dna-lite asks for it after building on the promise (checked by the pm's daily pass).
 
 No new lane, producer or drafter (proxy coverage unchanged). **Questions for upstream**, through correspondence: (1) does
 0.15.0's `ReleaseRecord` declare RM707 and RM708/RM717 as `correction`, with which `requires` (no 0.15 record at 11806eca);
