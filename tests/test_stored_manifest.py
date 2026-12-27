@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from just_dna_format.manifest import ModuleManifest, Verification, VerificationRecord
 
 from just_dna_registry.config import Settings
+from just_dna_registry.db.counts import Counts
 from just_dna_registry.services.accounts import amend_owner
 from just_dna_registry.services.namespaces import rename_namespace
 from just_dna_registry.stored_manifest import amend_manifest, manifest_file
@@ -61,9 +62,20 @@ def test_every_way_out_hands_on_the_stored_document(client: TestClient, stored: 
     assert inline["identity"] == stored["identity"] and _keys(inline) == _keys(stored)
 
 
-def test_a_reader_of_any_format_is_answered_the_same_bytes(app, client: TestClient, stored: dict[str, Any]) -> None:
+def _bytes(content: bytes) -> object:
+    """A tarball by what it holds: its gzip header says when it was packed."""
+    if not content.startswith(b"\x1f\x8b"):
+        return content
+    with tarfile.open(fileobj=io.BytesIO(content), mode="r:gz") as tar:
+        return {m.name: tar.extractfile(m).read() for m in tar.getmembers()}  # type: ignore[union-attr]
+
+
+def test_a_reader_of_any_format_is_answered_the_same_bytes(
+    app, client: TestClient, stored: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The promise of 0.45 (just-dna-lite's #68): reading what is published is never refused over the caller's format. Read
     off the app, so a read added later is held to it. Which organism a reader may be shown is `tests/test_species.py`'s."""
+    monkeypatch.setattr(Counts, "add", lambda *_: None)  # written once a second, so a card's count would move between two asks
     held = {f["name"]: f"bytes of {f['name']}".encode() for f in stored["artifact"]["files"]}
     assert held
     app.state.storage.store_module(f"{_NS}/{_NAME}/{_VERSION}", held)
@@ -84,9 +96,11 @@ def test_a_reader_of_any_format_is_answered_the_same_bytes(app, client: TestClie
     for path, params in [("/api/v1/modules", {}), *asked]:
         unstated = client.get(path, params=params)
         assert unstated.status_code == 200, (path, unstated.text)
+        assert params == {} or set(held) < set(_bytes(unstated.content)), "the tarball holds the files"  # type: ignore[call-overload]
         for version in ("0.5.0", "0.12.1", "0.13.1", here, newer):
             told = client.get(path, params=params, headers={"X-Format-Version": version})
-            assert (told.status_code, told.content) == (200, unstated.content), (path, params, version)
+            assert told.status_code == 200, (path, params, version)
+            assert _bytes(told.content) == _bytes(unstated.content), (path, params, version)
 
 
 def test_an_amendment_changes_its_own_field_and_adds_no_other(
