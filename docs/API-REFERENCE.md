@@ -1768,7 +1768,8 @@ snapshots: `upgrade`, `replay-upgrade`, `revalidate`, `warm-caches`. A run of an
   is the sweep keyed rather than worded: `counts` (modules per status), `problems` and `warnings` (the
   summary lines the terminal printed), `logged_warnings` (records upstream logged, by logger), and
   `items`, one per module: `label`, `status`, `code`, `problem_type`, `head`, `detail[]`,
-  `warnings_summary`, `errors_summary` (0.44: a refused module's errors by code), `online_subjects`. Kept for sweeps from 0.28.3 on; an earlier run has `sweep: null`
+  `warnings_summary`, `errors_summary` (0.44: a refused module's errors by code), `online_subjects`,
+  `drift_to_read` and `seconds` (0.45: how long its re-publish took, `null` where none ran or an earlier sweep). Kept for sweeps from 0.28.3 on; an earlier run has `sweep: null`
   and the same blocks in its log.
 - **`GET /admin/runs/{run_id}/log`** → `text/plain`, the whole `run.log`, or its last `tail` lines.
 
