@@ -1769,6 +1769,19 @@ moves none. Both are measured again before the sweep, since modules are publishe
     older caller `200`); **built**: a test that holds those read routes open to an older `X-Format-Version`, so it is
     enforced, and a line in `docs/INTEGRATION_0_45.md`. Their second ask, a route for "the newest version format X reads",
     is not built; it reopens if just-dna-lite asks for it after building on the promise (checked by the pm's daily pass).
+    **Built** (the lead, 2026-12-27, preview 01f971f): every read route held open by a test, the note's § 2 saying how
+    (`RegistryClient(url, check_version=False)`, walking versions down to one that validates); the same switch reaches
+    `store=`, so the HuggingFace store limit above was wrong and is withdrawn. It holds on 0.44.1 already.
+13. **CPIC's two upstream defects reach `/drafts?source=cpic` and `/check?pgx=true`** (relayed by correspondence 655434774;
+    placed by the pm, 2026-12-27). RM754 (high): a recommendation keyed on CYP2C9 *and* HLA-B is drafted as CYP2C9 alone,
+    so phenytoin and fosphenytoin rows read "No adjustments needed" and drop "do not use" for HLA-B*15:02 carriers, live
+    and in the published `cpic` snapshot. RM753: CPIC's live API now answers `implications` as a string, which enricher
+    0.14.4 refuses (73 of 109 drugs). Upstream fixes both in 0.15.1, right after 0.15.0. **Ruled: no guard of our own**
+    (CLAUDE.md, "file upstream gaps; don't build workarounds"): the window is the days to 0.15.1, production holds no such
+    row (scanned 2026-12-27 06:40 UTC, every latest version on both boxes; the polygon's one is a test module), and the
+    authors who draft CPIC are told by upstream and by correspondence. **What we do**: the note's known limits name RM754
+    with "draft no phenytoin or fosphenytoin row until 0.15.1"; 0.45 floors at 0.15.1 if it is out before the cut, else
+    0.45.1 takes it at once and deploys under D16 (owner: lead); the sweep's check rescans for multi-gene CPIC rows.
     **Built** 2026-12-27 on branch `0.45` (6d9bf1a and its follow-up), merged into `format-0.15-adoption` with the note's line.
 
 No new lane, producer or drafter (proxy coverage unchanged). **Questions for upstream**, through correspondence: (1) does
