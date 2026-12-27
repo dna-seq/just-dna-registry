@@ -3,7 +3,7 @@
 
     export UV_CACHE_DIR=/just-dna-cache/uv
     python3 scripts/preview-follow.py origin/0.15 --worktree .worktrees/format-0.15 \\
-        --probe just_dna_format.resolution:authored_coordinate_key
+        --probe just_dna_format.sv_extents:sv_call_verdict
     python3 scripts/preview-follow.py origin/0.15 --worktree .worktrees/format-0.15 --no-suite
 
 By hand this was five steps, done four times on 2026-12-26 and 27 alone. In order:
