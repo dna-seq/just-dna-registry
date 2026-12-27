@@ -1,14 +1,14 @@
 # Contract upgrades & the stale-module procedure
 
-## 0.45 — format 0.15 (operator note — one lane, one sweep per box; not run yet)
+## 0.45 — format 0.15 (operator note — one lane, one sweep per box; run on the polygon 2026-12-27, production waits)
 
 A coordinated cut: all three tiers at 0.15.0. A 0.14 reader refuses 0.15 output, so readers first: both boxes move, and clients can, before anything
 is compiled with it. The release and its sweep run together, polygon first (`docs/DECISIONS.md` D16). On the box, from its deployment
-folder, right after the move (a git clone uses `uv run --no-sync registry --mode test|prod`). **None of these has been run on 0.45 yet:**
+folder, right after the move (a git clone uses `uv run --no-sync registry --mode test|prod`):
 
 ```
 registry warm-caches --apply --lane gtex_eqtl --lane mitomap --lane mitomap_miss
-registry warm-caches --verify
+registry warm-caches --verify --lane gtex_eqtl --lane mitomap --lane mitomap_miss
 registry upgrade --dry-run --compile
 registry upgrade --apply
 ```
@@ -23,6 +23,11 @@ registry upgrade --apply
    this sweep). No signature moves, so `rederive-signatures` is not needed.
 5. **`.env` is still read by this service itself**, at start. Upstream's cache resolvers stopped exporting it (RM710), which matters only to a script
    of your own that imported them to get a credential.
+
+Run on the polygon on 2026-12-27, all but the rehearsal, which ran on a copy first: the lanes in a minute and a half, then 67 of 67 modules in 18 minutes,
+the slowest 3.7. None refused; no closure, signature or variant count moved (`scripts/sweep-check.py polygon`). `/hint/eqtl` gave each `state` on real rows.
+`--verify` was run there without the `--lane` options, which checks only the default lanes; the form above is unrun.
+**Production waits**: just-dna-lite 0.3.27, public since that day, reads format 0.14 only (desk #1379).
 
 ## 0.44 — format 0.14 (operator note — one lane, one projection, one sweep per box; run on 2026-12-26)
 

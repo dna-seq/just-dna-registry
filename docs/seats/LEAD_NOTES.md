@@ -42,12 +42,12 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-27, 18:45 CET)
+## Now (2026-12-27, 19:04 CET)
 
 - **0.45.0 is on PyPI, tagged (4015d5c), and live on the polygon** since 18:42 CET; suite 1568 passed; the sweep rehearsed on a copy moved no closure, signature or count in 67 modules. Lanes pulled for both boxes
   (`gtex_eqtl`, `mitomap` of 12-03, `mitomap_miss` rebuilt); `/hint/eqtl` right for all three states on real rows. The phenytoin test module is withdrawn (every version yanked), so no sweep takes it.
-  **Going on whale:** the polygon's verify and sweep, `~/lead-polygon-045.log`; production's `--dry-run --compile`, `~/lead-rehearse-045.log`.
-  **Then:** `sweep-check.py polygon`, the sweep-end post with the slowest module (the pm), UPGRADE's "not run yet". **0.45.1 when upstream's 0.15.1 is on PyPI**, with the republished `cpic` lane.
+  **The polygon's sweep is done and checked**: 67 of 67 in 18 minutes, slowest `test-just-dna-curation/bones_joints_pain`, 3.7. Still going: production's `--dry-run --compile`, `whale-seats:~/lead-rehearse-045.log`
+  (its kept results are in the copy, not on production). **0.45.1 when upstream's 0.15.1 is on PyPI**, with the republished `cpic` lane.
 - **PRODUCTION IS HELD on 0.44.1** (2026-12-27, desk #1379, asked by just-dna-lite 655532213): their public 0.3.27 reads format 0.14 only. Until their 0.3.28 is out or 2027-01-05, whichever is first, unless the
   person answers sooner. So **never `publish ... --deploy`, nor `deploy` without `--box polygon`** until then: both move both boxes. 0.45.1 goes to PyPI and the polygon the same way. Correspondence gets the hour before production moves.
   One cache serves both boxes: a lane pulled for the polygon reaches production's 0.44.1, so pull only what 0.14 can read.
@@ -172,3 +172,5 @@ records; `detached-run.py wait` runs it when a sweep ends. Kept whole when these
 | 2026-12-23 21:15:28 | production | 58.7 | `upgrade --apply` | ok | 33 published | `20261223T211458.214170Z-upgrade` |
 | 2026-12-25 23:03:56 | polygon | 12.7 | `upgrade --apply` | ok | 68 published | `20261225T230353.980883Z-upgrade` |
 | 2026-12-25 23:21:34 | production | 66.8 | `upgrade --apply` | ok | 35 published | `20261225T232100.958766Z-upgrade` |
+| 2026-12-26 01:19:00 | polygon | 0.3 | `upgrade --dry-run` | ok | 68 would upgrade | `20261226T011858.429664Z-upgrade` |
+| 2026-12-27 17:45:17 | polygon | 18.0 | `upgrade --apply` | ok | 67 published | `20261227T174514.772142Z-upgrade` |
