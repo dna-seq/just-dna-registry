@@ -633,7 +633,7 @@ compat = [
 
 [[package]]
 name = "just-dna-enricher"
-version = "0.15.0"
+version = "0.15.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "duckdb" },
@@ -647,9 +647,9 @@ dependencies = [
     { name = "tenacity" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/89/52/22a1da487e359691a180f000b3c62e37430e333e8a775d68a98957b09d9c/just_dna_enricher-0.15.0.tar.gz", hash = "sha256:842f82c6ef30eb509fe466220384cdeeb8abf8fd9689a1e36d2e601a323f31c1", size = 1418508, upload-time = "2026-12-27T16:50:12.6Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6c/9e/c1c42292efd374c4d8a424a9f47056bd43a26f43eb14a88b52d38984d153/just_dna_enricher-0.15.1.tar.gz", hash = "sha256:2274a2869169ed02e4afe0f21634b226e33eebb4f5241f5103a00268b8a1efad", size = 1420438, upload-time = "2026-12-27T20:47:26.001Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2f/1d/baf8a15ec65941c95cf6e3ea5aff8e5a40c28e82ae71480c33f3869127ff/just_dna_enricher-0.15.0-py3-none-any.whl", hash = "sha256:09e288fdb970827561ee31b1e40816732d550901142350a25b8f7223ca17af11", size = 1544791, upload-time = "2026-12-27T16:50:11.229Z" },
+    { url = "https://files.pythonhosted.org/packages/ca/e0/84f3f2b824e76d9eacf08bb061b4fed843befc72c0001cf4f5f69e1b44ef/just_dna_enricher-0.15.1-py3-none-any.whl", hash = "sha256:01de817bae969598e862c41ad56aa77b4b08269f89af54625bbbe342436df94a", size = 1546751, upload-time = "2026-12-27T20:47:24.469Z" },
 ]
 
 [package.optional-dependencies]
@@ -727,8 +727,8 @@ requires-dist = [
     { name = "just-dna-compiler", marker = "extra == 'compiler'", specifier = "~=0.15.0" },
     { name = "just-dna-compiler", marker = "extra == 'server'", specifier = "~=0.15.0" },
     { name = "just-dna-compiler", extras = ["compat"], marker = "extra == 'compat'", specifier = "~=0.15.0" },
-    { name = "just-dna-enricher", extras = ["atlas"], marker = "extra == 'atlas'", specifier = "~=0.15.0" },
-    { name = "just-dna-enricher", extras = ["supplements"], marker = "extra == 'server'", specifier = "~=0.15.0" },
+    { name = "just-dna-enricher", extras = ["atlas"], marker = "extra == 'atlas'", specifier = "~=0.15.1" },
+    { name = "just-dna-enricher", extras = ["supplements"], marker = "extra == 'server'", specifier = "~=0.15.1" },
     { name = "just-dna-format", specifier = "~=0.15.0" },
     { name = "pydantic", marker = "extra == 'server'", specifier = ">=2.13.4" },
     { name = "pydantic-settings", marker = "extra == 'server'", specifier = ">=2.7.0" },

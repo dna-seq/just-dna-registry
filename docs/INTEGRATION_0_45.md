@@ -97,7 +97,7 @@ The preview was this page at 01f971f, on upstream's branch at b719156f.
 
 - **Fixed in 0.45.1: delete any phenytoin or fosphenytoin row drafted from CPIC before it** (upstream RM754). CPIC gives this advice by *CYP2C9* and
   *HLA-B* together. `/drafts?source=cpic` read it as *CYP2C9* alone: it wrote "No adjustments needed" and dropped "do not use" for carriers of
-  HLA-B\*15:02. It now drafts none and names the partner gene. A draft never removes a row you already hold, so delete those by hand.
+  HLA-B\*15:02. It now drafts none and says why in its warnings. A draft never removes a row you already hold, so delete those by hand.
 - **Fixed in 0.45.1: a live CPIC lookup failed for 73 of its 109 drugs** (upstream RM753), because CPIC changed the shape of an answer.
 - **A strict publish accepts a deletion that states both its rsID and a symbolic allele** (`rs1667266283` with `<DEL:926>`) where the length is the one its table names (upstream
   RM730); 0.44 refused every one. One of another length is still `rsid_coordinate_disagrees`: leave out the rsID or write the deletion's bases.

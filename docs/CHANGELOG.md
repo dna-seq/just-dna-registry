@@ -12,7 +12,7 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 - **A CPIC draft no longer writes phenytoin or fosphenytoin advice as *CYP2C9*'s alone** (upstream RM754, enricher 0.15.1). CPIC gives it by *CYP2C9* and
   *HLA-B* together; the draft wrote "No adjustments needed" and dropped "do not use" for carriers of HLA-B\*15:02. It now writes no row for
-  either drug and names the partner gene. **Delete such a row if you hold one**: a draft only adds.
+  either drug and says why: it names *HLA-B* once the box holds CPIC's rebuilt snapshot, and reports conflicting advice on the older one. **Delete such a row if you hold one**: a draft only adds.
 - **Live CPIC lookups work again** (upstream RM753); 73 of its 109 drugs failed. Format and compiler stay at 0.15.0, and no sweep is needed.
 - **The publish and import steps are written by the standard logger**, and `eliot` is no longer a dependency (with it go `boltons`, `pyrsistent` and
   `zope-interface`). Under `REGISTRY_DEBUG` the lines are the same kind of JSON, now from the logger `just_dna_registry.steps`: `task_uuid`,

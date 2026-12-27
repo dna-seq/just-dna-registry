@@ -190,7 +190,7 @@ compat = [
 # operator set `REGISTRY_PROXY_ALPHAGENOME`, beside `server`; without it that leg stays closed and `/caches` says why.
 # `registry supervise` installs it when `REGISTRY_DEPLOY_EXTRAS` names it.
 atlas = [
-    "just-dna-enricher[atlas]~=0.15.0",  # lockstep with the enricher pin in `server`
+    "just-dna-enricher[atlas]~=0.15.1",  # lockstep with the enricher pin in `server`
 ]
 compiler = [
     "just-dna-compiler~=0.15.0",  # lockstep with the format pin above
@@ -466,10 +466,13 @@ server = [
     # returned `None`.
     # **0.12.3** (0.40.1), the hard kind twice. Below it an uncapped duckdb resolves to 2.x, on which every folded-key
     # lookup is refused (RM629); and an offline `lookup_variant` drops the sequence source we hand it (RM623, our S235).
+    # **Enricher 0.15.1 alone** (0.45.1), the hard kind by meaning, not by a symbol: below it a CPIC draft of phenytoin or
+    # fosphenytoin writes advice that depends on HLA-B as CYP2C9's alone (RM754), and a live CPIC lookup fails for most
+    # drugs (RM753). Format and compiler did not move, and its derivation record is empty: no sweep.
     "just-dna-compiler~=0.15.0",  # lockstep with the format pin above
     # `supplements` (0.44): what reads a paper's PDF and Office supplements for `/check?literature=true`; without it each is
     # reported unread.
-    "just-dna-enricher[supplements]~=0.15.0",  # the offline sequence source, see the 0.10.0 note above
+    "just-dna-enricher[supplements]~=0.15.1",  # the offline sequence source, see the 0.10.0 note above
     # Not imported here; capped because duckdb 1.x cannot open a database file 2.x wrote (upstream, RM629's caveat), and
     # both of our servers read one cache folder. 2.x is its own step: every process sharing a cache moves together.
     "duckdb<2",
