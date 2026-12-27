@@ -240,3 +240,11 @@ gone, and with it the desk item due 02:59 that existed only to offer a hold befo
 there is no window to hold in; the release post says the move). D10's other half stands: minors waiting together all go,
 in version order, never one a night. A major stays the person's. Why: subscribers cannot publish modules on a new format
 until the registry serves it, so a night's wait stalls them; the night's lighter load was the rejected alternative.
+
+## D17 — production moves to 0.45 at once, just-dna-lite's wait declined (2026-12-27)
+
+The person, 2026-12-27 at 20:46 CET, on desk #1379: "2", the option "move production as soon as the test server has proved right, probably
+this night". just-dna-lite had asked production to stay on 0.44 until its 0.3.28, or 5 January, because its public 0.3.27 reads
+format 0.14 only. The cost was in the question and is accepted: an installed 0.3.27 gets no modules from the server until its owner installs
+0.3.28. Rejected: that hold, which would have kept authors on the new version from publishing for up to nine days. D16 stands as written, with no
+exception for an app that is behind.
