@@ -79,6 +79,11 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
+- **State 2026-12-27, 19:55 CET.** Unattended (D90). 0.45.0 on PyPI, polygon on it and swept 67/67; production held on
+  0.44.1 under desk #1379 (the lead filed it; it is the question I put in chat, so no second desk item). Ledger and roadmap
+  state: 5b50e9b. Next: `docs/integration-ledger/0_15.md` (an audit agent drafts it read-only into the scratchpad; I check
+  and commit, ETA 2026-12-28); at the person's answer on #1379, record it (D17 only if it amends D16) and relay in
+  `#just-dna-registry>0.45 preview`; 0.45.1 with 0.15.1; production's live check after its move.
 - **State 2026-12-27, 17:50 CET.** Restarted ~17:43. 0.45 takes upstream 0.14.4 (lead, dded8d2). Item 12 built (01f971f).
   Item 13 placed (505c382): CPIC RM754/RM753, note + 0.15.1 floor or 0.45.1, no guard (no-workaround rule); told the person.
 - **State 2026-12-27, 05:30 CET.** Roadmap-check done: parks unchanged (scoring 0/38, slow drafted sources 2 and 1, no
