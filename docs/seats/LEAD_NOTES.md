@@ -51,14 +51,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   **0.45.1 when enricher 0.15.1 is on PyPI** (the enricher alone moves: format and compiler stay 0.15.0, no sweep; upstream's `cut/0.15.1`, 7d43b584), then the
   republished `cpic` lane. Built and pushed on branch `0.45.1` (worktree `.worktrees/0.45.1`): Eliot out,
   the test-data warning, changelog and note, the 0.15 ledger's gaps 2 to 9. **Uncommitted there until `uv lock` can take 0.15.1**: the floors in `pyproject.toml` and
-  `tests/test_cpic_two_genes.py` (fails on 0.15.0 with 5701 rows per drug, as it should). Left: `uv lock`, commit, the quick guards, cut, suite, publish without `--deploy`,
-  the polygon, the lane.
-- **PRODUCTION IS HELD on 0.44.1** (2026-12-27, desk #1379, asked by just-dna-lite 655532213): their public 0.3.27 reads format 0.14 only. Until their 0.3.28 is out or 2027-01-05, whichever is first, unless the
-  person answers sooner. So **never `publish ... --deploy`, nor `deploy` without `--box polygon`** until then: both move both boxes. 0.45.1 goes to PyPI and the polygon the same way. Correspondence gets the hour before production moves.
-  One cache serves both boxes: a lane pulled for the polygon reaches production's 0.44.1, so pull only what 0.14 can read.
-  **When it is released** (0.45.1 by then, if out): tell correspondence the hour; `release-tail.py deploy X --box production --minor`; on whale from its folder `registry --mode prod warm-caches` (list; the lanes are in),
-  `upgrade --apply` detached (about 70 minutes), `sweep-check.py production`, the sweep-end post with the slowest module (the pm: their RM467 reopens past an hour; `pathogenic` took 38 minutes in the rehearsal), UPGRADE 0.45's last lines.
-- **Production: 0.44.1** since 12-26 02:18 CET (merge 02f895e). **No `upgrade --apply` there on 0.44.1**: it would re-derive nearly every module, which 0.45's sweep does.
+  `tests/test_cpic_two_genes.py` (fails on 0.15.0 with 5701 rows per drug, as it should). Left: `uv lock`, commit, the quick guards, cut, suite, `publish --deploy` (both boxes), the lane.
+- **Production is on 0.45.0 since 2026-12-27 21:08 CET** (desk #1379, the person: "2", D17: no hold for just-dna-lite). **Its sweep is running**: `whale-seats:~/lead-production-045.log`, detached, ETA 22:30 CET.
+  When it ends: `sweep-check.py production`, the sweep-end post with the slowest module (the pm: their RM467 reopens past an hour), UPGRADE 0.45's last lines ("Production waits" goes), `--take` on #1379 is done.
+  `publish --deploy` and `deploy` on both boxes are allowed again. One cache serves both.
 - **Production stores on HuggingFace since 2026-12-25 09:50 CET** (`just-dna-seq/registry`, desk #988, D9, D14, the grant in LEAD.md). 35 modules, 221
   versions, 2.0 GB, a second fill `0 to send`. Checked from outside: a `302` to the hub, a client before 0.41 gets the bytes, and download, archive and the store
   alone verify. The key is `HF_TOKEN` in production's `.env` (Anton's, `write` role). The disk's copy stays (`data/artifacts`): deleting it is the person's.
