@@ -67,7 +67,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   just-module-creator ran their suites on the preview, no fault of ours.
   **Suite on whale green 2026-12-27: 33ab831 on b719156f (upstream's review round 1), 1539 passed**: log `/home/seats/lead-preview-045-33ab831.log`, started by the `.sh` beside it. An audit on 12-26
   found ten things, nine fixed; the tenth, `/check` on a server with enrichment off, is left: neither box runs so.
-  Upstream is in its review rounds: read to ef53d686 (after b719156f only docs and one message's wording). Before the cut read `git log ef53d686..origin/0.15` and their note again, one more suite
+  Upstream is in its review rounds: read to c71c0f52 (round 2: 0.14.4 merged in, RM747, a 416 and a 408 get their reasons, `SpeciesMismatch.advice`; nothing of ours to change, not run here). Next suite when their rounds end. Before the cut read `git log c71c0f52..origin/0.15` and their note again, one more suite
   on the released packages.
 - **just-dna-lite asks whether an older format may keep reading published manifests and files** (655348358). Production answers it today, only our client refuses; the facts are with the pm
   (655384252), who places it or takes it to the person (desk #972 accepted the lost store). 0.45 does not wait.
@@ -91,7 +91,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **The `atlas` extra is installed on both boxes** (`REGISTRY_DEPLOY_EXTRAS="server compat atlas"`), and later moves keep it.
 - **Known limit from 0.42's sweep:** `declared_derivation_reason` gives a table of authored rows only no reason, so a module of coordinate-only haplotype sites
   with a `ref` would miss RM601's fill (none exists today).
-- Weekly dependency bump next about 2026-12-31 (takes enricher 0.14.3: `clinpgx check` on MT and Y, the `atlas` wheel; no sweep, nothing urgent); duckdb 2 waits until both servers run one release that locks 2.x (ROADMAP).
+- Weekly dependency bump next about 2026-12-31, **without upstream's trio: the lock stays at 0.14.2 until 0.45** (decided 2026-12-27). 0.14.4 (on PyPI 12-27) fixes RM730, but its verdict for a `<DEL:n>` must be derived again under 0.15 (their RM747) and its derivation record reopens nearly every module, so a 0.44.x on it pays twice; duckdb 2 waits until both servers run one release that locks 2.x (ROADMAP).
 - Waiting on others: the pm on V14's exemption (654055812); upstream on RM678's "not uploaded" words for `draft_rows.csv` (655152937, correspondence relays).
 - Scratch on whale, mine: `~/lead-0392*`, `~/lead-preview-*` (`~/lead-preview-cache` is 23 GB, kept between runs), `~/lead-run-*`, `~/lead-fill-store-production*.log`.
 
