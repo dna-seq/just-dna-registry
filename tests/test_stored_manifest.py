@@ -18,6 +18,7 @@ from just_dna_registry.config import Settings
 from just_dna_registry.services.accounts import amend_owner
 from just_dna_registry.services.namespaces import rename_namespace
 from just_dna_registry.stored_manifest import amend_manifest, manifest_file
+from just_dna_registry.version import VersionInfo
 
 _NS, _NAME, _VERSION = "just-dna-seq", "old_module", "1.0.0"
 _URL = f"/api/v1/modules/{_NS}/{_NAME}"
@@ -58,6 +59,34 @@ def test_every_way_out_hands_on_the_stored_document(client: TestClient, stored: 
         assert json.loads(tar.extractfile("manifest.json").read()) == stored  # type: ignore[union-attr]
     inline = client.get(_URL).json()["latest_manifest"]
     assert inline["identity"] == stored["identity"] and _keys(inline) == _keys(stored)
+
+
+def test_a_reader_of_any_format_is_answered_the_same_bytes(app, client: TestClient, stored: dict[str, Any]) -> None:
+    """The promise of 0.45 (just-dna-lite's #68): reading what is published is never refused over the caller's format. Read
+    off the app, so a read added later is held to it. Which organism a reader may be shown is `tests/test_species.py`'s."""
+    held = {f["name"]: f"bytes of {f['name']}".encode() for f in stored["artifact"]["files"]}
+    assert held
+    app.state.storage.store_module(f"{_NS}/{_NAME}/{_VERSION}", held)
+    routes = [
+        path for path, methods in app.openapi()["paths"].items()
+        if path.startswith("/api/v1/modules/{namespace}/{name}") and "get" in methods and not path.endswith("/star")
+    ]
+    assert len(routes) >= 6
+    asked = [
+        (route.format(namespace=_NS, name=_NAME, version=_VERSION, file_path=file), params)
+        for route in routes
+        for file in (held if "{file_path}" in route else [""])
+        for params in ([{}, {"format": "tarball"}] if route.endswith("/download") else [{}])
+    ]
+    here = VersionInfo.local().format
+    assert here is not None
+    newer = f"0.{int(here.split('.')[1]) + 1}.0"
+    for path, params in [("/api/v1/modules", {}), *asked]:
+        unstated = client.get(path, params=params)
+        assert unstated.status_code == 200, (path, unstated.text)
+        for version in ("0.5.0", "0.12.1", "0.13.1", here, newer):
+            told = client.get(path, params=params, headers={"X-Format-Version": version})
+            assert (told.status_code, told.content) == (200, unstated.content), (path, params, version)
 
 
 def test_an_amendment_changes_its_own_field_and_adds_no_other(

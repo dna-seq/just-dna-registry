@@ -22,6 +22,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `/lanes/gtex_eqtl` could mean either. A substitution spelled the other way round is found, and its slopes are named as on
   GTEx's ALT (`effect_allele`). A server that does not hold the lane says so (`503`); it never answers `untested`. **An operator pulls the lane once**:
   `registry warm-caches --lane gtex_eqtl --apply`, about 0.9 GB.
+- **An app on an older format may go on reading what is published**, now a promise with a test (just-dna-lite's #68): no read of a module is refused over the
+  caller's format, a module not known to be human apart. It is about bytes: a reader picks the newest version its own format validates. Nothing changed in the answers.
 
 - **An animal's assembly with no `species` stated is refused, with the line to add** (upstream RM706): `422 species_unstated` from a publish, `/check`,
   `/derived` and `/drafts`; the last three are refused before anything is charged. 0.44 let such a module through and noted that every answer in it was about
