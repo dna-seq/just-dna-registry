@@ -1750,7 +1750,7 @@ moves none. Both are measured again before the sweep, since modules are publishe
     `resolution.csv` rows on non-primary contigs (no discriminator arm sees them, and `resolution_off_primary` is not in
     `CARRIED_WARNING_CODES`, so the summary would count it as actionable). Upstream v0.14.2's RM643 re-derives every
     module with a non-authored `resolution.csv` row; 0.44.1 takes it into the lock with no sweep, so this sweep carries
-    that re-derivation too, one PATCH per module, not two (the lead, 2026-12-26). Upstream v0.14.4 (RM730, the `<DEL:n>` same-event arm) declares the same kind of `resolution.csv` correction; **which release takes 0.14.4** (a 0.44.x lock or 0.45) is the lead's, asked by the pm's roadmap-check 2026-12-27, ETA owed; either way this sweep is where it re-derives. RM285: `warm-caches` once the refreshed
+    that re-derivation too, one PATCH per module, not two (the lead, 2026-12-26). Upstream v0.14.4 (RM730, the `<DEL:n>` same-event arm) declares the same kind of `resolution.csv` correction; **0.45 takes 0.14.4**, no 0.44.x, and the weekly bump of 2026-12-31 leaves the trio at 0.14.2, so a `<DEL:n>` verdict is derived once (the lead, 655414703, ETA 2027-01-05); this sweep is where it re-derives. RM285: `warm-caches` once the refreshed
     `mitomap` is published. RM695's remedy is the author's.
 11. **D4**: `docs/INTEGRATION_0_45.md` (preview to just-dna-lite and just-module-creator by correspondence, as 0.44's) and
     UPGRADE.md: readers first, the rehearsal, the mitomap pull, the cpic draft under `unstated`, RM710 (resolvers no longer
