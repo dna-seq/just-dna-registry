@@ -110,4 +110,4 @@ desk [#1379](https://github.com/fogbank-isles/desk/issues/1379)'s default until 
 whichever is first, against D16 and pending the person's answer; its sweep is rehearsed, 38 of 38 compile (c5fb92e).
 just-dna-lite checked that a 0.45.0 / 0.15.0 client with `check_version=False` reads the newest version of all 19 of its default
 modules from production on 0.44.1 (655539437), so their 0.3.28 can go out before the move. The upstream accounting,
-`docs/integration-ledger/0_15.md`, is being drafted against the released note (D3).
+`docs/integration-ledger/0_15.md`, accounts for the released note (D3): proxy parity unchanged, nine gaps triaged there.

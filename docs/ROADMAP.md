@@ -1817,7 +1817,7 @@ for the released note (D3).
 
 **State (the pm, as of 19:52 CET 2026-12-27):** 0.45.0 on PyPI; the polygon on it and swept (67 of 67); the note complete.
 Production stays on 0.44.1 under desk [#1379](https://github.com/fogbank-isles/desk/issues/1379)'s default (just-dna-lite 0.3.28
-or 2027-01-05, whichever is first; owner: lead, its sweep rehearsed 38 of 38). `0_15.md`: drafting, owner pm, ETA 2026-12-28.
+or 2027-01-05, whichever is first; owner: lead, its sweep rehearsed 38 of 38). `0_15.md`: **written** (the pm, 2026-12-27, D3). Its gap 1 is a read of production's rehearsal before its `--apply`; gaps 2 to 9 (note, UPGRADE, a comment, two tests) ride in 0.45.1 with upstream 0.15.1 (owner: lead, `unattended`).
 
 ## Next registry version (post-0.11)
 
