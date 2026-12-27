@@ -30,6 +30,7 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **A summary-statistics pass ends with its request** (upstream RM691). It could read for an hour after the caller had its `504`, holding the one
   enrichment permit. It stops at the request's own time now, runs after every other pass so that their tables are not lost to it, and
   says for each unread study what to do: re-run, ask for fewer studies, or nothing helps. A study the host did not answer for is `unavailable`, no longer `failed`.
+  A mistyped or withdrawn accession, and a request the Catalog refuses, are told apart from a study with no published file.
 - **A variant-impact check that could not ask AlphaGenome's Atlas says whose remedy it is** (upstream RM711): no key on this server, or no answer,
   once and in one line, where both read as *no client*.
 - **A lane can be asked by an ontology trait** (upstream RM692): `efo_traits` is a key of the GWAS Catalog's `associations`, matched on each id inside the
@@ -51,6 +52,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **A table that is not UTF-8 is a coded finding, `not_utf8`** (upstream RM693), where `/validate`, `/check` and `/derived` answered a bare `500`.
 - **`registry revalidate --recompile-check` reads on past a version whose enrichment is refused**, and names the refusal as what blocks it.
   It ended the whole run there.
+- **`registry-client signature` on a spec that cannot be read** says why and exits 2 (upstream's review of 0.15). A broken `module_spec.yaml` got a
+  signature computed without its genome build.
 
 ## [0.44.1] — 2026-12-26
 

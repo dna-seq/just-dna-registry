@@ -366,7 +366,7 @@ def test_concurrent_studies_wait_on_one_gate(tmp_path, ebi) -> None:
 def test_every_reason_a_study_is_unread_has_its_remedy_and_an_unknown_one_has_none() -> None:
     from just_dna_enricher.gwas_sumstats import SUMMARY_STATS_UNREAD_REASONS
 
-    assert len(SUMMARY_STATS_UNREAD_REASONS) >= 6 and set(passes.UNREAD_REMEDY) == SUMMARY_STATS_UNREAD_REASONS
+    assert len(SUMMARY_STATS_UNREAD_REASONS) >= 8 and set(passes.UNREAD_REMEDY) == SUMMARY_STATS_UNREAD_REASONS
     said, status = passes._unread_studies(SimpleNamespace(unread={"GCST1": "why"}, unread_reasons={"GCST1": "a_new_one"}), 1)
     assert status == "failed" and said.endswith("variants: why")
     for reasons, expected in (({"A": "unreachable"}, "unavailable"), ({"A": "retired"}, "retired"),

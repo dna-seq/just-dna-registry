@@ -73,6 +73,8 @@ UNREAD_REMEDY: dict[str, str] = {
     "too_large": "re-running will not help here: read it with just-dna-enricher's own command",
     "mismatch": "re-running will not help: the published file is not what its record says",
     "not_published": "re-running will not help: the study publishes no harmonised file",
+    "no_study": "check the accession: it is mistyped, or the study was withdrawn",
+    "refused": "re-running will not help: the Catalog refused the request itself",
 }
 
 #: The same where several studies were asked: they share the request's time and its size limit, so one alone gets more.

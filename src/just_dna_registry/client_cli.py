@@ -2191,10 +2191,15 @@ def signature(
 
     NOTE the exit code with `--lookup` is the **inverse** of `find-by-hash`'s. That one asks "is this
     artifact published?" and fails when it is not. This one is a pre-publish dedup gate, so a match
-    is the failure: exit 1 means the registry already has this data under some name.
+    is the failure: exit 1 means the registry already has this data under some name. Exit 2 means there
+    is no signature to look up: the spec cannot be read.
     """
     with _client(url, None) as c:
-        sig = c.content_signature(spec_dir)
+        try:
+            sig = c.content_signature(spec_dir)
+        except ValueError as exc:  # since format 0.15 an unreadable module_spec.yaml too, never a hash without it
+            typer.secho(f"✗ no signature: {exc}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=2) from exc
         typer.echo(sig)
         if not lookup:
             return
