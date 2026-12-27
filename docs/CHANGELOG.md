@@ -14,6 +14,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `zope-interface`). Under `REGISTRY_DEBUG` the lines are the same kind of JSON, now from the logger `just_dna_registry.steps`: `task_uuid`,
   `action_type`, `action_status` and `message_type` keep their names, and one request's lines still share one `task_uuid`. `task_level` and
   Eliot's own `timestamp` are gone; the log line carries the time.
+- **A publish of test-prefixed data accepted on production says so**, in `publish_notes` and in the server's log. 0.14 promised both; the
+  publish wrote it at debug level only, and its answer said nothing.
 
 ## [0.45.0] — 2026-12-27
 

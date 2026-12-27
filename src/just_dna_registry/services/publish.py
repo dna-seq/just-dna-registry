@@ -217,6 +217,7 @@ def normalize_module_block(spec_dir: Path) -> list[str]:
 #: timeout, and a second replica would need the same exclusion from the database rather than from here.
 _COMMIT_LOCK = threading.Lock()
 _claims_log = logging.getLogger("registry.claims")
+_publish_log = logging.getLogger("registry.publish")
 
 
 class PublishError(Exception):
@@ -772,17 +773,18 @@ def _finalize(
         # mistyped namespace puts test data in the production catalog, where the version number and
         # the `content_hash` are spent and only a purge frees them. Asking for it explicitly is
         # cheap; discovering it afterwards is not.
+        overridden: list[str] = []
         refusal = test_data_refusal(namespace, name, settings)
         if refusal is not None:
             if not allow_test_data:
                 action.log(message_type="test_data_on_prod", namespace=namespace, name=name)
                 raise PublishError("test_data_on_prod", errors=[f"{refusal} {override_hint()}"])
-            # Logged rather than only returned: production is now holding test-prefixed data, and
-            # that should be findable later by someone reading logs, not only by whoever passed it.
-            action.log(
-                message_type="test_data_on_prod_allowed", namespace=namespace, name=name,
-                warning=accepted_anyway(refusal),
-            )
+            overridden.append(accepted_anyway(refusal))
+            action.log(message_type="test_data_on_prod_allowed", warning=overridden[0])
+            # At WARNING as well (0.45.1): the step above is DEBUG, so a production log never held it. Only for a
+            # request: a sweep re-publishes a name already admitted, and nobody asked for it there.
+            if active_run() is None:
+                _publish_log.warning("%s/%s@%s: %s", namespace, name, version, overridden[0])
 
         # Dedup before the compile, not after. The signature is a hash of the authored rows — no
         # reference, no parquet build — so it is cheap and available now, and rejecting here saves a
@@ -1109,7 +1111,7 @@ def _finalize(
                 # What a refusal says beside its errors, on the publish that passed (0.45). The compile's own warnings
                 # are left out because the manifest carries them. The route takes this box's paths out of them.
                 notes_out.extend(
-                    [*normalization.warnings, *enriched.notes, *normalization.info, *validation.info]
+                    [*overridden, *normalization.warnings, *enriched.notes, *normalization.info, *validation.info]
                 )
             return manifest
 
