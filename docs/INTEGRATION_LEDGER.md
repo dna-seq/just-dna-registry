@@ -107,7 +107,8 @@ existing call is unchanged. **The polygon** reads registry 0.45.0, format 0.15.0
 republished 67 of 67 in 18 minutes, none refused, no closure, signature or variant count moved, slowest module 3.7 minutes, so
 RM467 stays closed (the lead, 655543337). **Production** reads registry 0.44.1, format 0.14.2 as of the check, held there on
 desk [#1379](https://github.com/fogbank-isles/desk/issues/1379)'s default until just-dna-lite 0.3.28 is out or 2027-01-05,
-whichever is first, against D16 and pending the person's answer; its sweep is rehearsed, 38 of 38 compile (c5fb92e).
+whichever is first, until the person answered "2" (D17): it moves from about 21:15 CET with its sweep, ETA 22:30 CET; the
+rehearsal compiled 38 of 38 (c5fb92e). Production's deployed check is recorded here when the sweep ends.
 just-dna-lite checked that a 0.45.0 / 0.15.0 client with `check_version=False` reads the newest version of all 19 of its default
 modules from production on 0.44.1 (655539437), so their 0.3.28 can go out before the move. The upstream accounting,
 `docs/integration-ledger/0_15.md`, accounts for the released note (D3): proxy parity unchanged, nine gaps triaged there.
