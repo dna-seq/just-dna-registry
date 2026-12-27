@@ -9,6 +9,7 @@ import os
 import secrets
 import shlex
 import signal
+import time
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from pathlib import Path
@@ -1595,6 +1596,15 @@ def _publish_one(
     )
 
 
+def _timed_publish(settings: Settings, repo: Repository, db_file: str | None, storage: StorageBackend,
+                   todo: _ToPublish, **options: bool) -> SweepItem:
+    """`_publish_one` with how long it took on the item, waits for the shared pacing and the commit lock included."""
+    started = time.monotonic()
+    item = _publish_one(settings, repo, db_file, storage, todo, **options)
+    item.seconds = round(time.monotonic() - started, 1)
+    return item
+
+
 def _upgrade_sweep(
     settings: Settings,
     repo: Repository,
@@ -1706,7 +1716,7 @@ def _upgrade_sweep(
                 collect(at_most=workers - 1)
                 handed += 1
                 future = pool.submit(
-                    _publish_one, settings, repo, db_file, storage, planned,
+                    _timed_publish, settings, repo, db_file, storage, planned,
                     force=force, trim=trim, online=online, withhold=withhold, rehearse=rehearse,
                 )
                 running[future] = planned.label

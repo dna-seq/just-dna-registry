@@ -2603,6 +2603,11 @@ class RunSweepItem(BaseModel):
     errors_summary: dict[str, int] = Field(default_factory=dict)
     #: Recorded subjects an online re-derivation re-asked (or, in a dry run, would).
     online_subjects: int = 0
+    #: A published re-derivation's subjects whose drift is worth reading, listed in `detail`.
+    drift_to_read: int = 0
+    #: How long the module's re-publish took, whatever came of it (0.45). `null`: decided at planning, or an
+    #: earlier sweep, which kept no time.
+    seconds: float | None = None
 
 
 class RunSweep(BaseModel):

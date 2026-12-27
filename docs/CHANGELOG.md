@@ -24,6 +24,8 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `registry warm-caches --lane gtex_eqtl --apply`, about 0.9 GB.
 - **An app on an older format may go on reading what is published**, now a promise with a test (just-dna-lite's #68): no read of a module is refused over the
   caller's format, a module not known to be human apart. It is about bytes: a reader picks the newest version its own format validates. Nothing changed in the answers.
+- **A sweep records how long each module took.** `GET /admin/runs/{id}` carries `seconds` per module, `null` for one decided without a re-publish and
+  in every earlier sweep. `drift_to_read`, kept in the run's record since 0.31.1, now reaches the answer; the response model dropped it.
 
 - **An animal's assembly with no `species` stated is refused, with the line to add** (upstream RM706): `422 species_unstated` from a publish, `/check`,
   `/derived` and `/drafts`; the last three are refused before anything is charged. 0.44 let such a module through and noted that every answer in it was about
