@@ -1765,10 +1765,11 @@ moves none. Both are measured again before the sweep, since modules are publishe
     human modules only) and serves each stored manifest and file as stored. It promises bytes, never that an older reader
     parses a newer version: the reader picks the newest version it validates. Publishing, and every route that validates,
     checks, drafts or derives, stays one contract per minor (desk #972, "A: 2"); the HuggingFace store read with no server
-    keeps refusing, the cost #972 accepted. The promise costs no code today (the lead, 655384252: production answers an
+    refuses by default, and `check_version=False` turns that off there too (`client.py:282`; the lead's first word on it was wrong). The promise costs no code today (the lead, 655384252: production answers an
     older caller `200`); **built**: a test that holds those read routes open to an older `X-Format-Version`, so it is
     enforced, and a line in `docs/INTEGRATION_0_45.md`. Their second ask, a route for "the newest version format X reads",
     is not built; it reopens if just-dna-lite asks for it after building on the promise (checked by the pm's daily pass).
+    **Built** 2026-12-27 on branch `0.45` (6d9bf1a and its follow-up), merged into `format-0.15-adoption` with the note's line.
 
 No new lane, producer or drafter (proxy coverage unchanged). **Questions for upstream**, through correspondence: (1) does
 0.15.0's `ReleaseRecord` declare RM707 and RM708/RM717 as `correction`, with which `requires` (no 0.15 record at 11806eca);
