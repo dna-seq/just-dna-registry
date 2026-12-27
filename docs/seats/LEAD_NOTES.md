@@ -42,7 +42,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-27, 06:01 CET)
+## Now (2026-12-27, 06:30 CET)
 
 - **Live: 0.44.1 on both boxes** since 02:18 CET, on PyPI, tagged (merge 02f895e). **No `upgrade --apply` before 0.45's sweep**: a plan on the polygon
   (run `20261226T011858.429664Z-upgrade`) would re-derive 68 modules, upstream's RM643 and RM601; 0.45's sweep takes them, one PATCH a module.
@@ -67,8 +67,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   just-module-creator ran their suites on the preview, no fault of ours.
   **Suite on whale green 2026-12-27: 33ab831 on b719156f (upstream's review round 1), 1539 passed**: log `/home/seats/lead-preview-045-33ab831.log`, started by the `.sh` beside it. An audit on 12-26
   found ten things, nine fixed; the tenth, `/check` on a server with enrichment off, is left: neither box runs so.
-  **Running since 06:00 CET: a531826 on 0d3078e2** (0.45 merged in, upstream's round 2), log `whale-seats:~/lead-preview-045-a531826-on-0d3078e2.log`. Upstream is in its review rounds, read to 0d3078e2:
-  nothing of ours to change. Before the cut read `git log 0d3078e2..origin/0.15` and their note again, one more suite on the released packages.
+  **Then a531826 on 0d3078e2 (0.45 merged in, upstream's round 2), green 2026-12-27, 1541 passed**, log `whale-seats:~/lead-preview-045-a531826-on-0d3078e2.log`. Upstream is still in its review rounds;
+  2cdc9051 after it re-drafts four CPIC examples. Next suite when their rounds end. Before the cut read `git log 0d3078e2..origin/0.15` and their note again, one more suite on the released packages.
 - **A strict publish refuses a deletion that carries both its rsID and `<DEL:926>`** (upstream's RM730; rs1667266283, upstream's own test row; `rsid_coordinate_disagrees`, `authored_event=undecided`), with the
   reference FASTA bound too. Measured on the 0.15 preview, offline; not tried on 0.14 or online. Sent to correspondence to file upstream.
 - **0.45's sweep-end post names its slowest module's time** from `sweep.json` (the pm, 655153826: their RM467 reopens past an hour).
