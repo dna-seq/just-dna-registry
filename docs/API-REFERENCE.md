@@ -951,6 +951,11 @@ matches no taxon, human included. A taxon that is not a number is a `422`.
 manifest's species without a word. Every read under `/modules/{ns}/{name}` answers it `409 {"error": "client_format_too_old"}`
 for a module not known to be human. A request with no `X-Format-Version` is served, with the species beside the module.
 
+**Reading what is published is open to every format (0.45).** A module's card, version list, manifest, logs, files and download are never refused over the caller's
+`X-Format-Version`, the organism rule above apart, and each manifest and file is served as it was stored. That promises the bytes, never that an older reader parses a
+newer version: pick the newest version your own format validates. `RegistryClient` refuses a server on another format minor before it downloads;
+`check_version=False` turns that off for reading. Publishing, checking, drafting and deriving stay one format minor on both sides.
+
 **`enrichment.species_link` on `/check` (0.44)**: `{species, genome_build, served, outcome}` beside `declined`, when Ensembl serves the
 module's own species: `asked`, `other_build`, `not_asked` or `unreachable`. `null` for a human module, a species Ensembl does not serve, or no
 rsID without a position.
