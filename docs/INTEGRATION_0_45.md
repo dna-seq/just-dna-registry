@@ -2,7 +2,7 @@
 
 **A draft, for building a preview branch on.** Everything planned is in it; it is complete at the release, where § 4 will say what
 changed since this text. If upstream's 0.15 is not out by 2027-01-03, our own items (`publish_notes`, `hint_eqtl`, `partial_reason`) ship as 0.45 and
-the rest of this page becomes 0.46's, so pin a preview to the commit and not to the number. Built on upstream's `0.15` branch at af3efd31, whose packages are not on PyPI. For **just-dna-lite**,
+the rest of this page becomes 0.46's, so pin a preview to the commit and not to the number. Built on upstream's `0.15` branch at b719156f, whose packages are not on PyPI. For **just-dna-lite**,
 **just-module-creator** and anyone else who calls the REST API or `RegistryClient`. Upstream's own list is their
 `docs/INTEGRATION_0_15.md`; this page names an item of theirs only where it changes an answer of ours.
 
