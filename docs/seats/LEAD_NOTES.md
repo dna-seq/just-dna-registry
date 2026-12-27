@@ -42,30 +42,24 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-27, 19:52 CET)
+## Now (2026-12-27, 22:35 CET)
 
-- **0.45.0 is on PyPI, tagged (4015d5c), and live on the polygon** since 18:42 CET; suite 1568 passed; the sweep rehearsed on a copy moved no closure, signature or count in 67 modules. Lanes pulled for both boxes
-  (`gtex_eqtl`, `mitomap` of 12-03, `mitomap_miss` rebuilt); `/hint/eqtl` right for all three states on real rows. The phenytoin test module is withdrawn (every version yanked), so no sweep takes it.
-  **The polygon's sweep is done and checked**: 67 of 67 in 18 minutes, slowest `test-just-dna-curation/bones_joints_pain`, 3.7. **Production's rehearsal is done: 38 of 38 compile, none refused, no drift to read**, 72 minutes (dry run, 3 jobs), slowest
-  `just-dna-seq/pathogenic`, 38 (cancer 33, cardio 27); it covers the catalog as of 18:07 CET. Nothing of it is kept on production. `whale-seats:~/lead-rehearse-045` is scratch, mine to remove once production moved.
-  **0.45.1 when enricher 0.15.1 is on PyPI** (the enricher alone moves: format and compiler stay 0.15.0, no sweep; upstream's `cut/0.15.1`, 7d43b584), then the
-  republished `cpic` lane. Built and pushed on branch `0.45.1` (worktree `.worktrees/0.45.1`): Eliot out,
-  the test-data warning, changelog and note, the 0.15 ledger's gaps 2 to 9. **Uncommitted there until `uv lock` can take 0.15.1**: the floors in `pyproject.toml` and
-  `tests/test_cpic_two_genes.py` (fails on 0.15.0 with 5701 rows per drug, as it should). Left: `uv lock`, commit, the quick guards, cut, suite, `publish --deploy` (both boxes), the lane.
-- **Production is on 0.45.0 since 2026-12-27 21:08 CET** (desk #1379, the person: "2", D17: no hold for just-dna-lite). **Its sweep is running**: `whale-seats:~/lead-production-045.log`, detached, ETA 22:30 CET.
-  When it ends: `sweep-check.py production`, the sweep-end post with the slowest module (the pm: their RM467 reopens past an hour), UPGRADE 0.45's last lines ("Production waits" goes), `--take` on #1379 is done.
-  `publish --deploy` and `deploy` on both boxes are allowed again. One cache serves both.
+- **0.45.1 is on PyPI, tagged (21dba5e), and live on both boxes** since 22:30 CET; suite 1579 passed. It carries enricher 0.15.1 (RM753, RM754), Eliot's removal, the test-data warning and the 0.15
+  ledger's gaps 2 to 9. No sweep. The rebuilt `cpic` lane (`cpic_snapshot_1e49c41a9993`) serves both boxes: a live CYP2C9 phenytoin draft writes no drug advice and names HLA-B on each.
+- **Production moved to 0.45 on the person's word** (desk #1379, "2", D17) at 21:08 CET and is swept: 38 of 38 in 79 minutes, `sweep-check.py production` clean. Slowest `just-dna-seq/pathogenic`, 52.6 minutes, under the hour
+  at which upstream's RM467 reopens. just-dna-lite 0.3.28 is out since 21:48 CET and reads production.
+- Nothing of 0.45 is open. `whale-seats:~/lead-rehearse-045` and `/just-dna-cache/lead-cpic-new` are scratch, mine to remove. After 0.45.1's move the boxes' environments still hold the unused `eliot` package: harmless.
 - **Production stores on HuggingFace since 2026-12-25 09:50 CET** (`just-dna-seq/registry`, desk #988, D9, D14, the grant in LEAD.md). 35 modules, 221
   versions, 2.0 GB, a second fill `0 to send`. Checked from outside: a `302` to the hub, a client before 0.41 gets the bytes, and download, archive and the store
   alone verify. The key is `HF_TOKEN` in production's `.env` (Anton's, `write` role). The disk's copy stays (`data/artifacts`): deleting it is the person's.
   **Back to disk** is `REGISTRY_STORAGE_BACKEND=local` and one restart, clean only while nothing was published since. A `registry` run from before the switch
   can no longer be reverted. The polygon stays on disk.
-- The 0.45 and 0.15-preview worktrees (`0.45`, `format-0.15`, `0.44.1`) are merged and unlocked; removing them is the person's. An audit of 12-26 left one finding: `/check` on a server with enrichment off; neither box runs so.
+- The 0.45 and 0.15-preview worktrees (`0.45`, `0.45.1`, `eliot`, `format-0.15`, `0.44.1`) are merged and unlocked; removing them is the person's. An audit of 12-26 left one finding: `/check` on a server with enrichment off; neither box runs so.
 - **ETAs given the pm** (the roadmap holds them): duckdb 2 on its own night, 01-08. Eliot is done, in 0.45.1.
 - **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
 - **october is off 2026-12-28 and 12-29, 07:50 to about 12:00 CET** (planned power cuts; october-mx/sysadmin, 655012377): no run may reach into those hours.
 - **Machine facts:** a seat's login on whale is `whale-seats` (plain `whale` hangs). `/data` on october is slow:
-  `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`. **Main's environment is `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.45.0`** (upstream 0.15.0 from PyPI, since 2026-12-27): use it for main's tests, `release-tail.py`, `sweep-check.py`; no PYTHONPATH.
+  `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`. **Main's environment is `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.45.1`** (enricher 0.15.1, since 2026-12-27): use it for main's tests, `release-tail.py`, `sweep-check.py`; no PYTHONPATH.
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any Ensembl pull**
   (`warm-caches --lane ensembl_rsid_index --apply`): a stale one is a silent return to the 17 s scan.
 - **The `atlas` extra is installed on both boxes** (`REGISTRY_DEPLOY_EXTRAS="server compat atlas"`), and later moves keep it.
@@ -149,3 +143,4 @@ records; `detached-run.py wait` runs it when a sweep ends. Kept whole when these
 | 2026-12-25 23:21:34 | production | 66.8 | `upgrade --apply` | ok | 35 published | `20261225T232100.958766Z-upgrade` |
 | 2026-12-26 01:19:00 | polygon | 0.3 | `upgrade --dry-run` | ok | 68 would upgrade | `20261226T011858.429664Z-upgrade` |
 | 2026-12-27 17:45:17 | polygon | 18.0 | `upgrade --apply` | ok | 67 published | `20261227T174514.772142Z-upgrade` |
+| 2026-12-27 20:10:39 | production | 78.8 | `upgrade --apply` | ok | 38 published | `20261227T201003.277422Z-upgrade` |

@@ -1,6 +1,6 @@
 # Contract upgrades & the stale-module procedure
 
-## 0.45 — format 0.15 (operator note — one lane, one sweep per box; run on the polygon 2026-12-27, production waits)
+## 0.45 — format 0.15 (operator note — one lane, one sweep per box; run on both boxes 2026-12-27)
 
 A coordinated cut: all three tiers at 0.15.0. A 0.14 reader refuses 0.15 output, so readers first: both boxes move, and clients can, before anything
 is compiled with it. The release and its sweep run together, polygon first (`docs/DECISIONS.md` D16). On the box, from its deployment
@@ -29,7 +29,11 @@ Run on the polygon on 2026-12-27, all but the rehearsal, which ran on a copy fir
 the slowest 3.7. None refused; no closure, signature or variant count moved (`scripts/sweep-check.py polygon`). `/hint/eqtl` gave each `state` on real rows.
 `--verify` found every pulled file equal to the hub's; `mitomap_miss` reads `cannot_say`, being built on the box. Without `--lane` it checks the default lanes only.
 Production's rehearsal the same evening, on a copy of its catalog: 38 of 38 compiled, none refused, 72 minutes, the slowest (`pathogenic`) 38.
-**Production waits**: just-dna-lite 0.3.27, public since that day, reads format 0.14 only (desk #1379).
+Production's own sweep the same night: 38 of 38 in 79 minutes, the slowest (`pathogenic`) 53, on the HuggingFace store; none refused, no closure, signature or
+count moved (`scripts/sweep-check.py production`).
+
+**0.45.1 needs the move alone, no sweep**: the enricher's derivation record for 0.15.1 is empty and the compiler did not move. Pull CPIC's rebuilt snapshot beside it,
+`registry warm-caches --apply --lane cpic`: it stops the wrong phenytoin drafts on a 0.45.0 server too.
 
 ## 0.44 — format 0.14 (operator note — one lane, one projection, one sweep per box; run on 2026-12-26)
 
