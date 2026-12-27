@@ -48,7 +48,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   (`gtex_eqtl`, `mitomap` of 12-03, `mitomap_miss` rebuilt); `/hint/eqtl` right for all three states on real rows. The phenytoin test module is withdrawn (every version yanked), so no sweep takes it.
   **The polygon's sweep is done and checked**: 67 of 67 in 18 minutes, slowest `test-just-dna-curation/bones_joints_pain`, 3.7. **Production's rehearsal is done: 38 of 38 compile, none refused, no drift to read**, 72 minutes (dry run, 3 jobs), slowest
   `just-dna-seq/pathogenic`, 38 (cancer 33, cardio 27); it covers the catalog as of 18:07 CET. Nothing of it is kept on production. `whale-seats:~/lead-rehearse-045` is scratch, mine to remove once production moved.
-  **0.45.1 when upstream's 0.15.1 is on PyPI**, with the republished `cpic` lane.
+  **0.45.1 when enricher 0.15.1 is on PyPI** (the enricher alone moves: format and compiler stay 0.15.0, no sweep; upstream's `cut/0.15.1`, 7d43b584), then the
+  republished `cpic` lane. Built in `.worktrees/0.45.1` (branch `0.45.1`, on top of `retire-eliot`, which is pushed): floors, changelog, note, roadmap and
+  `tests/test_cpic_two_genes.py` are **uncommitted there until `uv lock` can take 0.15.1**; that test fails on 0.15.0 with 5701 rows per drug, as it should.
+  It carries Eliot's removal and the test-data warning too (75 tests passed). Left: `uv lock`, commit, the quick guards, cut, suite, publish without `--deploy`, the polygon, the lane.
 - **PRODUCTION IS HELD on 0.44.1** (2026-12-27, desk #1379, asked by just-dna-lite 655532213): their public 0.3.27 reads format 0.14 only. Until their 0.3.28 is out or 2027-01-05, whichever is first, unless the
   person answers sooner. So **never `publish ... --deploy`, nor `deploy` without `--box polygon`** until then: both move both boxes. 0.45.1 goes to PyPI and the polygon the same way. Correspondence gets the hour before production moves.
   One cache serves both boxes: a lane pulled for the polygon reaches production's 0.44.1, so pull only what 0.14 can read.
@@ -61,7 +64,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   **Back to disk** is `REGISTRY_STORAGE_BACKEND=local` and one restart, clean only while nothing was published since. A `registry` run from before the switch
   can no longer be reverted. The polygon stays on disk.
 - The 0.45 and 0.15-preview worktrees (`0.45`, `format-0.15`, `0.44.1`) are merged and unlocked; removing them is the person's. An audit of 12-26 left one finding: `/check` on a server with enrichment off; neither box runs so.
-- **ETAs given the pm** (the roadmap holds them): duckdb 2 on its own night, 01-08; Eliot 01-15.
+- **ETAs given the pm** (the roadmap holds them): duckdb 2 on its own night, 01-08. Eliot is done, in 0.45.1.
 - **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
 - **october is off 2026-12-28 and 12-29, 07:50 to about 12:00 CET** (planned power cuts; october-mx/sysadmin, 655012377): no run may reach into those hours.
 - **Machine facts:** a seat's login on whale is `whale-seats` (plain `whale` hangs). `/data` on october is slow:
