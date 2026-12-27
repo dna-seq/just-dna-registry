@@ -76,8 +76,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   the script is `/data/seats/lead-org/make_org.py` on whale. Its older shared keys still work. No command turns a user account
   into an org: `issue-key --type org` does, and mints a key with it. The polygon's `just-dna-seq` is a plain user still.
 - Desk #834: switch off Anton's older just-dna-seq key? Default: both keep working.
-- Desk #919 (retro of 2026-12-20): #921, #922 and #923 answered 2026-12-24 (D12; the guard is on main); its habit #920 is open.
-  Desk #683 (second retro's epic) is open with no comment.
+- Desk #919 (retro of 2026-12-20): #921, #922 and #923 answered (D12); #920 withdrawn 12-28, its habit kept. #683 is merged into #1388 (retro backlog). Checked 2026-12-28.
 - Branches held only by worktrees the person must remove: 0.34 to 0.39; `git branch -d` once gone.
 
 ## Retro
