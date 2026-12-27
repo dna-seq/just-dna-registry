@@ -79,6 +79,8 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
+- **State 2026-12-27, 17:50 CET.** Restarted ~17:43. 0.45 takes upstream 0.14.4 (lead, dded8d2). Item 12 built (01f971f).
+  Item 13 placed (505c382): CPIC RM754/RM753, note + 0.15.1 floor or 0.45.1, no guard (no-workaround rule); told the person.
 - **State 2026-12-27, 05:30 CET.** Roadmap-check done: parks unchanged (scoring 0/38, slow drafted sources 2 and 1, no
   signing or runs ask). just-dna-lite #68 placed as 0.45 item 12 (7bbabee): older readers keep reading stored bytes, read
   only, held by a test; told correspondence and lead (655414842). Asked the lead which release takes upstream 0.14.4.
