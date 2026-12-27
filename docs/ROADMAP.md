@@ -296,7 +296,9 @@ each reopens when a consumer asks for it in `docs/CONSUMER_SUGGESTIONS.md` or on
   never mutated (immutability) and the transform is idempotent. This is the automation of
   `docs/UPGRADE.md` step 3 for the 0.3 additive-column contract.
 - The diplotype/copy-number *shapes* (format items 7/7b) stay representation-only until a consumer
-  (just-dna-lite) can call them; nothing registry-side is needed for them yet.
+  (just-dna-lite) can call them; nothing registry-side is needed for them yet. **Closed (roadmap-check, the pm,
+  2026-12-26)**: just-dna-lite's pipelines read diplotype tables (`annotation/hf_modules.py`, `module_config.py`) from
+  the compiled modules this registry serves as published; nothing registry-side was ever owed.
 
 ### 0.7.1 — server/client version-mismatch guard
 
@@ -826,7 +828,9 @@ get upgrade logs via rest. I would want format to have these as valuable diagnos
 site admin on both instances (the person's choice over "open on the polygon"). `GET /admin/runs`,
 `/admin/runs/{id}` (record + structured sweep, now kept as `sweep.json`), `/admin/runs/{id}/log`; paths
 scrubbed; only `upgrade`, `replay-upgrade`, `revalidate`, `warm-caches`. Upstream told in their inbox once
-committed; a site-admin key for their seat is the person's to issue.
+committed; a site-admin key for their seat is the person's to issue. **Parked (roadmap-check, the pm, 2026-12-26)**
+until upstream asks to read our runs over REST, read in correspondence's upstream threads by the pm's daily pass; that ask
+becomes a desk question to the person.
 
 **Enricher 0.8.1, hard floor, done** (5464fbd). The person, 2026-11-07, "in ppypi", after the plan said 0.8.1 folds into
 0.28.3. RM400 (no `lost_allele` from patch/alt contigs), RM398 (dbSNP witness: `upgrade --online` turns the merge
@@ -1196,6 +1200,9 @@ strict, held by the sweep and kept (`services/held.py`), and went upstream throu
 regression of this release. **RM467's scoped re-derive is therefore not sized as a registry minor** (the pm,
 2026-12-10): it was the remedy for a whole-table online re-derive costing hours, and offline the whole table costs
 minutes. It reopens if a catalog module's offline re-derive passes an hour, or an `--online` re-derive becomes routine.
+**Checked (roadmap-check, the pm, 2026-12-26)**: the 0.44 sweeps re-derived nothing. The next measurement is 0.45's
+sweep, which re-derives catalog-wide (RM643): the lead reports its slowest module's time from `sweep.json`, and the pm
+reads it against the hour.
 
 ## 0.37 and 0.38 — the sweep's release, then format 0.11 (sized by the pm, 2026-12-10) ✅
 
@@ -1282,7 +1289,9 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
   The other two stand: the size limit (their RM574) comes in their even minor after 0.12, and nobody has asked. The
   fill is now its own item, *Fill a bound score's terms*, under *Next registry version*.
 - **D11: the `scoring` block is not shown on a module's page yet.** The manifest route serves it whole. Reopens with
-  the first published module that carries one.
+  the first published module that carries one. **Checked by the pm's daily pass** (2026-12-27: 0 of 38; 2026-12-26: 0 of production's 35
+  latest manifests carry `scoring`; the query reads `GET /modules?group=all`, then each latest version's `.../manifest`
+  for a non-empty `scoring`).
 - **D12: no `/drafts` source for `draft-model-terms`.** `/drafts` lends out snapshots an author lacks, and this drafter
   reads the author's own file.
 - **No per-caller charge for the PGS Catalog.** Only `/hint/*` and `/derived` charge the ledger, and neither reaches
@@ -1491,9 +1500,13 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
    writes the index, and converges on a re-run. Then the box's setting moves to `hf`. Say in the operator note that
    runs journaled on disk before the move (the 0.39 sweep's) can no longer be reverted after it.
 9. **Disk retirement is a deletion**, its own step, on the person's word at that time, once the mirror has served; never
-   part of the move.
+   part of the move. **Parked (roadmap-check, the pm, 2026-12-26)** until production has published and swept one minor
+   on the HF store with no fallback to disk (0.45, ETA 2027-01-05); then the pm puts it to the person on the desk, keep
+   the copy or retire it, each with its cost.
 10. **Stated limit, not a gate:** production answers `signing_not_configured`, so an offline reader's trust rests on
-    who can write the repo. Signing is the remedy, and its key is the person's.
+    who can write the repo. Signing is the remedy, and its key is the person's. **Parked (roadmap-check, the pm,
+    2026-12-26)** until a consumer asks for offline trust beyond who can write the repo, read in
+    `docs/CONSUMER_SUGGESTIONS.md` and the subscribers' threads by the pm's daily pass; that ask becomes a desk question.
 11. **Under D4 and D8** the client contract moves: our integration note names the reader, the fallback and the index
     schema, and correspondence sends the preview to `just-dna-lite` (which builds its fallback from it, D5) and
     `just-module-creator`.
@@ -1743,13 +1756,40 @@ moves none. Both are measured again before the sweep, since modules are publishe
     `resolution.csv` rows on non-primary contigs (no discriminator arm sees them, and `resolution_off_primary` is not in
     `CARRIED_WARNING_CODES`, so the summary would count it as actionable). Upstream v0.14.2's RM643 re-derives every
     module with a non-authored `resolution.csv` row; 0.44.1 takes it into the lock with no sweep, so this sweep carries
-    that re-derivation too, one PATCH per module, not two (the lead, 2026-12-26). RM285: `warm-caches` once the refreshed
+    that re-derivation too, one PATCH per module, not two (the lead, 2026-12-26). Upstream v0.14.4 (RM730, the `<DEL:n>` same-event arm) declares the same kind of `resolution.csv` correction; **0.45 takes 0.14.4**, no 0.44.x, and the weekly bump of 2026-12-31 leaves the trio at 0.14.2, so a `<DEL:n>` verdict is derived once (the lead, 655414703, ETA 2027-01-05); this sweep is where it re-derives. RM285: `warm-caches` once the refreshed
     `mitomap` is published. RM695's remedy is the author's.
 11. **D4**: `docs/INTEGRATION_0_45.md` (preview to just-dna-lite and just-module-creator by correspondence, as 0.44's) and
     UPGRADE.md: readers first, the rehearsal, the mitomap pull, the cpic draft under `unstated`, RM710 (resolvers no longer
     export `.env`; we load it ourselves, `config.py:77`; the `enrich.py:625-652` docstring changes). `Client surface:` names
     items 3 and 9's fields if they reach the SDK. **Drafted 2026-12-26**, both files; at the cut the note's § 4 and the operator
     section's "not run yet" are filled.
+12. **Older readers keep reading** (just-dna-lite's #68, asked through correspondence 655348358; placed by the pm,
+    2026-12-27; owner: lead, `unattended`, ETA with 0.45, 2027-01-05). Each format minor leaves every installed
+    just-dna-lite with no modules until its owner upgrades; they measured that an older client with `check_version=False`
+    finds a version it can read for each of the 19 default modules in 2 to 6 lookups, which S49 (0.43.7, manifests served
+    as stored) makes possible. **The promise**: reading a published version's card, version list, manifest and files stays
+    open to a caller of any format, read only. The server refuses no such read by format (a pre-0.14 caller still sees
+    human modules only) and serves each stored manifest and file as stored. It promises bytes, never that an older reader
+    parses a newer version: the reader picks the newest version it validates. Publishing, and every route that validates,
+    checks, drafts or derives, stays one contract per minor (desk #972, "A: 2"); the HuggingFace store read with no server
+    refuses by default, and `check_version=False` turns that off there too (`client.py:282`; the lead's first word on it was wrong). The promise costs no code today (the lead, 655384252: production answers an
+    older caller `200`); **built**: a test that holds those read routes open to an older `X-Format-Version`, so it is
+    enforced, and a line in `docs/INTEGRATION_0_45.md`. Their second ask, a route for "the newest version format X reads",
+    is not built; it reopens if just-dna-lite asks for it after building on the promise (checked by the pm's daily pass).
+    **Built** (the lead, 2026-12-27, preview 01f971f): every read route held open by a test, the note's § 2 saying how
+    (`RegistryClient(url, check_version=False)`, walking versions down to one that validates); the same switch reaches
+    `store=`, so the HuggingFace store limit above was wrong and is withdrawn. It holds on 0.44.1 already.
+13. **CPIC's two upstream defects reach `/drafts?source=cpic` and `/check?pgx=true`** (relayed by correspondence 655434774;
+    placed by the pm, 2026-12-27). RM754 (high): a recommendation keyed on CYP2C9 *and* HLA-B is drafted as CYP2C9 alone,
+    so phenytoin and fosphenytoin rows read "No adjustments needed" and drop "do not use" for HLA-B*15:02 carriers, live
+    and in the published `cpic` snapshot. RM753: CPIC's live API now answers `implications` as a string, which enricher
+    0.14.4 refuses (73 of 109 drugs). Upstream fixes both in 0.15.1, right after 0.15.0. **Ruled: no guard of our own**
+    (CLAUDE.md, "file upstream gaps; don't build workarounds"): the window is the days to 0.15.1, production holds no such
+    row (scanned 2026-12-27 06:40 UTC, every latest version on both boxes; the polygon's one is a test module), and the
+    authors who draft CPIC are told by upstream and by correspondence. **What we do**: the note's known limits name RM754
+    with "draft no phenytoin or fosphenytoin row until 0.15.1"; 0.45 floors at 0.15.1 if it is out before the cut, else
+    0.45.1 takes it at once and deploys under D16 (owner: lead); the sweep's check rescans for multi-gene CPIC rows.
+    **Built** at the cut, 2026-12-27: the note's § 5 says it, and so does the changelog. 0.15.1 was not on PyPI, so 0.45.0 floors at 0.15.0 and 0.45.1 takes it.
 
 No new lane, producer or drafter (proxy coverage unchanged). **Questions for upstream**, through correspondence: (1) does
 0.15.0's `ReleaseRecord` declare RM707 and RM708/RM717 as `correction`, with which `requires` (no 0.15 record at 11806eca);
@@ -1767,6 +1807,10 @@ closed `cause` field and holds the cut: item 3 reads RM706's case by `cause`, ne
 applies it in Python: item 4 uses that, no SQL. (5) RM727, a confirmed defect, holds the cut: each unanswered variant's
 reason becomes the record's own skip. (6) `mitomap` is rebuilt with enricher 0.15.0 and published at the cut, before the
 announcement: item 10's step is a `warm-caches` pull.
+
+**Subscribers' probes of upstream's 0.15 preview** (triaged by the pm, 2026-12-26, D8): just-module-creator's (97d82ca1) 1773 passed, 8 red, none upstream's; just-dna-lite's (655148287), on registry 0.44.0 with the format overridden to 0.15.0, says nothing upstream breaks, its 3 pipeline failures being its own test of RM696's old raising, which it adopts. Neither names a registry route or reaches an item above: **blocks nothing**. Our own preview's reports, once it goes out (item 11), are triaged the same way.
+
+**Our 0.45 preview's reports** (note at 55783fd, triaged by the pm, 2026-12-26, D8): just-dna-lite (655191172) ran its suite against registry 55783fd on compiler af3efd31, with no fault from the registry (its 3 pipeline failures are its own RM696 test, expected; 3 root failures are its local environment): **blocks nothing**. just-module-creator (655327278, their ledger 31fb9d47) read the note and handed its lead the parity items. Its probe (655332356), on the branch head a412900 with compiler 0.15 at 4f2995ab: 1801 passed, 8 failed, each a field or table guard on its own side (sv_extents, RM711 skip reasons, `EnrichmentReport.subjects`, `partial_reason` and `table_terms` on lanes) or its own pin guard, nothing filed: **blocks nothing**. Its one reading for our note: the preview now sits on branch `format-0.15-adoption`, not `0.45`, so a reader pins the commit, as the note asks.
 
 **Done means**: both boxes on 0.45 / format 0.15.0 and swept, the note complete, `docs/integration-ledger/0_15.md` accounting
 for the released note (D3).
@@ -2588,7 +2632,11 @@ condition is ETA none and asked of its owner.
     that blocks `revert-run` of the last sweep; the backfill as a command of its own with a projector stamp; and no enricher
     installed is a stated reason, never an error on a module page.
   - **Sized by the pm, 2026-12-23 (654351807): the smaller one, in 0.43; the verdict is declined for now.** Reopen it when a
-    drafted source that releases slower than ClinVar is carried by several catalog modules. The smaller one: serve what was drafted from what, with no verdict: `drafted_from` on the detail, the
+    drafted source that releases slower than ClinVar is carried by several catalog modules. **Checked (roadmap-check, the
+    pm, 2026-12-26; run: `GET /modules?group=all`, then each `/modules/{ns}/{name}`'s `drafted_from` `source`, counted)**:
+    production carries GWAS Catalog on 8 modules, ClinVar 4, CPIC 2, PGS Catalog 2, PharmVar, ClinPGx and ClinGen 1 each,
+    the rest single papers. GWAS Catalog releases about every two weeks, so a stored label reads *behind* within weeks as
+    ClinVar's does; the slow sources (CPIC, PharmVar) are on 2 and 1. Not met; checked again at each daily pass. The smaller one: serve what was drafted from what, with no verdict: `drafted_from` on the detail, the
     `annotation` legs' `source` and `dataset` as recorded, projected at publish. "ClinVar, 2026-06-27" tells a reader what S24
     wanted them to know, for every source and in every spelling (12 of the 33 modules), with no probe, schedule or guard.
 

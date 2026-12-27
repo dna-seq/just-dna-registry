@@ -1,5 +1,6 @@
 # The registry's two boxes, in deploy order (polygon first), each with the key in the main checkout's `.env` that
-# holds its site-admin token. Read by scripts/release-tail.py (deploy) and scripts/sweep-ledger.py.
+# holds its site-admin token. Read by scripts/release-tail.py (deploy), scripts/sweep-ledger.py and scripts/sweep-check.py.
+# `store`: the public store the box's files are read from, for the check that reads them with no registry.
 
 [polygon]
 url = "https://module-polygon.just-dna.life"
@@ -8,3 +9,4 @@ token_env = "REGISTRY_ADMIN_TOKEN_POLYGON"
 [production]
 url = "https://module-registry.just-dna.life"
 token_env = "REGISTRY_ADMIN_TOKEN_PROD"
+store = "hf://datasets/just-dna-seq/registry"
