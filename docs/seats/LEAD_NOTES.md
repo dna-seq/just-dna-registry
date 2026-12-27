@@ -46,8 +46,9 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 
 - **0.45.0 is on PyPI, tagged (4015d5c), and live on the polygon** since 18:42 CET; suite 1568 passed; the sweep rehearsed on a copy moved no closure, signature or count in 67 modules. Lanes pulled for both boxes
   (`gtex_eqtl`, `mitomap` of 12-03, `mitomap_miss` rebuilt); `/hint/eqtl` right for all three states on real rows. The phenytoin test module is withdrawn (every version yanked), so no sweep takes it.
-  **The polygon's sweep is done and checked**: 67 of 67 in 18 minutes, slowest `test-just-dna-curation/bones_joints_pain`, 3.7. Still going: production's `--dry-run --compile`, `whale-seats:~/lead-rehearse-045.log`
-  (its kept results are in the copy, not on production). **0.45.1 when upstream's 0.15.1 is on PyPI**, with the republished `cpic` lane.
+  **The polygon's sweep is done and checked**: 67 of 67 in 18 minutes, slowest `test-just-dna-curation/bones_joints_pain`, 3.7. **Production's rehearsal is done: 38 of 38 compile, none refused, no drift to read**, 72 minutes (dry run, 3 jobs), slowest
+  `just-dna-seq/pathogenic`, 38 (cancer 33, cardio 27); it covers the catalog as of 18:07 CET. Nothing of it is kept on production. `whale-seats:~/lead-rehearse-045` is scratch, mine to remove once production moved.
+  **0.45.1 when upstream's 0.15.1 is on PyPI**, with the republished `cpic` lane.
 - **PRODUCTION IS HELD on 0.44.1** (2026-12-27, desk #1379, asked by just-dna-lite 655532213): their public 0.3.27 reads format 0.14 only. Until their 0.3.28 is out or 2027-01-05, whichever is first, unless the
   person answers sooner. So **never `publish ... --deploy`, nor `deploy` without `--box polygon`** until then: both move both boxes. 0.45.1 goes to PyPI and the polygon the same way. Correspondence gets the hour before production moves.
   One cache serves both boxes: a lane pulled for the polygon reaches production's 0.44.1, so pull only what 0.14 can read.
