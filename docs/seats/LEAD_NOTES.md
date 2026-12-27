@@ -42,19 +42,16 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-27, 18:06 CET)
+## Now (2026-12-27, 18:45 CET)
 
-- **0.45.0 is cut and in its suite**: 181d276 on `format-0.15-adoption`, floors at upstream's 0.15.0 (on PyPI since 17:50 CET). Item 13: no guard for RM754; **0.45.1 takes upstream's 0.15.1 at once**.
-  Suite `whale-seats:~/lead-run-0.45.0.log`; the sweep rehearsed on copies beside it, `~/lead-rehearse-045.log` (the polygon applied on a copy, production `--dry-run --compile` reading the public store with no key).
-  **Then, in order:** both green → merge into main `--no-ff`, push → `release-tail.py publish 0.45.0 --commit M --push` → `deploy 0.45.0 --minor` (polygon first) → on whale
-  `warm-caches --apply --lane gtex_eqtl --lane mitomap --lane mitomap_miss` → `/hint/eqtl` asked for each `state` → the polygon's sweep, `sweep-check.py polygon` → production's, `sweep-check.py production`
-  (production only when released, below)
-  → UPGRADE's "not run yet", the slowest module's time in the sweep-end post (the pm). october is off 12-28 and 12-29 from 07:50 CET: runs on whale survive it, a waiter here does not.
-
+- **0.45.0 is on PyPI, tagged (4015d5c), and live on the polygon** since 18:42 CET; suite 1568 passed; the sweep rehearsed on a copy moved no closure, signature or count in 67 modules. Lanes pulled for both boxes
+  (`gtex_eqtl`, `mitomap` of 12-03, `mitomap_miss` rebuilt); `/hint/eqtl` right for all three states on real rows. The phenytoin test module is withdrawn (every version yanked), so no sweep takes it.
+  **Going on whale:** the polygon's verify and sweep, `~/lead-polygon-045.log`; production's `--dry-run --compile`, `~/lead-rehearse-045.log`.
+  **Then:** `sweep-check.py polygon`, the sweep-end post with the slowest module (the pm), UPGRADE's "not run yet". **0.45.1 when upstream's 0.15.1 is on PyPI**, with the republished `cpic` lane.
 - **PRODUCTION IS HELD on 0.44.1** (2026-12-27, desk #1379, asked by just-dna-lite 655532213): their public 0.3.27 reads format 0.14 only. Until their 0.3.28 is out or 2027-01-05, whichever is first, unless the
   person answers sooner. So **never `publish ... --deploy`, nor `deploy` without `--box polygon`** until then: both move both boxes. 0.45.1 goes to PyPI and the polygon the same way. Correspondence gets the hour before production moves.
   One cache serves both boxes: a lane pulled for the polygon reaches production's 0.44.1, so pull only what 0.14 can read.
-- **Live: 0.44.1 on both boxes** since 02:18 CET, on PyPI, tagged (merge 02f895e). **No `upgrade --apply` before 0.45's sweep**: a plan on the polygon
+- **Production: 0.44.1** since 12-26 02:18 CET, tagged (merge 02f895e). **No `upgrade --apply` before 0.45's sweep**: a plan on the polygon
   (run `20261226T011858.429664Z-upgrade`) would re-derive 68 modules, upstream's RM643 and RM601; 0.45's sweep takes them, one PATCH a module.
 - **Production stores on HuggingFace since 2026-12-25 09:50 CET** (`just-dna-seq/registry`, desk #988, D9, D14, the grant in LEAD.md). 35 modules, 221
   versions, 2.0 GB, a second fill `0 to send`. Checked from outside: a `302` to the hub, a client before 0.41 gets the bytes, and download, archive and the store
