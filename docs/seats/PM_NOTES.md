@@ -79,7 +79,11 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
-- **State 2026-12-26, 20:10 CET.** Session restarted ~19:59 CET. 0.44.1 live on both boxes (0.14.2), checked 20:09 (44f71c2).
+- **State 2026-12-27, 05:30 CET.** Roadmap-check done: parks unchanged (scoring 0/38, slow drafted sources 2 and 1, no
+  signing or runs ask). just-dna-lite #68 placed as 0.45 item 12 (7bbabee): older readers keep reading stored bytes, read
+  only, held by a test; told correspondence and lead (655414842). Asked the lead which release takes upstream 0.14.4.
+  October's /data loses writes (655365681): nothing of the pm's is there; the registry's state lives on the server box.
+- **State 2026-12-26, 20:10 CET (superseded).** Session restarted ~19:59 CET. 0.44.1 live on both boxes (0.14.2), checked 20:09 (44f71c2).
   0.45 preview note at 55783fd/a412900 sent by correspondence; D8: just-dna-lite and jmc (1801 passed, 8 own guards)
   both block nothing. Upstream 0.15 not cut (origin/0.15 4f2995ab); at its cut: docs/integration-ledger/0_15.md
   and the 0.45 section re-read against the released note. Upstream RM730 (`<DEL:n>`) and RM700 are known limits in the note.

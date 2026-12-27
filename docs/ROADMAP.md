@@ -1289,7 +1289,7 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
   The other two stand: the size limit (their RM574) comes in their even minor after 0.12, and nobody has asked. The
   fill is now its own item, *Fill a bound score's terms*, under *Next registry version*.
 - **D11: the `scoring` block is not shown on a module's page yet.** The manifest route serves it whole. Reopens with
-  the first published module that carries one. **Checked by the pm's daily pass** (2026-12-26: 0 of production's 35
+  the first published module that carries one. **Checked by the pm's daily pass** (2026-12-27: 0 of 38; 2026-12-26: 0 of production's 35
   latest manifests carry `scoring`; the query reads `GET /modules?group=all`, then each latest version's `.../manifest`
   for a non-empty `scoring`).
 - **D12: no `/drafts` source for `draft-model-terms`.** `/drafts` lends out snapshots an author lacks, and this drafter
@@ -1750,7 +1750,7 @@ moves none. Both are measured again before the sweep, since modules are publishe
     `resolution.csv` rows on non-primary contigs (no discriminator arm sees them, and `resolution_off_primary` is not in
     `CARRIED_WARNING_CODES`, so the summary would count it as actionable). Upstream v0.14.2's RM643 re-derives every
     module with a non-authored `resolution.csv` row; 0.44.1 takes it into the lock with no sweep, so this sweep carries
-    that re-derivation too, one PATCH per module, not two (the lead, 2026-12-26). RM285: `warm-caches` once the refreshed
+    that re-derivation too, one PATCH per module, not two (the lead, 2026-12-26). Upstream v0.14.4 (RM730, the `<DEL:n>` same-event arm) declares the same kind of `resolution.csv` correction; **which release takes 0.14.4** (a 0.44.x lock or 0.45) is the lead's, asked by the pm's roadmap-check 2026-12-27, ETA owed; either way this sweep is where it re-derives. RM285: `warm-caches` once the refreshed
     `mitomap` is published. RM695's remedy is the author's.
 11. **D4**: `docs/INTEGRATION_0_45.md` (preview to just-dna-lite and just-module-creator by correspondence, as 0.44's) and
     UPGRADE.md: readers first, the rehearsal, the mitomap pull, the cpic draft under `unstated`, RM710 (resolvers no longer
