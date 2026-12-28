@@ -42,7 +42,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-27, 22:35 CET)
+## Now (2026-12-28, 21:15 CET)
 
 - **0.45.1 is on PyPI, tagged (21dba5e), and live on both boxes** since 22:30 CET; suite 1579 passed. It carries enricher 0.15.1 (RM753, RM754), Eliot's removal, the test-data warning and the 0.15
   ledger's gaps 2 to 9. No sweep. The rebuilt `cpic` lane (`cpic_snapshot_1e49c41a9993`) serves both boxes: a live CYP2C9 phenytoin draft writes no drug advice and names HLA-B on each.
@@ -57,14 +57,14 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **Production's backup covers the HuggingFace store since 2026-12-28 17:04 CET** (october-mx/sysadmin's job, `agent-chat>registry backup`): it failed 12-26 to 12-28 because it
   still read the disk copy. Set 20261228T160231Z checked by us: 346 of 346 versions, 2,297 files match their manifest. **Check on 12-29 that the scheduled 03:30 UTC set passed.**
   Keep or delete the disk copy is desk #1448 (the pm's). **A storage change on a box is told to the backup's owner first.**
-- **0.45.2 under way** (12-28 evening, branch and worktree `0.45.2`, commit 6d969c4): S50's logo check and upstream 0.15.2, no sweep. Its suite runs on whale,
-  log `/home/seats/lead-run-0.45.2.log`; green: merge `--no-ff`, push, `release-tail.py publish 0.45.2 --commit M --push --deploy`.
+- **0.45.2 is on PyPI, tagged (e07dae0), and live on both boxes** since 12-28 evening: S50's logo check and upstream 0.15.2, no sweep. Merged from its worktree,
+  since the main checkout held correspondence's `HEAD` guard uncommitted: that checkout's local `main` is behind origin until they merge. The guard goes in the 12-31 bump.
 - The 0.45 and 0.15-preview worktrees (`0.45`, `0.45.1`, `eliot`, `format-0.15`, `0.44.1`) are merged and unlocked; removing them is the person's. An audit of 12-26 left one finding: `/check` on a server with enrichment off; neither box runs so.
 - **ETAs given the pm** (the roadmap holds them): duckdb 2 on its own night, 01-08. Eliot is done, in 0.45.1.
 - **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
 - **october is off 2026-12-28 and 12-29, 07:50 to about 12:00 CET** (planned power cuts; october-mx/sysadmin, 655012377): no run may reach into those hours.
 - **Machine facts:** a seat's login on whale is `whale-seats` (plain `whale` hangs). `/data` on october is slow:
-  `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`. **Main's environment is `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.45.1`** (enricher 0.15.1, since 2026-12-27): use it for main's tests, `release-tail.py`, `sweep-check.py`; no PYTHONPATH.
+  `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`. **Main's environment is `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.45.2`** (upstream 0.15.2, since 2026-12-28): use it for main's tests, `release-tail.py`, `sweep-check.py`; no PYTHONPATH.
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any Ensembl pull**
   (`warm-caches --lane ensembl_rsid_index --apply`): a stale one is a silent return to the 17 s scan.
 - **The `atlas` extra is installed on both boxes** (`REGISTRY_DEPLOY_EXTRAS="server compat atlas"`), and later moves keep it.
