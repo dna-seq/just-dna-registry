@@ -68,6 +68,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S45** modules for other species (just-dna-lite, through the embassy) — placed in 0.44, adopting format 0.14's `species` and `genome_build`
 - **S48** a `plan_only` expression derive answered `planned` for an interval the server refuses — `would_refuse` beside `planned`, built for 0.44 (7b1091a)
 - **S49** a stored manifest served re-serialised, so an older version gained the newer format's fields as null (just-dna-lite) — placed in a 0.43.x patch: stored bytes served, bundle and store fill too
+- **S50** the logo amend accepted any bytes under an image's name, and read the part with no bound (just-module-creator) — fixed on main for 0.45.2: leading bytes checked against upstream's table, `max_upload_bytes` before the read; the compile's half is upstream's RM764
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it

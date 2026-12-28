@@ -47,5 +47,3 @@ meanwhile. A candidate fix is welcome and so is a reason a candidate is wrong.
 
 Your prose is left byte-for-byte when it is answered and when it is moved, so it stays the record of what
 was observed rather than of what was decided. Replies are appended, never written over it.
-
-# Field notes from `just-module-creator` (2026-12-28)
