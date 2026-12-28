@@ -10,15 +10,24 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 **Client surface:** unchanged.
 
+- **A `HEAD` moves no popularity counter.** FastAPI 0.170 answers a `HEAD` with the `GET` handler, where it answered `405`, so a link checker
+  would have raised the public download count on `…/download` and `…/files/{path}`, and the `views` and `search_hits` behind
+  `sort=popular` on a module's card and the listing.
+
+## [0.45.2] — 2026-12-28
+
+**Client surface:** unchanged.
+
 - **A logo amend refuses bytes that are not the image its name says** (S50, just-module-creator). `POST …/versions/{v}/logo` read
   only the file name's extension, so plain text named `logo.png` was stored, put on the card, and answered `200`. A part whose
   leading bytes are not PNG's signature (for `.png`) or JPEG's (for `.jpg`, `.jpeg`) is now `422 invalid_logo`, the error a wrong
   extension already gave, read from upstream's `LOG_IMAGE_MAGIC`. The part is also bounded by `max_upload_bytes` before it is read (`413 upload_too_large`), as an
   archive is; it was read whole. A logo inside a published spec is checked by its extension only, in the compiler: upstream's
   RM764 (a warning first).
-- **A `HEAD` moves no popularity counter.** FastAPI 0.170 answers a `HEAD` with the `GET` handler, where it answered `405`, so a link checker
-  would have raised the public download count on `…/download` and `…/files/{path}`, and the `views` and `search_hits` behind
-  `sort=popular` on a module's card and the listing.
+- **Upstream 0.15.2, all three packages, in the lock** (the floors stay). `/check?variant_impact=true` on a server whose AlphaGenome key the
+  Atlas rejects or restricts now answers `no_credential` for the variants it could not score, where each was a finding (RM756, RM760). A
+  module that names no variant but carries frequency, clinical, GWAS or Open Targets rows gets a `derived_row_orphan` warning, once per
+  table (RM758). No compiled byte moves, so no sweep.
 
 ## [0.45.1] — 2026-12-27
 
