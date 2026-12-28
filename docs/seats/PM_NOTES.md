@@ -79,6 +79,9 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
+- **State 2026-12-28, evening.** Unattended (D90). HF item 9: the backup covers the HF store and passed once; keep-or-delete the disk
+  copy is desk #1448, default keep. If deleted: the lead does it, after seven complete nightly sets. Upstream 0.15.2 read (b3962dc),
+  nothing to build. No other question of mine is open. october shuts down 12-29 07:50 CET. Next: roadmap-check and daily 12-29.
 - **State 2026-12-28, 15:35 CET.** Restarted after the power cut (october down again 12-29 07:50 CET). 0.45 done: both boxes
   0.45.1 / format 0.15.0, swept (8be719f); D17 moved production. Daily 12-28 posted (655797581). Roadmap-check 12-28: scoring
   0/38, other parks unchanged; HF item 9 (disk retirement) unparked, facts asked of the lead (655797800), then the question goes
