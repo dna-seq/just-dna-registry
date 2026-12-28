@@ -1502,7 +1502,9 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
 9. **Disk retirement is a deletion**, its own step, on the person's word at that time, once the mirror has served; never
    part of the move. **Parked (roadmap-check, the pm, 2026-12-26)** until production has published and swept one minor
    on the HF store with no fallback to disk (0.45, ETA 2027-01-05); then the pm puts it to the person on the desk, keep
-   the copy or retire it, each with its cost.
+   the copy or retire it, each with its cost. **Unparked (roadmap-check, the pm, 2026-12-28):** production swept 0.45 on the HF store
+   (38 of 38, downloads verified from the store alone). The pm asked the lead for the fallback, size and journal facts (655797800,
+   ETA 2026-12-28) and then puts keep-or-retire to the person; nothing is deleted before their word.
 10. **Stated limit, not a gate:** production answers `signing_not_configured`, so an offline reader's trust rests on
     who can write the repo. Signing is the remedy, and its key is the person's. **Parked (roadmap-check, the pm,
     2026-12-26)** until a consumer asks for offline trust beyond who can write the repo, read in
