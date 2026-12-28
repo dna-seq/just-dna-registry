@@ -54,6 +54,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   alone verify. The key is `HF_TOKEN` in production's `.env` (Anton's, `write` role). The disk's copy stays (`data/artifacts`): deleting it is the person's.
   **Back to disk** is `REGISTRY_STORAGE_BACKEND=local` and one restart, clean only while nothing was published since. A `registry` run from before the switch
   can no longer be reverted. The polygon stays on disk.
+- **Production's nightly backup fails since the HF move** (found 2026-12-28; october-mx/sysadmin's job on whale): it tars the disk copy, 221 versions of 342,
+  so the 121 published since are in no backup. Last complete set 12-25, cleaned about 01-08. Asked the sysadmin (`agent-chat>registry backup`) to mirror the
+  public dataset instead, and offered to write the mirror. Until a set passes, the disk copy is not retired (ROADMAP HF item 9, told the pm). All 221 disk versions are in the store.
+  **A storage change on a box is told to the backup's owner first.**
 - The 0.45 and 0.15-preview worktrees (`0.45`, `0.45.1`, `eliot`, `format-0.15`, `0.44.1`) are merged and unlocked; removing them is the person's. An audit of 12-26 left one finding: `/check` on a server with enrichment off; neither box runs so.
 - **ETAs given the pm** (the roadmap holds them): duckdb 2 on its own night, 01-08. Eliot is done, in 0.45.1.
 - **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
