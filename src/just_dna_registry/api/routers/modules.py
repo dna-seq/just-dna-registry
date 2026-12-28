@@ -5,7 +5,7 @@ Read/catalog + download endpoints (SPEC §8.1–§8.5). All anonymous.
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
 from just_dna_format.manifest import VALID_CLIN_SIG, ModuleManifest
 
@@ -75,6 +75,7 @@ def _lookup_one(repo: Repository, *, digest: str | None, signature: str | None) 
 
 @router.get("", response_model=Page[ModuleCard], dependencies=[Depends(rate_limit("search"))])
 def list_modules(
+    request: Request,
     repo: RepoDep,
     settings: SettingsDep,
     page: PageDep,
@@ -154,6 +155,7 @@ def list_modules(
         repo,
         page=page.page,
         per_page=page.per_page,
+        count_hits=request.method != "HEAD",
         starred_by=caller.id if caller else None,
         group=group,
         test_pattern=settings.test_namespace_pattern,
@@ -239,11 +241,14 @@ def lookup_batch(
 
 
 @router.get("/{namespace}/{name}", response_model=ModuleDetail, dependencies=[KnowsSpecies])
-def get_module(repo: RepoDep, caller: CallerDep, namespace: str, name: str) -> ModuleDetail:
+def get_module(
+    request: Request, repo: RepoDep, caller: CallerDep, namespace: str, name: str
+) -> ModuleDetail:
     detail = catalog.module_detail(repo, namespace, name, starred_by=caller.id if caller else None)
     if detail is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="module_not_found")
-    repo.increment_views(namespace, name)  # popularity: a real detail view is a view (anon counts)
+    if request.method != "HEAD":
+        repo.increment_views(namespace, name)  # popularity: a real detail view is a view (anon counts)
     return detail
 
 
@@ -285,6 +290,7 @@ def list_logs(repo: RepoDep, namespace: str, name: str, version: str) -> dict:
 
 @router.get("/{namespace}/{name}/versions/{version}/files/{file_path:path}", dependencies=[KnowsSpecies])
 def get_file(
+    request: Request,
     repo: RepoDep,
     storage: StorageDep,
     namespace: str,
@@ -310,8 +316,9 @@ def get_file(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="file_not_found")
 
     # Count the real byte transfer of an artifact file (the parquet), whether served inline or via
-    # a presigned/CDN redirect. Log/provenance/logo fetches are not downloads.
-    if file_path in {f.name for f in manifest.artifact.files}:
+    # a presigned/CDN redirect. Log/provenance/logo fetches are not downloads, and neither is a `HEAD`,
+    # which FastAPI answers with this handler since 0.170.
+    if request.method != "HEAD" and file_path in {f.name for f in manifest.artifact.files}:
         repo.increment_downloads(namespace, name)
         repo.increment_version_downloads(namespace, name, version)
 
@@ -328,6 +335,7 @@ def get_file(
     dependencies=[KnowsSpecies, Depends(rate_limit("download"))],
 )
 def download(
+    request: Request,
     repo: RepoDep,
     storage: StorageDep,
     namespace: str,
@@ -343,8 +351,9 @@ def download(
     if raw is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="version_not_found")
     manifest = ModuleManifest.model_validate_json(raw)
-    repo.increment_downloads(namespace, name)
-    repo.increment_version_downloads(namespace, name, version)
+    if request.method != "HEAD":  # answered by this handler since FastAPI 0.170; nothing is transferred
+        repo.increment_downloads(namespace, name)
+        repo.increment_version_downloads(namespace, name, version)
     key = version_key(namespace, name, version)
 
     if format == "tarball":

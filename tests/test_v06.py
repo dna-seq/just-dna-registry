@@ -5,6 +5,7 @@ popularity (views + search-hits), and download/last-updated refinements.
 
 from collections.abc import Callable
 
+import pytest
 from fastapi.testclient import TestClient
 
 from just_dna_registry.db.repository import Repository
@@ -231,6 +232,36 @@ def test_artifact_fetch_counts_but_log_path_does_not(client: TestClient, seed, r
     assert client.get(f"{base}/reviewer.log").status_code == 404
     client.app.state.counts.drain()
     assert repo.get_module_row("just-dna-seq", "coronary")["downloads"] == 1
+
+
+@pytest.mark.parametrize("path", ["download", "files/weights.parquet"])
+def test_a_head_is_not_a_download(client: TestClient, seed, repo: Repository, path: str) -> None:
+    """FastAPI answers a `HEAD` with the `GET` handler since 0.170 (a `405` before), and the count is public."""
+    _seed_coronary(seed)
+    url = f"/api/v1/modules/just-dna-seq/coronary/versions/1.0.0/{path}"
+
+    assert client.head(url).status_code in (200, 405)
+    assert client.get(url).status_code == 200
+    client.app.state.counts.drain()
+    assert repo.get_module_row("just-dna-seq", "coronary")["downloads"] == 1
+    versions = client.get("/api/v1/modules/just-dna-seq/coronary/versions").json()["items"]
+    assert versions[0]["downloads"] == 1
+
+
+@pytest.mark.parametrize(
+    ("path", "counter"), [("/just-dna-seq/coronary", "views"), ("", "search_hits")], ids=["card", "listing"]
+)
+def test_a_head_does_not_feed_the_popular_sort(
+    client: TestClient, seed, repo: Repository, path: str, counter: str
+) -> None:
+    """`views` and `search_hits` order `sort=popular`, so a link checker's `HEAD` must move neither."""
+    _seed_coronary(seed)
+    url = f"/api/v1/modules{path}"
+
+    assert client.head(url).status_code in (200, 405)
+    assert client.get(url).status_code == 200
+    client.app.state.counts.drain()
+    assert repo.get_module_row("just-dna-seq", "coronary")[counter] == 1
 
 
 def test_created_at_is_stable_while_updated_at_advances(client: TestClient, api_key: str) -> None:

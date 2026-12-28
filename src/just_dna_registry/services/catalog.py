@@ -337,6 +337,7 @@ def list_modules(
     group: str | None = None,
     test_pattern: str,
     is_test_instance: bool = False,
+    count_hits: bool = True,
     **filters: object,
 ) -> Page[ModuleCard]:
     # A named group (all/featured/popular/new/test) is a preset over sort/featured/namespace-scope;
@@ -351,7 +352,8 @@ def list_modules(
         limit=per_page, offset=(page - 1) * per_page, **filters  # type: ignore[arg-type]
     )
     # Popularity: every module that surfaced in this result page takes one search-hit.
-    repo.increment_search_hits([int(r["id"]) for r in rows])
+    if count_hits:
+        repo.increment_search_hits([int(r["id"]) for r in rows])
     return Page[ModuleCard](
         items=[_card(repo, r, starred_by) for r in rows], total=total, page=page, per_page=per_page
     )

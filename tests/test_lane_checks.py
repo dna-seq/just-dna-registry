@@ -2,6 +2,7 @@
 AlphaGenome's scores and LitVar's coverage. The checks are upstream's and run for real over this box's snapshots; what
 is under test is that the answer, its denominator and the reason for a silence all reach the report."""
 
+import importlib.util
 import os
 from dataclasses import replace
 from pathlib import Path
@@ -160,6 +161,7 @@ def test_the_atlas_decides_a_straddling_score_only_under_the_callers_own_use(
 
 
 @_needs("alphagenome_avi")
+@pytest.mark.skipif(importlib.util.find_spec("grpc") is None, reason="needs the `atlas` extra (grpc)")
 @pytest.mark.parametrize(("key", "says", "unreachable"), [("", "no ALPHAGENOME_API_KEY", []), ("k", "could not be reached", ["alphagenome"])])
 def test_an_atlas_with_no_client_says_whose_remedy_it_is(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, key: str, says: str, unreachable: list[str]

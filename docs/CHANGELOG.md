@@ -16,6 +16,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   extension already gave, read from upstream's `LOG_IMAGE_MAGIC`. The part is also bounded by `max_upload_bytes` before it is read (`413 upload_too_large`), as an
   archive is; it was read whole. A logo inside a published spec is checked by its extension only, in the compiler: upstream's
   RM764 (a warning first).
+- **A `HEAD` moves no popularity counter.** FastAPI 0.170 answers a `HEAD` with the `GET` handler, where it answered `405`, so a link checker
+  would have raised the public download count on `…/download` and `…/files/{path}`, and the `views` and `search_hits` behind
+  `sort=popular` on a module's card and the listing.
 
 ## [0.45.1] — 2026-12-27
 
