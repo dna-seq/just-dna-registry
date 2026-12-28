@@ -1010,6 +1010,17 @@ async def amend_logo(
         repo, account, namespace, Capability.AMEND_ANY,
         resource_author=repo.version_author(namespace, name, version),
     )
+    # Bounded before the read, as the archive is (S50): this part was read whole whatever its size.
+    if (logo.size or 0) > settings.max_upload_bytes:
+        raise HTTPException(
+            status.HTTP_413_CONTENT_TOO_LARGE,
+            detail={
+                "error": "upload_too_large",
+                "errors": [f"{logo.size} bytes uploaded; the limit is {settings.max_upload_bytes}"],
+                "warnings": [],
+                "info": [],
+            },
+        )
     data = await logo.read()
     try:
         manifest = await run_in_threadpool(

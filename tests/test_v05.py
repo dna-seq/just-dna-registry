@@ -8,8 +8,9 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from just_dna_compiler.compiler import LOG_IMAGE_MAGIC
 from just_dna_format.integrity import IntegrityError, verify_manifest
-from just_dna_format.manifest import ModuleManifest
+from just_dna_format.manifest import LOGO_EXTENSIONS, ModuleManifest
 from just_dna_format.signing import generate_private_key_pem, public_key_b64_from_pem
 
 from just_dna_registry.api.app import create_app
@@ -374,6 +375,39 @@ def test_amend_logo_rejects_bad_extension(client: TestClient, api_key: str) -> N
     )
     assert resp.status_code == 422, resp.text
 
+
+
+@pytest.mark.parametrize(
+    ("filename", "data"),
+    [
+        ("not_an_image.png", b"plain text, 123 bytes of it, named as a picture"),  # S50's measured case
+        ("logo.png", b"\xff\xd8\xff a JPEG under a PNG name"),
+        ("logo.jpg", b"\x89PNG\r\n\x1a\n a PNG under a JPEG name"),
+        ("logo.png", b""),
+    ],
+)
+def test_amend_logo_refuses_bytes_that_are_not_the_named_image(
+    client: TestClient, api_key: str, filename: str, data: bytes
+) -> None:
+    """S50: the extension alone was checked, so any bytes named `*.png` became the card's picture."""
+    _publish(client, api_key)
+    before = client.get(f"{_BASE}/manifest").json()["logo"]
+    resp = client.post(
+        f"{_BASE}/logo",
+        files={"logo": (filename, data, "application/octet-stream")},
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    assert resp.status_code == 422, resp.text
+    assert resp.json()["detail"]["error"] == "invalid_logo"
+    assert filename in resp.json()["detail"]["errors"][0]
+    assert client.get(f"{_BASE}/manifest").json()["logo"] == before  # nothing stored
+
+
+def test_every_logo_extension_has_a_signature() -> None:
+    """`amend_logo` reads upstream's `LOG_IMAGE_MAGIC` by the logo's extension: a logo extension it
+    does not name would raise there, so the two upstream tables must keep agreeing."""
+    assert len(LOGO_EXTENSIONS) >= 3
+    assert set(LOGO_EXTENSIONS) <= set(LOG_IMAGE_MAGIC)
 
 # ── Optional Ed25519 signing ────────────────────────────────────────────────────
 

@@ -6,6 +6,17 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+**Client surface:** unchanged.
+
+- **A logo amend refuses bytes that are not the image its name says** (S50, just-module-creator). `POST …/versions/{v}/logo` read
+  only the file name's extension, so plain text named `logo.png` was stored, put on the card, and answered `200`. A part whose
+  leading bytes are not PNG's signature (for `.png`) or JPEG's (for `.jpg`, `.jpeg`) is now `422 invalid_logo`, the error a wrong
+  extension already gave, read from upstream's `LOG_IMAGE_MAGIC`. The part is also bounded by `max_upload_bytes` before it is read (`413 upload_too_large`), as an
+  archive is; it was read whole. A logo inside a published spec is checked by its extension only, in the compiler: upstream's
+  RM764 (a warning first).
+
 ## [0.45.1] — 2026-12-27
 
 **Client surface:** unchanged.

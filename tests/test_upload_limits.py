@@ -421,3 +421,22 @@ def test_the_client_does_not_upload_a_publish_receipt(tmp_path: Path) -> None:
     """just-module-creator writes `published.json` beside the spec after each publish; it is not a spec file."""
     spec = _spec_on_disk(tmp_path, ("published.json", b"{}"))
     assert {name for name, _ in gather_spec_files(spec)} == {"module_spec.yaml", "variants.csv", "studies.csv"}
+
+
+def test_logo_part_is_bounded_before_it_is_read(tmp_path: Path) -> None:
+    """S50: the logo route read its part whole whatever its size; it is bounded as the archive is."""
+    client = _app(tmp_path, max_upload_bytes=1024)
+    big = b"\x89PNG\r\n\x1a\n" + b"\0" * 2048
+    resp = client.post(
+        "/api/v1/modules/just-dna-seq/cardio/versions/1.0.0/logo",
+        files={"logo": ("logo.png", big, "image/png")},
+        headers=_AUTH,
+    )
+    assert resp.status_code == 413, resp.text
+    assert resp.json()["detail"]["error"] == "upload_too_large"
+    small = client.post(  # under the bound the request goes on, to the version it names
+        "/api/v1/modules/just-dna-seq/cardio/versions/1.0.0/logo",
+        files={"logo": ("logo.png", big[:512], "image/png")},
+        headers=_AUTH,
+    )
+    assert small.status_code == 404, small.text

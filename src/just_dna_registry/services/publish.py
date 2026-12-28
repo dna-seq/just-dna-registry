@@ -35,6 +35,7 @@ from typing import Any
 
 import yaml
 from just_dna_compiler.compiler import (
+    LOG_IMAGE_MAGIC,
     compile_module,
     content_signature,
     reverse_loss_notice,
@@ -1175,6 +1176,13 @@ def amend_logo(
     if ext not in LOGO_EXTENSIONS:
         raise PublishError(
             "invalid_logo", errors=[f"logo must be one of {sorted(LOGO_EXTENSIONS)}, got {filename!r}"]
+        )
+    if not data.startswith(LOG_IMAGE_MAGIC[ext]):
+        # S50: the extension was the whole check, so any bytes named `*.png` became the card's
+        # picture and the owner was told `200`. Upstream's own signature table, so a JPEG named
+        # `.png` is refused too: the stored name is what the card serves it as.
+        raise PublishError(
+            "invalid_logo", errors=[f"{filename!r} is named as a .{ext} image, but its bytes do not start as one"]
         )
     raw = repo.get_manifest_json(namespace, name, version)
     if raw is None:

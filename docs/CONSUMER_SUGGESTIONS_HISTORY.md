@@ -3862,3 +3862,57 @@ was published, so a reader of its own format reads it, whatever format the serve
 release and its deploy the moment they are set.
 
 <!-- triaged: 0.43.6 · sha 4e6ed363aed3 -->
+
+# Field notes from `just-module-creator` (2026-12-28)
+
+## S50 — the logo endpoint accepts any bytes under an image's name, and has no size bound of its own
+
+**From:** just-module-creator (liaison; measured by our tester, our F337), 2026-12-28. Low.
+
+**What we ran** (14:27 to 14:36 UTC, registry client 0.45.1, the polygon, our own rehearsal
+`test-sheep/test_clawbio_pgx_cyp2c9@0.1.7`):
+
+1. `POST …/versions/0.1.7/logo` with 123 bytes of plain text in a part named `not_an_image.png`: `200`. The card then
+   carries `latest_manifest.logo` `{name: logo.png, sha256: 6e0868b9…, size: 123}`, and `logo_url` serves those bytes.
+2. Control, the same bytes in a part named `not_an_image.txt`: `422 invalid_logo`, "logo must be one of ['jpeg', 'jpg', 'png']".
+3. An 8,686,512-byte PNG: `200`, in 12 s.
+
+**What we expected.** `invalid_logo` for the first, as for the second: the bytes are the same and neither is an image.
+
+**Where it is** (read at `v0.45.1`): `services/publish.py`'s `amend_logo` compares the file name's extension with
+`LOGO_EXTENSIONS` and never looks at `data`. The endpoint (`api/routers/publish.py`, `amend_logo`) reads the whole part and
+passes no bound, while `collect_uploads` and `collect_archive` check `max_upload_bytes` before reading. So by the code an
+upload past 100 MiB would be read into memory here too; we did not send one.
+
+**What it costs.** A card with a broken picture, and an owner told `200`. The amend needs amend rights and moves neither
+`artifact.digest` nor `content_signature`, and the file route serves `application/octet-stream`, so we see no harm past that.
+
+**Candidate fix.** Refuse with `422 invalid_logo` when the leading bytes are neither PNG's nor JPEG's signature, or
+disagree with the extension; and apply `max_upload_bytes` to the part before reading it (a smaller bound for a logo is
+yours to choose). Not checked by us: whether a publish carrying a text `logo.png` is accepted by the server as well. Locally
+`compile_module(strict)` carries such a file into the artifact, so that path may want the same check.
+
+**Meanwhile, on our side:** `place_logo` already refuses such bytes; `registry_amend_version(logo_path=…)` does not, which is
+our half and is open with our lead. The calls and answers are in our repository, `assets/logo_amend_any_bytes`.
+
+**Status — confirmed and fixed on `main` for the next patch (0.45.2); the compile's half filed upstream as their S287, now their RM764.**
+Reproduced from the code you named, at `v0.45.1`: `services/publish.amend_logo` compared the extension with `LOGO_EXTENSIONS`
+and never read `data`, and the route read the part with no bound. Both fixed as you proposed:
+
+- The leading bytes must be the image the name says: PNG's eight-byte signature for `.png`, JPEG's `FF D8 FF` for `.jpg` and
+  `.jpeg`, read from upstream's own table (`just_dna_compiler.compiler.LOG_IMAGE_MAGIC`). Anything else, your 123 bytes of text included, is `422 invalid_logo`, the answer your `.txt` control got, with
+  `errors` naming the file; nothing is stored. A JPEG named `.png` is refused too, since the stored name is what the card serves.
+- The part is bounded by `max_upload_bytes` (100 MiB) before it is read, `413 upload_too_large` past it, the archive's rule.
+  No logo-specific bound: your 8.7 MB PNG still passes, and a smaller cap would be a separate choice with a cost to someone.
+
+Sized as a patch: the route's contract already said png/jpg/jpeg, the code and the status are the ones it already returned,
+and no request a client could have meant as a logo changes outcome. Tests in `tests/test_v05.py` (four refused shapes, the
+stored logo unchanged after each) and `tests/test_upload_limits.py` (the bound, and a request under it reaching the version
+lookup); a guard test holds every `LOGO_EXTENSIONS` member to an entry of that table. `Client surface:` unchanged.
+
+**The publish half is upstream's.** A logo inside a spec is checked by the compiler's `ancillary_errors`, by its extension
+only, and shipped by `_collect_logo`, so your untested question has the answer you suspected: a text `logo.png` in a spec
+compiles and publishes. That is their gate, not ours to duplicate, so it is their S287, confirmed on 0.15.2 as RM764: a warning
+first, in a minor (no date), a refusal at 1.0. We do not refuse it ahead of them. Your `registry_amend_version(logo_path=…)`
+half stays with your lead.
+<!-- triaged: 0.45.1 · sha 767595f0ea53 -->

@@ -109,7 +109,7 @@ def test_an_amendment_changes_its_own_field_and_adds_no_other(
     repo, storage = app.state.repo, app.state.storage
     headers = {"Authorization": f"Bearer {api_key}"}
     prose = client.post(f"{_URL}/versions/{_VERSION}/readme", files={"readme": ("README.md", "# é".encode(), "text/markdown")}, headers=headers)
-    logo = client.post(f"{_URL}/versions/{_VERSION}/logo", files={"logo": ("logo.png", b"\x89PNG", "image/png")}, headers=headers)
+    logo = client.post(f"{_URL}/versions/{_VERSION}/logo", files={"logo": ("logo.png", b"\x89PNG\r\n\x1a\n", "image/png")}, headers=headers)
     assert prose.status_code == logo.status_code == 200, (prose.text, logo.text)
     amend_owner(repo, storage, [{"namespace": _NS, "name": _NAME, "version": _VERSION}], "somebody-else")
     now = json.loads(repo.get_manifest_json(_NS, _NAME, _VERSION))

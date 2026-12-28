@@ -199,7 +199,7 @@ def test_each_version_names_the_commit_that_holds_its_files_as_listed(app, box, 
     done = client.post(base, data={"version": "1.0.0"}, files=_files(logo=False), headers=_KEY)
     assert done.status_code == 201, done.text
     published = held("just-dna-seq")
-    done = client.post(f"{base}/1.0.0/logo", files={"logo": ("logo.png", b"\x89PNG", "image/png")}, headers=_KEY)
+    done = client.post(f"{base}/1.0.0/logo", files={"logo": ("logo.png", b"\x89PNG\r\n\x1a\n", "image/png")}, headers=_KEY)
     assert done.status_code == 200, done.text
     amended = held("just-dna-seq")
 
