@@ -1504,7 +1504,12 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
    on the HF store with no fallback to disk (0.45, ETA 2027-01-05); then the pm puts it to the person on the desk, keep
    the copy or retire it, each with its cost. **Unparked (roadmap-check, the pm, 2026-12-28):** production swept 0.45 on the HF store
    (38 of 38, downloads verified from the store alone). The pm asked the lead for the fallback, size and journal facts (655797800,
-   ETA 2026-12-28) and then puts keep-or-retire to the person; nothing is deleted before their word.
+   ETA 2026-12-28) and then puts keep-or-retire to the person; nothing is deleted before their word. **Re-parked (the pm, 2026-12-28,
+   on the lead's facts, 655799776, as of 15:35 CET):** nothing falls back to disk (an `hf` server never opens it); the disk copy is 2.0 GB,
+   221 versions, all in the HF store (342), 3 manifests differing only where the store's is newer. But the box's nightly backup still
+   checks the disk copy, so production's set has failed since 12-26 and the 121 versions published since the move are in no backup;
+   the last complete set ages out about 2027-01-08. So: first the backup covers the HF store and one complete set passes (owner:
+   october-mx/sysadmin, asked by the lead; ETA asked), then keep-or-retire goes to the person.
 10. **Stated limit, not a gate:** production answers `signing_not_configured`, so an offline reader's trust rests on
     who can write the repo. Signing is the remedy, and its key is the person's. **Parked (roadmap-check, the pm,
     2026-12-26)** until a consumer asks for offline trust beyond who can write the repo, read in
