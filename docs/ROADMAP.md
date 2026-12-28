@@ -1509,7 +1509,9 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
    221 versions, all in the HF store (342), 3 manifests differing only where the store's is newer. But the box's nightly backup still
    checks the disk copy, so production's set has failed since 12-26 and the 121 versions published since the move are in no backup;
    the last complete set ages out about 2027-01-08. So: first the backup covers the HF store and one complete set passes (owner:
-   october-mx/sysadmin, asked by the lead; ETA asked), then keep-or-retire goes to the person.
+   october-mx/sysadmin, who builds it; ETA the night of 2026-12-28, before the 03:30 UTC run, one run by hand first, 655816572), then
+   keep-or-retire goes to the person. The last complete set is kept until a newer complete one exists. The off-host copy of the backups
+   was never switched on, so one machine holds them all; that is fixed in the same job.
 10. **Stated limit, not a gate:** production answers `signing_not_configured`, so an offline reader's trust rests on
     who can write the repo. Signing is the remedy, and its key is the person's. **Parked (roadmap-check, the pm,
     2026-12-26)** until a consumer asks for offline trust beyond who can write the repo, read in
