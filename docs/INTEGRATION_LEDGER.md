@@ -108,7 +108,15 @@ republished 67 of 67 in 18 minutes, none refused, no closure, signature or varia
 RM467 stays closed (the lead, 655543337). **Production** reads registry 0.44.1, format 0.14.2 as of the check, held there on
 desk [#1379](https://github.com/fogbank-isles/desk/issues/1379)'s default until just-dna-lite 0.3.28 is out or 2027-01-05,
 whichever is first, until the person answered "2" (D17): it moves from about 21:15 CET with its sweep, ETA 22:30 CET; the
-rehearsal compiled 38 of 38 (c5fb92e). Production's deployed check is recorded here when the sweep ends.
+rehearsal compiled 38 of 38 (c5fb92e).
+
+**0.45.1 and production's move (D3/D4, D17), checked 2026-12-28 15:25 CET.** Production moved on the person's "2" (D17) and its
+sweep ended at 22:35 CET 12-27: 38 of 38 in 79 minutes, none refused, no closure, signature or variant count moved, downloads verified
+through the server and from the store alone; slowest `just-dna-seq/pathogenic`, 52.6 minutes, under RM467's hour (the lead,
+655585130). 0.45.1 takes enricher 0.15.1 (RM753, RM754; no derivation record, so no sweep) and builds `0_15.md`'s gaps 2 to 9; its
+`Client surface:` is unchanged, so it owes no note (D4). The corrected `cpic` lane is live on both boxes since 21:59 CET (the lead,
+655579859). Both `/api/v1/version` read registry 0.45.1, format 0.15.0, compiler 0.15.0 as of the check. just-dna-lite 0.3.28 is out
+since 21:48 CET 12-27, reading the store across formats (655578209).
 just-dna-lite checked that a 0.45.0 / 0.15.0 client with `check_version=False` reads the newest version of all 19 of its default
 modules from production on 0.44.1 (655539437), so their 0.3.28 can go out before the move. The upstream accounting,
 `docs/integration-ledger/0_15.md`, accounts for the released note (D3): proxy parity unchanged, nine gaps triaged there.

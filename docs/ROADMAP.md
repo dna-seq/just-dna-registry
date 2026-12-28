@@ -1816,9 +1816,9 @@ announcement: item 10's step is a `warm-caches` pull.
 **Done means**: both boxes on 0.45 / format 0.15.0 and swept, the note complete, `docs/integration-ledger/0_15.md` accounting
 for the released note (D3).
 
-**State (the pm, as of 19:52 CET 2026-12-27):** 0.45.0 on PyPI; the polygon on it and swept (67 of 67); the note complete.
-Production: held at first on desk [#1379](https://github.com/fogbank-isles/desk/issues/1379)'s default; the person answered "2"
-(D17), so it moves from about 21:15 CET with its sweep (ETA 22:30 CET; owner: lead, rehearsed 38 of 38, each with an acting reason). `0_15.md`: **written** (the pm, 2026-12-27, D3). Its gap 1 is a read of production's rehearsal before its `--apply`; gaps 2 to 9 (note, UPGRADE, a comment, two tests) ride in 0.45.1 with upstream 0.15.1 (owner: lead, `unattended`).
+**State: done** (the pm, D3, checked 2026-12-28 15:25 CET): both boxes on 0.45.1 / format 0.15.0, both swept (polygon 67 of 67,
+production 38 of 38 after the person's "2", D17); the note complete; `docs/integration-ledger/0_15.md` accounts for the released note,
+its gap 1 answered and gaps 2 to 9 built in 0.45.1.
 
 ## Next registry version (post-0.11)
 
