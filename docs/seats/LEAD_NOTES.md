@@ -59,12 +59,13 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   Keep or delete the disk copy is desk #1448 (the pm's). **A storage change on a box is told to the backup's owner first.**
 - **0.46 is open on branch `0.46`** (worktree `.worktrees/0.46`, locked): S51 is built (the `test-` rule at every door that creates a name), `docs/INTEGRATION_0_46.md` is a draft. It waits for
   upstream's 0.16 cut date until 2027-01-10; with none by then it ships alone and 0.16 becomes 0.47 (the pm's sizing). When adopting: ROADMAP's 0.46 items 1 to 4, the pm's two checks (`/drafts` path, literature time).
-- **The 0.16 preview is on branch `format-0.16-adoption`** (off `0.46`, worktree `.worktrees/format-0.16`, locked, own environment, upstream 8e77ed50, pushed at e70e5d7,
-  2026-12-29 21:25 CET). Built: the five new authored tables (publish, sweep, download), `IMAGE_MAGIC`, `definitions` on CPIC drafts (RM755), a path-free `/drafts` refusal for a
+- **The 0.16 preview is on branch `format-0.16-adoption`** (off `0.46`, worktree `.worktrees/format-0.16`, locked, own environment, upstream dc9bbfda, pushed at 0996725,
+  2026-12-29). Built: the eight new authored tables (publish, sweep, download), `IMAGE_MAGIC`, `definitions` on CPIC drafts (RM755), a path-free `/drafts` refusal for a
   contradicting species (RM742), the note's **[0.16]** half. On `0.46` itself since S51: `revalidate --check-pmids` reads `meta.csv` and the other citing non-kinds (0dcc126).
   0.46 ships without 0.16 if need be, so **our own work goes on `0.46` and is merged into the preview branch, never the other way**. The pins stay at 0.15 until PyPI has 0.16.
-  First suite (afb5e96 on 8e77ed50): 1597 passed, 4 failed, all four the roster tests c7305dc fixes. Second, started 21:35 CET: e70e5d7 on 26897d35, whale
-  `~/lead-preview-format-0.16-e70e5d7-on-26897d35.log`, about 33 minutes; it is the first to run `test_the_tables_format_016_adds[facts]`. To follow upstream again:
+  Suites on whale: afb5e96 on 8e77ed50, 4 red, all roster tests, fixed; e70e5d7 on 26897d35, 1605 passed, 1 red, my trait-facts sample (a sweep fills `direction` and
+  `stat_significance`, which moves a signature), fixed. Third, started 22:15 CET: 0996725 on dc9bbfda (RM762's three tables added, eight in all), log
+  `~/lead-preview-format-0.16-0996725-on-dc9bbfda.log`. Upstream is past it already (f4a1fc84: RM747, RM751). To follow again:
   `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_format.ancestry_panel:AncestryMarkerRow` (`UV_CACHE_DIR` as below).
 - **Literature on 0.16, measured 2026-12-29** through `_literature_check`: three F1000 articles of three versions each took 14, 26 and 18 s, under the 300 s limit. Their supplements are all `.tgz`, which
   upstream skips (`unsupported type`), so several large PDFs in one article are still unmeasured.
