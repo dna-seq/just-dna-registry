@@ -288,7 +288,7 @@ class _Dogs:
         self.asked.append(rsid)
         locus = {"chrom": "10", "start": 11226611, "ref": "C", "alts": "T"}
         if self.left_out:
-            return SpeciesPlacement(loci=(locus,), off_contig=1) if rsid == "rs22114085" else SpeciesPlacement(ref_mismatch=1)
+            return SpeciesPlacement(loci=(locus,), off_contig=1) if rsid == "rs22114085" else SpeciesPlacement(loci=(), ref_mismatch=1)
         return SpeciesPlacement(loci=(locus,)) if rsid == "rs22114085" else None
 
     def close(self) -> None:
