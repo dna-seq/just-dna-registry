@@ -35,7 +35,6 @@ from typing import Any
 
 import yaml
 from just_dna_compiler.compiler import (
-    LOG_IMAGE_MAGIC,
     compile_module,
     content_signature,
     reverse_loss_notice,
@@ -45,6 +44,7 @@ from just_dna_compiler.compiler import (
 from just_dna_format.identity import canonical_id
 from just_dna_format.integrity import sha256_bytes
 from just_dna_format.manifest import (
+    IMAGE_MAGIC,
     LOGO_EXTENSIONS,
     MARKETPLACE_COMPILED_BY,
     FileEntry,
@@ -1177,7 +1177,7 @@ def amend_logo(
         raise PublishError(
             "invalid_logo", errors=[f"logo must be one of {sorted(LOGO_EXTENSIONS)}, got {filename!r}"]
         )
-    if not data.startswith(LOG_IMAGE_MAGIC[ext]):
+    if not data.startswith(IMAGE_MAGIC[ext]):
         # S50: the extension was the whole check, so any bytes named `*.png` became the card's
         # picture and the owner was told `200`. Upstream's own signature table, so a JPEG named
         # `.png` is refused too: the stored name is what the card serves it as.

@@ -8,9 +8,8 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from just_dna_compiler.compiler import LOG_IMAGE_MAGIC
 from just_dna_format.integrity import IntegrityError, verify_manifest
-from just_dna_format.manifest import LOGO_EXTENSIONS, ModuleManifest
+from just_dna_format.manifest import IMAGE_MAGIC, LOGO_EXTENSIONS, ModuleManifest
 from just_dna_format.signing import generate_private_key_pem, public_key_b64_from_pem
 
 from just_dna_registry.api.app import create_app
@@ -404,10 +403,10 @@ def test_amend_logo_refuses_bytes_that_are_not_the_named_image(
 
 
 def test_every_logo_extension_has_a_signature() -> None:
-    """`amend_logo` reads upstream's `LOG_IMAGE_MAGIC` by the logo's extension: a logo extension it
+    """`amend_logo` reads upstream's `IMAGE_MAGIC` by the logo's extension: a logo extension it
     does not name would raise there, so the two upstream tables must keep agreeing."""
     assert len(LOGO_EXTENSIONS) >= 3
-    assert set(LOGO_EXTENSIONS) <= set(LOG_IMAGE_MAGIC)
+    assert set(LOGO_EXTENSIONS) <= set(IMAGE_MAGIC)
 
 # ── Optional Ed25519 signing ────────────────────────────────────────────────────
 

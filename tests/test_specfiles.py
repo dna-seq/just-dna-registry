@@ -844,6 +844,60 @@ def test_a_structural_variants_extent_is_the_modules_own_and_travels_with_it(cli
         assert held.read_text() == extents and held.parent.name != "derived", "authored, so never among the derived"
 
 
+_NEW_IN_016 = {
+    # Synthetic numbers; the citation is a real one, since a publish refuses a malformed pmid.
+    "facts": {
+        "variants.csv": "rsid,chrom,start,ref,alts,genotype,state,conclusion,category\n"
+                        "rs1800562,6,26092913,G,A,A/A,risk,HFE,lipids\n",
+        "studies.csv": "rsid,pmid\nrs1800562,8696333\n",
+        "heritability.csv": "category,status,trait,kind,low,high,pmid\nlipids,estimated,LDL,twin_or_family,0.655,0.655,30498476\n",
+        "condition_facts.csv": "category,status,kind,unit,value_low,value_high,interval,sex,pmid\n"
+                               "lipids,estimated,prevalence,percent,4,5,reported_range,female,31650125\n",
+    },
+    "panel": {
+        "ancestry_markers.csv": "rsid,chrom,start,ref,alt,allele_counts,allele_numbers,allele_frequencies\n"
+                                "rs429358,19,44908684,T,C,3|,10|,\n",
+        "ancestry_groups.csv": "population_index,population,source_label,ancestry,n_people\n1,afr,African,AFR,5\n2,ami,Amish,,4\n",
+        "ancestry_parameters.csv": "method,parameter,value,basis\nvote,temperature,0.5,chosen\n",
+    },
+}
+
+
+@pytest.mark.parametrize("name", sorted(_NEW_IN_016))
+def test_the_tables_format_016_adds_are_published_swept_and_downloaded(client, api_key, app, tmp_path, name: str) -> None:
+    """RM648/RM763 (facts about a trait) and RM761 (an ancestry panel, alone in its module). All authored and inside the
+    content signature: each survives a publish from a folder and a sweep, and comes back beside its parquet."""
+    from just_dna_registry.services.upgrade import upgrade_version
+
+    tables = _NEW_IN_016[name]
+    spec = (f'schema_version: "1.0"\nmodule:\n  name: {name}\n  title: T\n  description: D\n  report_title: R\n'
+            '  icon: heart\n  color: "#21ba45"\ngenome_build: GRCh38\nspecies: 9606\n')
+    sent = {"module_spec.yaml": spec, **{f"authored/{table}": text for table, text in tables.items()}}
+    published = client.post(
+        f"/api/v1/modules/just-dna-seq/{name}/versions", data={"version": "1.0.0"},
+        files=[("files", (path, text.encode(), "text/plain")) for path, text in sent.items()],
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    assert published.status_code == 201, published.text
+    first = ModuleManifest.model_validate(published.json())
+    assert set(tables) <= {entry.name for entry in first.inputs}
+    swept = upgrade_version(
+        repo=app.state.repo, storage=app.state.storage, settings=app.state.settings,
+        namespace="just-dna-seq", name=name, version="1.0.0", manifest=first, recompile=True,
+    )
+    assert swept is not None and swept[1].content_signature == first.content_signature
+    dest = tmp_path / "back"
+    RegistryClient("http://testserver", transport=sdk_transport(client)).download(
+        "just-dna-seq", name, swept[0], dest, include_inputs=True, layout="split")
+    for table, text in tables.items():
+        assert (dest / table).read_text() == text, "authored, so at the root and byte for byte"
+        if table != "studies.csv":
+            parquet = "weights" if table == "variants.csv" else table.removesuffix(".csv")
+            assert pl.read_parquet(dest / f"{parquet}.parquet").height == text.count("\n") - 1
+    card = client.get(f"/api/v1/modules/just-dna-seq/{name}")
+    assert card.status_code == 200, card.text
+
+
 def test_gwas_summary_statistics_are_stored_attested_and_verified(client, api_key, app, tmp_path) -> None:
     """RM609 (0.14): a derived table the author supplies until upstream's pass exists. Sent in `derived/`, it survives the
     publish and a sweep, compiles to its parquet, and reaches a downloader with both checked."""

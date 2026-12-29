@@ -251,6 +251,23 @@ def test_a_spec_mid_authoring_is_reported_rather_than_crashing_the_endpoint(tmp_
 
 
 @pytest.mark.skipif(_CLINVAR is None, reason="this box has no ClinVar snapshot")
+def test_a_species_that_contradicts_the_build_is_refused_without_naming_our_folder(tmp_path) -> None:
+    """Format 0.16 (RM742) raises where a spec states a mouse on a human assembly, and its sentence names the file by its
+    path in our temporary folder."""
+    client = _app(tmp_path, clinvar_cache=_CLINVAR)
+    spec = (b'schema_version: "1.0"\nmodule:\n  name: mixed\n  title: T\n  description: D\n  report_title: R\n'
+            b"genome_build: GRCh38\nspecies: 10090\n")
+    resp = client.post(
+        _URL, params={"source": "clinvar", "gene": ["F5"]}, files=[("files", ("module_spec.yaml", spec, "text/yaml"))],
+        headers=_AUTH,
+    )
+    assert resp.status_code == 422, resp.text
+    said = resp.json()["detail"]["errors"][0]
+    assert "10090" in said and "GRCh38" in said
+    assert "/" not in said, said
+
+
+@pytest.mark.skipif(_CLINVAR is None, reason="this box has no ClinVar snapshot")
 def test_a_real_draft_comes_back_as_a_tree_that_deliberately_does_not_validate(tmp_path) -> None:
     """The whole point, driven end to end against a real snapshot.
 

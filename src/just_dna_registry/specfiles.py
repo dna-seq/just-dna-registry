@@ -71,6 +71,10 @@ TABLE_KIND_CSVS: tuple[str, ...] = (
     # Format 0.14's open positions of a star allele (RM669): authored, beside `haplotypes.csv`, and the CPIC draft
     # writes it. Missing here, a re-publish would drop it and a matcher would read each position as the reference base.
     "haplotype_open_positions.csv",
+    # Format 0.16's ancestry reference panel (RM761): counts at reference sites, one list member per group. A kind, so a
+    # module may be a panel alone; its two companions are in `AUTHORED_NON_KIND_CSVS`, and the compiler refuses it
+    # without the groups.
+    "ancestry_markers.csv",
 )
 
 #: The licensing/attribution ledger: one row per `(source, layer)`, saying where the bytes came from
@@ -181,6 +185,12 @@ AUTHORED_NON_KIND_CSVS: tuple[str, ...] = (
     "model_organisms.csv",
     "score_references.csv",
     "sv_extents.csv",
+    # Format 0.16: cited facts about a trait, not a variant (RM648, RM763), and an ancestry panel's groups and
+    # parameters (RM761). None can be a module by itself.
+    "heritability.csv",
+    "condition_facts.csv",
+    "ancestry_groups.csv",
+    "ancestry_parameters.csv",
 )
 
 # Optional structured provenance authored beside the spec. Shipped and hashed like a log, kept out
