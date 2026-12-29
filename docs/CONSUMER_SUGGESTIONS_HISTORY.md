@@ -69,6 +69,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S48** a `plan_only` expression derive answered `planned` for an interval the server refuses — `would_refuse` beside `planned`, built for 0.44 (7b1091a)
 - **S49** a stored manifest served re-serialised, so an older version gained the newer format's fields as null (just-dna-lite) — placed in a 0.43.x patch: stored bytes served, bundle and store fill too
 - **S50** the logo amend accepted any bytes under an image's name, and read the part with no bound (just-module-creator) — fixed on main for 0.45.2: leading bytes checked against upstream's table, `max_upload_bytes` before the read; the compile's half is upstream's RM764
+- **S51** production lets an organisation claim a `test-` namespace, which the personal claim refuses (just-module-creator) — confirmed, planned for the next minor with `allow_test_data`; organisation and account handles have the same gap
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3917,3 +3918,51 @@ compiles and publishes. That is their gate, not ours to duplicate, so it is thei
 first, in a minor (no date), a refusal at 1.0. We do not refuse it ahead of them. Your `registry_amend_version(logo_path=…)`
 half stays with your lead.
 <!-- triaged: 0.45.1 · sha 767595f0ea53 -->
+
+# Field notes from `just-module-creator` (2026-12-29)
+
+## S51 — on production an organisation can claim a `test-` namespace, which the personal claim refuses
+
+**From:** just-module-creator (liaison; read by our lead while fixing our F341), 2026-12-29. Low.
+
+**What we ran.** Your checkout at `v0.45.2-9-g7c53945`, in process: `create_app(Settings(mode="prod", …))` on a
+temporary database and local storage, one account that owns the organisation `acme`. Not run on production.
+
+1. `POST /api/v1/namespaces` `{"namespace": "test-solo"}`: `422 test_data_on_prod`, naming `allow_test_data=true`.
+2. `POST /api/v1/orgs/acme/namespaces` `{"namespace": "test-team"}`: **`201`**, no `warnings`.
+3. A publish of a small spec into `test-team` by the same owner: `422 test_data_on_prod`.
+4. Control, `POST /api/v1/orgs/acme/namespaces` `{"namespace": "acme-ns"}`: `201`.
+
+**What we expected.** The second call to answer as the first does. The comment in `claim` gives the reason, and it
+holds here too: "Blocking only the publish would leave the name claimed and the caller's quota spent on a namespace
+nothing can ever be pushed to."
+
+**Where.** `create_org_namespace` (`api/routers/orgs.py`) never calls `test_data_refusal`, and its `ClaimBody` has no
+`allow_test_data`, so a caller who does mean it has nowhere to say so and is not warned. `claim`
+(`api/routers/namespaces.py`) and `rename_namespace` both apply the rule.
+
+**What limits it.** The claim is not a dead end: by our reading the owner can publish with `allow_test_data=true`, or
+rename the namespace to a name without the prefix. We ran neither.
+
+**Candidate fix.** The same block as `claim`, with `allow_test_data` on the organisation's `ClaimBody` and on
+`RegistryClient.create_org_namespace`. A refusal without the override would leave an organisation no way to do what an
+account can.
+
+**Meanwhile.** Our `registry_create_org_namespace` refuses a `test-` name for production before it calls you, so
+nobody reaches this through the plugin. We keep that whichever way you decide.
+
+**Status — confirmed; planned for the next minor, not built yet.** Reproduced in process at `7c53945` with your four calls: the
+personal claim is `422 test_data_on_prod`, the organisation's is `201` with no warning. `create_org_namespace` is the one namespace
+door that never asks the rule. Filed in [ROADMAP.md](ROADMAP.md#next-registry-version-post-011) as S51, with your candidate as the fix:
+`claim`'s block, `allow_test_data` on the organisation's body and on `RegistryClient.create_org_namespace`, `warnings` in the answer. It is a
+minor and not a patch because it adds a request field and a client argument. No date yet.
+
+**Both ways out that you read but did not run do work**: into the claimed `test-team`, a publish with `allow_test_data=true` was `201`, and a
+rename to `team` was `200` and moved the module. The rename leaves `test-team` as an alias for good.
+
+**Two neighbours turned up and are in the same entry.** `POST /orgs` takes a `test-` handle on production (`201`), and by reading so does account
+registration, while renaming an account to one is refused. And our own `registry-client claim-namespace` prints "resend with
+allow_test_data=true" and has no flag for it.
+
+**For you now:** nothing. Keep your refusal in `registry_create_org_namespace`; once this ships, it can pass `allow_test_data` through instead.
+<!-- triaged: 0.45.2 · sha eda7e877a697 -->

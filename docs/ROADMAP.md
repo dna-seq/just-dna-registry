@@ -1876,6 +1876,16 @@ lead, `unattended`; **ETA none until upstream dates its cut**, asked of the lead
 item's query where it gives one; a condition found true becomes an ETA asked of the item's owner. A park with no checkable
 condition is ETA none and asked of its owner.
 
+- **S51: production lets an organisation claim a `test-` namespace** (just-module-creator, 2026-12-29; reproduced in process at 7c53945; owner:
+  lead; severity low; **`unattended`**, a minor by the triage table: a new request field and a client argument, so the next minor
+  unless the lead sizes it otherwise). `create_org_namespace` (`api/routers/orgs.py`) never asks `test_data_refusal`, where `claim`, both
+  renames, the publish and `issue-key` do. Build:
+  1. The block of `claim` in `create_org_namespace`, `allow_test_data` on its body, `warnings` in its answer, and
+     `RegistryClient.create_org_namespace(..., allow_test_data=False)`; `docs/API-REFERENCE.md`, `docs/CLIENT.md` and the parity row with them.
+  2. Decide the same for a **handle**: `POST /orgs` accepts `test-org` (reproduced), and `POST /auth/register` asks nothing either (by reading),
+     while an account rename to a `test-` handle is refused.
+  3. `registry-client claim-namespace` has no `--allow-test-data`, though the refusal it prints says to resend with it.
+  4. A test that walks every route able to create a namespace on a production app and finds each one refusing, so a new door cannot skip the rule.
 - ✅ **`/check?acmg=true` prints this server's folder where the ACMG lane is missing** (**done in 0.43.6, residuals: none**; found by the lead, 2026-12-24, on a test app;
   owner: lead; severity low; **`unattended`**, a patch). `_acmg_check` passes upstream's `no_reference` sentence through as it is, and it
   names the absolute snapshot path. Both boxes hold the lane, so neither says it today. Put every warning of the `/check` passes in
