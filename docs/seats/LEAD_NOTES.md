@@ -42,7 +42,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-28, 20:40 CET)
+## Now (2026-12-29, 18:45 CET)
 
 - **0.45.1 is on PyPI, tagged (21dba5e), and live on both boxes** since 22:30 CET; suite 1579 passed. It carries enricher 0.15.1 (RM753, RM754), Eliot's removal, the test-data warning and the 0.15
   ledger's gaps 2 to 9. No sweep. The rebuilt `cpic` lane (`cpic_snapshot_1e49c41a9993`) serves both boxes: a live CYP2C9 phenytoin draft writes no drug advice and names HLA-B on each.
@@ -55,10 +55,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   **Back to disk** is `REGISTRY_STORAGE_BACKEND=local` and one restart, clean only while nothing was published since. A `registry` run from before the switch
   can no longer be reverted. The polygon stays on disk.
 - **Production's backup covers the HuggingFace store since 2026-12-28 17:04 CET** (october-mx/sysadmin's job, `agent-chat>registry backup`): it failed 12-26 to 12-28 because it
-  still read the disk copy. Set 20261228T160231Z checked by us: 346 of 346 versions, 2,297 files match their manifest. **Check on 12-29 that the scheduled 03:30 UTC set passed.**
+  still read the disk copy. Set 20261228T160231Z checked by us: 346 of 346 versions, 2,297 files match their manifest. The first scheduled set passed (12-29 03:32 UTC, 346 versions).
   Keep or delete the disk copy is desk #1448 (the pm's). **A storage change on a box is told to the backup's owner first.**
 - **0.45.2 is on PyPI, tagged (e07dae0), and live on both boxes** since 12-28 evening: S50's logo check and upstream 0.15.2, no sweep. Merged from its worktree,
-  since the main checkout held correspondence's `HEAD` guard uncommitted: that checkout's local `main` is behind origin until they merge. The guard goes in the 12-31 bump.
+  since the main checkout held correspondence's `HEAD` guard uncommitted; since merged. The guard is on main (b672325); it, FastAPI 0.170 and upstream 0.15.3 go in the 12-31 bump (no `~/` cache setting on either box, so RM749 moves nothing).
 - The 0.45 and 0.15-preview worktrees (`0.45`, `0.45.1`, `eliot`, `format-0.15`, `0.44.1`) are merged and unlocked; removing them is the person's. An audit of 12-26 left one finding: `/check` on a server with enrichment off; neither box runs so.
 - **ETAs given the pm** (the roadmap holds them): duckdb 2 on its own night, 01-08. Eliot is done, in 0.45.1.
 - **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
