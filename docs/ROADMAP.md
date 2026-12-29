@@ -1864,7 +1864,7 @@ lead, `unattended`; **ETA none until upstream dates its cut**, asked of the lead
 dc9bbfda): items 2 and 3, the eight authored tables, and `definitions` on CPIC drafts (RM755). Item 4 is measured by the lead: 14 to 26 s for
 three articles of three versions each, under the 300 s limit; an article with several large PDFs is not measured. What the delta settles or adds:
 
-6. **The card says which new tables a module carries** (the pm's answer to the lead's question). `FactTablesInfo` gains presence flags for
+6. **The card says which new tables a module carries** (the pm's answer to the lead's question; **built by the lead, 80ee479**, on the preview branch). `FactTablesInfo` gains presence flags for
    `heritability`, `condition_facts` and an ancestry panel (`ancestry_markers` or `ancestry_loadings`), with the console's card and the search
    filter the existing flags have. Without the last one a panel module shows `variant_count: 0` and nothing else, which reads as an empty module.
    **The values themselves are not shown on the module page in 0.46**: 41 of 41 production manifests read 2026-12-29, none carries one of the
@@ -1879,9 +1879,10 @@ three articles of three versions each, under the 300 s limit; an article with se
 
 **To read as they merge**, the ones that can cost us a build:
 
-- **A sweep reason**: "Corrected derivations" still says none. RM744, RM745 and RM747 are merged and touch `resolution.csv`, RM674 touches
-  placement, so read both release records at the cut, then count the modules on both boxes.
-- **RM731**: `EnrichmentResult` says why an rsID was withheld (our S283); `/check` and `/derived` report it.
+- **A sweep reason, likely RM674** (merged, correspondence's read at upstream c83e79d0): where an insertion and a deletion swap REF and ALT, the
+  verdict is now per ALT, and a fill that was unique can become ambiguous (`unplaced_mirrored_genotype`). Upstream advises a re-derivation and a
+  recompile. Read both release records at the cut, then count the modules on both boxes; RM744, RM745 and RM747 touch `resolution.csv` too.
+- **RM731 is built** (the lead, 63c7006): `/check`, the publish notes and a refusal say why an rsID was withheld, in upstream's own words.
 - **RM774** (sized into 0.16): supplements inside one level of archive are read, `.tgz` included, so measure item 4's time again once it merges.
 - **RM653 part 3**: `score_references.csv` gains `phenotype` and the statistic `auc`; an authored column our upload must keep.
 
