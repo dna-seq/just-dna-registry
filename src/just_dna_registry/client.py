@@ -891,6 +891,7 @@ class RegistryClient:
         drug: Sequence[str] = (),
         allele: Sequence[str] = (),
         population: str | None = None,
+        definitions: bool | None = None,
         clin_sig: Sequence[str] = (),
         min_review_stars: int | None = None,
         max_citations: int | None = None,
@@ -915,6 +916,10 @@ class RegistryClient:
         of `variants.csv`, and the published effects in `gwas_effects.csv`. `include_flank` adds variants beside the
         gene, `max_p` leaves weaker associations out, and over `max_variants` (200) nothing is written.
 
+        `source="cpic"` writes the star-allele definitions with `declared_use="non_commercial"` only. `definitions=False`
+        (format 0.16) leaves them out under that declaration too, and `definitions=True` refuses the draft rather than write
+        without them. An older server ignores it.
+
         **What comes back will not validate yet, by design.** Drafted rows carry a placeholder wherever
         only a curator can decide the value, so the tree needs exactly the judgement a machine must not
         supply. `draft-report.json` at the archive root carries `next_step`, what was appended, what
@@ -932,7 +937,7 @@ class RegistryClient:
         params: dict[str, Any] = {"source": source, "dry_run": dry_run}
         for name, value in (
             ("gene", list(gene)), ("drug", list(drug)), ("allele", list(allele)),
-            ("clin_sig", list(clin_sig)), ("population", population),
+            ("clin_sig", list(clin_sig)), ("population", population), ("definitions", definitions),
             ("min_review_stars", min_review_stars), ("max_citations", max_citations),
             ("min_confidence", min_confidence), ("min_evidence_level", min_evidence_level),
             ("trait", trait), ("include_flank", include_flank or None), ("max_p", max_p),

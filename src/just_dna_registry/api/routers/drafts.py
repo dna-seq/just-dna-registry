@@ -54,6 +54,10 @@ async def draft_spec(
     drug: Annotated[list[str], Query(description="Repeatable (clinpgx, cpic)")] = [],  # noqa: B006
     allele: Annotated[list[str], Query(description="Repeatable (cpic)")] = [],  # noqa: B006
     population: str | None = Query(None, description="cpic only"),
+    definitions: bool | None = Query(
+        None, description="cpic only: false leaves the star-allele definitions out, true needs declared_use=non_commercial. "
+        "Unsent, declared_use decides"
+    ),
     clin_sig: Annotated[list[str], Query(description="Repeatable (clinvar, pubmind)")] = [],  # noqa: B006
     min_review_stars: int | None = Query(None, description="clinvar only"),
     max_citations: int | None = Query(None, description="clinvar only"),
@@ -120,6 +124,7 @@ async def draft_spec(
         sent = {
             name for name, value in (
                 ("drugs", drug), ("alleles", allele), ("population", population),
+                ("definitions", definitions),
                 ("clin_sig", clin_sig), ("min_review_stars", min_review_stars),
                 ("max_citations", max_citations), ("min_confidence", min_confidence),
                 ("min_evidence_level", min_evidence_level), ("trait", trait),
@@ -144,7 +149,7 @@ async def draft_spec(
             source_name=source,
             request=drafting_service.DraftRequest(
                 spec_dir=None,  # type: ignore[arg-type] — filled by the worker's own temp dir
-                genes=gene, drugs=drug, alleles=allele, population=population,
+                genes=gene, drugs=drug, alleles=allele, population=population, definitions=definitions,
                 clin_sig=clin_sig, min_review_stars=min_review_stars,
                 max_citations=max_citations, min_confidence=min_confidence,
                 min_evidence_level=min_evidence_level,

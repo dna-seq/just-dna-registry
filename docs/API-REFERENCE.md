@@ -659,7 +659,8 @@ drafter would make the box a free panel generator whose licence acceptance belon
   draft answering a different question from the one asked.
 - **A CPIC draft depends on `declared_use`** (0.45, upstream RM721). Its curation tables are CC0 and come under any declaration;
   `haplotypes.csv` and `haplotype_open_positions.csv` come only with `non_commercial`, with a second licence row, `cpic_definitions`,
-  that refuses a sale. Otherwise the report's `warnings` says they were withheld.
+  that refuses a sale. Otherwise the report's `warnings` says they were withheld. `definitions=false` (format 0.16, upstream RM755) leaves
+  them out under `non_commercial` too; `definitions=true` with any other declaration is `422 draft_failed`, nothing written.
 - Gene arity is checked up front: `cpic` drafts exactly one gene per call, `clinvar` and `pubmind`
   need at least one, the rest are optional. `422 gene_count` rather than an error from inside a
   drafter.

@@ -46,6 +46,7 @@ def _real_snapshot(lane: str):
 _CLINVAR = _real_snapshot("clinvar")
 _CIVIC = _real_snapshot("civic")
 _MITOMAP_MISS = _real_snapshot("mitomap_miss")
+_CPIC = _real_snapshot("cpic")
 
 
 def _members(blob: bytes) -> dict[str, bytes]:
@@ -400,6 +401,28 @@ def test_the_reason_the_sentence_is_keyed_on_is_upstreams() -> None:
     from just_dna_enricher.civic_draft import CIVIC_WITHHELD_REASONS
 
     assert drafting.NOT_CONSULTED in CIVIC_WITHHELD_REASONS
+
+
+@pytest.mark.skipif(_CPIC is None, reason="this box has no CPIC snapshot")
+def test_cpics_definitions_can_be_left_out_or_insisted_on(tmp_path) -> None:
+    """RM755: under `non_commercial` they come unless `definitions=false`; `definitions=true` refuses the draft rather
+    than answer without them. No other source reads the option."""
+    client = _app(tmp_path, cpic_cache=_CPIC)
+
+    def ask(**params):
+        return client.post(
+            _URL, params={"source": "cpic", "gene": ["CYP2C19"], **params}, files=_parts(), headers=_AUTH)
+
+    defines = {"haplotypes.csv", "haplotype_open_positions.csv"}
+    came = {
+        sent: defines & set(_members(ask(declared_use="non_commercial", **params).content))
+        for sent, params in (("unsent", {}), ("false", {"definitions": False}))
+    }
+    assert came["unsent"] and not came["false"]
+    refused = ask(declared_use="unstated", definitions=True)
+    assert refused.status_code == 422 and refused.json()["detail"]["error"] == "draft_failed", refused.text
+    stray = client.post(_URL, params={"source": "civic", "definitions": False}, files=_parts(), headers=_AUTH)
+    assert stray.json()["detail"]["rejected"] == ["definitions"], stray.text
 
 
 def test_a_drafter_with_no_such_account_says_null_not_zero(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:

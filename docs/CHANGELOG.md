@@ -11,6 +11,11 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 **Client surface:** `create_org_namespace`, `create_org` and `register` take `allow_test_data=False` (0.46). On a production server, a call to one of them
 with a `test-` name and no flag is now `422 test_data_on_prod`; every other call is unchanged.
 
+- **Format 0.16, in preview** (branch `format-0.16-adoption`, on upstream's 8e77ed50; the pins move when it is on PyPI). Its five authored
+  tables are kept through a publish, a sweep and a download: `heritability.csv` and `condition_facts.csv` (cited facts about a trait), and
+  `ancestry_markers.csv`, `ancestry_groups.csv` and `ancestry_parameters.csv` (a reference panel, which may be a module alone). `POST /drafts`,
+  `RegistryClient.draft` and `registry-client draft` take `definitions` for `source=cpic` (upstream RM755).
+
 - **Production asks the `test-` rule at every door that creates a name** (S51, just-module-creator). An organisation could claim a `test-`
   namespace that the personal claim refuses, and `POST /orgs` and `POST /auth/register` took a `test-` handle that a rename refuses. All three
   now answer `422 test_data_on_prod`, and with `allow_test_data=true` they accept the name and say so in `warnings`, a new field of their

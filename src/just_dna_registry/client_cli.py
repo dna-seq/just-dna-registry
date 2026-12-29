@@ -1566,6 +1566,10 @@ def draft(
     drug: list[str] = typer.Option([], "--drug", help="Repeatable (clinpgx, cpic)"),
     allele: list[str] = typer.Option([], "--allele", help="Repeatable (cpic)"),
     population: str | None = typer.Option(None, "--population", help="cpic only"),
+    definitions: bool | None = typer.Option(
+        None, "--definitions/--no-definitions",
+        help="cpic only: the star-allele definitions, which need --use non_commercial. Left out, --use decides",
+    ),
     clin_sig: list[str] = typer.Option([], "--clin-sig", help="Repeatable (clinvar, pubmind)"),
     min_review_stars: int | None = typer.Option(None, "--min-review-stars", help="clinvar only"),
     max_citations: int | None = typer.Option(None, "--max-citations", help="clinvar only"),
@@ -1605,7 +1609,7 @@ def draft(
     with _client(url, token, need_token=True) as c:
         blob = c.draft(
             spec_dir, source=source, gene=gene, drug=drug, allele=allele, population=population,
-            clin_sig=clin_sig, min_review_stars=min_review_stars, max_citations=max_citations,
+            definitions=definitions, clin_sig=clin_sig, min_review_stars=min_review_stars, max_citations=max_citations,
             min_confidence=min_confidence, min_evidence_level=min_evidence_level,
             trait=trait, include_flank=include_flank, max_p=max_p, max_variants=max_variants,
             declared_use=use, dry_run=dry_run, pack=pack,

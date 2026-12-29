@@ -117,6 +117,8 @@ class DraftRequest:
     drugs: Sequence[str] = ()
     alleles: Sequence[str] = ()
     population: str | None = None
+    #: CPIC's star-allele definitions: `None` lets `declared_use` decide, as upstream's own default does.
+    definitions: bool | None = None
     clin_sig: Sequence[str] = ()
     min_review_stars: int | None = None
     max_citations: int | None = None
@@ -226,7 +228,7 @@ def _cpic(request: DraftRequest) -> Any:
         drugs=list(request.drugs), alleles=list(request.alleles),
         population=request.population, declared_use=request.declared_use,
         dry_run=request.dry_run, offline=True, cpic_cache=request.snapshots["cpic"],
-        sequences=shared_sequences(),
+        sequences=shared_sequences(), definitions=request.definitions,
     )
 
 
@@ -291,7 +293,7 @@ DRAFT_SOURCES: dict[str, DraftSource] = {
     ),
     "cpic": DraftSource(
         name="cpic", lanes=("cpic",), genes="one",
-        params=frozenset({"drugs", "alleles", "population"}),
+        params=frozenset({"drugs", "alleles", "population", "definitions"}),
         run=_cpic, produces=("haplotypes.csv", "haplotype_open_positions.csv", "allele_function.csv", "diplotypes.csv"),
     ),
     "strchive": DraftSource(
