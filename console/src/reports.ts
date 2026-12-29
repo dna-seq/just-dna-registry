@@ -112,6 +112,10 @@ export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
     ["genotype does not fit", listOrNone(e.allele_mismatches.map((m) => `${m.rsid} ${m.genotype} vs ${m.offered.join("|")}${m.strand_flip ? " (fits on the other strand)" : ""}`)), n(e.allele_mismatches) > 0],
     ["anchor base not read (re-run)", listOrNone(e.unanchored_rsids), n(e.unanchored_rsids) > 0],
     ["no variation at that rsID", listOrNone(e.non_nucleotide_rsids), n(e.non_nucleotide_rsids) > 0],
+    // 0.46: another organism's rsIDs, by upstream's reason. Absent from an older server.
+    ...([["no usable position", e.withheld_rsids], ["placed, with one left out", e.partially_withheld_rsids]] as [string, Record<string, string[]> | undefined][])
+      .filter(([, by]) => Object.keys(by ?? {}).length > 0)
+      .map(([label, by]) => [label, listOrNone(Object.entries(by ?? {}).map(([why, ids]) => `${why}: ${ids.join(", ")}`)), true] as [string, Child, boolean]),
     ["rejected by the reference", listOrNone(e.reference_rejected_loci), n(e.reference_rejected_loci) > 0],
     ["stale rsIDs", listOrNone(e.stale_rsids.map((s) => `${s.rsid} ${s.state}${s.current ? "→" + s.current : ""}${byHistory(s)}`)), n(e.stale_rsids) > 0],
     // 0.39 (format 0.12): a warning that does not refuse; `?? []` for a server before 0.39.

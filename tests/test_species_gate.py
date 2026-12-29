@@ -265,8 +265,8 @@ class _Dogs:
 
     batch_size = 200
 
-    def __init__(self, served: str = _BUILD, down: bool = False) -> None:
-        self.served, self.down, self.asked = served, down, []
+    def __init__(self, served: str = _BUILD, down: bool = False, left_out: bool = False) -> None:
+        self.served, self.down, self.left_out, self.asked = served, down, left_out, []
 
     def served_assembly(self):
         from just_dna_enricher.ensembl_species import EnsemblSpeciesUnavailable, ServedAssembly
@@ -287,6 +287,8 @@ class _Dogs:
 
         self.asked.append(rsid)
         locus = {"chrom": "10", "start": 11226611, "ref": "C", "alts": "T"}
+        if self.left_out:
+            return SpeciesPlacement(loci=(locus,), off_contig=1) if rsid == "rs22114085" else SpeciesPlacement(ref_mismatch=1)
         return SpeciesPlacement(loci=(locus,)) if rsid == "rs22114085" else None
 
     def close(self) -> None:
@@ -326,6 +328,20 @@ def test_derived_online_hands_back_an_animals_positions_on_a_box_that_enriches_o
     assert json.loads(tree["check.json"])["enrichment"]["species_link"]["outcome"] == "asked"
     assert {up: e.spent for (_, up), e in client.app.state.pace_ledger._entries.items()} == {"ensembl": 2}
     assert set(dogs.asked) == {"rs22114085", "rs1"}
+
+
+def test_why_ensembl_placed_an_animals_rsid_nowhere_is_said_where_the_author_reads(tmp_path, ensembl) -> None:
+    """RM731: through 0.45 only the server's log said it. An rsID placed at one position while another was left out has
+    an account of its own, which `unresolved` never shows."""
+    ensembl(left_out=True)
+    client = _app(tmp_path, enrich_offline=True)
+    checked = _dog(client, f"{_MODULE}/check", offline=False, strict=False).json()["enrichment"]
+    handed_back = json.loads(_tree(_dog(client, f"{_MODULE}/derived", offline=False))["check.json"])["enrichment"]
+    for report in (checked, handed_back):
+        assert report["withheld_rsids"] == {"ref_mismatch": ["rs1"]}
+        assert report["partially_withheld_rsids"] == {"off_contig": ["rs22114085"]}
+        assert any("ref_mismatch (rs1)" in note for note in report["notes"])
+        assert any("off_contig (rs22114085)" in note for note in report["notes"])
 
 
 def test_derived_offline_asks_nobody_and_charges_nothing(tmp_path, ensembl) -> None:
@@ -383,6 +399,9 @@ def test_an_unanswered_rsid_is_a_re_run_and_an_unrelated_refusal_gets_no_positio
     declined = pass_species.SpeciesDecline("enrich", "Ensembl", DOG)
     silent = enrich.EnrichOutcome(ran=True, unresolved=["rs1"], unreachable_rsids=["rs1"], declined=declined, species_link=link)
     assert enrich.unresolved_hint(silent, settings=None).startswith("Ensembl did not answer for 1 rsID(s) (rs1)")
+    refused = enrich.EnrichOutcome(
+        ran=True, unresolved=["rs1"], declined=declined, species_link=link, withheld_rsids={"no_mapping": ["rs1"]})
+    assert "no_mapping (rs1)" in enrich.unresolved_hint(refused, settings=None)
     placed = enrich.EnrichOutcome(ran=True, declined=declined, species_link=link)
     assert enrich.unresolved_hint(placed, settings=None).startswith("Ensembl placed every rsID")
 

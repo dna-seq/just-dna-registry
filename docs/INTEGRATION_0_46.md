@@ -1,6 +1,6 @@
 # Integrating registry 0.46 — what changes against 0.45
 
-**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at d7883652 (2026-12-29); their page is `docs/INTEGRATION_0_16.md`. Two halves:
+**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at c83e79d0 (2026-12-30); their page is `docs/INTEGRATION_0_16.md`. Two halves:
 our own part, on branch `0.46`, ships by 2027-01-10 whether or not upstream has dated its 0.16. The items marked **[0.16]** come with upstream's
 packages: in this release if they are published by then, in our 0.47 if not. For **just-dna-lite**, **just-module-creator** and anyone else who calls
 the REST API or `RegistryClient`.
@@ -20,6 +20,8 @@ the REST API or `RegistryClient`.
 
 - **[0.16] Do not send a `resolution.csv` written by enricher 0.16 to a server on 0.45**: its verdicts name the alleles they judged (upstream RM747), which
   a 0.15 compiler cannot read, so a strict publish may refuse the module. If you edit `alts` afterwards, run `just-dna-enricher enrich --rederive` again.
+- **[0.16] Look again at a ClinPGx draft that holds rs746071566** or another insertion and deletion that swap `ref` and `alts` (upstream RM674): a new draft leaves such
+  carriers out, and never removes a row you hold. State `chrom`, `start` and `ref` on yours.
 - **[0.16] If you match a score's reference statistics by ancestry**, accept `multi` in `score_references.csv` and its parquets (upstream RM732): a pooled
   cohort. Match it to no single ancestry.
 
@@ -37,6 +39,8 @@ the REST API or `RegistryClient`.
 - **[0.16] A structural duplication matches a sample's call from an overlap of 0.6**, not 0.7, in upstream's `sv_extents.sv_call_verdict`. Nothing here calls it; if
   you store its answers, work out those of `DUP` rows again.
 
+- **[0.16] `enrichment.withheld_rsids` and `partially_withheld_rsids`** on `/check` and in `check.json`: for a module about an animal, why Ensembl gave an rsID no
+  usable position, by reason. Read the second even when `unresolved` is empty. Until now only the server's log said it.
 - **[0.16] `facts` on a card and a module page gains `heritability`, `condition_facts` and `ancestry_panel`**: whether the latest version carries each. Use
   `ancestry_panel` to tell a panel from an empty module, since both count no variant. An older server sends none of the three.
 

@@ -276,6 +276,10 @@ class EnrichOutcome:
     non_nucleotide_rsids: list[str] = field(default_factory=list)
     reference_rejected_loci: list[str] = field(default_factory=list)
     placement_withheld: list[str] = field(default_factory=list)
+    #: For another organism, why Ensembl's own species placed an rsID nowhere, or left a position out beside one it wrote:
+    #: upstream's reason to the rsIDs (format 0.16, their RM731).
+    withheld_rsids: dict[str, list[str]] = field(default_factory=dict)
+    partially_withheld_rsids: dict[str, list[str]] = field(default_factory=dict)
     #: rsIDs answered at alleles the genotype cannot host (S85/RM382), and which of them a strand flip fits.
     allele_mismatches: list[str] = field(default_factory=list)
     strand_flipped: list[str] = field(default_factory=list)
@@ -1428,6 +1432,23 @@ def _place_another_organism(link: Any) -> str:
     return f"{author}. {ask}."
 
 
+def species_withheld_notes(withheld: dict[str, list[str]], partly: dict[str, list[str]]) -> list[str]:
+    """Why Ensembl's own species gave no position, or not every one, by upstream's reason (their RM731).
+
+    The reason is upstream's token, shown as it is: a word of ours for each would miss the next one they add."""
+    def causes(found: dict[str, list[str]]) -> str:
+        return "; ".join(
+            f"{reason} ({', '.join(rsids[:5])}{' …' if len(rsids) > 5 else ''})" for reason, rsids in sorted(found.items())
+        )
+
+    notes = []
+    if withheld:
+        notes.append(f"Ensembl answered, and nothing it gave could be written as a position: {causes(withheld)}")
+    if partly:
+        notes.append(f"Ensembl placed these rsIDs, and also gave a position that was left out: {causes(partly)}")
+    return notes
+
+
 def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     """Flatten an `EnrichmentResult`'s findings into one line each.
 
@@ -1442,6 +1463,7 @@ def _render_notes(result: Any, *, offline: bool = False) -> list[str]:
     the two halves of what happened to an rsID, and one of them is "we never found out".
     """
     notes: list[str] = [declined_sentence(result.declined, result.species_link)] if result.declined is not None else []
+    notes += species_withheld_notes(result.withheld_rsids, result.partially_withheld_rsids)
     for mismatch in result.ref_mismatches:
         shift = getattr(mismatch, "shift", None)
         detail = (
@@ -1788,12 +1810,15 @@ def _species_link(result: Any) -> SpeciesLinkReport | None:
     )
 
 
-def _withheld_states(result: Any) -> dict[str, list[str]]:
-    """Format 0.8's three answered-but-withheld lists (upstream RM272), disjoint subsets of `unresolved`."""
+def _withheld_states(result: Any) -> dict[str, Any]:
+    """Format 0.8's three answered-but-withheld lists (upstream RM272), disjoint subsets of `unresolved`, and 0.16's two
+    accounts by reason for another organism (RM731), which may repeat an rsID of the first two."""
     return {
         "unanchored_rsids": list(result.unanchored_rsids),
         "non_nucleotide_rsids": list(result.non_nucleotide_rsids),
         "reference_rejected_loci": list(result.reference_rejected_loci),
+        "withheld_rsids": dict(result.withheld_rsids),
+        "partially_withheld_rsids": dict(result.partially_withheld_rsids),
     }
 
 
@@ -1884,10 +1909,11 @@ def unresolved_hint(outcome: EnrichOutcome, settings: Settings) -> str:
                 f"({', '.join(outcome.unreachable_rsids[:5])}), so nothing is known of where they sit: re-run first. "
                 f"{_place_another_organism(outcome.species_link)}"
             )
+        why = "".join(f" {note}." for note in species_withheld_notes(outcome.withheld_rsids, {}))
         placed = "Ensembl placed every rsID" if not outcome.unresolved else f"{len(outcome.unresolved)} variant(s) have no position"
         return (
             f"{placed}, and "
-            f"{declined_sentence(outcome.declined, outcome.species_link)}. {_place_another_organism(outcome.species_link)}"
+            f"{declined_sentence(outcome.declined, outcome.species_link)}.{why} {_place_another_organism(outcome.species_link)}"
         )
     if outcome.unreachable_rsids and outcome.offline:
         return (
@@ -2384,6 +2410,7 @@ def _run_enrichment_passes(
     notes: list[str] = []
     if result.declined is not None:
         notes.append(declined_sentence(result.declined, result.species_link))
+        notes += species_withheld_notes(result.withheld_rsids, result.partially_withheld_rsids)
     elif missing and offline:
         notes.append(
             f"no local snapshot for {', '.join(missing)}, and this run is offline — nothing could be "

@@ -558,6 +558,8 @@ export interface EnrichmentReport {
   unanchored_rsids: string[];
   non_nucleotide_rsids: string[];
   reference_rejected_loci: string[];
+  withheld_rsids: Record<string, string[]>;
+  partially_withheld_rsids: Record<string, string[]>;
   placement: PlacementSummary | null;
   spelling: SpellingSummary | null;
   spellable_deletions: SpellableDeletionEntry[];

@@ -1877,6 +1877,20 @@ class EnrichmentReport(BaseModel):
             "from the authored genotype's, as `<rsid> <chrom>:<start>`. Permanent, and per locus"
         ),
     )
+    withheld_rsids: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description=(
+            "For another organism (0.46): why Ensembl's own species placed an rsID nowhere, reason to rsIDs. The reasons are "
+            "upstream's (`no_mapping`, `ref_mismatch`, `off_contig`, ...) and may grow. `ref_unreadable` and `unanchored` are "
+            "worth a re-run; the others are answers. An rsID may stand under several"
+        ),
+    )
+    partially_withheld_rsids: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description=(
+            "The same, for an rsID that did get a position while another was left out. Can be filled when `unresolved` is empty"
+        ),
+    )
     placement: PlacementSummary | None = Field(
         default=None, description="The placement comparison (format 0.8); null on an older enricher"
     )

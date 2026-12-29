@@ -11,13 +11,14 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 **Client surface:** `create_org_namespace`, `create_org` and `register` take `allow_test_data=False` (0.46). On a production server, a call to one of them
 with a `test-` name and no flag is now `422 test_data_on_prod`; every other call is unchanged.
 
-- **Format 0.16, in preview** (branch `format-0.16-adoption`, on upstream's d7883652; the pins move when it is on PyPI). Its eight authored
+- **Format 0.16, in preview** (branch `format-0.16-adoption`, on upstream's c83e79d0; the pins move when it is on PyPI). Its eight authored
   tables are kept through a publish, a sweep and a download: `heritability.csv` and `condition_facts.csv` (cited facts about a trait), and
   six for an ancestry reference panel, which may be a module alone: `ancestry_markers.csv`, `ancestry_loadings.csv`, `ancestry_groups.csv`,
   `ancestry_axes.csv`, `ancestry_people.csv` and `ancestry_parameters.csv`. `POST /drafts`,
   `RegistryClient.draft` and `registry-client draft` take `definitions` for `source=cpic` (upstream RM755).
   A card's and a module page's `facts` say whether it carries `heritability`, `condition_facts` or an `ancestry_panel`, `GET /modules` filters on each
-  (`has_heritability`, `has_condition_facts`, `has_ancestry_panel`), and the console shows them.
+  (`has_heritability`, `has_condition_facts`, `has_ancestry_panel`), and the console shows them. For a module about an animal, `/check`, `check.json` and a
+  refused publish say why Ensembl gave an rsID no position (upstream RM731), which only the server's log did.
 
 - **Production asks the `test-` rule at every door that creates a name** (S51, just-module-creator). An organisation could claim a `test-`
   namespace that the personal claim refuses, and `POST /orgs` and `POST /auth/register` took a `test-` handle that a rename refuses. All three

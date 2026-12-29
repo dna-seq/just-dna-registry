@@ -968,6 +968,10 @@ for a module not known to be human. A request with no `X-Format-Version` is serv
 newer version: pick the newest version your own format validates. `RegistryClient` refuses a server on another format minor before it downloads;
 `check_version=False` turns that off for reading. Publishing, checking, drafting and deriving stay one format minor on both sides.
 
+**`enrichment.withheld_rsids` and `enrichment.partially_withheld_rsids`** (0.46, format 0.16), on `/check` and in `check.json`: for another organism,
+why Ensembl gave an rsID no usable position, or left one out beside the one it wrote. Each maps a reason (`no_mapping`, `ref_mismatch`, `other_assembly`, ...) to its
+rsIDs; the list of reasons is upstream's and may grow. The second can be filled while `unresolved` is empty.
+
 **`enrichment.species_link` on `/check` (0.44)**: `{species, genome_build, served, outcome}` beside `declined`, when Ensembl serves the
 module's own species: `asked`, `other_build`, `not_asked` or `unreachable`. `null` for a human module, a species Ensembl does not serve, or no
 rsID without a position.

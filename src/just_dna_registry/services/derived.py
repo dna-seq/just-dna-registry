@@ -238,6 +238,8 @@ def _pack(
             "notes": enrichment.notes,
             # What was asked of an animal module's own species at Ensembl, as `/check` reports it; null for a human one.
             "species_link": asdict(enrichment.species_link) if enrichment.species_link is not None else None,
+            "withheld_rsids": enrichment.withheld_rsids,
+            "partially_withheld_rsids": enrichment.partially_withheld_rsids,
         },
         "files": listing,
         "files_absent": absent,
