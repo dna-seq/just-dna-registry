@@ -59,6 +59,16 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   Keep or delete the disk copy is desk #1448 (the pm's). **A storage change on a box is told to the backup's owner first.**
 - **0.46 is open on branch `0.46`** (worktree `.worktrees/0.46`, locked): S51 is built (the `test-` rule at every door that creates a name), `docs/INTEGRATION_0_46.md` is a draft. It waits for
   upstream's 0.16 cut date until 2027-01-10; with none by then it ships alone and 0.16 becomes 0.47 (the pm's sizing). When adopting: ROADMAP's 0.46 items 1 to 4, the pm's two checks (`/drafts` path, literature time).
+- **The 0.16 preview is on branch `format-0.16-adoption`** (off `0.46`, worktree `.worktrees/format-0.16`, locked, own environment, upstream 8e77ed50, pushed at e70e5d7,
+  2026-12-29 21:25 CET). Built: the five new authored tables (publish, sweep, download), `IMAGE_MAGIC`, `definitions` on CPIC drafts (RM755), a path-free `/drafts` refusal for a
+  contradicting species (RM742), the note's **[0.16]** half. On `0.46` itself since S51: `revalidate --check-pmids` reads `meta.csv` and the other citing non-kinds (0dcc126).
+  0.46 ships without 0.16 if need be, so **our own work goes on `0.46` and is merged into the preview branch, never the other way**. The pins stay at 0.15 until PyPI has 0.16.
+  Suite of afb5e96 on 8e77ed50: whale `~/lead-preview-format-0.16-afb5e96-on-8e77ed50.log`. The two roster tests (`test_table_kinds_...`, `test_authored_non_kind_...`) are red there by design, fixed in c7305dc.
+  Next: read it, then `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_format.ancestry_panel:AncestryMarkerRow`, which also runs
+  `test_the_tables_format_016_adds[facts]`, never finished here (a publish takes minutes on october, seconds on whale).
+- **Literature on 0.16, measured 2026-12-29** through `_literature_check`: three F1000 articles of three versions each took 14, 26 and 18 s, under the 300 s limit. Their supplements are all `.tgz`, which
+  upstream skips (`unsupported type`), so several large PDFs in one article are still unmeasured.
+- S52 (the purge warning on a rename into `test-`, polygon) is correspondence's patch on `main`, in progress; merge `main` into `0.46` after it lands (`testdata.py`, `accounts.py` meet S51 there).
 - **0.45.2 is on PyPI, tagged (e07dae0), and live on both boxes** since 12-28 evening: S50's logo check and upstream 0.15.2, no sweep. Merged from its worktree,
   since the main checkout held correspondence's `HEAD` guard uncommitted; since merged. The guard is on main (b672325); it, FastAPI 0.170 and upstream 0.15.3 go in the 12-31 bump (no `~/` cache setting on either box, so RM749 moves nothing).
 - The 0.45 and 0.15-preview worktrees (`0.45`, `0.45.1`, `eliot`, `format-0.15`, `0.44.1`) are merged and unlocked; removing them is the person's. An audit of 12-26 left one finding: `/check` on a server with enrichment off; neither box runs so.
