@@ -11,9 +11,10 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 **Client surface:** `create_org_namespace`, `create_org` and `register` take `allow_test_data=False` (0.46). On a production server, a call to one of them
 with a `test-` name and no flag is now `422 test_data_on_prod`; every other call is unchanged.
 
-- **Format 0.16, in preview** (branch `format-0.16-adoption`, on upstream's 8e77ed50; the pins move when it is on PyPI). Its five authored
+- **Format 0.16, in preview** (branch `format-0.16-adoption`, on upstream's dc9bbfda; the pins move when it is on PyPI). Its eight authored
   tables are kept through a publish, a sweep and a download: `heritability.csv` and `condition_facts.csv` (cited facts about a trait), and
-  `ancestry_markers.csv`, `ancestry_groups.csv` and `ancestry_parameters.csv` (a reference panel, which may be a module alone). `POST /drafts`,
+  six for an ancestry reference panel, which may be a module alone: `ancestry_markers.csv`, `ancestry_loadings.csv`, `ancestry_groups.csv`,
+  `ancestry_axes.csv`, `ancestry_people.csv` and `ancestry_parameters.csv`. `POST /drafts`,
   `RegistryClient.draft` and `registry-client draft` take `definitions` for `source=cpic` (upstream RM755).
 
 - **Production asks the `test-` rule at every door that creates a name** (S51, just-module-creator). An organisation could claim a `test-`

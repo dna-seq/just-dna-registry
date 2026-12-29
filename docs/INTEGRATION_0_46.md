@@ -1,6 +1,6 @@
 # Integrating registry 0.46 — what changes against 0.45
 
-**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at 8e77ed50 (2026-12-29); their page is `docs/INTEGRATION_0_16.md`. Two halves:
+**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at dc9bbfda (2026-12-29); their page is `docs/INTEGRATION_0_16.md`. Two halves:
 our own part, on branch `0.46`, ships by 2027-01-10 whether or not upstream has dated its 0.16. The items marked **[0.16]** come with upstream's
 packages: in this release if they are published by then, in our 0.47 if not. For **just-dna-lite**, **just-module-creator** and anyone else who calls
 the REST API or `RegistryClient`.
@@ -13,10 +13,10 @@ the REST API or `RegistryClient`.
 
 - **[0.16] Move to format 0.16 first, then to this release, a server and its clients together.** A 0.15 reader refuses a manifest that carries one of
   the four new warning codes: `logo_magic_mismatch`, `derived_rows_of_another_species`, `trait_category_unused`, `condition_source_terms_unknown`.
-- **[0.16] If you keep your own list of authored file names, add five**, or a re-upload loses them: `heritability.csv`, `condition_facts.csv`,
-  `ancestry_markers.csv`, `ancestry_groups.csv`, `ancestry_parameters.csv`. Each has a parquet of the same stem.
-- **[0.16] Do not assume a module says something about a person's variants.** `ancestry_markers.csv` may be a module's only table: its sites are a
-  reference panel, `stats.variant_count` is `0`, and the variant catalogue (`/variants`) lists none of them.
+- **[0.16] If you keep your own list of authored file names, add eight**, or a re-upload loses them: `heritability.csv`, `condition_facts.csv`,
+  `ancestry_markers.csv`, `ancestry_loadings.csv`, `ancestry_groups.csv`, `ancestry_axes.csv`, `ancestry_people.csv`, `ancestry_parameters.csv`. Each has a parquet of the same stem.
+- **[0.16] Do not assume a module says something about a person's variants.** `ancestry_markers.csv` or `ancestry_loadings.csv` may lead a
+  module with no variant of its own: its sites are a reference panel, `stats.variant_count` is `0`, and the variant catalogue (`/variants`) lists none of them.
 
 ## 2. New in answers you already read
 
@@ -41,5 +41,6 @@ the REST API or `RegistryClient`.
 
 ## 4. Known limits
 
-- **[0.16]** `ancestry_markers.csv` counts towards the size limits of a spec like any table. No route of ours reads a panel by population.
+- **[0.16]** `ancestry_people.csv` holds published reference people (an id, a group, a place on the axes, no genotypes), and a public module publishes them.
+- **[0.16]** An ancestry panel counts towards the size limits of a spec like any table. No route of ours reads a panel by population.
 - **[0.16]** The facts in `heritability.csv` and `condition_facts.csv` reach you as parquets. The module page has no field for them yet.

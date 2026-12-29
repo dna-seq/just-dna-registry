@@ -847,8 +847,9 @@ def test_a_structural_variants_extent_is_the_modules_own_and_travels_with_it(cli
 _NEW_IN_016 = {
     # Synthetic numbers; the citation is a real one, since a publish refuses a malformed pmid.
     "facts": {
-        "variants.csv": "rsid,chrom,start,ref,alts,genotype,state,conclusion,category\n"
-                        "rs1800562,6,26092913,G,A,A/A,risk,HFE,lipids\n",
+        # `direction` and `stat_significance` are stated because a sweep fills them where absent, which is an authored change.
+        "variants.csv": "rsid,chrom,start,ref,alts,genotype,state,conclusion,category,direction,stat_significance\n"
+                        "rs1800562,6,26092913,G,A,A/A,risk,HFE,lipids,risk,unknown\n",
         "studies.csv": "rsid,pmid\nrs1800562,8696333\n",
         "heritability.csv": "category,status,trait,kind,low,high,pmid\nlipids,estimated,LDL,twin_or_family,0.655,0.655,30498476\n",
         "condition_facts.csv": "category,status,kind,unit,value_low,value_high,interval,sex,pmid\n"
@@ -860,12 +861,20 @@ _NEW_IN_016 = {
         "ancestry_groups.csv": "population_index,population,source_label,ancestry,n_people\n1,afr,African,AFR,5\n2,ami,Amish,,4\n",
         "ancestry_parameters.csv": "method,parameter,value,basis\nvote,temperature,0.5,chosen\n",
     },
+    # Made-up people and loadings, each axis a unit vector as upstream checks.
+    "pca": {
+        "ancestry_loadings.csv": "rsid,chrom,start,ref,alt,mean,std,loadings\n"
+                                 "rs7412,19,44908822,C,T,0.1,0.25,-0.6|0.8\nrs429358,19,44908684,T,C,0.3,1,0.8|0.6\n",
+        "ancestry_axes.csv": "axis_index,singular_value,correction\n1,3,0.75\n2,2,\n",
+        "ancestry_people.csv": "person_id,population,axis_values\nMade Up A,afr,0.96|0.8\nMade Up B,ami,0.28|-0.6\n",
+        "ancestry_groups.csv": "population_index,population,source_label,ancestry,n_people\n1,afr,African,AFR,5\n2,ami,Amish,,4\n",
+    },
 }
 
 
 @pytest.mark.parametrize("name", sorted(_NEW_IN_016))
 def test_the_tables_format_016_adds_are_published_swept_and_downloaded(client, api_key, app, tmp_path, name: str) -> None:
-    """RM648/RM763 (facts about a trait) and RM761 (an ancestry panel, alone in its module). All authored and inside the
+    """RM648/RM763 (facts about a trait) and RM761/RM762 (an ancestry panel, by counts or by PCA, alone in its module). All authored and inside the
     content signature: each survives a publish from a folder and a sweep, and comes back beside its parquet."""
     from just_dna_registry.services.upgrade import upgrade_version
 
