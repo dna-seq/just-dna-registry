@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Follow an upstream preview from one of its commits: packages, environment, full suite (desk #1375).
 
-    export UV_CACHE_DIR=/just-dna-cache/uv
     python3 scripts/preview-follow.py origin/0.15 --worktree .worktrees/format-0.15 \\
         --probe just_dna_format.sv_extents:sv_call_verdict
     python3 scripts/preview-follow.py origin/0.15 --worktree .worktrees/format-0.15 --no-suite

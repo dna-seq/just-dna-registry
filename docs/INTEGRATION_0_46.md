@@ -1,6 +1,6 @@
 # Integrating registry 0.46 — what changes against 0.45
 
-**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at dc9bbfda (2026-12-29); their page is `docs/INTEGRATION_0_16.md`. Two halves:
+**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at d7883652 (2026-12-29); their page is `docs/INTEGRATION_0_16.md`. Two halves:
 our own part, on branch `0.46`, ships by 2027-01-10 whether or not upstream has dated its 0.16. The items marked **[0.16]** come with upstream's
 packages: in this release if they are published by then, in our 0.47 if not. For **just-dna-lite**, **just-module-creator** and anyone else who calls
 the REST API or `RegistryClient`.
@@ -17,6 +17,11 @@ the REST API or `RegistryClient`.
   `ancestry_markers.csv`, `ancestry_loadings.csv`, `ancestry_groups.csv`, `ancestry_axes.csv`, `ancestry_people.csv`, `ancestry_parameters.csv`. Each has a parquet of the same stem.
 - **[0.16] Do not assume a module says something about a person's variants.** `ancestry_markers.csv` or `ancestry_loadings.csv` may lead a
   module with no variant of its own: its sites are a reference panel, `stats.variant_count` is `0`, and the variant catalogue (`/variants`) lists none of them.
+
+- **[0.16] Do not send a `resolution.csv` written by enricher 0.16 to a server on 0.45**: its verdicts name the alleles they judged (upstream RM747), which
+  a 0.15 compiler cannot read, so a strict publish may refuse the module. If you edit `alts` afterwards, run `just-dna-enricher enrich --rederive` again.
+- **[0.16] If you match a score's reference statistics by ancestry**, accept `multi` in `score_references.csv` and its parquets (upstream RM732): a pooled
+  cohort. Match it to no single ancestry.
 
 ## 2. New in answers you already read
 
