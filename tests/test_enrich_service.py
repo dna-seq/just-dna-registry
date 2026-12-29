@@ -507,6 +507,8 @@ class _Findings:
     stale_rsids: list = field(default_factory=list)
     par_twins_dropped: list = field(default_factory=list)
     unreachable_rsids: list = field(default_factory=list)
+    withheld_rsids: dict = field(default_factory=dict)
+    partially_withheld_rsids: dict = field(default_factory=dict)
     declined: object | None = None
 
 
