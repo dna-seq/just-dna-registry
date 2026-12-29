@@ -63,10 +63,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   2026-12-29). Built: the eight new authored tables (publish, sweep, download), `IMAGE_MAGIC`, `definitions` on CPIC drafts (RM755), a path-free `/drafts` refusal for a
   contradicting species (RM742), the note's **[0.16]** half. On `0.46` itself since S51: `revalidate --check-pmids` reads `meta.csv` and the other citing non-kinds (0dcc126).
   0.46 ships without 0.16 if need be, so **our own work goes on `0.46` and is merged into the preview branch, never the other way**. The pins stay at 0.15 until PyPI has 0.16.
-  Suites on whale: afb5e96 on 8e77ed50, 4 red, all roster tests, fixed; e70e5d7 on 26897d35, 1605 passed, 1 red, my trait-facts sample (a sweep fills `direction` and
-  `stat_significance`, which moves a signature), fixed. 0996725 on dc9bbfda (RM762's three tables
-  added, eight in all): **green, 1607 passed**. Fourth, started 23:05 CET: 0996725 on d7883652 (RM747, RM751, RM732), log `~/lead-preview-format-0.16-0996725-on-d7883652.log`.
-  The branch is at 5dbf890, documents only since. RM774 (supplements inside an archive) is sized for upstream's 0.16 and not merged. To follow again:
+  Suites on whale: green on dc9bbfda and on d7883652 (1607 passed each, 0996725). Running since about 23:55 CET: **80ee479 on 1ff03651**, log
+  `~/lead-preview-format-0.16-80ee479-on-1ff03651.log`. 80ee479 is the pm's item 6: `heritability`, `condition_facts` and `ancestry_panel` in a card's `facts`, as `has_*` filters and
+  in the console, and a migration fix (a database older than 0.11 stopped at boot; neither box is one). Test files here time out on october: `VENV=/home/seats/lead-preview-format-0.16/.venv
+  FORMAT=/home/seats/lead-preview-src-<commit> sh scripts/whale-tests.sh FILES`. RM774 (supplements inside an archive) is sized for upstream's 0.16 and not merged. To follow again:
   `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_format.ancestry_panel:AncestryMarkerRow` .
 - **Literature on 0.16, measured 2026-12-29** through `_literature_check`: three F1000 articles of three versions each took 14, 26 and 18 s, under the 300 s limit. Their supplements are all `.tgz`, which
   upstream skips (`unsupported type`), so several large PDFs in one article are still unmeasured.
