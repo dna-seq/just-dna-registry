@@ -63,9 +63,11 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   2026-12-29). Built: the eight new authored tables (publish, sweep, download), `IMAGE_MAGIC`, `definitions` on CPIC drafts (RM755), a path-free `/drafts` refusal for a
   contradicting species (RM742), the note's **[0.16]** half. On `0.46` itself since S51: `revalidate --check-pmids` reads `meta.csv` and the other citing non-kinds (0dcc126).
   0.46 ships without 0.16 if need be, so **our own work goes on `0.46` and is merged into the preview branch, never the other way**. The pins stay at 0.15 until PyPI has 0.16.
-  Suites on whale: green on dc9bbfda and on d7883652 (1607 passed each, 0996725). Running since about 23:55 CET: **80ee479 on 1ff03651**, log
-  `~/lead-preview-format-0.16-80ee479-on-1ff03651.log`. 80ee479 is the pm's item 6: `heritability`, `condition_facts` and `ancestry_panel` in a card's `facts`, as `has_*` filters and
-  in the console, and a migration fix (a database older than 0.11 stopped at boot; neither box is one). Test files here time out on october: `VENV=/home/seats/lead-preview-format-0.16/.venv
+  Suites on whale: green on dc9bbfda, d7883652 and 1ff03651 (80ee479, 1611 passed). Running since about 00:35 CET 12-30: **63c7006 on c83e79d0**, log
+  `~/lead-preview-format-0.16-63c7006-on-c83e79d0.log`. Built since: 80ee479 is the pm's item 6 (`heritability`, `condition_facts`, `ancestry_panel` in a card's `facts`, as `has_*`
+  filters and in the console, and a migration fix for a database older than 0.11, which neither box is); d89fe1c is RM731 (why Ensembl gave an animal's rsID no position).
+  **For the cut: RM674 is a possible sweep reason** (a verdict per ALT at mirrored indels; a unique fill can become ambiguous, `unplaced_mirrored_genotype`): read both release
+  records, then count the modules on both boxes. Test files here time out on october: `VENV=/home/seats/lead-preview-format-0.16/.venv
   FORMAT=/home/seats/lead-preview-src-<commit> sh scripts/whale-tests.sh FILES`. RM774 (supplements inside an archive) is sized for upstream's 0.16 and not merged. To follow again:
   `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_format.ancestry_panel:AncestryMarkerRow` .
 - **Literature on 0.16, measured 2026-12-29** through `_literature_check`: three F1000 articles of three versions each took 14, 26 and 18 s, under the 300 s limit. Their supplements are all `.tgz`, which
