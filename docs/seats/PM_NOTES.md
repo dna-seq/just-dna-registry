@@ -79,6 +79,9 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
+- **State 2026-12-29, 23:20 CET.** S51 built on branch `0.46` (afb5e96), not released. "0.46" delta-read at upstream d7883652: item 6 is
+  new (presence flags for the 0.16 tables on the card; values parked until a published module carries one, 0 of 41 today). S52 (purge warning on a
+  rename into `test-`) is correspondence's patch, in its suite. The main `.venv` is theirs to rebuild after it. Next: roadmap-check and daily 12-30.
 - **State 2026-12-29, evening.** october back since 18:27 CET. Both boxes 0.45.2 / format 0.15.2. Roadmap-check 12-29: scoring 0/41, slow
   drafted sources cpic 2 and pharmvar 1, upstream still on `httpx`; no park opened. Upstream's 0.16 branch is open: "0.46" sized
   preliminarily from 12d1bf01, delta-read at each preview. 0.15.3 in the 0_15 ledger. Desk #1448: night 1 of 7 passed.
