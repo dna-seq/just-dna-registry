@@ -18,6 +18,9 @@ with a `test-` name and no flag is now `422 test_data_on_prod`; every other call
   for an account that already exists is never refused. `registry issue-key` (a new account) and `registry create-org` ask it too, and
   `registry-client claim-namespace` and `register` have the `--allow-test-data` their refusal tells you to use. The polygon asks nothing, as before.
 
+- **`registry revalidate --check-pmids` asks about every table that cites.** Citations in `meta.csv`, `model_organisms.csv` and
+  `score_references.csv` were never put to NCBI, because upstream's loader reads the table kinds only.
+
 - **A `HEAD` moves no popularity counter.** FastAPI 0.170 answers a `HEAD` with the `GET` handler, where it answered `405`, so a link checker
   would have raised the public download count on `…/download` and `…/files/{path}`, and the `views` and `search_hits` behind
   `sort=popular` on a module's card and the listing.

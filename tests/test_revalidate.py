@@ -70,6 +70,17 @@ def test_gather_pmids_reads_every_citing_table(client: TestClient, api_key: str,
         gather_pmids(app.state.storage, "just-dna-seq", "coronary", "1.0.0", manifest)
 
 
+def test_gather_pmids_reads_the_citing_tables_that_are_no_kind(client: TestClient, api_key: str, app) -> None:
+    """Through 0.45 a citation in `meta.csv` or `model_organisms.csv` was never put to NCBI: they are no table kinds, and
+    upstream's `load_citing_rows` reads the kinds only."""
+    manifest = _publish(client, api_key)
+    app.state.storage.store_module(
+        version_key("just-dna-seq", "coronary", "1.0.0"),
+        {"model_organisms.csv": b"gene,species,pmid\nFOXO3,mouse,18316725\nIGF1R,mouse,\n"},
+    )
+    assert gather_pmids(app.state.storage, "just-dna-seq", "coronary", "1.0.0", manifest) == ["29165669", "18316725"]
+
+
 def test_revalidate_flags_drifted_version(client: TestClient, api_key: str, app) -> None:
     manifest = _publish(client, api_key)
     repo: Repository = app.state.repo

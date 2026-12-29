@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 from just_dna_compiler.compiler import (
+    AUTHORED_NON_KIND_TABLES,
     compile_module,
     load_citing_rows,
     table_citations,
@@ -147,8 +148,9 @@ def _strict_recompile_blockers(spec: Path, settings: Settings) -> list[str]:
 def gather_pmids(
     storage: StorageBackend, namespace: str, name: str, version: str, manifest: ModuleManifest
 ) -> list[str]:
-    """Every digit-only PMID a version cites (deduplicated, in order): `studies.csv`, then every annotation
-    table that grounds its own rows with a `pmid` (the binning kinds and `pharm_variants.csv`).
+    """Every digit-only PMID a version cites (deduplicated, in order): `studies.csv`, then the authored tables that
+    are not kinds and cite (`meta.csv`, `model_organisms.csv`, `score_references.csv`: upstream's `cites`, since 0.46),
+    then every annotation table that grounds its own rows with a `pmid` (the binning kinds and `pharm_variants.csv`).
 
     Through 0.27.0 this read `studies.csv` only, so `revalidate --check-pmids` never asked NCBI about a
     PGx or binning module's citations (the liaison's C12). The citing tables are read with upstream's
@@ -158,8 +160,13 @@ def gather_pmids(
     """
     key = version_key(namespace, name, version)
     seen: dict[str, None] = {}
-    if any(e.name == "studies.csv" for e in manifest.inputs) and storage.exists(key, "studies.csv"):
-        text = storage.read_file(key, "studies.csv").decode("utf-8")
+    cited = [table.csv for table in AUTHORED_NON_KIND_TABLES if table.cites]
+    if any(entry.name == "studies.csv" for entry in manifest.inputs):
+        cited.insert(0, "studies.csv")
+    for fname in cited:
+        if not storage.exists(key, fname):
+            continue
+        text = storage.read_file(key, fname).decode("utf-8")
         for row in csv.DictReader(io.StringIO(text)):
             for pmid in extract_pmids((row.get("pmid") or "").strip()):
                 seen.setdefault(pmid, None)
