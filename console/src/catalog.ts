@@ -12,6 +12,7 @@ const FILTERS: [string, string][] = [
 const FACT_FILTERS: [string, string][] = [
   ["has_gene_validity", "gene validity"], ["has_clinical_assertions", "clinical assertions"],
   ["has_gwas_effects", "GWAS effects"], ["has_frequencies", "frequencies"], ["weighting_declared", "weighting declared"],
+  ["has_heritability", "heritability"], ["has_condition_facts", "condition figures"], ["has_ancestry_panel", "ancestry panel"],
 ];
 const SORTS: [string, string][] = [["name", "name"], ["recent", "recently updated"], ["downloads", "downloads"], ["stars", "stars"], ["popular", "popular"]];
 const PER_PAGE = 24;
@@ -148,7 +149,11 @@ function cardView(m: ModuleCard): HTMLAnchorElement {
     // `?? `, never `|| ` — an override set to the empty string is a subtitle a publisher deliberately
     // blanked, and `||` would fall back to the authored one they were overriding away from.
     h("div", { class: "desc" }, m.short_description ?? m.description),
-    h("div", { class: "chips" }, m.stats.categories.slice(0, 4).map((cat) => h("span", { class: "chip static" }, cat))),
+    h("div", { class: "chips" }, m.stats.categories.slice(0, 4).map((cat) => h("span", { class: "chip static" }, cat)),
+      // A module led by one of these can count no variant at all, and would read as empty without its name.
+      m.facts.ancestry_panel ? h("span", { class: "chip static" }, "ancestry panel") : null,
+      m.facts.heritability ? h("span", { class: "chip static" }, "heritability") : null,
+      m.facts.condition_facts ? h("span", { class: "chip static" }, "condition figures") : null),
     h("div", { class: "meta" },
       h("span", {}, h("b", {}, fmtInt(m.stats.variant_count)), " variants"),
       h("span", {}, h("b", {}, fmtInt(m.stats.gene_count)), " genes"),

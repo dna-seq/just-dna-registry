@@ -14,7 +14,7 @@ from pathlib import Path
 from just_dna_format.manifest import ModuleManifest
 
 from just_dna_registry.db.facets import UNJOINABLE_PHRASE, is_trusted, version_facets
-from just_dna_registry.manifest_views import species
+from just_dna_registry.manifest_views import authored_tables, species
 
 logger = logging.getLogger("registry.db")
 
@@ -376,6 +376,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
     _migrate_0_17_fact_tables(conn, ver_cols)
     _migrate_0_28_clin_sig(conn)
     _migrate_0_44_species(conn, ver_cols)
+    _migrate_0_46_authored_tables(conn, ver_cols)
 
     # 0.6.0 namespace membership: seed each existing single-owner namespace as an `owner` member,
     # so the new membership check (which supersedes single-owner) sees no disruption. Idempotent.
@@ -453,6 +454,8 @@ def _migrate_0_11_facets(conn: sqlite3.Connection, ver_cols: set[str]) -> None:
     if added:
         for row in conn.execute("SELECT id, manifest_json FROM versions").fetchall():
             facets = version_facets(ModuleManifest.model_validate_json(row["manifest_json"]))
+            # Its own columns only: a later release's are added, and filled, by that release's migration below.
+            facets = {k: v for k, v in facets.items() if k in {name for name, _ in _V011_COLUMNS}}
             conn.execute(
                 "UPDATE versions SET " + ", ".join(f"{k} = ?" for k in facets) + " WHERE id = ?",
                 (*facets.values(), row["id"]),
@@ -524,6 +527,23 @@ def _migrate_0_44_species(conn: sqlite3.Connection, ver_cols: set[str]) -> None:
         taxon = species(ModuleManifest.model_validate_json(row["manifest_json"])).species
         if taxon is not None:
             conn.execute("UPDATE versions SET species = ? WHERE id = ?", (taxon, row["id"]))
+
+
+def _migrate_0_46_authored_tables(conn: sqlite3.Connection, ver_cols: set[str]) -> None:
+    """Add the flags for format 0.16's cited facts and ancestry panels, filled from the manifests on first appearance.
+
+    `0` is honest for an older version, as for the 0.17 flags: the tables did not exist to be omitted."""
+    columns = [f"has_{table}" for table in authored_tables(None)]
+    if set(columns) <= ver_cols:
+        return
+    for name in columns:
+        if name not in ver_cols:
+            conn.execute(f"ALTER TABLE versions ADD COLUMN {name} INTEGER NOT NULL DEFAULT 0")
+    for row in conn.execute("SELECT id, manifest_json FROM versions").fetchall():
+        held = authored_tables(ModuleManifest.model_validate_json(row["manifest_json"]))
+        if any(held.values()):
+            conn.execute("UPDATE versions SET " + ", ".join(f"{name} = ?" for name in columns) + " WHERE id = ?",
+                         (*map(int, held.values()), row["id"]))
 
 
 def _migrate_0_11_3_trust(conn: sqlite3.Connection) -> None:

@@ -115,6 +115,9 @@ export interface FactTablesInfo {
   gwas_effects: boolean;
   frequencies: boolean;
   weighting_declared: boolean;
+  heritability: boolean;
+  condition_facts: boolean;
+  ancestry_panel: boolean;
 }
 
 export interface ModuleCard {

@@ -407,7 +407,8 @@ class FactTablesInfo(BaseModel):
     Presence only — the counts and facets live on the detail, because a card is a grid cell and a
     reader scanning one wants "does this module carry GWAS effects at all", not 195. `weighting` is
     here for the same reason and is the odd one out in kind: it is authored rather than derived, and
-    what it flags is that the module **said** what its weights mean.
+    what it flags is that the module **said** what its weights mean. The last three (0.46) are authored tables too:
+    without them a module that is only an ancestry panel shows `variant_count: 0` and reads as empty.
     """
 
     gene_validity: bool = False
@@ -415,6 +416,12 @@ class FactTablesInfo(BaseModel):
     gwas_effects: bool = False
     frequencies: bool = False
     weighting_declared: bool = False
+    heritability: bool = Field(default=False, description="Cited shares of a trait explained by inheritance (format 0.16)")
+    condition_facts: bool = Field(default=False, description="Cited population figures about a condition (format 0.16)")
+    ancestry_panel: bool = Field(
+        default=False,
+        description="An ancestry reference panel (format 0.16). Its sites are the panel's, never findings about a person",
+    )
 
 
 class SpeciesInfo(BaseModel):

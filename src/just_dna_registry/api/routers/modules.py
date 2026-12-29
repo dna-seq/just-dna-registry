@@ -140,6 +140,15 @@ def list_modules(
             "that have not said — which is not the same as saying their weights are comparable."
         ),
     ),
+    has_heritability: bool | None = Query(
+        None, description="Modules whose latest version cites how much of a trait is inherited (format 0.16)"
+    ),
+    has_condition_facts: bool | None = Query(
+        None, description="Modules whose latest version cites population figures about a condition (format 0.16)"
+    ),
+    has_ancestry_panel: bool | None = Query(
+        None, description="Modules whose latest version carries an ancestry reference panel (format 0.16)"
+    ),
     group: str | None = Query(None, pattern="^(all|featured|curated|popular|new|test)$"),
     sort: str = Query("name", pattern="^(downloads|recent|name|stars|popular)$"),
 ) -> Page[ModuleCard]:
@@ -179,6 +188,9 @@ def list_modules(
         has_gwas_effects=has_gwas_effects,
         has_frequencies=has_frequencies,
         weighting_declared=weighting_declared,
+        has_heritability=has_heritability,
+        has_condition_facts=has_condition_facts,
+        has_ancestry_panel=has_ancestry_panel,
         sort=sort,
     )
 

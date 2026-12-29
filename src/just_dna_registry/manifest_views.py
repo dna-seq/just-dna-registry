@@ -116,6 +116,19 @@ def weighting(manifest: ModuleManifest | None) -> WeightingInfo | None:
     )
 
 
+def authored_tables(manifest: ModuleManifest | None) -> dict[str, bool]:
+    """Which of format 0.16's cited facts and reference panels a version carries, for the card and the filters (0.46).
+
+    Read off the compiled files, because the manifest has no block for these tables. A panel is led by its markers or its
+    PCA loadings."""
+    held = {entry.name for entry in manifest.artifact.files} if manifest is not None else set()
+    return {
+        "heritability": "heritability.parquet" in held,
+        "condition_facts": "condition_facts.parquet" in held,
+        "ancestry_panel": not held.isdisjoint({"ancestry_markers.parquet", "ancestry_loadings.parquet"}),
+    }
+
+
 def gwas_effects(manifest: ModuleManifest | None) -> GwasEffectsInfo | None:
     """The GWAS sidecar's facets, with the two that decide usability carried alongside the count."""
     if manifest is None or manifest.gwas_effects is None:

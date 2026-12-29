@@ -1,8 +1,9 @@
 """Additive schema migrations: `init_db` upgrades a pre-existing DB in place (idempotent)."""
 
+import json
 from pathlib import Path
 
-from just_dna_registry.db.schema import _V017_COLUMNS, connect, init_db
+from just_dna_registry.db.schema import _V011_COLUMNS, _V017_COLUMNS, connect, init_db
 
 # A minimal pre-0.5.0 `versions` table — no `needs_upgrade` column.
 _OLD_SCHEMA = """
@@ -202,3 +203,31 @@ def test_init_db_backfills_the_0_17_fact_columns_without_re_judging_anything(tmp
 
     init_db(conn)  # idempotent
     assert conn.execute("SELECT trusted FROM versions WHERE id = 1").fetchone()["trusted"] == 1
+
+
+def test_a_database_from_before_every_facet_reaches_the_flags_of_0_46(tmp_path: Path) -> None:
+    """The first facet migration fills its own columns only. Until 0.46 it wrote every facet the code knew, `species`
+    included, so a database older than 0.11 stopped on a column a later migration had yet to add."""
+    conn = connect(tmp_path / "registry.db")
+    init_db(conn)
+    panel = json.loads(_manifest_json(warnings=[]))
+    panel["artifact"]["files"].append({"name": "ancestry_loadings.parquet", "sha256": "sha256:" + "0" * 64, "size": 1})
+    conn.execute("INSERT INTO modules(id, namespace, name, title) VALUES (1, 'just-dna-seq', 'm', 'M')")
+    for number, manifest in enumerate((_manifest_json(warnings=[]), json.dumps(panel)), start=1):
+        conn.execute(
+            "INSERT INTO versions(id, module_id, version, digest, manifest_json) VALUES (?, 1, ?, 'sha256:x', ?)",
+            (number, f"1.0.{number}", manifest),
+        )
+    conn.commit()
+    new = ("has_heritability", "has_condition_facts", "has_ancestry_panel")
+    for index in ("idx_versions_gwas_effects", "idx_versions_trusted"):
+        conn.execute(f"DROP INDEX IF EXISTS {index}")
+    for column in (*(name for name, _ in (*_V011_COLUMNS, *_V017_COLUMNS)), "species", *new):
+        conn.execute(f"ALTER TABLE versions DROP COLUMN {column}")
+    conn.commit()
+
+    init_db(conn)
+
+    rows = conn.execute(f"SELECT {', '.join(new)}, species FROM versions ORDER BY id").fetchall()
+    assert [tuple(row)[:3] for row in rows] == [(0, 0, 0), (0, 0, 1)]
+    assert all(row["species"] == 9606 for row in rows), "a manifest that states nothing, compiled before 0.14"

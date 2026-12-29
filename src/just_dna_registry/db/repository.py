@@ -1596,6 +1596,9 @@ class Repository:
         has_gwas_effects: bool | None = None,
         has_frequencies: bool | None = None,
         weighting_declared: bool | None = None,
+        has_heritability: bool | None = None,
+        has_condition_facts: bool | None = None,
+        has_ancestry_panel: bool | None = None,
         clin_sig: str | None = None,
         pgs_id: str | None = None,
         sort: str = "name",
@@ -1610,7 +1613,7 @@ class Repository:
         namespaces (used by the listing groups to hide or isolate test/sandbox spaces). Each row
         carries `featured`/`blacklisted` (from the namespaces table).
 
-        The five fact-table filters (0.17) are tri-state as parameters and match against the module's
+        The fact-table filters (0.17, three more in 0.46) are tri-state as parameters and match against the module's
         **current** version, the same scoping `gene` and `category` use: a module is what its latest
         version is, and a `gwas_effects.csv` dropped two releases ago should not keep answering the
         filter. `None` means "do not filter", which is not the same as `False`.
@@ -1693,6 +1696,9 @@ class Repository:
             ("has_gwas_effects", has_gwas_effects),
             ("has_frequencies", has_frequencies),
             ("weighting_declared", weighting_declared),
+            ("has_heritability", has_heritability),
+            ("has_condition_facts", has_condition_facts),
+            ("has_ancestry_panel", has_ancestry_panel),
         ):
             if wanted is None:
                 continue

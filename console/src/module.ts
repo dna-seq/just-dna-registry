@@ -189,7 +189,8 @@ function trustPanel(m: ModuleDetail): HTMLDivElement {
         ])),
       h("div", {}, h("h3", {}, "Fact tables (latest version)"),
         kv([["gene validity", yesNo(f.gene_validity)], ["clinical assertions", yesNo(f.clinical_assertions)], ["GWAS effects", yesNo(f.gwas_effects)],
-          ["frequencies", yesNo(f.frequencies)], ["weighting declared", yesNo(f.weighting_declared)]])),
+          ["frequencies", yesNo(f.frequencies)], ["weighting declared", yesNo(f.weighting_declared)],
+          ["heritability", yesNo(f.heritability)], ["condition figures", yesNo(f.condition_facts)], ["ancestry panel", yesNo(f.ancestry_panel)]])),
       m.weighting ? h("div", {}, h("h3", {}, "Weighting"), kv([["scale", m.weighting.scale], ["method", m.weighting.method], ["note", m.weighting.note]])) : null,
       // `opposed_count` and `unchecked_count` are rendered beside `rows`, never `rows` alone: a row
       // count on its own reads as confidence, while the two splits are what say whether the

@@ -418,6 +418,9 @@ class RegistryClient:
         has_gwas_effects: bool | None = None,
         has_frequencies: bool | None = None,
         weighting_declared: bool | None = None,
+        has_heritability: bool | None = None,
+        has_condition_facts: bool | None = None,
+        has_ancestry_panel: bool | None = None,
         clin_sig: str | None = None,
         pgs_id: str | None = None,
         group: str | None = None,
@@ -436,7 +439,8 @@ class RegistryClient:
         The five fact-table filters (0.17) select on what a module's **current** version carries, and
         are tri-state: omitted is "do not filter", which is not `False`. `weighting_declared=False`
         is the useful negative — it finds modules that have not said what their `weight` column
-        means, which is the population you must not aggregate across.
+        means, which is the population you must not aggregate across. `has_heritability`, `has_condition_facts` and
+        `has_ancestry_panel` (0.46) join them for format 0.16's tables; an older server ignores all three.
 
         `clin_sig` (0.28) keeps modules whose current version has variants in that ClinVar tier,
         counted over `variants.csv` by a format-0.8 compile; a module compiled earlier was not counted
@@ -454,6 +458,9 @@ class RegistryClient:
             "has_gwas_effects": has_gwas_effects,
             "has_frequencies": has_frequencies,
             "weighting_declared": weighting_declared,
+            "has_heritability": has_heritability,
+            "has_condition_facts": has_condition_facts,
+            "has_ancestry_panel": has_ancestry_panel,
             "clin_sig": clin_sig,
             "pgs_id": pgs_id,
             "sort": sort, "page": page, "per_page": per_page,

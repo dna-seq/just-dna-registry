@@ -184,7 +184,7 @@ def _licensing(manifest: ModuleManifest | None) -> LicensingInfo:
 def _facts(manifest: ModuleManifest | None) -> FactTablesInfo:
     """Which derived fact tables the version carries. Presence only — see `FactTablesInfo`.
 
-    Read off the manifest blocks rather than off `artifact.files`: a block is present exactly when
+    Read off the manifest blocks rather than off `artifact.files`, where a block exists (`authored_tables` has none): a block is present exactly when
     the compile had the table, which is the same question asked one level up and does not depend on
     how a parquet came to be named.
 
@@ -204,6 +204,7 @@ def _facts(manifest: ModuleManifest | None) -> FactTablesInfo:
         gwas_effects=manifest.gwas_effects is not None,
         frequencies=manifest.frequency is not None,
         weighting_declared=manifest.weighting is not None,
+        **manifest_views.authored_tables(manifest),
     )
 
 

@@ -166,6 +166,7 @@ def test_every_read_says_what_the_api_says(api, offline) -> None:
     {"namespace": "test-sheep"}, {"namespace": "old-seq"}, {"namespace": "nobody"}, {"featured": True},
     {"featured": False}, {"group": "featured"}, {"group": "curated"}, {"group": "new"}, {"group": "all"},
     {"sort": "recent"}, {"genome_build": "GRCh37"}, {"has_frequencies": False}, {"weighting_declared": True},
+    {"has_heritability": False}, {"has_condition_facts": True}, {"has_ancestry_panel": False},
     {"clin_sig": "pathogenic"}, {"owner": "antonkulaga"}, {"per_page": 1, "page": 2}, {"q": "apoe", "license": "CC0-1.0"},
 ])
 def test_a_filter_keeps_what_the_api_keeps(api, offline, filters) -> None:

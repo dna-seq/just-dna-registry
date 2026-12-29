@@ -903,8 +903,14 @@ def test_the_tables_format_016_adds_are_published_swept_and_downloaded(client, a
         if table != "studies.csv":
             parquet = "weights" if table == "variants.csv" else table.removesuffix(".csv")
             assert pl.read_parquet(dest / f"{parquet}.parquet").height == text.count("\n") - 1
-    card = client.get(f"/api/v1/modules/just-dna-seq/{name}")
-    assert card.status_code == 200, card.text
+    said = {"facts": {"heritability", "condition_facts"}}.get(name, {"ancestry_panel"})
+    card = client.get(f"/api/v1/modules/just-dna-seq/{name}").json()
+    for flag in ("heritability", "condition_facts", "ancestry_panel"):
+        assert card["facts"][flag] is (flag in said)
+        kept = {want: client.get("/api/v1/modules", params={f"has_{flag}": want}).json()["total"] for want in ("true", "false")}
+        assert kept == ({"true": 1, "false": 0} if flag in said else {"true": 0, "false": 1}), flag
+    if "ancestry_panel" in said:
+        assert card["stats"]["variant_count"] == 0
 
 
 def test_gwas_summary_statistics_are_stored_attested_and_verified(client, api_key, app, tmp_path) -> None:

@@ -100,6 +100,9 @@ _FILTERS: dict[str, Callable[[IndexedModule, str], bool]] = {
     "has_gwas_effects": lambda m, v: m.facts.gwas_effects is _flag(v),
     "has_frequencies": lambda m, v: m.facts.frequencies is _flag(v),
     "weighting_declared": lambda m, v: m.facts.weighting_declared is _flag(v),
+    "has_heritability": lambda m, v: m.facts.heritability is _flag(v),
+    "has_condition_facts": lambda m, v: m.facts.condition_facts is _flag(v),
+    "has_ancestry_panel": lambda m, v: m.facts.ancestry_panel is _flag(v),
 }
 
 #: The listing groups the index can apply, as `groups.group_filters` defines them.

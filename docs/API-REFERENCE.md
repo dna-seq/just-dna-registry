@@ -943,6 +943,10 @@ said what their authored `weight` column means, which is the population a consum
 aggregate across. An absent declaration means *the module has not said*, never *the weights are
 comparable*.
 
+**`has_heritability`, `has_condition_facts`, `has_ancestry_panel`** (0.46, format 0.16) work the same way, and `facts` on a card and a module
+page carries each without the `has_`. They say a table is there, never what it holds: its parquet does. A module may be an ancestry panel alone, with
+`stats.variant_count: 0`: its sites are the panel's, not findings about a person.
+
 **The ClinVar-tier filter (0.28, format 0.8)** — `clin_sig=<tier>`, one of upstream's
 `VALID_CLIN_SIG` (`pathogenic`, `likely_pathogenic`, `uncertain_significance`, `benign`, …). It keeps
 modules whose **current** version has at least one variant in that tier, from

@@ -745,7 +745,10 @@
     ["has_clinical_assertions", "clinical assertions"],
     ["has_gwas_effects", "GWAS effects"],
     ["has_frequencies", "frequencies"],
-    ["weighting_declared", "weighting declared"]
+    ["weighting_declared", "weighting declared"],
+    ["has_heritability", "heritability"],
+    ["has_condition_facts", "condition figures"],
+    ["has_ancestry_panel", "ancestry panel"]
   ];
   var SORTS = [["name", "name"], ["recent", "recently updated"], ["downloads", "downloads"], ["stars", "stars"], ["popular", "popular"]];
   var PER_PAGE = 24;
@@ -907,7 +910,15 @@
       // `?? `, never `|| ` — an override set to the empty string is a subtitle a publisher deliberately
       // blanked, and `||` would fall back to the authored one they were overriding away from.
       h("div", { class: "desc" }, m.short_description ?? m.description),
-      h("div", { class: "chips" }, m.stats.categories.slice(0, 4).map((cat) => h("span", { class: "chip static" }, cat))),
+      h(
+        "div",
+        { class: "chips" },
+        m.stats.categories.slice(0, 4).map((cat) => h("span", { class: "chip static" }, cat)),
+        // A module led by one of these can count no variant at all, and would read as empty without its name.
+        m.facts.ancestry_panel ? h("span", { class: "chip static" }, "ancestry panel") : null,
+        m.facts.heritability ? h("span", { class: "chip static" }, "heritability") : null,
+        m.facts.condition_facts ? h("span", { class: "chip static" }, "condition figures") : null
+      ),
       h(
         "div",
         { class: "meta" },
@@ -1871,7 +1882,10 @@
             ["clinical assertions", yesNo(f.clinical_assertions)],
             ["GWAS effects", yesNo(f.gwas_effects)],
             ["frequencies", yesNo(f.frequencies)],
-            ["weighting declared", yesNo(f.weighting_declared)]
+            ["weighting declared", yesNo(f.weighting_declared)],
+            ["heritability", yesNo(f.heritability)],
+            ["condition figures", yesNo(f.condition_facts)],
+            ["ancestry panel", yesNo(f.ancestry_panel)]
           ])
         ),
         m.weighting ? h("div", {}, h("h3", {}, "Weighting"), kv([["scale", m.weighting.scale], ["method", m.weighting.method], ["note", m.weighting.note]])) : null,

@@ -16,6 +16,8 @@ with a `test-` name and no flag is now `422 test_data_on_prod`; every other call
   six for an ancestry reference panel, which may be a module alone: `ancestry_markers.csv`, `ancestry_loadings.csv`, `ancestry_groups.csv`,
   `ancestry_axes.csv`, `ancestry_people.csv` and `ancestry_parameters.csv`. `POST /drafts`,
   `RegistryClient.draft` and `registry-client draft` take `definitions` for `source=cpic` (upstream RM755).
+  A card's and a module page's `facts` say whether it carries `heritability`, `condition_facts` or an `ancestry_panel`, `GET /modules` filters on each
+  (`has_heritability`, `has_condition_facts`, `has_ancestry_panel`), and the console shows them.
 
 - **Production asks the `test-` rule at every door that creates a name** (S51, just-module-creator). An organisation could claim a `test-`
   namespace that the personal claim refuses, and `POST /orgs` and `POST /auth/register` took a `test-` handle that a rename refuses. All three
@@ -23,6 +25,9 @@ with a `test-` name and no flag is now `422 test_data_on_prod`; every other call
   answers. It matters for a handle because `registry purge-test-data` deletes an account by the same prefix, its keys included. A fresh key
   for an account that already exists is never refused. `registry issue-key` (a new account) and `registry create-org` ask it too, and
   `registry-client claim-namespace` and `register` have the `--allow-test-data` their refusal tells you to use. The polygon asks nothing, as before.
+
+- **A catalog database older than 0.11 can be brought up to date again.** The first facet migration wrote every facet the code knew, so it stopped on a
+  column a later migration adds. Neither of our servers is affected: both passed it long ago.
 
 - **`registry revalidate --check-pmids` asks about every table that cites.** Citations in `meta.csv`, `model_organisms.csv` and
   `score_references.csv` were never put to NCBI, because upstream's loader reads the table kinds only.

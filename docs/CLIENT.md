@@ -134,7 +134,7 @@ other status and any registry before 0.26. `str(err)` names both when present.
 - **`list_modules(*, q=None, category=None, gene=None, genome_build=None, owner=None, license=None,
   namespace=None, featured=None, include_blacklisted=False, has_gene_validity=None,
   has_clinical_assertions=None, has_gwas_effects=None, has_frequencies=None,
-  weighting_declared=None, clin_sig=None, species=None, group=None, sort="name", page=1, per_page=20) -> dict`** — a `Page` of
+  weighting_declared=None, has_heritability=None, has_condition_facts=None, has_ancestry_panel=None, clin_sig=None, species=None, group=None, sort="name", page=1, per_page=20) -> dict`** — a `Page` of
   cards; `None` filters are dropped. Keyword-only and fully named on purpose: the server ignores a
   query param it does not know, so a misspelled facet would otherwise come back as a *wider* result
   set that looks like a working search.
@@ -142,6 +142,8 @@ other status and any registry before 0.26. `str(err)` names both when present.
     tri-state — omitted means "do not filter", which is not `False`. `weighting_declared=False` is
     the useful negative: it finds the modules that have not stated what their `weight` column means,
     i.e. the ones you must not aggregate across.
+  - `has_heritability`, `has_condition_facts` and `has_ancestry_panel` (0.46) are three more of the same kind, for format 0.16's tables. An older
+    server ignores them and answers unfiltered.
   - `clin_sig` (0.28) keeps modules whose current version has variants in that ClinVar tier, counted
     over `variants.csv` by a format-0.8 compile. A module compiled earlier was not counted and never
     matches (its card's `stats.clin_sig_variant_counts` is `None`). An unknown tier is

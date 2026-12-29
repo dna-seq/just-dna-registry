@@ -37,15 +37,20 @@ the REST API or `RegistryClient`.
 - **[0.16] A structural duplication matches a sample's call from an overlap of 0.6**, not 0.7, in upstream's `sv_extents.sv_call_verdict`. Nothing here calls it; if
   you store its answers, work out those of `DUP` rows again.
 
+- **[0.16] `facts` on a card and a module page gains `heritability`, `condition_facts` and `ancestry_panel`**: whether the latest version carries each. Use
+  `ancestry_panel` to tell a panel from an empty module, since both count no variant. An older server sends none of the three.
+
 ## 3. New to call
 
 - `registry-client claim-namespace` and `registry-client register` take `--allow-test-data`.
 - **[0.16] `definitions`** on `POST /drafts?source=cpic`, `RegistryClient.draft` and `registry-client draft` (`--definitions/--no-definitions`): `false` leaves the
   star-allele definitions out under `non_commercial` too, `true` refuses the draft (`422 draft_failed`) where the declared use does not allow
   them. Unsent, nothing changes. An older server ignores it.
+- **[0.16] `has_heritability`, `has_condition_facts` and `has_ancestry_panel`** filter `GET /modules` and `RegistryClient.list_modules`, reading a store without a
+  registry included. Leaving one out does not filter; `false` keeps the modules without it. An older server ignores them and answers unfiltered.
 
 ## 4. Known limits
 
 - **[0.16]** `ancestry_people.csv` holds published reference people (an id, a group, a place on the axes, no genotypes), and a public module publishes them.
 - **[0.16]** An ancestry panel counts towards the size limits of a spec like any table. No route of ours reads a panel by population.
-- **[0.16]** The facts in `heritability.csv` and `condition_facts.csv` reach you as parquets. The module page has no field for them yet.
+- **[0.16]** The module page says that `heritability.csv` or `condition_facts.csv` is there and shows none of the figures. Read the parquets.
