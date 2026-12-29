@@ -1515,6 +1515,7 @@ reads with no registry running. Measured 2026-12-22: both boxes answer `storage:
    **`blocked: desk #1448`** (the pm, 2026-12-28): the corrected backup passed at 17:04 CET, 346 versions, every file compared with the
    hub's listing by hash (655820369), and nothing in it reads the disk copy. Asked: delete after seven complete nightly sets in a row,
    or keep. Default: it stays. The lead deletes on the person's word only.
+   The first scheduled run passed (12-29 03:32 UTC, 346 versions, checked by the lead 18:41 CET): night 1 of the seven.
 10. **Stated limit, not a gate:** production answers `signing_not_configured`, so an offline reader's trust rests on
     who can write the repo. Signing is the remedy, and its key is the person's. **Parked (roadmap-check, the pm,
     2026-12-26)** until a consumer asks for offline trust beyond who can write the repo, read in
@@ -1831,6 +1832,42 @@ for the released note (D3).
 **State: done** (the pm, D3, checked 2026-12-28 15:25 CET): both boxes on 0.45.1 / format 0.15.0, both swept (polygon 67 of 67,
 production 38 of 38 after the person's "2", D17); the note complete; `docs/integration-ledger/0_15.md` accounts for the released note,
 its gap 1 answered and gaps 2 to 9 built in 0.45.1.
+
+## 0.46: adopting upstream 0.16 (placed by the pm, 2026-12-29, from the preview at 12d1bf01, D5)
+
+**Preliminary.** The page is `docs/INTEGRATION_0_16.md` at just-dna-compiler `12d1bf01` (branch `origin/0.16`, opened 2026-12-29,
+all three packages still stamped 0.15.3). It holds upstream's first wave only (RM670, RM741, RM742, RM743, RM764, RM767); some twenty
+items of their `docs/ROADMAP_0_16.md` are not merged, and their lead has given no cut date. Read by the pm ahead of correspondence's
+preview (D6), whose probe has not run. Each later preview is read as a delta, and where the note at the cut differs, it wins. Owner:
+lead, `unattended`; **ETA none until upstream dates its cut**, asked of the lead at the first complete preview.
+
+**What the first wave asks of us**, checked against our code at 0.45.2:
+
+1. **The cut is a lockstep, readers first.** `VALID_WARNING_CODES` gains `logo_magic_mismatch` and `derived_rows_of_another_species`,
+   so a 0.15 reader refuses a 0.16 manifest carrying either. All pins move to `~=0.16.0`, `docs/INTEGRATION_0_46.md` is owed (D4),
+   and the deploy goes polygon first with its sweep (D16).
+2. **The logo check reads upstream's public name.** `services/publish.py` imports `compiler.LOG_IMAGE_MAGIC`; `manifest.IMAGE_MAGIC`
+   is the new home, and the old name stays. The two doors then differ on purpose: our amend route refuses a mismatched logo
+   (S50, `422 invalid_logo`), a publish only warns until format 1.0. The note says so.
+3. **The species gate.** `require_species` now raises `SpeciesDeclarationError` where the stated species and the build disagree (RM742).
+   `services/species_gate.py` leaves that error to the validation or the drafter. Validation already refuses such a spec, and `/drafts`
+   catches it as an `EnrichmentError`; upstream's sentence names the file by its path, so a test holds that a `/drafts` refusal of such a
+   spec is a `422` that shows no path of ours. `PASS_SPECIES` gains `check_module_names` and `check_names` (RM743), read by the guards.
+4. **The literature pass reads PMC's open store** (RM767), live, at `pmc-oa-opendata.s3.amazonaws.com`: a new host a box must reach.
+   It tries every version of an article's supplements before Europe PMC, each under our 75 s (`literature_supplement_seconds`), and a
+   PDF gets 60 s more, inside a 300 s `enrich_timeout_seconds`. Measure one many-version article on `/check?literature=true` before
+   the cut, and check that the new coverage fields reach `LiteratureCheck`, the CLI and the console. Word files are read too (RM670), no dependency.
+
+**To read as they merge**, the ones that can cost us a build:
+
+- **New authored tables** (RM761's ancestry panel, RM648 and RM763's facts about a condition; RM762 waits on their person): each needs
+  recognizing on upload, attesting, serving, its place in the signature inputs, and a card field or a stated reason for none.
+- **A sweep reason**: "Corrected derivations" is empty today. RM674, RM744, RM745 and RM747 touch placement or `resolution.csv`, so read
+  both release records at the cut, then count the modules on both boxes.
+- **RM748**: `spec_tables` begins to raise on an unreadable `module_spec.yaml`; `services/rebuild.py` calls it in the sweep.
+- **RM731**: `EnrichmentResult` says why an rsID was withheld (our S283); `/check` and `/derived` report it.
+- **RM755**: `draft --use` splits the declared use from the no-sale tables; `/drafts` passes a declared use.
+- **RM752** (duplications match at 0.6) moves a verdict for a consumer that matches calls, not for us; our note relays it.
 
 ## Next registry version (post-0.11)
 
