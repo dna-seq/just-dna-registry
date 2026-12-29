@@ -1858,6 +1858,8 @@ lead, `unattended`; **ETA none until upstream dates its cut**, asked of the lead
    PDF gets 60 s more, inside a 300 s `enrich_timeout_seconds`. Measure one many-version article on `/check?literature=true` before
    the cut, and check that the new coverage fields reach `LiteratureCheck`, the CLI and the console. Word files are read too (RM670), no dependency.
 
+5. **Ours, riding along**: S51 (an organisation's claim and every new handle under the `test-` rule), sized in *Next registry version*.
+
 **To read as they merge**, the ones that can cost us a build:
 
 - **New authored tables** (RM761's ancestry panel, RM648 and RM763's facts about a condition; RM762 waits on their person): each needs
@@ -1886,6 +1888,11 @@ condition is ETA none and asked of its owner.
      while an account rename to a `test-` handle is refused.
   3. `registry-client claim-namespace` has no `--allow-test-data`, though the refusal it prints says to resend with it.
   4. A test that walks every route able to create a namespace on a production app and finds each one refusing, so a new door cannot skip the rule.
+  **Sized by the pm, 2026-12-29: 0.46, all four parts.** Part 2 is decided: a handle gets the same rule at `POST /orgs` and
+  `POST /auth/register`, refused by default on production and accepted with `allow_test_data`, since a rename and `issue-key` already
+  refuse one. The test in part 4 covers the doors that create a handle too. It does not wait on upstream: if their 0.16 has no cut date
+  by 2027-01-10, this ships as 0.46 with whatever else of ours is ready, and *adopting upstream 0.16* becomes 0.47. **ETA 2027-01-10 at
+  the latest for that choice**; the build's own date is the lead's.
 - ✅ **`/check?acmg=true` prints this server's folder where the ACMG lane is missing** (**done in 0.43.6, residuals: none**; found by the lead, 2026-12-24, on a test app;
   owner: lead; severity low; **`unattended`**, a patch). `_acmg_check` passes upstream's `no_reference` sentence through as it is, and it
   names the absolute snapshot path. Both boxes hold the lane, so neither says it today. Put every warning of the `/check` passes in
