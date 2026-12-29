@@ -122,7 +122,7 @@ def rename_account(
     if holder is not None and holder != account_id:
         raise RenameRefused("account_taken", f"{new!r} is taken", conflict=True)
     warnings: list[str] = []
-    refusal = test_data_refusal(new, "", settings) if new != current else None
+    refusal = test_data_refusal(new, "", settings, handle=True) if new != current else None
     if refusal is not None:
         if not allow_test_data:
             raise RenameRefused("test_data_on_prod", f"{refusal} {override_hint()}")

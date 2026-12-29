@@ -143,6 +143,7 @@ interface PowMessage { done?: string; nonce: number; }
 
 function registerPanel(): HTMLDivElement {
   const account = h("input", { placeholder: "account handle (namespace rules)" });
+  const allow = h("input", { type: "checkbox" });
   const difficulty = h("input", { type: "number", value: 20, min: 8, max: 28, style: "width:80px" });
   const bar = h("div", { class: "progress" }, h("div"));
   const fill = bar.firstElementChild as HTMLDivElement;
@@ -163,11 +164,12 @@ function registerPanel(): HTMLDivElement {
         fill.style.width = "100%";
         status.textContent = `install-id found after ${fmtInt(e.data.nonce)} hashes; registering…`;
         try {
-          const r = await api<RegisterResult>("POST", ROUTES.register, { body: { install_id: e.data.done, account: handle }, auth: false });
+          const r = await api<RegisterResult>("POST", ROUTES.register, { body: { install_id: e.data.done, account: handle, allow_test_data: allow.checked }, auth: false });
           saveToken(r.token);
           await loadMe();
           put(out, h("div", { class: "good-box" }, `Registered as ${r.account}. Your API key is now stored in this browser: `, h("code", {}, r.token), " — copy it somewhere safe; it is not shown again."));
           toast("registered", "good");
+          (r.warnings ?? []).forEach((w) => toast(w, "warn", 9000));
           setTimeout(() => void viewAccount(document.getElementById("view") as HTMLElement), 4000);
         } catch (err) { put(out, h("div", { class: "error-box" }, errorText(err))); }
         btn.disabled = false;
@@ -182,5 +184,5 @@ function registerPanel(): HTMLDivElement {
   } }, "Register");
   return h("div", { class: "panel stack" }, h("h3", {}, "No token? Register"),
     h("p", { class: "small muted" }, "Community-first onboarding: a proof-of-work install-id mints an account and an API key, no email and no admin. The grind runs in your browser and takes a while at the default difficulty (the server's own is 20 bits)."),
-    h("div", { class: "row" }, account, h("div", { class: "field" }, h("label", {}, "difficulty"), difficulty), btn), bar, status, out);
+    h("div", { class: "row" }, account, h("label", { class: "check" }, allow, " allow a test- handle on production"), h("div", { class: "field" }, h("label", {}, "difficulty"), difficulty), btn), bar, status, out);
 }

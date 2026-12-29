@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from just_dna_registry.api.deps import (
     Account,
+    admit_test_name,
     get_repo,
     get_storage,
     rate_limit,
@@ -29,7 +30,7 @@ from just_dna_registry.models.api import (
 from just_dna_registry.permissions import VALID_NS_ROLES, Capability
 from just_dna_registry.services.namespaces import NamespaceRenameRefused, rename_namespace
 from just_dna_registry.storage.base import StorageBackend
-from just_dna_registry.testdata import accepted_anyway, override_hint, test_data_refusal
+from just_dna_registry.testdata import override_hint, test_data_refusal
 
 router = APIRouter(prefix="/namespaces", tags=["namespaces"])
 
@@ -84,21 +85,7 @@ def claim(repo: RepoDep, settings: SettingsDep, account: AccountDep, body: Claim
     namespace = body.namespace
     if not is_valid_namespace(namespace):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="invalid_namespace")
-    # A production instance refuses to *create* test-prefixed namespaces as well as to publish into
-    # them (0.12). Blocking only the publish would leave the name claimed and the caller's quota spent
-    # on a namespace nothing can ever be pushed to.
-    #
-    # Since 0.14 the refusal is overridable rather than absolute: it stays the default so a typo is
-    # still caught, and `allow_test_data=true` is how a caller who means it proceeds.
-    refusal = test_data_refusal(namespace, "", settings)
-    warnings: list[str] = []
-    if refusal is not None:
-        if not body.allow_test_data:
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail={"error": "test_data_on_prod", "errors": [f"{refusal} {override_hint()}"]},
-            )
-        warnings.append(accepted_anyway(refusal))
+    warnings = admit_test_name(namespace, settings, allow=body.allow_test_data)
 
     if repo.namespace_name_taken(namespace) == "alias":
         # A name another namespace renamed away from (0.29). The detail stays the string clients

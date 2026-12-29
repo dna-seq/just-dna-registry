@@ -1878,7 +1878,8 @@ lead, `unattended`; **ETA none until upstream dates its cut**, asked of the lead
 item's query where it gives one; a condition found true becomes an ETA asked of the item's owner. A park with no checkable
 condition is ETA none and asked of its owner.
 
-- **S51: production lets an organisation claim a `test-` namespace** (just-module-creator, 2026-12-29; reproduced in process at 7c53945; owner:
+- **S51: production lets an organisation claim a `test-` namespace** (**built on branch `0.46`, 2026-12-29**, all four parts, with the CLI's
+  `issue-key` (a new account) and `create-org`, which asked nothing for a handle either; just-module-creator, 2026-12-29; reproduced in process at 7c53945; owner:
   lead; severity low; **`unattended`**, a minor by the triage table: a new request field and a client argument, so the next minor
   unless the lead sizes it otherwise). `create_org_namespace` (`api/routers/orgs.py`) never asks `test_data_refusal`, where `claim`, both
   renames, the publish and `issue-key` do. Build:

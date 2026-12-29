@@ -1375,7 +1375,8 @@ owner). Global key/account revocation stays an ops-CLI action (`registry revoke-
 ### 30–35. Orgs  *(bearer)*
 An **org** is a `type='org'` account that owns namespaces and has members whose role cascades to
 every namespace the org owns. Roles are `owner|admin|member` (same capabilities as namespace roles).
-- `POST /api/v1/orgs` — `{"name": "acme"}` creates the org and seeds the caller as `owner`.
+- `POST /api/v1/orgs` — `{"name": "acme", "allow_test_data": false}` creates the org and seeds the caller as `owner`; the answer carries
+  `warnings`. A `test-` handle on production is `422 test_data_on_prod` without the flag (0.46).
   `201 → {"org","owner"}`. Errors `422 invalid_org_name`, `409 name_taken`.
 - `GET /api/v1/orgs/{org}/members` — any org member. `200 → {"org","members":[{account,role}]}`.
 - `POST /api/v1/orgs/{org}/members` — add/re-role (admin+; granting admin/owner needs owner).
@@ -1386,8 +1387,8 @@ every namespace the org owns. Roles are `owner|admin|member` (same capabilities 
   guarded).
 - `PATCH /api/v1/orgs/{org}/settings` — owner-only; body `{"funding_url"?, "display_name"?,
   "avatar_url"?, "email"?}` (edits the org account's profile).
-- `POST /api/v1/orgs/{org}/namespaces` — `{"namespace"}` claims a namespace **owned by the org**
-  (admin+; access flows via the cascade, no personal member row). `201 → {"namespace","org"}`.
+- `POST /api/v1/orgs/{org}/namespaces` — `{"namespace", "allow_test_data"?}` (the flag, its `422 test_data_on_prod` and `warnings` are §16's, here since 0.46) claims a namespace **owned by the org**
+  (admin+; access flows via the cascade, no personal member row). `201 → {"namespace","org","warnings"}`.
 All org gate failures return `403 insufficient_capability`; unknown org → `404 org_not_found`.
 
 ### 13. `GET` / `PATCH /api/v1/auth/whoami`  *(bearer)*
@@ -1425,7 +1426,8 @@ install-id just issues a fresh key for its existing account.
 (`member_of` and `orgs` since 0.32, as on `whoami`; a re-issued key for an existing account carries
 its memberships). Errors:
 `403 self_register_disabled` (when `allow_self_register=false`), `422 invalid_install_id` (bad PoW),
-`422 invalid_account` (handle isn't a valid slug), `409 account_taken`.
+`422 invalid_account` (handle isn't a valid slug), `409 account_taken`, and since 0.46 `422 {"error": "test_data_on_prod"}` for a new `test-`
+handle on production without `"allow_test_data": true` in the body; with it, `warnings` says so. A fresh key for an existing account is never refused.
 
 ### 15. `GET /api/v1/namespaces/{ns}`
 `200 → {"namespace", "valid", "available", "requires_allow_test_data", "warnings"}`. Public. `valid`
@@ -1442,6 +1444,7 @@ Claim an available namespace for the caller's account. Body
 `{"namespace": "alice-mods", "allow_test_data": false}`.
 `201 → {"namespace": "alice-mods", "owner": "alice", "already_owned": false, "warnings": []}`
 (idempotent if you already own it → `already_owned: true`). Errors: `401`, `422 invalid_namespace`,
+`422 {"error": "test_data_on_prod"}` (a `test-` name on production without the flag),
 `409 namespace_taken` (owned by someone else), `403 namespace_limit_reached` (account at
 `namespaces_per_account`, default 5).
 
@@ -2100,7 +2103,7 @@ Three behaviours differ, and nothing else does:
 
 | | production | polygon (`test`) |
 |---|---|---|
-| `test-`prefixed namespace / `test_`prefixed module | `422 test_data_on_prod` on publish **and** on `POST /namespaces` — **unless `allow_test_data=true`**, which accepts it with a warning (0.14) | accepted, no flag needed |
+| `test-`prefixed namespace / `test_`prefixed module | `422 test_data_on_prod` on publish, on `POST /namespaces`, on every rename to such a name **and**, since 0.46, on `POST /orgs/{org}/namespaces`, and for a handle on `POST /orgs` and `POST /auth/register` — **unless `allow_test_data=true`**, which accepts it with a warning (0.14) | accepted, no flag needed |
 | `409 duplicate_content` | considers every version, any account | scoped to the **publishing account** |
 | `DELETE` on a module / version | `405` (not mounted) | served |
 

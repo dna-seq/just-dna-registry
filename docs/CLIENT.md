@@ -309,13 +309,15 @@ for a member, any for admin+).
 
 ### Orgs & funding (token)
 
-- **`create_org(name) -> dict`** — create an org account (caller becomes owner).
+- **`create_org(name, *, allow_test_data=False) -> dict`** — create an org account (caller becomes owner). The flag (0.46) accepts a `test-`
+  handle on production, as on `claim_namespace`.
 - **`org_members(org)`**, **`add_org_member(org, account, role="member")`**,
   **`set_org_role(org, member, role)`**, **`remove_org_member(org, member) -> dict`** — org
   membership (roles cascade to org-owned namespaces).
 - **`update_org_settings(org, funding_url=…, display_name=…, avatar_url=…, email=…) -> dict`** — edit
   the org profile (owner-only).
-- **`create_org_namespace(org, namespace) -> dict`** — claim a namespace owned by the org (admin+).
+- **`create_org_namespace(org, namespace, *, allow_test_data=False) -> dict`** — claim a namespace owned by the org (admin+). The flag is
+  `claim_namespace`'s, here since 0.46.
 - Funding: set your own via `update_profile(funding_url=…)`; a module card carries both
   `author_funding_url` and `org_funding_url`.
 
@@ -382,7 +384,7 @@ sorts the enricher's tables into `derived/`. Both are off by default.
 
 ### `register`
 ```bash
-registry-client register ACCOUNT [--install-id jdi1_…] [--difficulty 20]
+registry-client register ACCOUNT [--install-id jdi1_…] [--difficulty 20] [--allow-test-data]
 ```
 Grinds an install-id (unless `--install-id` given), self-registers, and prints the account,
 install-id, and API key. Save both; put the key in `REGISTRY_TOKEN`.
@@ -391,6 +393,7 @@ install-id, and API key. Save both; put the key in `REGISTRY_TOKEN`.
 ```bash
 registry-client namespace-available alice-mods
 registry-client claim-namespace alice-mods        # (token)
+registry-client claim-namespace test-x --allow-test-data   # a test- name on production, on purpose (0.46)
 registry-client merge-accounts nam1 name2 [--apply]  # (site-admin token) fold a lost-key account
 ```
 
@@ -500,7 +503,7 @@ registry add-member <ns> <acct> --role owner|admin|member    # namespace members
 registry issue-key <acct> --site-admin               # registry-wide admin (owner on every namespace)
 registry site-admin <acct> [--grant|--revoke]        # show / set / clear that flag
 registry merge-accounts <lost> <into> [--apply] [--yes]  # fold a lost-key account into the new one
-registry create-org <name>                           # create an org account
+registry create-org <name> [--allow-test-data]       # create an org account
 registry add-org-member <org> <acct> --role owner|admin|member
 registry remove-org-member <org> <acct> / list-org-members <org>
 registry set-funding <acct-or-org> <url>             # set/clear a donation link ('' clears)

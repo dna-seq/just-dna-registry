@@ -686,7 +686,7 @@ export interface NamespaceAvailability {
   aliases: string[];
 }
 export interface ClaimResult { namespace: string; owner: string; already_owned: boolean; warnings: string[]; }
-export interface RegisterResult { token: string; account: string; namespaces: string[]; member_of?: NamespaceMembership[]; orgs?: OrgMembership[]; }
+export interface RegisterResult { token: string; account: string; namespaces: string[]; member_of?: NamespaceMembership[]; orgs?: OrgMembership[]; warnings?: string[]; }
 export interface ChangelogResult { namespace: string; name: string; version: string; changelog: string; }
 export interface YankResult { namespace: string; name: string; version: string; yanked: boolean; }
 export interface ReadmeResult { namespace: string; name: string; version: string; readme: string; }

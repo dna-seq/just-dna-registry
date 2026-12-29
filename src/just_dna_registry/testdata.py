@@ -56,7 +56,9 @@ def accepted_anyway(finding: str) -> str:
     )
 
 
-def test_data_refusal(namespace: str, name: str, settings: Settings) -> str | None:
+def test_data_refusal(
+    namespace: str, name: str, settings: Settings, *, handle: bool = False
+) -> str | None:
     """Why production would refuse this `(namespace, name)`, or `None` when it is fine.
 
     Returns a message rather than raising: the publish path turns it into a `PublishError`, the
@@ -68,6 +70,9 @@ def test_data_refusal(namespace: str, name: str, settings: Settings) -> str | No
     the finding then becomes a warning via `accepted_anyway`. Keeping the two apart is what lets one
     rule serve a refusal, a warning and a pre-flight report without any of them re-deriving it.
 
+    `handle=True` words it for an account or org handle (0.46, S51). The rule is the namespace's own, because
+    `purge-test-data` deletes an account by the same prefix, its keys included.
+
     Only production has anything to say here. On the polygon this is exactly the data the instance
     exists to hold, and a guard there would make the test box unable to test.
     """
@@ -75,6 +80,11 @@ def test_data_refusal(namespace: str, name: str, settings: Settings) -> str | No
         return None
     prefix = settings.test_data_prefix
     if is_test_namespace(namespace, settings):
+        if handle:
+            return (
+                f"handle {namespace!r} starts with {prefix!r}, which this production instance does not accept "
+                f"by default. Register it on the test instance instead, or drop the prefix if it is real."
+            )
         return (
             f"namespace {namespace!r} starts with {prefix!r}, which this production instance does not "
             f"accept by default. Publish it to the test instance instead, or drop the prefix if it is "

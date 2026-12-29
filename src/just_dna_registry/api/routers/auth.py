@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from just_dna_registry.api.deps import (
     Account,
+    admit_test_name,
     get_repo,
     get_storage,
     rate_limit,
@@ -42,6 +43,8 @@ StorageDep = Annotated[StorageBackend, Depends(get_storage)]
 class RegisterRequest(BaseModel):
     install_id: str
     account: str
+    #: Register a `test-` handle on production deliberately (0.46, S51).
+    allow_test_data: bool = False
 
 
 class TokenRequest(BaseModel):
@@ -142,18 +145,23 @@ def register(repo: RepoDep, settings: SettingsDep, body: RegisterRequest) -> dic
     Community-first — no admin/email. One account per install-id (re-registering an install-id
     just issues a fresh key for its existing account). The account may then claim up to
     `namespaces_per_account` namespaces.
+
+    A new `test-` handle on production needs `allow_test_data` (0.46, S51). A fresh key for an account that
+    already exists never does: the handle is admitted, and refusing would lock its owner out.
     """
     if not settings.allow_self_register:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="self_register_disabled")
     if not validate_install_id(body.install_id, settings.install_id_difficulty):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="invalid_install_id")
 
+    warnings: list[str] = []
     existing = repo.account_by_install_id(body.install_id)
     if existing is not None:
         account_id, name = int(existing["id"]), existing["name"]
     else:
         if not is_valid_namespace(body.account):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="invalid_account")
+        warnings = admit_test_name(body.account, settings, allow=body.allow_test_data, handle=True)
         # A retired handle is taken too (0.28): it stays reserved to the account that renamed.
         if repo.handle_taken(body.account) is not None:
             raise HTTPException(status.HTTP_409_CONFLICT, detail="account_taken")
@@ -167,7 +175,7 @@ def register(repo: RepoDep, settings: SettingsDep, body: RegisterRequest) -> dic
     repo.add_api_key(key, account_id)
     return {
         "token": key, "account": name, "namespaces": repo.namespaces_for_account(account_id),
-        **_reach(repo, account_id),
+        **_reach(repo, account_id), "warnings": warnings,
     }
 
 

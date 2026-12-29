@@ -8,7 +8,15 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 ## [Unreleased]
 
-**Client surface:** unchanged.
+**Client surface:** `create_org_namespace`, `create_org` and `register` take `allow_test_data=False` (0.46). On a production server, a call to one of them
+with a `test-` name and no flag is now `422 test_data_on_prod`; every other call is unchanged.
+
+- **Production asks the `test-` rule at every door that creates a name** (S51, just-module-creator). An organisation could claim a `test-`
+  namespace that the personal claim refuses, and `POST /orgs` and `POST /auth/register` took a `test-` handle that a rename refuses. All three
+  now answer `422 test_data_on_prod`, and with `allow_test_data=true` they accept the name and say so in `warnings`, a new field of their
+  answers. It matters for a handle because `registry purge-test-data` deletes an account by the same prefix, its keys included. A fresh key
+  for an account that already exists is never refused. `registry issue-key` (a new account) and `registry create-org` ask it too, and
+  `registry-client claim-namespace` and `register` have the `--allow-test-data` their refusal tells you to use. The polygon asks nothing, as before.
 
 - **A `HEAD` moves no popularity counter.** FastAPI 0.170 answers a `HEAD` with the `GET` handler, where it answered `405`, so a link checker
   would have raised the public download count on `…/download` and `…/files/{path}`, and the `views` and `search_hits` behind

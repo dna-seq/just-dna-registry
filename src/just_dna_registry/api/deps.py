@@ -19,6 +19,7 @@ from just_dna_registry.db.repository import Repository, open_repository
 from just_dna_registry.jwtauth import decode_jwt
 from just_dna_registry.permissions import OWN_FALLBACK, Capability, higher_role, role_has
 from just_dna_registry.storage.base import StorageBackend
+from just_dna_registry.testdata import accepted_anyway, override_hint, test_data_refusal
 from just_dna_registry.version import HUMAN, reads_species
 
 logger = logging.getLogger("registry.auth")
@@ -254,6 +255,25 @@ def require_org_capability(
         return
     if not role_has(repo.org_role(org_id, account.id), cap):
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="insufficient_capability")
+
+
+def admit_test_name(name: str, settings: Settings, *, allow: bool, handle: bool = False) -> list[str]:
+    """The `test-` rule at every route that creates a namespace or a handle (0.12, one place since 0.46, S51).
+
+    A production instance refuses to *create* the name as well as to publish into it: blocking only the publish
+    would leave the name claimed and the caller's quota spent on something nothing can be pushed to. Since 0.14 a
+    caller who means it passes `allow_test_data`, and the answer carries the finding as a warning. Through 0.45 the
+    personal claim held this block itself, so the organisation's claim and both handle routes had no rule at all.
+    """
+    refusal = test_data_refusal(name, "", settings, handle=handle)
+    if refusal is None:
+        return []
+    if not allow:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"error": "test_data_on_prod", "errors": [f"{refusal} {override_hint()}"]},
+        )
+    return [accepted_anyway(refusal)]
 
 
 def _rate_identity(request: Request) -> str:

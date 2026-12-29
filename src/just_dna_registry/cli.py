@@ -317,6 +317,16 @@ def init_db_command() -> None:
     typer.echo(f"Initialized catalog DB at {settings.db_path}")
 
 
+def _admit_test_handle(handle: str, settings: Settings, allow: bool) -> None:
+    """The routes' `test-` rule for a new account or org handle, at the CLI's own doors (0.46, S51)."""
+    refusal = test_data_refusal(handle, "", settings, handle=True)
+    if refusal is None:
+        return
+    if not allow:
+        raise typer.BadParameter(f"{refusal} Pass --allow-test-data to create it anyway.")
+    typer.secho(accepted_anyway(refusal), fg=typer.colors.YELLOW)
+
+
 @app.command("issue-key")
 def issue_key(
     account: str,
@@ -328,7 +338,7 @@ def issue_key(
     allow_test_data: bool = typer.Option(
         False,
         "--allow-test-data",
-        help="Grant a test-prefixed namespace on production deliberately (0.14). Off by default so "
+        help="Grant a test-prefixed namespace, or create a test- account, on production deliberately. Off by default so "
              "a typo is still refused.",
     ),
     site_admin: bool = typer.Option(
@@ -348,6 +358,9 @@ def issue_key(
     conn = connect(settings.db_path)
     init_db(conn)
     repo = Repository(conn)
+    if repo.handle_taken(account) is None:
+        # A new handle only: another key for an account that is already here admits nothing (S51).
+        _admit_test_handle(account, settings, allow_test_data)
     try:
         account_id = repo.create_account(account)
     except HandleReserved as exc:
@@ -823,13 +836,19 @@ def _require_org(repo: Repository, org: str) -> int:
 
 
 @app.command("create-org")
-def create_org(name: str) -> None:
+def create_org(
+    name: str,
+    allow_test_data: bool = typer.Option(
+        False, "--allow-test-data", help="Create a test- org on production anyway"
+    ),
+) -> None:
     """Create an org account (ops). Add members with `add-org-member`."""
     settings = get_settings()
     repo = Repository(connect(settings.db_path))
     if repo.handle_taken(name) is not None:  # a current handle or a retired one (0.28)
         typer.echo(f"name already taken: {name}")
         raise typer.Exit(code=1)
+    _admit_test_handle(name, settings, allow_test_data)
     org_id = repo.create_account(name)
     repo.set_account_type(org_id, "org")
     typer.echo(f"created org: {name}")

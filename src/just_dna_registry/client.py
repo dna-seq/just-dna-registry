@@ -503,11 +503,17 @@ class RegistryClient:
 
     # ── Onboarding (community self-service) ──────────────────────────────────
 
-    def register(self, install_id: str, account: str) -> dict:
+    def register(self, install_id: str, account: str, *, allow_test_data: bool = False) -> dict:
         """Register an install-id → `{token, account, namespaces, member_of, orgs}` (the last two since
-        0.32, as on `whoami`). No auth (mints the token)."""
+        0.32, as on `whoami`). No auth (mints the token).
+
+        `allow_test_data=True` registers a `test-` handle on a production instance, refused by default with
+        `422 test_data_on_prod` since 0.46; `warnings` then says so, as on `claim_namespace`."""
         return self._json(
-            self._http.post("/auth/register", json={"install_id": install_id, "account": account})
+            self._http.post(
+                "/auth/register",
+                json={"install_id": install_id, "account": account, "allow_test_data": allow_test_data},
+            )
         )
 
     def namespace_available(self, namespace: str) -> dict:
@@ -1508,9 +1514,12 @@ class RegistryClient:
 
     # ── Orgs (0.9.0) ────────────────────────────────────────────────────────────
 
-    def create_org(self, name: str) -> dict:
-        """Create an org account; the caller becomes its owner."""
-        return self._json(self._http.post("/orgs", json={"name": name}))
+    def create_org(self, name: str, *, allow_test_data: bool = False) -> dict:
+        """Create an org account; the caller becomes its owner. A `test-` handle on a production instance is
+        `422 test_data_on_prod` without `allow_test_data=True` (0.46)."""
+        return self._json(
+            self._http.post("/orgs", json={"name": name, "allow_test_data": allow_test_data})
+        )
 
     def org_members(self, org: str) -> list[dict]:
         """List an org's members `[{account, role}]` (any org member may read)."""
@@ -1535,10 +1544,14 @@ class RegistryClient:
         body = {k: v for k, v in fields.items() if v is not None}
         return self._json(self._http.patch(f"/orgs/{org}/settings", json=body))
 
-    def create_org_namespace(self, org: str, namespace: str) -> dict:
-        """Claim a namespace owned by the org (admin+; access flows via the org-role cascade)."""
+    def create_org_namespace(self, org: str, namespace: str, *, allow_test_data: bool = False) -> dict:
+        """Claim a namespace owned by the org (admin+; access flows via the org-role cascade).
+        `allow_test_data` is `claim_namespace`'s, and applies here since 0.46."""
         return self._json(
-            self._http.post(f"/orgs/{org}/namespaces", json={"namespace": namespace})
+            self._http.post(
+                f"/orgs/{org}/namespaces",
+                json={"namespace": namespace, "allow_test_data": allow_test_data},
+            )
         )
 
     # ── Yank / un-yank (owner-gated) ────────────────────────────────────────────

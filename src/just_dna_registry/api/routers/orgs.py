@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from just_dna_registry.api.deps import (
     Account,
+    admit_test_name,
     get_repo,
     require_account,
     require_org_capability,
@@ -42,6 +43,8 @@ AccountDep = Annotated[Account, Depends(require_account)]
 
 class ClaimBody(BaseModel):
     namespace: str
+    #: As on `POST /namespaces`: claim a `test-` name on production deliberately (0.46, S51).
+    allow_test_data: bool = False
 
 
 def _org_id(repo: Repository, org: str) -> int:
@@ -64,12 +67,14 @@ def _roster(repo: Repository, org: str, org_id: int) -> OrgMemberList:
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_org(repo: RepoDep, account: AccountDep, body: CreateOrgRequest) -> dict:
+def create_org(repo: RepoDep, settings: SettingsDep, account: AccountDep, body: CreateOrgRequest) -> dict:
     """Create an org account and seed the caller as its `owner`. The org handle follows the same
-    slug rules as a namespace/account and must be free."""
+    slug rules as a namespace/account and must be free. A `test-` one on production needs
+    `allow_test_data` (0.46, S51)."""
     name = body.name
     if not is_valid_namespace(name):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="invalid_org_name")
+    warnings = admit_test_name(name, settings, allow=body.allow_test_data, handle=True)
     if repo.handle_taken(name) is not None:  # a current handle or a retired one (0.28)
         raise HTTPException(status.HTTP_409_CONFLICT, detail="name_taken")
     try:
@@ -78,7 +83,7 @@ def create_org(repo: RepoDep, account: AccountDep, body: CreateOrgRequest) -> di
         raise HTTPException(status.HTTP_409_CONFLICT, detail="name_taken") from exc
     repo.set_account_type(org_id, "org")
     repo.add_org_member(org_id, account.id, "owner")
-    return {"org": name, "owner": account.name}
+    return {"org": name, "owner": account.name, "warnings": warnings}
 
 
 @router.get("/{org}/members", response_model=OrgMemberList)
@@ -176,12 +181,13 @@ def create_org_namespace(
     repo: RepoDep, settings: SettingsDep, account: AccountDep, org: str, body: ClaimBody
 ) -> dict:
     """Claim a namespace **owned by the org** (access flows via the org-role cascade — no personal
-    member row). Needs manage-namespaces (admin+)."""
+    member row). Needs manage-namespaces (admin+). The personal claim's `test-` rule applies (S51)."""
     org_id = _org_id(repo, org)
     require_org_capability(repo, account, org_id, Capability.MANAGE_NAMESPACES)
     namespace = body.namespace
     if not is_valid_namespace(namespace):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="invalid_namespace")
+    warnings = admit_test_name(namespace, settings, allow=body.allow_test_data)
     if repo.namespace_name_taken(namespace) == "alias":
         raise HTTPException(
             status.HTTP_409_CONFLICT, detail="namespace_taken",
@@ -197,4 +203,4 @@ def create_org_namespace(
         raise HTTPException(
             status.HTTP_409_CONFLICT, detail="namespace_taken", headers={ALIAS_HEADER: exc.current}
         ) from exc
-    return {"namespace": namespace, "org": org}
+    return {"namespace": namespace, "org": org, "warnings": warnings}

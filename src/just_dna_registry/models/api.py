@@ -887,6 +887,9 @@ class CreateOrgRequest(BaseModel):
     """Body for `POST /orgs` — create an org account and seed the caller as its owner."""
 
     name: str
+    allow_test_data: bool = Field(
+        default=False, description="Accept a `test-` handle on production (0.46)"
+    )
 
 
 class RoleUpdate(BaseModel):

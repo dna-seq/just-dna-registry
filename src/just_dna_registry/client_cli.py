@@ -623,6 +623,9 @@ def register(
         None, "--install-id", help="Existing install-id; omit to grind a fresh one"
     ),
     difficulty: int = typer.Option(20, help="Proof-of-work bits when generating an install-id"),
+    allow_test_data: bool = typer.Option(
+        False, "--allow-test-data", help="Register a test- handle on production anyway"
+    ),
     url: str | None = UrlOpt,
 ) -> None:
     """Self-register an account from an install-id (proof-of-work) and print an API key."""
@@ -630,10 +633,12 @@ def register(
         typer.echo(f"grinding install-id (difficulty {difficulty})…")
         install_id = generate_install_id(difficulty)
     with _client(url, None) as c:
-        result = c.register(install_id, account)
+        result = c.register(install_id, account, allow_test_data=allow_test_data)
     typer.echo(f"✓ registered account={result['account']} namespaces={result['namespaces']}")
     typer.echo(f"install-id: {install_id}")
     typer.echo(f"API key: {result['token']}")
+    for warning in result.get("warnings", []):
+        typer.secho(f"! {warning}", fg=typer.colors.YELLOW)
 
 
 @app.command("namespace-available")
@@ -648,13 +653,20 @@ def namespace_available(namespace: str, url: str | None = UrlOpt) -> None:
 
 @app.command("claim-namespace")
 def claim_namespace(
-    namespace: str, url: str | None = UrlOpt, token: str | None = TokenOpt
+    namespace: str,
+    allow_test_data: bool = typer.Option(
+        False, "--allow-test-data", help="Claim a test- name on production anyway"
+    ),
+    url: str | None = UrlOpt,
+    token: str | None = TokenOpt,
 ) -> None:
     """Claim an available namespace for your account (token)."""
     with _client(url, token, need_token=True) as c:
-        result = c.claim_namespace(namespace)
+        result = c.claim_namespace(namespace, allow_test_data=allow_test_data)
     note = " (already yours)" if result.get("already_owned") else ""
     typer.echo(f"✓ {result['namespace']} → owner {result['owner']}{note}")
+    for warning in result.get("warnings", []):
+        typer.secho(f"! {warning}", fg=typer.colors.YELLOW)
 
 
 #: What each refusal of `merge_accounts` means to the person at the terminal. Keyed on the server's
