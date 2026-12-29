@@ -64,9 +64,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   contradicting species (RM742), the note's **[0.16]** half. On `0.46` itself since S51: `revalidate --check-pmids` reads `meta.csv` and the other citing non-kinds (0dcc126).
   0.46 ships without 0.16 if need be, so **our own work goes on `0.46` and is merged into the preview branch, never the other way**. The pins stay at 0.15 until PyPI has 0.16.
   Suites on whale: afb5e96 on 8e77ed50, 4 red, all roster tests, fixed; e70e5d7 on 26897d35, 1605 passed, 1 red, my trait-facts sample (a sweep fills `direction` and
-  `stat_significance`, which moves a signature), fixed. Third, started 22:15 CET: 0996725 on dc9bbfda (RM762's three tables added, eight in all), log
-  `~/lead-preview-format-0.16-0996725-on-dc9bbfda.log`. Upstream is past it already (f4a1fc84: RM747, RM751). To follow again:
-  `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_format.ancestry_panel:AncestryMarkerRow` (`UV_CACHE_DIR` as below).
+  `stat_significance`, which moves a signature), fixed. 0996725 on dc9bbfda (RM762's three tables
+  added, eight in all): **green, 1607 passed**. Fourth, started 23:05 CET: 0996725 on d7883652 (RM747, RM751, RM732), log `~/lead-preview-format-0.16-0996725-on-d7883652.log`.
+  The branch is at 5dbf890, documents only since. RM774 (supplements inside an archive) is sized for upstream's 0.16 and not merged. To follow again:
+  `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_format.ancestry_panel:AncestryMarkerRow` .
 - **Literature on 0.16, measured 2026-12-29** through `_literature_check`: three F1000 articles of three versions each took 14, 26 and 18 s, under the 300 s limit. Their supplements are all `.tgz`, which
   upstream skips (`unsupported type`), so several large PDFs in one article are still unmeasured.
 - S52 (the purge warning on a rename into `test-`, polygon) is correspondence's patch on `main`, in progress; merge `main` into `0.46` after it lands (`testdata.py`, `accounts.py` meet S51 there).
@@ -76,7 +77,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **ETAs given the pm** (the roadmap holds them): duckdb 2 on its own night, 01-08. Eliot is done, in 0.45.1.
 - **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
 - **Machine facts:** a seat's login on whale is `whale-seats` (plain `whale` hangs). `/data` on october is slow:
-  `export UV_CACHE_DIR=/just-dna-cache/uv` before any `uv`. **Main's environment is `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.45.2`** (upstream 0.15.2, since 2026-12-28): use it for main's tests, `release-tail.py`, `sweep-check.py`; no PYTHONPATH.
+  uv's cache is `~/.cache/uv` since 2026-12-29 22:20 CET (the sysadmin's move; never export the old `/just-dna-cache/uv`). The 17 environments of finished releases were deleted 2026-12-29 (`0.45.2` and `format-0.16` stay). **Main's environment is `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.45.2`** (upstream 0.15.2, since 2026-12-28): use it for main's tests, `release-tail.py`, `sweep-check.py`; no PYTHONPATH.
 - **The rsID index is on whale** (`/data/seats/dna-cache/ensembl_rsid_index`), read by both boxes. **Rebuild it after any Ensembl pull**
   (`warm-caches --lane ensembl_rsid_index --apply`): a stale one is a silent return to the 17 s scan.
 - **The `atlas` extra is installed on both boxes** (`REGISTRY_DEPLOY_EXTRAS="server compat atlas"`), and later moves keep it.
