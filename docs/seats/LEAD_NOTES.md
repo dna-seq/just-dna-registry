@@ -55,8 +55,8 @@ Both boxes serve 0.45.2 (as of the 12-29 evening check). No run is in flight, no
    `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_enricher.enrich.outcome:VALID_SPECIES_WITHHELD_REASONS` (the upstream clone is `/sources/just-dna-compiler`, fetch first).
 3. **0.46, right after upstream's cut** (their pm: about 2027-01-03, not before 12-31). If it slips past 2027-01-10, branch `0.46` ships alone and 0.16 becomes 0.47. At the cut: pins to `~=0.16.0`, `docs/INTEGRATION_0_46.md`,
    the ledger `docs/integration-ledger/0_16.md`, both release records read for a sweep reason (none is known), modules counted on both boxes, the sweep rehearsed.
-   **Production follows the polygon's sweep and waits for no app** (the pm's ruling of 12-30 from D16 and D17, 3e3e87c), just-dna-lite 0.3.30 out or not; correspondence tells them the date. They propose 0.3.30 for 01-02 or 01-03 and ask for the hour of
-   production's move: give it to correspondence once upstream has cut and the polygon's sweep is timed (656860694).
+   **Production follows the polygon's sweep and waits for no app** (the pm's ruling of 12-30 from D16 and D17, 3e3e87c), just-dna-lite 0.3.30 out or not; correspondence tells them the date. They propose 0.3.30 for 01-02 or 01-03 (01-08 at the latest).
+   **At the deploy tell correspondence two moments as they come**: the start of the polygon's sweep, and the planned hour of production's move (656860694, 656866542).
 4. duckdb 2 on its own night, ETA 01-08, once both servers run one release that locks 2.x (ROADMAP).
 
 **State of the branches**
