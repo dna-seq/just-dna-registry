@@ -1,6 +1,6 @@
 # Integrating registry 0.46 — what changes against 0.45
 
-**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at 51fff045 (2026-12-30); their page is `docs/INTEGRATION_0_16.md`. Two halves:
+**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at b8c9944e (2026-12-30); their page is `docs/INTEGRATION_0_16.md`. Two halves:
 our own part, on branch `0.46`, ships by 2027-01-10 whether or not upstream has dated its 0.16. The items marked **[0.16]** come with upstream's
 packages: in this release if they are published by then, in our 0.47 if not. For **just-dna-lite**, **just-module-creator** and anyone else who calls
 the REST API or `RegistryClient`.
@@ -41,6 +41,8 @@ the REST API or `RegistryClient`.
 - **[0.16] `/check?literature=true` reads more**: every version of an open article's supplements from PMC's own store, Word files, and files packed in a
   `.zip` or `.tgz` (upstream RM774), so a quote that was unchecked may be found or be reported as missing. `unread_supplements` can name new reasons, and a packed
   file as `ARCHIVE/MEMBER`; show them, do not match them.
+- **[0.16] A module with no variant and no gene table** (an ancestry panel) carries `stats.clin_sig_counts` and `clin_sig_variant_counts` with every tier at `0`, where both
+  were `{}`. Read `{}` as *not counted* only on a version compiled before.
 - **[0.16] A structural duplication matches a sample's call from an overlap of 0.6**, not 0.7, in upstream's `sv_extents.sv_call_verdict`. Nothing here calls it; if
   you store its answers, work out those of `DUP` rows again.
 
