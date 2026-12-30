@@ -77,7 +77,7 @@ cmd = "sh kit:bin/py.sh kit:classes/desk/watch-answers.py just-dna-registry corr
 
 # The upstreams' watchers (kit classes/liaison/watch-upstream.sh), each reading its line in the liaison state file
 # for its clone and branch. The compiler first: each release by its tags, and the coming minor's changelog on its
-# branch (just-dna-compiler-next's line names the branch; move it to 0.9 when 0.8 is cut).
+# branch (just-dna-compiler-next's line names the branch: 0.16 since 2026-12-29; move it when 0.16 is cut).
 # Each line of these four is read first by the duty run upstream-read (the kit's D220; LIAISON.md, "Duty:
 # upstream-read"), against the files docs/seats/CORRESPONDENCE.md declares for each upstream.
 [seat.correspondence.watch.compiler]
@@ -88,8 +88,8 @@ duty = "upstream-read"
 # Also each minor's draft integration note, which upstream opens with the branch and grows until the cut: watching
 # its emergence and handing the pm the preview is this seat's (D6, the person, 2026-12-21).
 # Named literally: watch-remote.sh refuses a glob character in --path (a usage error, exit 2). Move the
-# two names on with the branch.
-cmd = "sh kit:classes/liaison/watch-upstream.sh just-dna-compiler-next --path docs/CHANGELOG.md --path docs/INTEGRATION_0_13.md --path docs/INTEGRATION_0_14.md"
+# names on with the branch.
+cmd = "sh kit:classes/liaison/watch-upstream.sh just-dna-compiler-next --path docs/CHANGELOG.md --path docs/INTEGRATION_0_16.md"
 duty = "upstream-read"
 
 # The libraries under the server: busy upstreams, tags only.

@@ -289,7 +289,12 @@ def test_a_test_handle_is_refused_on_production_unless_asked_for(tmp_path: Path)
         key = _user(app.state.repo, "person")
         resp = client.post("/api/v1/auth/rename", json={"name": "test-person"}, headers=_auth(key))
         if mode == "test":
-            assert resp.status_code == 200 and resp.json()["warnings"] == []
+            assert resp.status_code == 200, resp.text
+            (warning,) = resp.json()["warnings"]  # S52: never refused here, and the purge is said
+            assert "purge-test-data" in warning and "its keys" in warning
+            for name in ("test-other", "person"):  # already under the prefix, then out of it
+                resp = client.post("/api/v1/auth/rename", json={"name": name, "dry_run": True}, headers=_auth(key))
+                assert resp.status_code == 200 and resp.json()["warnings"] == [], (name, resp.text)
             continue
         assert (resp.status_code, resp.json()["detail"]["error"]) == (422, "test_data_on_prod")
         resp = client.post(

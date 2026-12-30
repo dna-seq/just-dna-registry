@@ -1506,7 +1506,8 @@ Rate bucket `rename` (5/h); a dry run and a refusal are refunded. An org is rena
 `max_handle_aliases` (default 3) retired handles; renaming back to one of them is always allowed.
 On production a `test-` handle is refused unless `allow_test_data` is true, and then the response
 carries a warning: `registry purge-test-data` deletes accounts whose **current** handle starts
-`test-`, so an account renamed into one is an account a routine purge removes.
+`test-`, so an account renamed into one is an account a routine purge removes. A test instance refuses
+nothing here and carries the warning too (since 0.45.3).
 
 `200 → AccountRename {"account", "name", "applied", "aliases": [...], "versions": [...],
 "versions_unattributed": [...], "conflicts": [...], "modules": [...], "namespaces_kept": [...],
@@ -1553,7 +1554,8 @@ A name that holds modules or stored files without an owner (an account deleted w
 kept) is not free: `409 namespace_taken`. Leaving a `test-` name for an unprefixed one on production
 needs no flag and answers with a warning, since `purge-test-data` stops reaching those modules;
 entering one needs `allow_test_data`, and an account rename into a `test-` handle with that flag takes
-its handle-spelled namespace along, which a routine purge then removes.
+its handle-spelled namespace along, which a routine purge then removes. On a test instance entering
+one needs no flag, and answers with the same warning about the purge (since 0.45.3).
 
 A copy that fails lists the version under `failed` and moves nothing in the catalog (`502
 storage_failed`); sending the same request again finishes it. A version published under the old name
