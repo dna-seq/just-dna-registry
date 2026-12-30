@@ -49,14 +49,16 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 
 ### Open now (2026-12-21)
 
+- **RM674 (mirrored indels), RM785 with it, leaves 0.16 for 0.17** (upstream 656741617, 2026-12-30): no sweep reason in 0.46 from it, and what the next
+  two entries say of it waits for 0.17. A `resolution.csv` any 0.16 preview build wrote is re-derived with the final 0.16.
 - **Upstream 0.16 read to `c83e79d0` (2026-12-30)**: RM674 fills "Corrected derivations" for the first time (re-derive with the
   witness snapshots and recompile; a unique positional fill can turn ambiguous, `unplaced_mirrored_genotype`), so 0.46 has a possible
   sweep reason, to count at the cut. RM731 merged: `withheld_rsids` and `partially_withheld_rsids`, keyed by
   `enrich.outcome.VALID_SPECIES_WITHHELD_REASONS` (eight causes). RM660 (long class tables) touches nothing we call. Lead and pm told.
-- **Upstream 0.16 read to `4a077ce1` (2026-12-30)**: RM785 widens RM674 to 0.15 tables (a homozygote at a mirrored indel could land on the wrong
+- **Upstream 0.16 read to `ceb058ec` (2026-12-30)**: RM785 widens RM674 to 0.15 tables (a homozygote at a mirrored indel could land on the wrong
   sibling); no live module's latest version names rs746071566, the one rsID upstream names. Review round 1 (RM775 to RM790; RM783's re-derive is for tables an earlier 0.16 build wrote, which no published module has; RM779's negative zero touches the new tables only; their consumers' preview is 656570783). RM776: eight CSV names are
-  the format's now and a private file under one is refused; production's store holds none (362 versions listed 2026-12-30), the polygon's was not
-  looked at. RM784: join haplotypes to `sv_extents.parquet` by place and allele, never `variant_key` (nothing here joins them). RM761's stats fix (a module with neither variants nor a gene table publishes every ClinVar
+  the format's now and a private file under one is refused; production's store holds none (362 versions listed 2026-12-30), the polygon's none
+  either (the lead, 656643546). RM784: join haplotypes to `sv_extents.parquet` by place and allele, never `variant_key` (nothing here joins them). RM761's stats fix (a module with neither variants nor a gene table publishes every ClinVar
   tier at 0, not `{}`; read, nothing to build: `?clin_sig=` needs a count above 0 and no drift probe reads the tiers); RM653 part 3 (`auc` and an optional `phenotype` in `score_references.csv`; our upload
   keeps the file by name, nothing here reads its rows; its two error codes pass through `errors_summary`) and RM774, our S290 (one level
   of archive searched, 200 files and two 60 s PDF clocks per article, same byte allowance and arguments; recorded answers wait for
