@@ -53,7 +53,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   witness snapshots and recompile; a unique positional fill can turn ambiguous, `unplaced_mirrored_genotype`), so 0.46 has a possible
   sweep reason, to count at the cut. RM731 merged: `withheld_rsids` and `partially_withheld_rsids`, keyed by
   `enrich.outcome.VALID_SPECIES_WITHHELD_REASONS` (eight causes). RM660 (long class tables) touches nothing we call. Lead and pm told.
-- **Upstream 0.16 read to `89b727aa` (2026-12-30)**: RM761's stats fix (a module with neither variants nor a gene table publishes every ClinVar
+- **Upstream 0.16 read to `e4bd1d75` (2026-12-30)**: review round 1 (RM776 to RM790; their consumers' preview is 656570783). RM776: eight CSV names are
+  the format's now and a private file under one is refused; production's store holds none (362 versions listed 2026-12-30), the polygon's was not
+  looked at. RM784: join haplotypes to `sv_extents.parquet` by place and allele, never `variant_key` (nothing here joins them). RM761's stats fix (a module with neither variants nor a gene table publishes every ClinVar
   tier at 0, not `{}`; read, nothing to build: `?clin_sig=` needs a count above 0 and no drift probe reads the tiers); RM653 part 3 (`auc` and an optional `phenotype` in `score_references.csv`; our upload
   keeps the file by name, nothing here reads its rows; its two error codes pass through `errors_summary`) and RM774, our S290 (one level
   of archive searched, 200 files and two 60 s PDF clocks per article, same byte allowance and arguments; recorded answers wait for
