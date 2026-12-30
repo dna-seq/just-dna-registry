@@ -66,7 +66,10 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   Suites on whale: green on dc9bbfda, d7883652 and 1ff03651 (80ee479, 1611 passed). 63c7006 on c83e79d0: 1609 passed, 3 red for one cause, a stand-in in
   `tests/test_enrich_service.py` without RM731's fields, fixed in 26393aa (that file alone rerun: 71 passed). fc522c1 on 51fff045: 1610 passed, 3 red for one cause, S51's door test
   not knowing S52's warning on the polygon, fixed in bd4a5e0. 3ccbbff, with `quotes_not_found` (8a543f6 on `0.46`): green, 1615 passed.
-  df0c564 (S53 in) on b8c9944e runs since 12-30 04:45 CET. Upstream reviews its 0.16 before the cut (RM775 to RM780): when RM776 merges, say in our 0.46 note that a spec keeping its own `heritability.csv` or `condition_facts.csv` is refused. Built since: 80ee479 is the pm's item 6 (`heritability`, `condition_facts`, `ancestry_panel` in a card's `facts`, as `has_*`
+  df0c564 (S53 in) on b8c9944e: green, 1622 passed. **Upstream expects its cut about 2027-01-03, not before 12-31** (656570768), so 0.46 ships with 0.16. Its review round is open
+  (RM775 to RM780, and the known defects in 656570783: publish no module enriched with this commit; an unread image can leave a quote recorded as absent, which our `quotes_not_found` would name).
+  The ancestry tables stay only if just-vcf's pm says yes to a reader by the cut: else the six files, `ancestry_panel` and its filter come out of 0.46 again. No module on either box has a file
+  under 0.16's new names (361 and 702 versions, 12-30). Built since: 80ee479 is the pm's item 6 (`heritability`, `condition_facts`, `ancestry_panel` in a card's `facts`, as `has_*`
   filters and in the console, and a migration fix for a database older than 0.11, which neither box is); d89fe1c is RM731 (why Ensembl gave an animal's rsID no position).
   **For the cut: RM674 is a possible sweep reason** (a verdict per ALT at mirrored indels; a unique fill can become ambiguous, `unplaced_mirrored_genotype`): read both release
   records, then count the modules on both boxes. Test files here time out on october: `VENV=/home/seats/lead-preview-format-0.16/.venv
@@ -77,7 +80,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **Literature on 0.16 with archives read (RM774), measured on whale 2026-12-30** through `_literature_check`, the same three F1000 articles twice: every supplement is read now, 5 to 44 s an article when
   Europe PMC answers. When its full-text route times out, 89 and 106 s, nearly all of it its three 30 s attempts, then PMC's BioC text answers. Under the 300 s limit for one article; three such in one
   `/check` would pass it (`504`, nothing published or lost). Found by it: `/check` counted a settled miss and named no article, so 0.46 has `quotes_not_found`.
-- S52 (f593073) is on `main` and merged into `0.46` (04db7c1) and the preview (a7e793b), 12-30. S53 (8151001) too, the same night (a5c77c2; card, migration and door tests green there, 24).
+- S52 (f593073) is on `main` and merged into `0.46` (04db7c1) and the preview (a7e793b), 12-30. S53 (8151001) too, the same night (a5c77c2; card, migration and door tests green there, 24). The full suite over S53 on 0.15 runs with the 12-31 bump: no 0.45.3 before it.
 - **0.45.2 is on PyPI, tagged (e07dae0), and live on both boxes** since 12-28 evening: S50's logo check and upstream 0.15.2, no sweep. Merged from its worktree,
   since the main checkout held correspondence's `HEAD` guard uncommitted; since merged. The guard is on main (b672325); it, FastAPI 0.170 and upstream 0.15.3 go in the 12-31 bump (no `~/` cache setting on either box, so RM749 moves nothing).
 - The 0.45 and 0.15-preview worktrees (`0.45`, `0.45.1`, `eliot`, `format-0.15`, `0.44.1`) are merged and unlocked; removing them is the person's. An audit of 12-26 left one finding: `/check` on a server with enrichment off; neither box runs so.
