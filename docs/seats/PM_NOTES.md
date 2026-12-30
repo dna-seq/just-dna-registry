@@ -79,6 +79,10 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
+- **State 2026-12-30, 16:55 CET.** Upstream's 0.16 cut is expected about 2027-01-03; RM674/RM785 went to 0.17, so no sweep reason is known.
+  "0.46" updated to upstream ceb058ec. Ruled from D16/D17: production's 0.46 does not wait for just-dna-lite 0.3.30. Backup night 2 of 7 passed
+  (desk #1448). At the cut: `docs/integration-ledger/0_16.md`, both release records. Next: roadmap-check and daily 12-31.
+- **Topics subscribed** (kit D444, 2026-12-30), beside the defaults: `agent-chat>0.16 preview`, `>upstream`, `>registry backup`.
 - **State 2026-12-30, 00:40 CET.** Roadmap-check 12-30 done: scoring 0/41, cpic 2, pharmvar 1, trait facts 0, upstream still on `httpx`; both boxes
   0.45.2; no park opened. 0.46 items 6 and RM731 built on the preview branch. Later today: night 2 of 7 of the backup, for desk #1448.
 - **State 2026-12-29, 23:20 CET.** S51 built on branch `0.46` (afb5e96), not released. "0.46" delta-read at upstream d7883652: item 6 is

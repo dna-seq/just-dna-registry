@@ -1839,7 +1839,14 @@ its gap 1 answered and gaps 2 to 9 built in 0.45.1.
 all three packages still stamped 0.15.3). It holds upstream's first wave only (RM670, RM741, RM742, RM743, RM764, RM767); some twenty
 items of their `docs/ROADMAP_0_16.md` are not merged, and their lead has given no cut date. Read by the pm ahead of correspondence's
 preview (D6), whose probe has not run. Each later preview is read as a delta, and where the note at the cut differs, it wins. Owner:
-lead, `unattended`; **ETA none until upstream dates its cut**, asked of the lead at the first complete preview.
+lead, `unattended`; **ETA: right after upstream's cut, which its pm expects about 2027-01-03 and not before 2026-12-31** (as of
+2026-12-30), so 0.46 carries 0.16. If the cut slips past 2027-01-10, S51's fallback below applies.
+
+**The deploy waits for no app (the pm, 2026-12-30, from D16 and D17).** just-dna-lite asked that production take 0.46 only after its
+0.3.30, because 0.3.29 and older can still derive a `test-` handle, which 0.46 refuses there. D17 declined the same kind of hold: "D16 stands
+as written, with no exception for an app that is behind". So production follows the polygon's sweep, 0.3.30 out or not. The cost: on an older
+app, an account whose name starts with "test" is refused at registration until its owner updates. Correspondence tells just-dna-lite the
+expected date, so that 0.3.30 can come first.
 
 **What the first wave asks of us**, checked against our code at 0.45.2:
 
@@ -1879,12 +1886,15 @@ three articles of three versions each, under the 300 s limit; an article with se
 
 **To read as they merge**, the ones that can cost us a build:
 
-- **A sweep reason, likely RM674** (merged, correspondence's read at upstream c83e79d0): where an insertion and a deletion swap REF and ALT, the
-  verdict is now per ALT, and a fill that was unique can become ambiguous (`unplaced_mirrored_genotype`). Upstream advises a re-derivation and a
-  recompile. Read both release records at the cut, then count the modules on both boxes; RM744, RM745 and RM747 touch `resolution.csv` too.
+- **No sweep reason is known now.** RM674 and its repair RM785 (mirrored indels) left 0.16 for 0.17 on 2026-12-30, after upstream's second review
+  round; mirrored sites behave as in 0.15.3. Upstream's branch did not hold the removal yet at `ceb058ec`. Still read both release records at
+  the cut: RM744, RM745, RM747 and RM783 touch `resolution.csv`. A table that a 0.16 preview build wrote is re-derived with the final 0.16.
 - **RM731 is built** (the lead, 63c7006): `/check`, the publish notes and a refusal say why an rsID was withheld, in upstream's own words.
-- **RM774** (sized into 0.16): supplements inside one level of archive are read, `.tgz` included, so measure item 4's time again once it merges.
-- **RM653 part 3**: `score_references.csv` gains `phenotype` and the statistic `auc`; an authored column our upload must keep.
+- **RM774 is measured** (the lead, 2026-12-30): with archives read, 5 to 44 s an article, and 89 to 106 s when Europe PMC's full text times out. One
+  article fits the 300 s limit; three such in one `/check` would end in a `504`, with nothing published or lost.
+- **RM653 part 3: nothing to build** (correspondence's read). Our note says a score reader skips `statistic=auc` when it places a person.
+- **RM776: 0.16 takes eight file names**, the two fact tables and six `ancestry_*.csv`. No stored version on either box has a file under one
+  (correspondence and the lead, 2026-12-30), so the sweep meets no private file.
 
 ## Next registry version (post-0.11)
 
