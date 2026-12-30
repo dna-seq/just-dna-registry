@@ -2262,7 +2262,7 @@ condition is ETA none and asked of its owner.
   with neither (changes what a v1 request returns). Whichever: the reply names the compare it applied per key column,
   so a short answer can be told from an absent one. Meanwhile the reporter's 0.9 client reads Hugging Face for those
   columns (`hub` route); nothing waits on it. Sizing: **minor**. Severity: low.
-- **A range read on the `ensembl` lane: its records in a GRCh38 window** (proposed by S37, just-module-creator's
+- ✅ **A range read on the `ensembl` lane: its records in a GRCh38 window** (**shipped in 0.39.0**, marked 2026-12-30; proposed by S37, just-module-creator's
   liaison for its lead's RM148, 2026-11-29; **placed by the pm 2026-11-30: in the registry release that floors
   upstream at 0.12**, since it reads only through upstream's reader, and upstream answered S168 as their RM489, the
   reader `variants_in_region(reference, chrom, start, end, *, limit)` beside `resolver.lookup_loci`, placed in their
