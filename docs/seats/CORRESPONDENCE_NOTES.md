@@ -57,6 +57,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   keeps the file by name, nothing here reads its rows; its two error codes pass through `errors_summary`) and RM774, our S290 (one level
   of archive searched, 200 files and two 60 s PDF clocks per article, same byte allowance and arguments; recorded answers wait for
   `literature --rederive`). The literature time is the lead's to measure again. Every item of ROADMAP's "To read as they merge" is merged.
+- **genie's just-dna-lite answered the 0.46 draft (2026-12-30, 656505450)**: item 1 (no `test-` handle on production) is met on their main
+  (`0efbecd2`), out with just-dna-lite 0.3.30; 0.3.29 and older can still derive such a handle, so they ask that production move to 0.46
+  after 0.3.30 is out. Item 2 breaks nothing they see. Lead told; check PyPI/their release for 0.3.30 before production moves.
 - **D3, D5, D6 (2026-12-21)**: the person confirmed in this session ("confirm (the duty changes)"); priming `0e7a0f3`.
   This seat watches upstream's next-minor branch for its draft `INTEGRATION_0_<n>.md`, says in `#just-dna-registry>roadmap`
   when it is ready and when it grows, runs the preview probe, and hands the pm the note at a named commit with what
