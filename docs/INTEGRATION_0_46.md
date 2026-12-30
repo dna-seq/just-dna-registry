@@ -23,8 +23,7 @@ the REST API or `RegistryClient`.
 
 - **[0.16] Do not send a `resolution.csv` written by enricher 0.16 to a server on 0.45**: its verdicts name the alleles they judged (upstream RM747), which
   a 0.15 compiler cannot read, so a strict publish may refuse the module. If you edit `alts` afterwards, run `just-dna-enricher enrich --rederive` again.
-- **[0.16] Look again at a ClinPGx draft that holds rs746071566** or another insertion and deletion that swap `ref` and `alts` (upstream RM674): a new draft leaves such
-  carriers out, and never removes a row you hold. State `chrom`, `start` and `ref` on yours.
+- **[0.16] If you enriched a spec with a preview build of 0.16**, run `just-dna-enricher enrich --rederive` with the released one before you publish it.
 - **[0.16] If you match a score's reference statistics by ancestry**, accept `multi` in `score_references.csv` and its parquets (upstream RM732): a pooled
   cohort. Match it to no single ancestry.
 - **[0.16] If you place a person on a score's distribution**, skip the rows of `score_references.csv` whose `statistic` is `auc` (upstream RM653): that is how well
