@@ -64,8 +64,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   contradicting species (RM742), the note's **[0.16]** half. On `0.46` itself since S51: `revalidate --check-pmids` reads `meta.csv` and the other citing non-kinds (0dcc126).
   0.46 ships without 0.16 if need be, so **our own work goes on `0.46` and is merged into the preview branch, never the other way**. The pins stay at 0.15 until PyPI has 0.16.
   Suites on whale: green on dc9bbfda, d7883652 and 1ff03651 (80ee479, 1611 passed). 63c7006 on c83e79d0: 1609 passed, 3 red for one cause, a stand-in in
-  `tests/test_enrich_service.py` without RM731's fields, fixed in 26393aa (that file alone rerun: 71 passed). The full suite of fc522c1 on 51fff045 runs on whale since 12-30 03:16 CET
-  (`~/lead-preview-format-0.16-fc522c1-on-51fff045.log`). Built since: 80ee479 is the pm's item 6 (`heritability`, `condition_facts`, `ancestry_panel` in a card's `facts`, as `has_*`
+  `tests/test_enrich_service.py` without RM731's fields, fixed in 26393aa (that file alone rerun: 71 passed). fc522c1 on 51fff045: 1610 passed, 3 red for one cause, S51's door test
+  not knowing S52's warning on the polygon, fixed in bd4a5e0. The next one, with `quotes_not_found` (8a543f6 on `0.46`), runs since 12-30 about 04:15 CET. Built since: 80ee479 is the pm's item 6 (`heritability`, `condition_facts`, `ancestry_panel` in a card's `facts`, as `has_*`
   filters and in the console, and a migration fix for a database older than 0.11, which neither box is); d89fe1c is RM731 (why Ensembl gave an animal's rsID no position).
   **For the cut: RM674 is a possible sweep reason** (a verdict per ALT at mirrored indels; a unique fill can become ambiguous, `unplaced_mirrored_genotype`): read both release
   records, then count the modules on both boxes. Test files here time out on october: `VENV=/home/seats/lead-preview-format-0.16/.venv
@@ -73,8 +73,9 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_enricher.enrich.outcome:VALID_SPECIES_WITHHELD_REASONS` .
 - **Production moves to 0.46 only after just-dna-lite 0.3.30 is out** (their correspondence, 656505450): 0.3.29 and older can still derive a `test-` handle, which 0.46 refuses there.
   The polygon does not wait. Correspondence says when 0.3.30 is out.
-- **Literature on 0.16, measured 2026-12-29** through `_literature_check`: three F1000 articles of three versions each took 14, 26 and 18 s, under the 300 s limit. Their supplements are all `.tgz`, which
-  upstream skipped (`unsupported type`) until RM774: measure again on 51fff045, on whale, once the suite there is over.
+- **Literature on 0.16 with archives read (RM774), measured on whale 2026-12-30** through `_literature_check`, the same three F1000 articles twice: every supplement is read now, 5 to 44 s an article when
+  Europe PMC answers. When its full-text route times out, 89 and 106 s, nearly all of it its three 30 s attempts, then PMC's BioC text answers. Under the 300 s limit for one article; three such in one
+  `/check` would pass it (`504`, nothing published or lost). Found by it: `/check` counted a settled miss and named no article, so 0.46 has `quotes_not_found`.
 - S52 (f593073) is on `main` and merged into `0.46` (04db7c1) and the preview (a7e793b), 12-30. **S53 is next from correspondence, also for 0.45.3** (branch `s53`: a patch to an older line, or a yank of the
   newest, leaves the card on the wrong version; it changes `upsert_module`, `recompute_latest` and the boot): merge the same way when it lands, our migration sits beside it.
 - **0.45.2 is on PyPI, tagged (e07dae0), and live on both boxes** since 12-28 evening: S50's logo check and upstream 0.15.2, no sweep. Merged from its worktree,
