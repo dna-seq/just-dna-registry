@@ -15,7 +15,7 @@ from just_dna_format.manifest import ModuleManifest
 
 from just_dna_registry.db.counts import Counts
 from just_dna_registry.db.facets import version_facets
-from just_dna_registry.db.schema import connect
+from just_dna_registry.db.schema import connect, describe_latest
 from just_dna_registry.permissions import higher_role
 from just_dna_registry.version import HUMAN
 
@@ -1068,16 +1068,14 @@ class Repository:
     def upsert_module(
         self, manifest: ModuleManifest, updated_at: str, readme: str | None = None
     ) -> int:
-        """Insert or update the module-level row from a manifest. Returns module id.
+        """Insert the module-level row from a manifest, or stamp an existing one. Returns module id.
 
         `readme` is passed in rather than read off the manifest because the manifest has no field
         for it — the logo does (`manifest.logo`), a readme does not, which is the upstream half of
         S5. Until it gains one, the prose reaches the projection through this argument.
 
-        **`None` means "leave whatever is there", not "clear it".** That is the difference between a
-        re-ingest preserving a module's readme and silently blanking every card, and it matters
-        because the caller that would pass `None` is the one that does not know about readmes — a
-        future reindex walking manifests. `""` still clears, so clearing stays possible on purpose.
+        It is written for a module's first version only; a later one's goes through `set_module_readme` when
+        that version is the latest (`ingest_manifest`).
         """
         ident = manifest.identity
         disp = manifest.display
@@ -1102,24 +1100,23 @@ class Repository:
                 raise NamespaceReserved(ident.namespace, self.resolve_namespace(ident.namespace))
             self.conn.commit()
             return int(cur.lastrowid)
-        readme_sql, readme_params = ("", []) if readme is None else ("readme=?, ", [readme])
-        self.conn.execute(
-            "UPDATE modules SET title=?, description=?, icon=?, color=?, genome_build=?, "
-            f"license=?, owner=?, {readme_sql}updated_at=? WHERE id=?",
-            (
-                disp.title, disp.description, disp.icon, disp.color, manifest.genome_build,
-                manifest.license, manifest.owner, *readme_params, updated_at, existing["id"],
-            ),
-        )
+        # The card's other fields describe `latest_version`, which this version may not become: `recompute_latest`
+        # writes them, and `ingest_manifest` the readme, once both rows are there.
+        self.conn.execute("UPDATE modules SET updated_at=? WHERE id=?", (updated_at, existing["id"]))
         self.conn.commit()
         return int(existing["id"])
+
+    def is_latest(self, namespace: str, name: str, version: str) -> bool:
+        """Whether `version` is the one the module's card describes; any is, while every version is yanked."""
+        row = self.get_module_row(namespace, name)
+        return row is not None and row["latest_version"] in (None, version)
 
     def set_module_readme(self, namespace: str, name: str, readme: str) -> bool:
         """Replace a module's readme prose. False when the module does not exist.
 
         Module-level rather than per-version, matching the column and the card it feeds: the readme
         answers "what is this module and what is it not", which is not a question each version
-        re-answers. A republish carries the latest spec's readme forward, exactly as `title` does.
+        re-answers. The caller asks first whether the version it came from is the latest one (S53).
         """
         cur = self.conn.execute(
             "UPDATE modules SET readme=? WHERE namespace=? AND name=?", (readme, namespace, name)
@@ -1278,12 +1275,13 @@ class Repository:
             self.conn.execute("UPDATE versions SET claims_projector = NULL WHERE id = ?", (stale_id,))
 
     def recompute_latest(self, module_id: int) -> None:
-        """Set `modules.latest_version` to the highest non-yanked SemVer, or NULL if none."""
+        """Set `modules.latest_version` to the highest non-yanked SemVer, or NULL if none, and the card with it."""
         rows = self.get_versions(module_id, include_yanked=False)
         value = latest_version([r["version"] for r in rows]) if rows else None
         self.conn.execute(
             "UPDATE modules SET latest_version = ? WHERE id = ?", (value, module_id)
         )
+        describe_latest(self.conn, module_id)
         self.conn.commit()
 
     def set_yanked(self, namespace: str, name: str, version: str, yanked: bool) -> bool:

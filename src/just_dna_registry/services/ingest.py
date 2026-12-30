@@ -35,9 +35,9 @@ def ingest_manifest(
     Returns the new version id. Assumes immutability was already checked upstream. `published_by`
     is the authoring account (RBAC own-scoping + author funding); None for seeds/legacy imports.
 
-    `readme` is the spec's `README.md` text, threaded through because the manifest has no field to
-    carry it (S5). `None` leaves any existing readme alone rather than clearing it — see
-    `Repository.upsert_module`. `store_commit` is what storing the version's files returned.
+    `readme` is the spec's `README.md` text, threaded through because the manifest carries its hash and
+    not the text (S5). `None` leaves any existing readme alone rather than clearing it, and so does a
+    version that does not become the latest: the card describes that one (S53). `store_commit` is what storing the version's files returned.
     `own_checks` says which check records this server's run wrote; `None` is *not recorded*.
     `drafted_from` is what its licensing ledger said (`services/drafted.py`); `None` is *not projected*.
     """
@@ -49,4 +49,7 @@ def ingest_manifest(
         drafted_from=drafted_from.model_dump_json() if drafted_from is not None else None,
     )
     repo.recompute_latest(module_id)
+    identity = manifest.identity
+    if readme is not None and repo.is_latest(identity.namespace, identity.name, identity.version):
+        repo.set_module_readme(identity.namespace, identity.name, readme)
     return version_id
