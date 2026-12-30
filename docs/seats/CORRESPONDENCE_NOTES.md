@@ -53,7 +53,7 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   witness snapshots and recompile; a unique positional fill can turn ambiguous, `unplaced_mirrored_genotype`), so 0.46 has a possible
   sweep reason, to count at the cut. RM731 merged: `withheld_rsids` and `partially_withheld_rsids`, keyed by
   `enrich.outcome.VALID_SPECIES_WITHHELD_REASONS` (eight causes). RM660 (long class tables) touches nothing we call. Lead and pm told.
-- **Upstream 0.16 read to `51fff045` (2026-12-30)**: RM653 part 3 (`auc` and an optional `phenotype` in `score_references.csv`; our upload
+- **Upstream 0.16 read to `fc707177` (2026-12-30)**: RM653 part 3 (`auc` and an optional `phenotype` in `score_references.csv`; our upload
   keeps the file by name, nothing here reads its rows; its two error codes pass through `errors_summary`) and RM774, our S290 (one level
   of archive searched, 200 files and two 60 s PDF clocks per article, same byte allowance and arguments; recorded answers wait for
   `literature --rederive`). The literature time is the lead's to measure again. Every item of ROADMAP's "To read as they merge" is merged.
