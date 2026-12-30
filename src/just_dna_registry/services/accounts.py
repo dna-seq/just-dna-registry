@@ -18,7 +18,7 @@ from just_dna_registry.services.ingest import now_iso
 from just_dna_registry.services.namespaces import NamespaceRenameRefused, rename_namespace
 from just_dna_registry.storage.base import StorageBackend, version_key
 from just_dna_registry.stored_manifest import amend_manifest, manifest_file
-from just_dna_registry.testdata import accepted_anyway, override_hint, test_data_refusal
+from just_dna_registry.testdata import accepted_anyway, override_hint, purge_reaches, test_data_refusal
 
 logger = logging.getLogger("registry.auth")
 
@@ -127,6 +127,8 @@ def rename_account(
         if not allow_test_data:
             raise RenameRefused("test_data_on_prod", f"{refusal} {override_hint()}")
         warnings.append(accepted_anyway(refusal))
+    if (reached := purge_reaches("account", current, new, settings)) is not None:
+        warnings.append(reached)
 
     held = repo.aliases_of(account_id)
     renaming = new != current

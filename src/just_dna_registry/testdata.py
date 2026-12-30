@@ -30,6 +30,22 @@ def is_test_module_name(name: str, settings: Settings) -> bool:
 OVERRIDE_PARAM: str = "allow_test_data"
 
 
+def purge_reaches(what: str, current: str, new: str, settings: Settings) -> str | None:
+    """The warning for a rename that puts a name under the purge's prefix on a test instance (S52).
+
+    `test_data_refusal` is silent there, because a `test-` name is what the box is for, and through 0.45.2 the
+    sentence about the purge went silent with it, on the instance where the purge is the routine. Never a
+    refusal. `None` for a name already under the prefix: the rename changes nothing about it.
+    """
+    if not settings.is_test_instance or is_test_namespace(current, settings) or not is_test_namespace(new, settings):
+        return None
+    goes = {
+        "account": "the account, with its keys and its memberships; modules in a namespace of its own without the prefix are listed, and kept by default",
+        "namespace": "the namespace, with every module in it",
+    }[what]
+    return f"{new!r} starts with {settings.test_data_prefix!r}, so `registry purge-test-data` would now delete {goes}"
+
+
 def override_hint() -> str:
     """How to proceed anyway, appended to every refusal so the dead end is navigable."""
     return (

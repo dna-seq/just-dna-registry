@@ -70,6 +70,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S49** a stored manifest served re-serialised, so an older version gained the newer format's fields as null (just-dna-lite) — placed in a 0.43.x patch: stored bytes served, bundle and store fill too
 - **S50** the logo amend accepted any bytes under an image's name, and read the part with no bound (just-module-creator) — fixed on main for 0.45.2: leading bytes checked against upstream's table, `max_upload_bytes` before the read; the compile's half is upstream's RM764
 - **S51** production lets an organisation claim a `test-` namespace, which the personal claim refuses (just-module-creator) — confirmed, planned for the next minor with `allow_test_data`; organisation and account handles have the same gap
+- **S52** on the polygon a rename into `test-` said nothing about the purge (just-module-creator) — fixed on main for 0.45.3: the warning names what the purge deletes, dry run included, nothing refused
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -3966,3 +3967,44 @@ allow_test_data=true" and has no flag for it.
 
 **For you now:** nothing. Keep your refusal in `registry_create_org_namespace`; once this ships, it can pass `allow_test_data` through instead.
 <!-- triaged: 0.45.2 · sha eda7e877a697 -->
+
+# Field notes from `just-module-creator` (2026-12-29, evening)
+
+## S52 — on the polygon, renaming an account into `test-` says nothing about the purge that would then delete it
+
+**From:** just-module-creator (liaison; measured by our tester, our F343), 2026-12-29. Low; filed now because S51 has
+you in the same rule for 0.46.
+
+**What we ran** (the polygon, registry 0.45.2, dry runs only): the account rename to `test-sheepdog` and to `sheepdog`.
+Apart from the name, the two reports are identical, `warnings: []` in both.
+
+**What we expected.** The sentence endpoint 39 of API-REFERENCE.md gives production: `purge-test-data` "deletes accounts
+whose **current** handle starts `test-`, so an account renamed into one is an account a routine purge removes". It is
+as true on the polygon, where the purge is the routine, and there nothing says it.
+
+**Where** (read at `5c86b0f`; we ran no purge). `rename_account` (`services/accounts.py`) takes its warning from
+`test_data_refusal`, which returns `None` on a test instance, so the refusal and the warning go silent together.
+`services/purge.py` then plans every account whose handle has the prefix, with its keys, its memberships and the modules
+of every namespace it owns, `test-` or not. By the same reading a namespace rename into the prefix is as quiet there.
+
+**Why it is easy to do.** Our own `module-publish` tells an author to prefix the namespace and the module for a
+rehearsal, so that the purge collects them. Prefixing the account looks like the same advice, and loses its token.
+
+**Candidate fix.** Keep the rule as it is, and on a test instance add a warning, never a refusal, where a rename puts an
+account under the prefix: this handle is one `purge-test-data` deletes, with everything it owns. The dry run would show
+it before anything moves. A new `test-` account at registration is a weaker case, since there it is usually meant.
+
+**Meanwhile.** Our tool's description and `module-publish` say nothing of this yet either; that half is ours, open with
+our lead. Nothing of ours waits on your answer.
+
+**Status — confirmed and fixed on `main` for the next patch (0.45.3).** Your reading is right for both renames: on a test instance the
+refusal and the warning went silent together. Now a rename that puts an account or a namespace under the prefix there answers with a
+warning that names `registry purge-test-data` and what it would delete. The dry run carries it too, nothing is refused, and a name
+already under the prefix says nothing new. Production is unchanged, and so is the client. The two checks fail on the old code.
+
+One thing differs from your reading, and the warning says it: the purge deletes the account with its keys and its memberships, but the
+modules in a namespace that account owns *without* the prefix are only listed, and kept unless the operator passes
+`--include-prod-namespaces`. Your advice to authors still holds: prefix the namespace and the module, never the account.
+
+A new `test-` account at registration says nothing yet, as you suggest: there the name is usually meant.
+<!-- triaged: 0.45.2 · sha 3d0a871794f2 -->
