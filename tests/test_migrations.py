@@ -7,7 +7,12 @@ from just_dna_registry.db.schema import _V011_COLUMNS, _V017_COLUMNS, connect, i
 
 # A minimal pre-0.5.0 `versions` table — no `needs_upgrade` column.
 _OLD_SCHEMA = """
-CREATE TABLE modules (id INTEGER PRIMARY KEY, namespace TEXT, name TEXT);
+CREATE TABLE modules (
+    id INTEGER PRIMARY KEY, namespace TEXT NOT NULL, name TEXT NOT NULL, title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '', icon TEXT NOT NULL DEFAULT 'database', color TEXT NOT NULL DEFAULT '#6435c9',
+    genome_build TEXT NOT NULL DEFAULT 'GRCh38', license TEXT, owner TEXT, readme TEXT NOT NULL DEFAULT '',
+    latest_version TEXT, downloads INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE versions (
     id INTEGER PRIMARY KEY,
     module_id INTEGER NOT NULL,

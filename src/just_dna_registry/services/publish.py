@@ -1244,7 +1244,9 @@ def amend_readme(
         },
     )
     repo.set_version_manifest(namespace, name, version, changed, store_commit=commit)
-    repo.set_module_readme(namespace, name, text)
+    # An older version's prose is its own: the card keeps the latest one's (S53).
+    if repo.is_latest(namespace, name, version):
+        repo.set_module_readme(namespace, name, text)
     return text
 
 

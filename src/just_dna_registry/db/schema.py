@@ -254,6 +254,10 @@ def init_db(conn: sqlite3.Connection) -> None:
     """Create tables if they do not exist, then run lightweight column migrations."""
     conn.executescript(SCHEMA)
     _migrate(conn)
+    # Cards a release before 0.45.3 left describing another version than their latest (S53).
+    corrected = describe_latest(conn)
+    if corrected:
+        logger.warning("%d module card(s) described another version than their latest one; corrected", corrected)
     conn.commit()
 
 
@@ -513,6 +517,34 @@ def _migrate_0_28_clin_sig(conn: sqlite3.Connection) -> None:
             "INSERT INTO version_clin_sig(version_id, tier, variants) VALUES (?, ?, ?)",
             [(row["id"], tier, n) for tier, n in clin_sig_rows(row["manifest_json"])],
         )
+
+
+def describe_latest(conn: sqlite3.Connection, module_id: int | None = None) -> int:
+    """Write each module card's manifest fields from the manifest of its `latest_version`; returns the cards changed.
+
+    The one place they are written after a module's first publish (S53): a card taken from whichever version was
+    published last showed a patch to an older line, its licence included, beside the current version's number. The
+    readme is not here, because its text is in no manifest. A module with no version left to describe keeps its card.
+    """
+    display = "json_extract(v.manifest_json, '$.display.{0}')"
+    fields = {
+        "title": f"COALESCE({display.format('title')}, modules.title)",
+        "description": f"COALESCE({display.format('description')}, '')",
+        "icon": f"COALESCE({display.format('icon')}, modules.icon)",
+        "color": f"COALESCE({display.format('color')}, modules.color)",
+        "genome_build": "COALESCE(json_extract(v.manifest_json, '$.genome_build'), modules.genome_build)",
+        "license": "json_extract(v.manifest_json, '$.license')",
+        "owner": "json_extract(v.manifest_json, '$.owner')",
+    }
+    columns = ", ".join(fields)
+    latest = (f"(SELECT {', '.join(fields.values())} FROM versions v "
+              "WHERE v.module_id = modules.id AND v.version = modules.latest_version)")
+    return conn.execute(
+        f"UPDATE modules SET ({columns}) = {latest} "
+        "WHERE EXISTS (SELECT 1 FROM versions v WHERE v.module_id = modules.id AND v.version = modules.latest_version) "
+        f"AND (?1 IS NULL OR id = ?1) AND ({columns}) IS NOT {latest}",
+        (module_id,),
+    ).rowcount
 
 
 def _migrate_0_44_species(conn: sqlite3.Connection, ver_cols: set[str]) -> None:
