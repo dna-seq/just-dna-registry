@@ -69,6 +69,8 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **genie's just-dna-lite answered the 0.46 draft (2026-12-30, 656505450)**: item 1 (no `test-` handle on production) is met on their main
   (`0efbecd2`), out with just-dna-lite 0.3.30; 0.3.29 and older can still derive such a handle, so they ask that production move to 0.46
   after 0.3.30 is out. Item 2 breaks nothing they see. Lead told; check PyPI/their release for 0.3.30 before production moves.
+  **Overruled 2026-12-30 by the pm from D16/D17 (656858403): production does not wait for 0.3.30.** Both just-dna-lite seats told the expected
+  dates and asked for 0.3.30's ETA; pass it to the lead and pm.
 - **D3, D5, D6 (2026-12-21)**: the person confirmed in this session ("confirm (the duty changes)"); priming `0e7a0f3`.
   This seat watches upstream's next-minor branch for its draft `INTEGRATION_0_<n>.md`, says in `#just-dna-registry>roadmap`
   when it is ready and when it grows, runs the preview probe, and hands the pm the note at a named commit with what
