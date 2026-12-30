@@ -15,6 +15,12 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `sort=popular` on a module's card and the listing.
 - **Renaming an account or a namespace into `test-` on a test instance says what the purge would then delete** (S52, just-module-creator).
   `warnings` was empty there, where production already said it. A dry run shows it too, and nothing is refused.
+- **A module's card describes its latest version, whichever was published last** (S53, just-module-creator). A patch to an older line
+  rewrote the card's `title`, `description`, `icon`, `color`, `genome_build`, `license`, `owner` and `readme` while `latest_version`
+  stayed, so a listing, and `?license=` with it, gave the current version another version's licence. All but the readme now follow
+  `latest_version` through a publish, a yank, an unyank and a delete, and a start corrects the cards already wrong. The readme
+  changes with a publish or an amend of the latest version only; after a yank or a delete of it, amend the readme of the version the
+  card now shows. Production had no such card on 2026-12-30 (41 read); the polygon had two, both the reporter's probes.
 
 ## [0.45.2] — 2026-12-28
 
