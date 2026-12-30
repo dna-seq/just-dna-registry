@@ -59,17 +59,17 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   Keep or delete the disk copy is desk #1448 (the pm's). **A storage change on a box is told to the backup's owner first.**
 - **0.46 is open on branch `0.46`** (worktree `.worktrees/0.46`, locked): S51 is built (the `test-` rule at every door that creates a name), `docs/INTEGRATION_0_46.md` is a draft. It waits for
   upstream's 0.16 cut date until 2027-01-10; with none by then it ships alone and 0.16 becomes 0.47 (the pm's sizing). When adopting: ROADMAP's 0.46 items 1 to 4, the pm's two checks (`/drafts` path, literature time).
-- **The 0.16 preview is on branch `format-0.16-adoption`** (off `0.46`, worktree `.worktrees/format-0.16`, locked, own environment, upstream b8c9944e, pushed at df0c564,
+- **The 0.16 preview is on branch `format-0.16-adoption`** (off `0.46`, worktree `.worktrees/format-0.16`, locked, own environment, upstream 6513ab5a, 12-30 07:55 CET,
   2026-12-30). Built: the eight new authored tables (publish, sweep, download), `IMAGE_MAGIC`, `definitions` on CPIC drafts (RM755), a path-free `/drafts` refusal for a
   contradicting species (RM742), the note's **[0.16]** half. On `0.46` itself since S51: `revalidate --check-pmids` reads `meta.csv` and the other citing non-kinds (0dcc126).
   0.46 ships without 0.16 if need be, so **our own work goes on `0.46` and is merged into the preview branch, never the other way**. The pins stay at 0.15 until PyPI has 0.16.
   Suites on whale: green on dc9bbfda, d7883652 and 1ff03651 (80ee479, 1611 passed). 63c7006 on c83e79d0: 1609 passed, 3 red for one cause, a stand-in in
   `tests/test_enrich_service.py` without RM731's fields, fixed in 26393aa (that file alone rerun: 71 passed). fc522c1 on 51fff045: 1610 passed, 3 red for one cause, S51's door test
   not knowing S52's warning on the polygon, fixed in bd4a5e0. 3ccbbff, with `quotes_not_found` (8a543f6 on `0.46`): green, 1615 passed.
-  df0c564 (S53 in) on b8c9944e: green, 1622 passed. **Upstream expects its cut about 2027-01-03, not before 12-31** (656570768), so 0.46 ships with 0.16. Its review round is open
-  (RM775 to RM780, and the known defects in 656570783: publish no module enriched with this commit; an unread image can leave a quote recorded as absent, which our `quotes_not_found` would name).
-  The ancestry tables stay only if just-vcf's pm says yes to a reader by the cut: else the six files, `ancestry_panel` and its filter come out of 0.46 again. No module on either box has a file
-  under 0.16's new names (361 and 702 versions, 12-30). Built since: 80ee479 is the pm's item 6 (`heritability`, `condition_facts`, `ancestry_panel` in a card's `facts`, as `has_*`
+  df0c564 (S53 in) on b8c9944e: green, 1622 passed. **Upstream expects its cut about 2027-01-03, not before 12-31** (656570768), so 0.46 ships with 0.16. Its review round 1 is
+  fixed in 6513ab5a (RM775 to RM790); publish no module enriched with an earlier 0.16 commit. **For the sweep: RM784** makes two extents of one haplotype allele a `duplicate_row_key` refusal; look for it in the rehearsal.
+  The ancestry tables stay (just-vcf's yes, 656603535). No version on either box has a file under 0.16's eight
+  new names, in the catalog or in the store (12-30; the production store by correspondence, the polygon's 12,981 files by us). Built since: 80ee479 is the pm's item 6 (`heritability`, `condition_facts`, `ancestry_panel` in a card's `facts`, as `has_*`
   filters and in the console, and a migration fix for a database older than 0.11, which neither box is); d89fe1c is RM731 (why Ensembl gave an animal's rsID no position).
   **For the cut: RM674 is a possible sweep reason** (a verdict per ALT at mirrored indels; a unique fill can become ambiguous, `unplaced_mirrored_genotype`): read both release
   records, then count the modules on both boxes. Test files here time out on october: `VENV=/home/seats/lead-preview-format-0.16/.venv
