@@ -15,6 +15,8 @@ adopts it and this page gains that half; if not, 0.46 ships without it and upstr
 - **`warnings`** on the answers of those three routes: a list, empty unless a `test-` name was accepted on production on request. An older
   server sends no such key.
 - **An older server ignores the flag** and accepts the name without a word, as it did.
+- **`enrichment.literature.quotes_not_found`** on `/check`: the citations (a PMID, or a DOI cited alone) whose text and supplementary files were all read and
+  lack an authored quote. Show it first. `fulltext_misses`, unchanged, is the open case: the text lacks the quote and a supplementary file went unsearched. An older server sends no such key.
 
 ## 3. New commands
 

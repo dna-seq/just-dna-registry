@@ -18,6 +18,10 @@ with a `test-` name and no flag is now `422 test_data_on_prod`; every other call
   for an account that already exists is never refused. `registry issue-key` (a new account) and `registry create-org` ask it too, and
   `registry-client claim-namespace` and `register` have the `--allow-test-data` their refusal tells you to use. The polygon asks nothing, as before.
 
+- **`/check?literature=true` names the article a quote is missing from**: `enrichment.literature.quotes_not_found`, in `registry-client check` and the
+  console too. A quote looked for in the text and every supplementary file, and not found, was only a count (`0 of 1`). `fulltext_misses` was
+  described as that list and is the other one: the text lacks the quote and a supplementary file went unsearched. Its values are unchanged.
+
 - **`registry revalidate --check-pmids` asks about every table that cites.** Citations in `meta.csv`, `model_organisms.csv` and
   `score_references.csv` were never put to NCBI, because upstream's loader reads the table kinds only.
 

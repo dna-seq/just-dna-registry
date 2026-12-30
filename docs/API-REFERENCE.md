@@ -514,7 +514,8 @@ names deleted or never assigned in `release`, and null, with `skipped` saying wh
 live. `live_asked` on `stale_rsids` and `rsid_warnings` is `false` when dbSNP did not answer and its history did; `replayed`
 (0.44) beside it is `true` when this registry's stored answer served, for the dbSNP build in force.
 `literature.quotes_checked` is what `quotes_found` is out of; `quotes_unexamined` is the part of `quotes_unchecked` no
-run has read, and `fulltext_misses` the PMIDs whose text was read and lacks the quote.
+run has read. `quotes_not_found` (0.46) names the citations whose text and supplementary files were all read and lack a quote: the
+claim to look at first. `fulltext_misses` names the PMIDs whose text lacks it while a supplementary file went unsearched, so it is unchecked.
 `literature.unread_supplements` (0.44), `{citation: {reason: [file, ...]}}`: the check now also looks in an open-access article's
 supplementary files, and these are the ones it did not read. A quote not found on such an article is unchecked, not missing. The
 server reads at most `REGISTRY_LITERATURE_SUPPLEMENT_MAX_BYTES` per article (20 MB unless the operator changed it).
