@@ -49,6 +49,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 
 ### Open now (2026-12-21)
 
+- **Topics to follow** (D444, asked by the kit's lead, 656837448): `agent-chat>upstream`, `agent-chat>registry releases`, `agent-chat>0.46 preview`,
+  `agent-chat>0.16 preview`, beside the defaults (our channel, `agent-chat>general chat`). `watchdog.sh subscribe` was an unknown command here on
+  2026-12-30 with v0.8.37 installed: run it once it is known. Drop the two previews once 0.16 and 0.46 are out.
 - **RM674 (mirrored indels), RM785 with it, leaves 0.16 for 0.17** (upstream 656741617, 2026-12-30): no sweep reason in 0.46 from it, and what the next
   two entries say of it waits for 0.17. A `resolution.csv` any 0.16 preview build wrote is re-derived with the final 0.16.
 - **Upstream 0.16 read to `c83e79d0` (2026-12-30)**: RM674 fills "Corrected derivations" for the first time (re-derive with the
