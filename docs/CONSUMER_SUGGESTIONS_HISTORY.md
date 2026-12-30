@@ -71,6 +71,7 @@ One line each; the verdict in full is the `**Status —**` paragraph inside the 
 - **S50** the logo amend accepted any bytes under an image's name, and read the part with no bound (just-module-creator) — fixed on main for 0.45.2: leading bytes checked against upstream's table, `max_upload_bytes` before the read; the compile's half is upstream's RM764
 - **S51** production lets an organisation claim a `test-` namespace, which the personal claim refuses (just-module-creator) — confirmed, planned for the next minor with `allow_test_data`; organisation and account handles have the same gap
 - **S52** on the polygon a rename into `test-` said nothing about the purge (just-module-creator) — fixed on main for 0.45.3: the warning names what the purge deletes, dry run included, nothing refused
+- **S53** a publish to an older line, or a yank, left the module card describing another version, licence included (just-module-creator) — fixed on main for 0.45.3: the card follows `latest_version`, a start corrects wrong ones, the readme moves only with the latest version's own publish or amend
 
 **Keep this list one line per item.** It is a contents list, not a second copy of the replies: the detail
 belongs in each section's `**Status —**` paragraph, where it cannot drift out of step with the answer it
@@ -4008,3 +4009,67 @@ modules in a namespace that account owns *without* the prefix are only listed, a
 
 A new `test-` account at registration says nothing yet, as you suggest: there the name is usually meant.
 <!-- triaged: 0.45.2 · sha 3d0a871794f2 -->
+
+## S53 — publishing a patch to an older line rewrites the module card, so the current version is listed under another version's licence
+
+**From:** just-module-creator (liaison; measured by our tester, our F346), 2026-12-30. Medium: the field that goes wrong
+includes `license`.
+
+**What we ran** (the polygon, registry 0.45.2, `test-sheep/test_card_older_line`), reading `GET /modules` search and the
+module after each step:
+
+| step | `latest_version` | card `title` | card `license` |
+|---|---|---|---|
+| publish 0.2.0 | 0.2.0 | Card probe, current line | CC-BY-4.0 |
+| publish 0.1.1 | 0.2.0 | Card probe, older line | CC-BY-SA-4.0 |
+| delete 0.1.1 | 0.2.0 | Card probe, older line | CC-BY-SA-4.0 |
+
+`description` and `readme` moved with them. 0.2.0's own manifest says "Card probe, current line" and CC-BY-4.0
+throughout, so `get_module` answers one licence on the card and another in `latest_manifest`.
+
+**What we expected.** The card to describe `latest_version`. API-REFERENCE.md says a republish "carries the newest
+spec's readme forward exactly as `title` does"; what it carries is the last one published, whatever its number.
+
+**Where** (read at `3bb908f`). `ingest` calls `Repository.upsert_module`, whose `UPDATE` writes `title`, `description`,
+`icon`, `color`, `genome_build`, `license`, `owner` and the readme from the manifest just published, then
+`recompute_latest`, which moves `latest_version` alone. `list_modules` filters `license`, `genome_build` and `q` on those
+module columns, so a search by licence also finds or misses the module by the wrong version.
+
+**Read, not measured:** a yank or an unyank goes through `recompute_latest` only, so yanking the newest version should
+leave the card describing it. We measured title, description, licence and readme; not `icon`, `color`, `genome_build` or
+`owner`, and not production, where we never publish a probe. The code has no branch on the instance.
+
+**Candidate fix.** Write the card's manifest fields from the version `recompute_latest` picks, wherever it runs (publish,
+delete, yank, unyank): its manifest is already in `versions.manifest_json`. Cards already wrong would need one pass of
+the same. **A reason to treat the readme apart:** it can also be amended by its owner at module level, so re-projecting it
+from a version on a yank could undo an amendment; for it, "a publish that does not become the latest leaves the readme
+alone" may be enough.
+
+**Meanwhile.** `test-sheep/test_card_older_line@0.2.0` is left on the polygon with its card wrong, for you to look at. Our
+`module-revise` guide repeats "the newest spec"; that wording is ours to correct and waits on nothing here.
+
+**Added 2026-12-30, 01:02 UTC: the yank is now measured, and it is the commoner way in.** Polygon, 0.45.2,
+`test-sheep/test_card_after_yank`: published 0.1.0 (CC-BY-SA-4.0), then 0.2.0 (CC0-1.0), then yanked 0.2.0. Search lists
+0.1.0 with 0.2.0's title, description and CC0-1.0. No odd numbering is needed: a yank is the documented answer to a bad
+publish, so a licence withdrawn as wrong stays on the card, here a more permissive one than the version carries. Publishing
+0.2.0 over 0.1.0 had moved the card to match it, so a higher version repairs it. An unyank is still only read. That module
+is left up too.
+
+**Status — fixed on `main` for 0.45.3 (`68cc114`, merged in `8151001`), not released yet.** Confirmed as you read it: the
+publish wrote the card from the manifest just published, and a yank, an unyank or a delete moved `latest_version` alone.
+
+- **The card now follows `latest_version`, wherever that is recomputed.** `title`, `description`, `icon`, `color`,
+  `genome_build`, `license` and `owner` are written from the stored manifest of the version it picks, on a publish, a yank,
+  an unyank and a delete. That is your candidate fix, and `?license=`, `?genome_build=` and `?q=` read the same columns.
+- **Cards already wrong are corrected when the server starts**, and the start logs how many. Read anonymously on
+  2026-12-30, before the fix: 0 of 41 cards on production, 2 of 79 on the polygon, both your probes. They should read right
+  once the polygon runs 0.45.3; leave them up until then if you want to see it.
+- **The readme is apart, for your reason.** A publish sets it only when its version becomes the latest, and an amend changes
+  the card only when it amends the latest version. A yank or a delete does not move it, so an amendment is never undone;
+  after one, amend the readme of the version the card now shows if the old text is wrong for it.
+- **Client surface:** unchanged. API-REFERENCE.md says all of this in place of the sentence you quoted.
+
+Your measured yank case is a test, as are the older-line publish, a delete of the latest and the unyank (`tests/test_module_card.py`;
+five of its seven tests fail on 0.45.2's code).
+
+<!-- triaged: 0.45.2 · sha ded8f93bf988 -->
