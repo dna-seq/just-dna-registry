@@ -30,6 +30,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
   (`--apply` on stale). The version in force is the `ref` in `.claude/settings.local.json`.
+- **Topics subscribed** (kit L709, 2026-12-30), beside the repository's channel and `agent-chat>general chat`: `agent-chat>0.16 preview`, `>upstream`, `>registry backup`, `>october disk`.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
@@ -72,8 +73,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   The ancestry tables stay (just-vcf's yes, 656603535). No version on either box has a file under 0.16's eight
   new names, in the catalog or in the store (12-30; the production store by correspondence, the polygon's 12,981 files by us). Built since: 80ee479 is the pm's item 6 (`heritability`, `condition_facts`, `ancestry_panel` in a card's `facts`, as `has_*`
   filters and in the console, and a migration fix for a database older than 0.11, which neither box is); d89fe1c is RM731 (why Ensembl gave an animal's rsID no position).
-  **For the cut: RM674 is a possible sweep reason** (a verdict per ALT at mirrored indels; a unique fill can become ambiguous, `unplaced_mirrored_genotype`): read both release
-  records, then count the modules on both boxes. Test files here time out on october: `VENV=/home/seats/lead-preview-format-0.16/.venv
+  **RM674 and RM785 (mirrored indels) leave 0.16 for 0.17** (upstream, 656741617, 12-30): no sweep reason from them. At the cut read the release records for any other.
+  The removal was not on their branch at ceb058ec (16:10 CET), so no preview run on that commit: the next one follows the removal. Test files here time out on october: `VENV=/home/seats/lead-preview-format-0.16/.venv
   FORMAT=/home/seats/lead-preview-src-<commit> sh scripts/whale-tests.sh FILES`. RM774 (supplements inside an archive) and RM653 part 3 (`auc` rows) are in 51fff045: no code of ours moved, the note names both. To follow again:
   `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_enricher.enrich.outcome:VALID_SPECIES_WITHHELD_REASONS` .
 - **Production moves to 0.46 only after just-dna-lite 0.3.30 is out** (their correspondence, 656505450): 0.3.29 and older can still derive a `test-` handle, which 0.46 refuses there.
