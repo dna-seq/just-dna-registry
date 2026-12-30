@@ -1,6 +1,6 @@
 # Integrating registry 0.46 — what changes against 0.45
 
-**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at b8c9944e (2026-12-30); their page is `docs/INTEGRATION_0_16.md`. Upstream
+**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at 6513ab5a (2026-12-30); their page is `docs/INTEGRATION_0_16.md`. Upstream
 expects to cut it about 2027-01-03 (their word of 2026-12-30), and this release follows it, **ETA by 2027-01-10**. The items marked **[0.16]** come with upstream's
 packages, whose review is still open, so they can change; if 0.16 slips past that date, they move to our 0.47 and the rest ships alone. For **just-dna-lite**, **just-module-creator** and anyone else who calls
 the REST API or `RegistryClient`.
@@ -15,8 +15,9 @@ the REST API or `RegistryClient`.
   the four new warning codes: `logo_magic_mismatch`, `derived_rows_of_another_species`, `trait_category_unused`, `condition_source_terms_unknown`.
 - **[0.16] If you keep your own list of authored file names, add eight**, or a re-upload loses them: `heritability.csv`, `condition_facts.csv`,
   `ancestry_markers.csv`, `ancestry_loadings.csv`, `ancestry_groups.csv`, `ancestry_axes.csv`, `ancestry_people.csv`, `ancestry_parameters.csv`. Each has a parquet of the same stem.
-- **[0.16] If your spec has a `heritability.csv` or `condition_facts.csv` of your own**, rename it, or give it the format's columns: those names are the format's now, and
-  a publish or `/check` refuses a file of that name with other columns. Under 0.15 it was left out of the module without a refusal. Published modules are not affected.
+- **[0.16] If your spec has a file of your own under one of those eight names**, rename it, or give it the format's columns: a publish or `/check` refuses it otherwise (upstream
+  RM776). Under 0.15 it was left out of the module without a refusal. No version stored on either server has such a file (2026-12-30).
+- **[0.16] If you join `sv_extents.parquet` to `haplotypes.parquet`**, match `variant_chrom` and `variant_start` with `chrom` and `start`, and the allele, never `variant_key` (upstream RM784).
 - **[0.16] Do not assume a module says something about a person's variants.** `ancestry_markers.csv` or `ancestry_loadings.csv` may lead a
   module with no variant of its own: its sites are a reference panel, `stats.variant_count` is `0`, and the variant catalogue (`/variants`) lists none of them.
 
@@ -42,7 +43,7 @@ the REST API or `RegistryClient`.
 - **[0.16] A spec whose `species` contradicts its `genome_build`** is refused by `/drafts` too, `422 draft_failed`; a publish refused it already.
 - **[0.16] `/check?literature=true` reads more**: every version of an open article's supplements from PMC's own store, Word files, and files packed in a
   `.zip` or `.tgz` (upstream RM774), so a quote that was unchecked may be found or be reported as missing. `unread_supplements` can name new reasons, and a packed
-  file as `ARCHIVE/MEMBER`; show them, do not match them.
+  file as `ARCHIVE/MEMBER`; show them, do not match them. A quote that stands only in a workbook's comment or drawing, or in a file attached to a PDF, still counts as absent (upstream RM800).
 - **[0.16] A module with no variant and no gene table** (an ancestry panel) carries `stats.clin_sig_counts` and `clin_sig_variant_counts` with every tier at `0`, where both
   were `{}`. Read `{}` as *not counted* only on a version compiled before.
 - **[0.16] A structural duplication matches a sample's call from an overlap of 0.6**, not 0.7, in upstream's `sv_extents.sv_call_verdict`. Nothing here calls it; if
