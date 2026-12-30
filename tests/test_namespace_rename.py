@@ -200,6 +200,16 @@ def test_a_taken_name_and_a_test_name_on_production_are_refused(app, repo: Repos
     assert allowed.warnings
 
 
+def test_a_rename_under_the_purges_prefix_says_so_on_a_test_instance(app, repo: Repository) -> None:
+    """S52: the polygon refuses no `test-` name, and the purge is its routine, so the rename says what it reaches."""
+    repo.add_namespace("just-dna-seq", repo.create_account("antonkulaga"))
+    storage, settings = app.state.storage, app.state.settings.model_copy(update={"mode": "test"})
+    assert settings.is_test_instance
+    into = rename_namespace(repo, storage, settings, "just-dna-seq", "test-seq", apply=False)
+    assert len(into.warnings) == 1 and "purge-test-data" in into.warnings[0]
+    assert rename_namespace(repo, storage, settings, "just-dna-seq", "dna-seq", apply=False).warnings == []
+
+
 def test_a_storage_failure_moves_nothing_and_running_it_again_converges(
     app, repo: Repository, seed: Callable, monkeypatch
 ) -> None:

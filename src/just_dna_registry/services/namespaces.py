@@ -35,7 +35,7 @@ from just_dna_registry.services.ingest import now_iso
 from just_dna_registry.services.publish import _COMMIT_LOCK
 from just_dna_registry.storage.base import StorageBackend, version_key
 from just_dna_registry.stored_manifest import amend_manifest, manifest_file
-from just_dna_registry.testdata import accepted_anyway, override_hint, test_data_refusal
+from just_dna_registry.testdata import accepted_anyway, override_hint, purge_reaches, test_data_refusal
 
 logger = logging.getLogger("registry.namespaces")
 
@@ -116,6 +116,8 @@ def rename_namespace(
         if not allow_test_data:
             raise NamespaceRenameRefused("test_data_on_prod", f"{refusal} {override_hint()}")
         warnings.append(accepted_anyway(refusal))
+    if (reached := purge_reaches("namespace", current, new, settings)) is not None:
+        warnings.append(reached)
 
     renaming = new != current
     aliases_after = sorted({*held, current} - {new}) if renaming else held

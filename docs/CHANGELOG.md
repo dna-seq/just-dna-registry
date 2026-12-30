@@ -36,6 +36,8 @@ with a `test-` name and no flag is now `422 test_data_on_prod`; every other call
 - **A `HEAD` moves no popularity counter.** FastAPI 0.170 answers a `HEAD` with the `GET` handler, where it answered `405`, so a link checker
   would have raised the public download count on `…/download` and `…/files/{path}`, and the `views` and `search_hits` behind
   `sort=popular` on a module's card and the listing.
+- **Renaming an account or a namespace into `test-` on a test instance says what the purge would then delete** (S52, just-module-creator).
+  `warnings` was empty there, where production already said it. A dry run shows it too, and nothing is refused.
 
 ## [0.45.2] — 2026-12-28
 

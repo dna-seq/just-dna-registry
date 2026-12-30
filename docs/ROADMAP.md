@@ -1858,18 +1858,33 @@ lead, `unattended`; **ETA none until upstream dates its cut**, asked of the lead
    PDF gets 60 s more, inside a 300 s `enrich_timeout_seconds`. Measure one many-version article on `/check?literature=true` before
    the cut, and check that the new coverage fields reach `LiteratureCheck`, the CLI and the console. Word files are read too (RM670), no dependency.
 
-5. **Ours, riding along**: S51 (an organisation's claim and every new handle under the `test-` rule), sized in *Next registry version*.
+5. **Ours, riding along**: S51 (an organisation's claim and every new handle under the `test-` rule), sized in *Next registry version*, built.
+
+**Second read (the pm, 2026-12-29, at upstream d7883652).** The lead's preview build is on branch `format-0.16-adoption` (0996725, on upstream
+dc9bbfda): items 2 and 3, the eight authored tables, and `definitions` on CPIC drafts (RM755). Item 4 is measured by the lead: 14 to 26 s for
+three articles of three versions each, under the 300 s limit; an article with several large PDFs is not measured. What the delta settles or adds:
+
+6. **The card says which new tables a module carries** (the pm's answer to the lead's question; **built by the lead, 80ee479**, on the preview branch). `FactTablesInfo` gains presence flags for
+   `heritability`, `condition_facts` and an ancestry panel (`ancestry_markers` or `ancestry_loadings`), with the console's card and the search
+   filter the existing flags have. Without the last one a panel module shows `variant_count: 0` and nothing else, which reads as an empty module.
+   **The values themselves are not shown on the module page in 0.46**: 41 of 41 production manifests read 2026-12-29, none carries one of the
+   tables. **Showing them `waits until` a published module carries `heritability.parquet` or `condition_facts.parquet`** (read `artifact.files`
+   of each latest manifest); then a number only where the status is `estimated`, and a `reported_range` as its two ends, never a midpoint.
+7. **Four warning codes, not two**, close the lockstep of item 1: `trait_category_unused` and `condition_source_terms_unknown` join.
+8. **Closed by reading**: RM748 (`services/rebuild.py` already catches `ValueError`, which `SpecError` is, and answers *unmeasured*), RM752 and
+   RM751 (nothing here calls `sv_call_verdict`), RM768 (the refusal passes through `errors_summary`).
+9. **For our note**: `score_references.csv` may say `multi` for a pooled cohort (RM732), and a module with a `covariate=constant` row needs
+   `just-prs>=0.12.9` (RM757), which concerns just-dna-lite. RM747 changes what a refreshed `resolution.csv` verdict is bound to, so
+   publishers upgrade the compiler before they re-derive with the 0.16 enricher.
 
 **To read as they merge**, the ones that can cost us a build:
 
-- **New authored tables** (RM761's ancestry panel, RM648 and RM763's facts about a condition; RM762 waits on their person): each needs
-  recognizing on upload, attesting, serving, its place in the signature inputs, and a card field or a stated reason for none.
-- **A sweep reason**: "Corrected derivations" is empty today. RM674, RM744, RM745 and RM747 touch placement or `resolution.csv`, so read
-  both release records at the cut, then count the modules on both boxes.
-- **RM748**: `spec_tables` begins to raise on an unreadable `module_spec.yaml`; `services/rebuild.py` calls it in the sweep.
-- **RM731**: `EnrichmentResult` says why an rsID was withheld (our S283); `/check` and `/derived` report it.
-- **RM755**: `draft --use` splits the declared use from the no-sale tables; `/drafts` passes a declared use.
-- **RM752** (duplications match at 0.6) moves a verdict for a consumer that matches calls, not for us; our note relays it.
+- **A sweep reason, likely RM674** (merged, correspondence's read at upstream c83e79d0): where an insertion and a deletion swap REF and ALT, the
+  verdict is now per ALT, and a fill that was unique can become ambiguous (`unplaced_mirrored_genotype`). Upstream advises a re-derivation and a
+  recompile. Read both release records at the cut, then count the modules on both boxes; RM744, RM745 and RM747 touch `resolution.csv` too.
+- **RM731 is built** (the lead, 63c7006): `/check`, the publish notes and a refusal say why an rsID was withheld, in upstream's own words.
+- **RM774** (sized into 0.16): supplements inside one level of archive are read, `.tgz` included, so measure item 4's time again once it merges.
+- **RM653 part 3**: `score_references.csv` gains `phenotype` and the statistic `auc`; an authored column our upload must keep.
 
 ## Next registry version (post-0.11)
 
@@ -1889,11 +1904,13 @@ condition is ETA none and asked of its owner.
      while an account rename to a `test-` handle is refused.
   3. `registry-client claim-namespace` has no `--allow-test-data`, though the refusal it prints says to resend with it.
   4. A test that walks every route able to create a namespace on a production app and finds each one refusing, so a new door cannot skip the rule.
+  **Built by the lead, 2026-12-29, all four parts** (afb5e96, branch `0.46`; not released), and at `registry issue-key` for a new account and
+  `registry create-org`, which asked nothing either.
   **Sized by the pm, 2026-12-29: 0.46, all four parts.** Part 2 is decided: a handle gets the same rule at `POST /orgs` and
   `POST /auth/register`, refused by default on production and accepted with `allow_test_data`, since a rename and `issue-key` already
   refuse one. The test in part 4 covers the doors that create a handle too. It does not wait on upstream: if their 0.16 has no cut date
   by 2027-01-10, this ships as 0.46 with whatever else of ours is ready, and *adopting upstream 0.16* becomes 0.47. **ETA 2027-01-10 at
-  the latest for that choice**; the build's own date is the lead's.
+  the latest for that choice**.
 - ✅ **`/check?acmg=true` prints this server's folder where the ACMG lane is missing** (**done in 0.43.6, residuals: none**; found by the lead, 2026-12-24, on a test app;
   owner: lead; severity low; **`unattended`**, a patch). `_acmg_check` passes upstream's `no_reference` sentence through as it is, and it
   names the absolute snapshot path. Both boxes hold the lane, so neither says it today. Put every warning of the `/check` passes in
