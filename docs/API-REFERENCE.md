@@ -1283,9 +1283,12 @@ so 0.14 settled on the ecosystem default. **An uploaded `MODULE.md` is renamed t
 prose intact; a module published *before* 0.14 still ships its `MODULE.md` as opaque bytes, and this
 endpoint is the fix that costs no version number.
 
-The readme is **module-level**, matching the card it feeds: a republish carries the newest spec's
-readme forward exactly as `title` does, and a spec with no `README.md` leaves existing prose alone
-rather than blanking it. It is out of `artifact.digest` **and** out of the content signature, so
+The readme is **module-level**, matching the card it feeds: a republish carries its spec's
+readme forward when that version becomes the latest, and a spec with no `README.md` leaves existing prose
+alone rather than blanking it. Since 0.45.3 publishing or amending an older version leaves the card's readme
+as it is, and the card's other fields (`title`, `description`, `icon`, `color`, `genome_build`, `license`,
+`owner`) always describe `latest_version`, a yank or a delete included. A yank or a delete of the latest
+version does not move the readme: amend that of the version the card now shows. It is out of `artifact.digest` **and** out of the content signature, so
 editing a caveat never mints a new content identity or trips `409 duplicate_content`.
 
 ### 21. `GET /api/v1/pubkey`

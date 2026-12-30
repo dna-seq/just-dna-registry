@@ -13,6 +13,12 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 - **A `HEAD` moves no popularity counter.** FastAPI 0.170 answers a `HEAD` with the `GET` handler, where it answered `405`, so a link checker
   would have raised the public download count on `…/download` and `…/files/{path}`, and the `views` and `search_hits` behind
   `sort=popular` on a module's card and the listing.
+- **A module's card describes its latest version, whichever was published last** (S53, just-module-creator). A patch to an older line
+  rewrote the card's `title`, `description`, `icon`, `color`, `genome_build`, `license`, `owner` and `readme` while `latest_version`
+  stayed, so a listing, and `?license=` with it, gave the current version another version's licence. All but the readme now follow
+  `latest_version` through a publish, a yank, an unyank and a delete, and a start corrects the cards already wrong. The readme
+  changes with a publish or an amend of the latest version only; after a yank or a delete of it, amend the readme of the version the
+  card now shows. Production had no such card on 2026-12-30 (41 read); the polygon had two, both the reporter's probes.
 
 ## [0.45.2] — 2026-12-28
 
