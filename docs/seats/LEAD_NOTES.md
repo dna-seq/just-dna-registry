@@ -67,7 +67,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `tests/test_enrich_service.py` without RM731's fields, fixed in 26393aa (that file alone rerun: 71 passed). fc522c1 on 51fff045: 1610 passed, 3 red for one cause, S51's door test
   not knowing S52's warning on the polygon, fixed in bd4a5e0. 3ccbbff, with `quotes_not_found` (8a543f6 on `0.46`): green, 1615 passed.
   df0c564 (S53 in) on b8c9944e: green, 1622 passed. **Upstream expects its cut about 2027-01-03, not before 12-31** (656570768), so 0.46 ships with 0.16. Its review round 1 is
-  fixed in 6513ab5a (RM775 to RM790); publish no module enriched with an earlier 0.16 commit. **For the sweep: RM784** makes two extents of one haplotype allele a `duplicate_row_key` refusal; look for it in the rehearsal.
+  fixed in 6513ab5a (RM775 to RM790); publish no module enriched with an earlier 0.16 commit. 5b62031 on it: green, 1622 passed. RM784's new refusal
+  (two extents of one haplotype allele) reaches no module: none of the 41 and 80 latest versions carries `sv_extents` (12-30).
   The ancestry tables stay (just-vcf's yes, 656603535). No version on either box has a file under 0.16's eight
   new names, in the catalog or in the store (12-30; the production store by correspondence, the polygon's 12,981 files by us). Built since: 80ee479 is the pm's item 6 (`heritability`, `condition_facts`, `ancestry_panel` in a card's `facts`, as `has_*`
   filters and in the console, and a migration fix for a database older than 0.11, which neither box is); d89fe1c is RM731 (why Ensembl gave an animal's rsID no position).
