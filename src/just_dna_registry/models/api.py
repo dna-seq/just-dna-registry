@@ -1344,7 +1344,18 @@ class LiteratureCheck(BaseModel):
     )
     fulltext_misses: list[str] = Field(
         default_factory=list,
-        description="PMIDs whose full text was read and lacks an authored quote (0.40): the claim to look at first",
+        description=(
+            "PMIDs whose article text lacks an authored quote while a supplementary file went unsearched (0.40), so the "
+            "quote stays in `quotes_unchecked`. A quote that was looked for everywhere is in `quotes_not_found`"
+        ),
+    )
+    quotes_not_found: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Citations (a PMID, or a DOI cited alone) whose text and supplementary files were all read and lack an "
+            "authored quote (0.46): the claim to look at first. The quotes that `quotes_checked` counts and "
+            "`quotes_found` does not, and those of `doi_citations`"
+        ),
     )
     unread_supplements: dict[str, dict[str, list[str]]] = Field(
         default_factory=dict,

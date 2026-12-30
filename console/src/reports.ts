@@ -189,7 +189,9 @@ export function enrichmentView(e: EnrichmentReport): HTMLDivElement {
     // 0.40: found out of *checked*; a server before it sends no `quotes_checked`, so the old pair stands.
     ["quotes found", l.quotes_checked === undefined ? `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_authored)} authored` : `${fmtInt(l.quotes_found)} of ${fmtInt(l.quotes_checked)} checked (${fmtInt(l.quotes_authored)} authored)`],
     ["quotes unchecked", `${fmtInt(l.quotes_unchecked)}${l.quotes_unexamined ? ` (${fmtInt(l.quotes_unexamined)} never read by any run)` : ""}`, l.quotes_unchecked > 0],
-    ["full text lacks the quote", listOrNone(l.fulltext_misses ?? []), n(l.fulltext_misses ?? []) > 0],
+    // 0.46: looked for in the text and every supplementary file. The row after it is the misses a file could still answer.
+    ["quote not in the article", listOrNone(l.quotes_not_found ?? []), n(l.quotes_not_found ?? []) > 0],
+    ["not in the text, files not all searched", listOrNone(l.fulltext_misses ?? []), n(l.fulltext_misses ?? []) > 0],
     // 0.44: a quote not found on an article with unread files is unchecked. No names is upstream's "not even the list".
     ["supplementary files unread", listOrNone(Object.entries(l.unread_supplements ?? {}).flatMap(([cite, why]) =>
       Object.entries(why).map(([reason, files]) => `${cite}: ${reason}${files.length ? ` (${fmtInt(files.length)})` : ""}`))), Object.keys(l.unread_supplements ?? {}).length > 0],

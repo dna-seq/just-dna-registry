@@ -32,6 +32,8 @@ the REST API or `RegistryClient`.
 - **`warnings`** on the answers of those three routes: a list, empty unless a `test-` name was accepted on production on request. An older
   server sends no such key.
 - **An older server ignores the flag** and accepts the name without a word, as it did.
+- **`enrichment.literature.quotes_not_found`** on `/check`: the citations (a PMID, or a DOI cited alone) whose text and supplementary files were all read and
+  lack an authored quote. Show it first. `fulltext_misses`, unchanged, is the open case: the text lacks the quote and a supplementary file went unsearched. An older server sends no such key.
 
 - **[0.16] A logo whose bytes are not the image its name says** is a warning on a publish (`logo_magic_mismatch`) until format 1.0, while replacing the logo of
   a published version refuses it (`422 invalid_logo`, since 0.45.2). The two differ on purpose. A logo that cannot be read refuses a publish (`logo_unreadable`).

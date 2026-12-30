@@ -2088,9 +2088,14 @@ def check(
                 f"  literature: {lit.quotes_found} of {lit.quotes_checked} checked quotes found; "
                 f"{lit.quotes_unchecked} of {lit.quotes_authored} authored could not be checked{unread}"
             )
+        if e.literature is not None and (absent := getattr(e.literature, "quotes_not_found", None)):
+            typer.secho(
+                f"  ! the article and its supplementary files were read and lack the quote: {', '.join(absent[:5])}"
+                f"{'…' if len(absent) > 5 else ''}", fg=typer.colors.YELLOW,
+            )
         if e.literature is not None and e.literature.fulltext_misses:
             typer.secho(
-                f"  ! the full text was read and lacks the quote: PMID {', '.join(e.literature.fulltext_misses[:5])}"
+                f"  ! the article's text lacks the quote, and its supplementary files were not all searched: PMID {', '.join(e.literature.fulltext_misses[:5])}"
                 f"{'…' if len(e.literature.fulltext_misses) > 5 else ''}", fg=typer.colors.YELLOW,
             )
         # 0.44: the files nobody read are why a quote stays unchecked, so they are said beside the count.

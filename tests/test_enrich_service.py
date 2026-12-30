@@ -1169,6 +1169,44 @@ def test_the_literature_counts_keep_their_denominators(tmp_path: Path, monkeypat
     assert [(c.doi, c.exists, c.asked) for c in check.doi_citations] == [("10.1/x", False, True)]
 
 
+@pytest.mark.parametrize("stale", [False, True], ids=["current", "a row pinned to older quotes"])
+def test_a_quote_looked_for_everywhere_and_absent_names_its_article(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stale: bool
+) -> None:
+    """0.46: `/check` answered `0 of 1 checked quotes found` and named nothing. Counted by upstream's own tally."""
+    import just_dna_enricher.literature as literature
+    from just_dna_format.literature import LiteratureRow
+    from just_dna_format.spec import StudyRow
+
+    from just_dna_registry.services.enrich import _literature_check
+
+    def row(pmid: str, **cells: object) -> LiteratureRow:
+        return LiteratureRow(pmid=pmid, **{"quotes_authored": 1, "quotes_found": 0, "supplementary_files": True, **cells})
+
+    rows = [
+        row("27928499", quote_source="supplement"),  # body and every file searched: absent
+        row("30356428", quote_source="supplement", quotes_found=1),
+        row("29416850", quote_source="fulltext"),  # a file went unsearched: still open
+    ]
+    if stale:
+        rows.append(row("31427789", quote_source="supplement", quotes_authored=2))
+    cited = {r.pmid: [StudyRow(rsid="rs1800562", pmid=r.pmid, provenance_quote="a sentence")] for r in rows}
+    result = literature.LiteratureResult(rows=rows, cited=list(cited), quotes_authored=len(rows))
+    literature._tally_quotes(result, cited)
+    result.doi_citations = [
+        literature.DoiCitation("10.1/absent", quotes_authored=1, quotes_found=0, quote_source="supplement"),
+        literature.DoiCitation("10.1/open", quotes_authored=1, quotes_found=0, quote_source="fulltext"),
+    ]
+    monkeypatch.setattr(literature, "enrich_literature", lambda *_a, **_k: result)
+    check = _literature_check(tmp_path, Settings(), offline=False, clients=None)
+
+    assert (check.quotes_found, check.quotes_checked) == (1, 2)
+    assert check.fulltext_misses == ["29416850"]
+    # Naming 31427789 would blame a quote nobody has looked for, so nothing is named and the check says why.
+    assert check.quotes_not_found == ([] if stale else ["27928499"]) + ["10.1/absent"]
+    assert [("cannot be named" in w) for w in check.warnings] == ([True] if stale else [])
+
+
 def test_every_pass_that_can_degrade_can_say_it_reached_nothing() -> None:
     """Enumerated from `EnrichmentReport`, not from a list in this file.
 

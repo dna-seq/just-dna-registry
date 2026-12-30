@@ -385,6 +385,7 @@ export interface LiteratureCheck {
   citations_without_pmid: number;
   doi_citations: DoiCitationEntry[];
   fulltext_misses: string[];
+  quotes_not_found: string[];
   unread_supplements: Record<string, Record<string, string[]>>;
   titles_as_quotes: string[];
   skipped_offline: boolean;

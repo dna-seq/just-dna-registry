@@ -2639,6 +2639,27 @@ def _frequency_check(spec_dir: Path, offline: bool, clients: Any) -> FrequencyCh
     )
 
 
+def _quotes_not_found(result: Any) -> tuple[list[str], list[str]]:
+    """The citations whose quote was looked for everywhere and is not there, and a warning when one cannot be named.
+
+    Upstream counts these and names none: its `fulltext_misses` holds the misses it could *not* settle. A row pinned to
+    an older set of quotes is left out of its counts, and only the counts show that, so the names stand when they add up.
+    """
+    missed = {row.pmid: row.quotes_checked() - (row.quotes_found or 0) for row in result.subject_rows}
+    named = sorted((pmid for pmid, count in missed.items() if count > 0), key=int)
+    warnings: list[str] = []
+    settled = result.quotes_checked - result.quotes_found
+    if sum(missed.values()) != settled:
+        named = []
+        if settled:
+            warnings.append(
+                f"{settled} quote(s) were looked for and not found, and `literature.csv` holds rows from an older set of "
+                f"quotes, so the articles cannot be named. Remove those rows and run the check again."
+            )
+    named += [c.doi for c in result.doi_citations if c.quotes_checked() > (c.quotes_found or 0)]
+    return named, warnings
+
+
 def _literature_check(spec_dir: Path, settings: Settings, offline: bool, clients: Any) -> LiteratureCheck:
     """Citation existence (PubMed), identifier agreement (Crossref) and quote grounding (Europe PMC).
 
@@ -2678,6 +2699,7 @@ def _literature_check(spec_dir: Path, settings: Settings, offline: bool, clients
         # Most often "no studies.csv", which is the correct and complete shape of a PGx-only module
         # (one CSV, one concern) rather than a defect in it.
         return LiteratureCheck(warnings=[str(exc)])
+    not_found, warnings = _quotes_not_found(result)
     return LiteratureCheck(
         missing_pmids=list(result.missing),
         missing_dois=list(result.doi_missing),
@@ -2695,6 +2717,8 @@ def _literature_check(spec_dir: Path, settings: Settings, offline: bool, clients
             for c in result.doi_citations
         ],
         fulltext_misses=[row.pmid for row in result.fulltext_misses],
+        quotes_not_found=not_found,
+        warnings=warnings,
         unread_supplements=result.unread_supplements,
         # Enricher 0.6.6 / RM118. `quotes_found` counts a title as a found quote, correctly — it *is*
         # in the fulltext — so on a module whose quotes are all titles the three counters above agree
