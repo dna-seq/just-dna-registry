@@ -1,8 +1,8 @@
 # Integrating registry 0.46 — what changes against 0.45
 
-**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at b8c9944e (2026-12-30); their page is `docs/INTEGRATION_0_16.md`. Two halves:
-our own part, on branch `0.46`, ships by 2027-01-10 whether or not upstream has dated its 0.16. The items marked **[0.16]** come with upstream's
-packages: in this release if they are published by then, in our 0.47 if not. For **just-dna-lite**, **just-module-creator** and anyone else who calls
+**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at b8c9944e (2026-12-30); their page is `docs/INTEGRATION_0_16.md`. Upstream
+expects to cut it about 2027-01-03 (their word of 2026-12-30), and this release follows it, **ETA by 2027-01-10**. The items marked **[0.16]** come with upstream's
+packages, whose review is still open, so they can change; if 0.16 slips past that date, they move to our 0.47 and the rest ships alone. For **just-dna-lite**, **just-module-creator** and anyone else who calls
 the REST API or `RegistryClient`.
 
 ## 1. What you must change
@@ -15,6 +15,8 @@ the REST API or `RegistryClient`.
   the four new warning codes: `logo_magic_mismatch`, `derived_rows_of_another_species`, `trait_category_unused`, `condition_source_terms_unknown`.
 - **[0.16] If you keep your own list of authored file names, add eight**, or a re-upload loses them: `heritability.csv`, `condition_facts.csv`,
   `ancestry_markers.csv`, `ancestry_loadings.csv`, `ancestry_groups.csv`, `ancestry_axes.csv`, `ancestry_people.csv`, `ancestry_parameters.csv`. Each has a parquet of the same stem.
+- **[0.16] If your spec has a `heritability.csv` or `condition_facts.csv` of your own**, rename it, or give it the format's columns: those names are the format's now, and
+  a publish or `/check` refuses a file of that name with other columns. Under 0.15 it was left out of the module without a refusal. Published modules are not affected.
 - **[0.16] Do not assume a module says something about a person's variants.** `ancestry_markers.csv` or `ancestry_loadings.csv` may lead a
   module with no variant of its own: its sites are a reference panel, `stats.variant_count` is `0`, and the variant catalogue (`/variants`) lists none of them.
 
