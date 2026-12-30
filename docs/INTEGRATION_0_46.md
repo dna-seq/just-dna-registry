@@ -1,6 +1,6 @@
 # Integrating registry 0.46 — what changes against 0.45
 
-**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at c83e79d0 (2026-12-30); their page is `docs/INTEGRATION_0_16.md`. Two halves:
+**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at 51fff045 (2026-12-30); their page is `docs/INTEGRATION_0_16.md`. Two halves:
 our own part, on branch `0.46`, ships by 2027-01-10 whether or not upstream has dated its 0.16. The items marked **[0.16]** come with upstream's
 packages: in this release if they are published by then, in our 0.47 if not. For **just-dna-lite**, **just-module-creator** and anyone else who calls
 the REST API or `RegistryClient`.
@@ -24,6 +24,8 @@ the REST API or `RegistryClient`.
   carriers out, and never removes a row you hold. State `chrom`, `start` and `ref` on yours.
 - **[0.16] If you match a score's reference statistics by ancestry**, accept `multi` in `score_references.csv` and its parquets (upstream RM732): a pooled
   cohort. Match it to no single ancestry.
+- **[0.16] If you place a person on a score's distribution**, skip the rows of `score_references.csv` whose `statistic` is `auc` (upstream RM653): that is how well
+  the score separates a cohort, not a point on its distribution. Its optional `phenotype` names the outcome, for a score with several, and belongs to the row's key.
 
 ## 2. New in answers you already read
 
@@ -34,8 +36,9 @@ the REST API or `RegistryClient`.
 - **[0.16] A logo whose bytes are not the image its name says** is a warning on a publish (`logo_magic_mismatch`) until format 1.0, while replacing the logo of
   a published version refuses it (`422 invalid_logo`, since 0.45.2). The two differ on purpose. A logo that cannot be read refuses a publish (`logo_unreadable`).
 - **[0.16] A spec whose `species` contradicts its `genome_build`** is refused by `/drafts` too, `422 draft_failed`; a publish refused it already.
-- **[0.16] `/check?literature=true` reads more**: every version of an open article's supplements from PMC's own store, and Word files, so a quote that was
-  unchecked may be found or be reported as missing. `unread_supplements` can name new reasons; show them, do not match them.
+- **[0.16] `/check?literature=true` reads more**: every version of an open article's supplements from PMC's own store, Word files, and files packed in a
+  `.zip` or `.tgz` (upstream RM774), so a quote that was unchecked may be found or be reported as missing. `unread_supplements` can name new reasons, and a packed
+  file as `ARCHIVE/MEMBER`; show them, do not match them.
 - **[0.16] A structural duplication matches a sample's call from an overlap of 0.6**, not 0.7, in upstream's `sv_extents.sv_call_verdict`. Nothing here calls it; if
   you store its answers, work out those of `DUP` rows again.
 
