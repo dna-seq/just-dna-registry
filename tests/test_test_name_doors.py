@@ -114,7 +114,10 @@ def test_production_refuses_a_test_name_at_every_door_and_the_override_says_so(
 
     polygon = _client(tmp_path / "t", "test")
     plain = polygon.post(f"/api/v1{path}", json=body(), headers=_AUTH)
-    assert (plain.status_code, plain.json()["warnings"]) == (accepted, [])
+    assert plain.status_code == accepted, plain.text
+    # Nothing is refused there. A rename moves what already exists under the purge's prefix, so it says so (S52).
+    warned = ["purge-test-data" in w and "allow_test_data" not in w for w in plain.json()["warnings"]]
+    assert warned == ([True] if door[1] == "rename" else [])
 
 
 def test_an_admitted_test_handle_still_gets_a_fresh_key(tmp_path: Path) -> None:
