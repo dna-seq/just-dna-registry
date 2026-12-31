@@ -43,13 +43,13 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-31, 23:50 CET)
+## Now (2026-12-31, 23:32 CET)
 
 Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). No run is in flight, nothing of this seat's is uncommitted or unpushed.
 
 **The order of work**
 1. 0.45.3 is done: merged into `0.46`, and `0.46` into the preview.
-2. **Follow upstream's 0.16.** The next preview run waits for the commit that removes RM674 and RM785 (mirrored indels, gone to 0.17: 656741617); their branch still stood at ceb058ec on 12-31, 23:40 CET. RM808 is filed for 0.16 too.
+2. **Follow upstream's 0.16.** The next preview run waits for the commit that removes RM674 and RM785 (mirrored indels, gone to 0.17: 656741617); their branch still stood at ceb058ec on 12-31, about 23:30 CET. RM808 is filed for 0.16 too.
    Read the delta of their `docs/INTEGRATION_0_16.md`, build what touches us, correct our note, then
    `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_enricher.enrich.outcome:VALID_SPECIES_WITHHELD_REASONS` (the upstream clone is `/sources/just-dna-compiler`, fetch first).
 3. **0.46, right after upstream's cut** (their pm: about 2027-01-03, not before 12-31). If it slips past 2027-01-10, branch `0.46` ships alone and 0.16 becomes 0.47. At the cut: pins to `~=0.16.0`, `docs/INTEGRATION_0_46.md`,
