@@ -697,6 +697,7 @@ compiler = [
     { name = "just-dna-compiler" },
 ]
 server = [
+    { name = "anyio" },
     { name = "duckdb" },
     { name = "fastapi" },
     { name = "huggingface-hub" },
@@ -720,6 +721,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "anyio", marker = "extra == 'server'", specifier = ">=4.1.0" },
     { name = "duckdb", marker = "extra == 'server'", specifier = "<2" },
     { name = "fastapi", marker = "extra == 'server'", specifier = ">=0.139.0" },
     { name = "httpx", specifier = ">=0.28.1" },

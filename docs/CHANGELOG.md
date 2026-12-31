@@ -21,6 +21,9 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
   `latest_version` through a publish, a yank, an unyank and a delete, and a start corrects the cards already wrong. The readme
   changes with a publish or an amend of the latest version only; after a yank or a delete of it, amend the readme of the version the
   card now shows. Production had no such card on 2026-12-30 (41 read); the polygon had two, both the reporter's probes.
+- **A `/check` or `/derived` past its time limit answers its `504` at once with anyio 4.17 too.** That release waits for a worker thread
+  it was not told to abandon, so the answer would have come only when the work ended, and the worker of a `/derived` was told to stop
+  no sooner. An install that resolves anyio by itself, not from this lock, has this on any earlier version.
 - **Upstream 0.15.3, all three packages, in the lock** (the floors stay). A keyed lookup on `/lanes` finds a GWAS trait cell that names
   several ids again (RM736), and a cache download that is resumed after the file changed upstream starts over (RM738). No compiled byte
   moves, so no sweep. The weekly bump with it: FastAPI 0.170.9, huggingface-hub 2.9.0, Typer 0.35.0, anyio 4.17.0, httpx2 2.18.4,

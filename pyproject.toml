@@ -200,6 +200,7 @@ compiler = [
 # here rather than in the base deps so a client install pulls no duckdb / ga4gh-vrs / HuggingFace.
 server = [
     "fastapi>=0.139.0",
+    "anyio>=4.1.0",  # imported by services/spec_budget.py: `abandon_on_cancel` has that name from 4.1
     "uvicorn>=0.34.0",
     "pydantic>=2.13.4",
     "pydantic-settings>=2.7.0",
