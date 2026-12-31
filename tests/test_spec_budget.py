@@ -21,6 +21,7 @@ from typer.testing import CliRunner
 
 from just_dna_registry import client_cli
 from just_dna_registry.api.app import create_app
+from just_dna_registry.api.routers import publish as publish_router
 from just_dna_registry.api.routers.publish import _queue_publish
 from just_dna_registry.config import Settings
 from just_dna_registry.services.enrich import EnrichmentGate
@@ -119,6 +120,52 @@ def test_a_request_cancelled_before_its_worker_starts_gives_its_room_back() -> N
 
     asyncio.run(scenario())
     assert budget.in_use == 0
+
+
+def test_a_request_cancelled_while_its_worker_runs_ends_at_once_and_the_worker_keeps_the_room() -> None:
+    """anyio 4.17 waits for a thread it was not told to abandon, so a deadline would pass unanswered."""
+    budget = SpecBudget(100 * EXEMPT_FRACTION)
+    running, finish = threading.Event(), threading.Event()
+
+    def work() -> None:
+        running.set()
+        finish.wait(20)
+
+    async def scenario() -> None:
+        task = asyncio.create_task(run_holding(budget.try_acquire(50 * EXEMPT_FRACTION), work))
+        while not running.is_set():
+            await asyncio.sleep(0.01)
+        task.cancel()
+        done, _ = await asyncio.wait({task}, timeout=5)
+        try:
+            assert done and task.cancelled(), "the caller is freed while the work goes on"
+            assert budget.in_use == 50 * EXEMPT_FRACTION, "the spec is still in memory"
+        finally:
+            finish.set()
+        for _ in range(500):
+            if not budget.in_use:
+                break
+            await asyncio.sleep(0.01)
+
+    asyncio.run(scenario())
+    assert budget.in_use == 0
+
+
+def test_a_check_past_its_deadline_is_answered_while_its_worker_still_runs(tmp_path, monkeypatch) -> None:
+    finish, ended = threading.Event(), threading.Event()
+
+    def worker(**_) -> None:
+        finish.wait(20)
+        ended.set()
+
+    monkeypatch.setattr(publish_router.enrich_service, "dry_run", worker)
+    resp = _app(tmp_path, enrich_timeout_seconds=0.5).post(
+        _VALIDATE.replace("/validate", "/check"), files=_parts(), headers=_AUTH
+    )
+    answered_first = not ended.is_set()
+    finish.set()
+    assert resp.status_code == 504 and resp.json()["detail"] == "enrichment_timeout", resp.text
+    assert answered_first
 
 
 def test_the_worker_gives_the_room_back_even_when_it_raises() -> None:

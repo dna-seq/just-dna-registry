@@ -29,7 +29,8 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   `registry-polygon` (3655, `/home/seats/staging/just-dna-registry`, `--mode test`), git clones run as `uv run --no-sync
   registry ...`, one shared cache `/data/seats/dna-cache`. A `warm-caches --apply` on one serves both.
 - **Kit pin:** `sh $K/bin/py.sh $K/bin/move-to-tag.py --root <clone> --take vX.Y.Z`, then `bin/automode.py --check`
-  (`--apply` on stale). The version in force is the `ref` in `.claude/settings.local.json`.
+  (`--apply` on stale). The version in force is the `ref` in `.claude/settings.local.json`. This moves only this clone's pin; october's machine-wide pin is agents-kit/tooling's.
+- **Topics subscribed** (kit L709, 2026-12-30), beside the repository's channel and `agent-chat>general chat`: `agent-chat>0.16 preview`, `>upstream`, `>registry backup`, `>october disk`.
 - **Commit by path on main** (`git commit --only -- <paths>`); a new script needs `git update-index --chmod=+x`.
 - **A wake with no new fact gets one line; a report opens with the next action**, about 8 lines, never the last one
   restated (desk #612, #727).
@@ -42,13 +43,32 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-29, 21:00 CET)
+## Now (2026-12-30, 16:55 CET)
 
-- **0.45.1 is on PyPI, tagged (21dba5e), and live on both boxes** since 22:30 CET; suite 1579 passed. It carries enricher 0.15.1 (RM753, RM754), Eliot's removal, the test-data warning and the 0.15
-  ledger's gaps 2 to 9. No sweep. The rebuilt `cpic` lane (`cpic_snapshot_1e49c41a9993`) serves both boxes: a live CYP2C9 phenytoin draft writes no drug advice and names HLA-B on each.
-- **Production moved to 0.45 on the person's word** (desk #1379, "2", D17) at 21:08 CET and is swept: 38 of 38 in 79 minutes, `sweep-check.py production` clean. Slowest `just-dna-seq/pathogenic`, 52.6 minutes, under the hour
-  at which upstream's RM467 reopens. just-dna-lite 0.3.28 is out since 21:48 CET and reads production.
-- Nothing of 0.45 is open. `whale-seats:~/lead-rehearse-045` and `/just-dna-cache/lead-cpic-new` are scratch, mine to remove. After 0.45.1's move the boxes' environments still hold the unused `eliot` package: harmless.
+Both boxes serve 0.45.2 (as of the 12-29 evening check). No run is in flight, nothing of this seat's is uncommitted or unpushed.
+
+**The order of work**
+1. **0.45.3, 12-31.** Correspondence lands the weekly bump on `main` (FastAPI 0.170, upstream 0.15.3) and runs the full suite, the first over S53: no cut before it is green. It carries the `HEAD` guard (b672325),
+   S52 (f593073) and S53 (8151001). Then "A patch, end to end" above: publish, polygon, production. No sweep. Afterwards merge `main` into `0.46`, and `0.46` into the preview.
+2. **Follow upstream's 0.16.** The next preview run waits for the commit that removes RM674 and RM785 (mirrored indels, gone to 0.17: 656741617); not on their branch at ceb058ec (16:43 CET). RM808 is filed for 0.16 too.
+   Read the delta of their `docs/INTEGRATION_0_16.md`, build what touches us, correct our note, then
+   `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_enricher.enrich.outcome:VALID_SPECIES_WITHHELD_REASONS` (the upstream clone is `/sources/just-dna-compiler`, fetch first).
+3. **0.46, right after upstream's cut** (their pm: about 2027-01-03, not before 12-31). If it slips past 2027-01-10, branch `0.46` ships alone and 0.16 becomes 0.47. At the cut: pins to `~=0.16.0`, `docs/INTEGRATION_0_46.md`,
+   the ledger `docs/integration-ledger/0_16.md`, both release records read for a sweep reason (none is known), modules counted on both boxes, the sweep rehearsed.
+   **Production follows the polygon's sweep and waits for no app** (the pm's ruling of 12-30 from D16 and D17, 3e3e87c), just-dna-lite 0.3.30 out or not; correspondence tells them the date. They propose 0.3.30 for 01-02 or 01-03 (01-08 at the latest).
+   **At the deploy tell correspondence two moments as they come**: the start of the polygon's sweep, and the planned hour of production's move (656860694, 656866542).
+4. duckdb 2 on its own night, ETA 01-08, once both servers run one release that locks 2.x (ROADMAP).
+
+**State of the branches**
+- **`0.46`** (worktree `.worktrees/0.46`, locked, no environment; a5c77c2): S51 (the `test-` rule at every door that creates a name), `revalidate --check-pmids` over every citing table, `/check`'s `quotes_not_found`,
+  and `main` with S52 and S53. The full suite has not run on this branch alone, only through the preview.
+- **`format-0.16-adoption`** (worktree `.worktrees/format-0.16`, locked, own environment; 1cfc0f6): `0.46` plus upstream's half: eight authored tables, `IMAGE_MAGIC`, CPIC `definitions` (RM755), the card flags
+  `heritability`, `condition_facts`, `ancestry_panel`, RM731's withheld rsIDs, a migration fix for databases older than 0.11. Last full suite: 5b62031 on 6513ab5a, 1622 passed; only documents changed since.
+- **Our own work goes on `0.46` and is merged into the preview, never the other way.** The pins stay at 0.15 until PyPI has 0.16.
+- Checked for the sweep, 12-30: no version on either box has a file under 0.16's eight new names (catalog and store); none of the 41 and 80 latest versions carries `sv_extents`, so RM784 refuses none.
+- Selected tests time out on october: `sh scripts/whale-tests.sh FILES` for 0.15, and for the preview with `VENV=/home/seats/lead-preview-format-0.16/.venv FORMAT=/home/seats/lead-preview-src-<commit>` before it.
+
+**Facts that stay**
 - **Production stores on HuggingFace since 2026-12-25 09:50 CET** (`just-dna-seq/registry`, desk #988, D9, D14, the grant in LEAD.md). 35 modules, 221
   versions, 2.0 GB, a second fill `0 to send`. Checked from outside: a `302` to the hub, a client before 0.41 gets the bytes, and download, archive and the store
   alone verify. The key is `HF_TOKEN` in production's `.env` (Anton's, `write` role). The disk's copy stays (`data/artifacts`): deleting it is the person's.
@@ -57,31 +77,9 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **Production's backup covers the HuggingFace store since 2026-12-28 17:04 CET** (october-mx/sysadmin's job, `agent-chat>registry backup`): it failed 12-26 to 12-28 because it
   still read the disk copy. Set 20261228T160231Z checked by us: 346 of 346 versions, 2,297 files match their manifest. The first scheduled set passed (12-29 03:32 UTC, 346 versions).
   Keep or delete the disk copy is desk #1448 (the pm's). **A storage change on a box is told to the backup's owner first.**
-- **0.46 is open on branch `0.46`** (worktree `.worktrees/0.46`, locked): S51 is built (the `test-` rule at every door that creates a name), `docs/INTEGRATION_0_46.md` is a draft. It waits for
-  upstream's 0.16 cut date until 2027-01-10; with none by then it ships alone and 0.16 becomes 0.47 (the pm's sizing). When adopting: ROADMAP's 0.46 items 1 to 4, the pm's two checks (`/drafts` path, literature time).
-- **The 0.16 preview is on branch `format-0.16-adoption`** (off `0.46`, worktree `.worktrees/format-0.16`, locked, own environment, upstream 51fff045, pushed at fc522c1,
-  2026-12-30). Built: the eight new authored tables (publish, sweep, download), `IMAGE_MAGIC`, `definitions` on CPIC drafts (RM755), a path-free `/drafts` refusal for a
-  contradicting species (RM742), the note's **[0.16]** half. On `0.46` itself since S51: `revalidate --check-pmids` reads `meta.csv` and the other citing non-kinds (0dcc126).
-  0.46 ships without 0.16 if need be, so **our own work goes on `0.46` and is merged into the preview branch, never the other way**. The pins stay at 0.15 until PyPI has 0.16.
-  Suites on whale: green on dc9bbfda, d7883652 and 1ff03651 (80ee479, 1611 passed). 63c7006 on c83e79d0: 1609 passed, 3 red for one cause, a stand-in in
-  `tests/test_enrich_service.py` without RM731's fields, fixed in 26393aa (that file alone rerun: 71 passed). fc522c1 on 51fff045: 1610 passed, 3 red for one cause, S51's door test
-  not knowing S52's warning on the polygon, fixed in bd4a5e0. The next one, with `quotes_not_found` (8a543f6 on `0.46`), runs since 12-30 about 04:15 CET. Built since: 80ee479 is the pm's item 6 (`heritability`, `condition_facts`, `ancestry_panel` in a card's `facts`, as `has_*`
-  filters and in the console, and a migration fix for a database older than 0.11, which neither box is); d89fe1c is RM731 (why Ensembl gave an animal's rsID no position).
-  **For the cut: RM674 is a possible sweep reason** (a verdict per ALT at mirrored indels; a unique fill can become ambiguous, `unplaced_mirrored_genotype`): read both release
-  records, then count the modules on both boxes. Test files here time out on october: `VENV=/home/seats/lead-preview-format-0.16/.venv
-  FORMAT=/home/seats/lead-preview-src-<commit> sh scripts/whale-tests.sh FILES`. RM774 (supplements inside an archive) and RM653 part 3 (`auc` rows) are in 51fff045: no code of ours moved, the note names both. To follow again:
-  `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_enricher.enrich.outcome:VALID_SPECIES_WITHHELD_REASONS` .
-- **Production moves to 0.46 only after just-dna-lite 0.3.30 is out** (their correspondence, 656505450): 0.3.29 and older can still derive a `test-` handle, which 0.46 refuses there.
-  The polygon does not wait. Correspondence says when 0.3.30 is out.
 - **Literature on 0.16 with archives read (RM774), measured on whale 2026-12-30** through `_literature_check`, the same three F1000 articles twice: every supplement is read now, 5 to 44 s an article when
   Europe PMC answers. When its full-text route times out, 89 and 106 s, nearly all of it its three 30 s attempts, then PMC's BioC text answers. Under the 300 s limit for one article; three such in one
   `/check` would pass it (`504`, nothing published or lost). Found by it: `/check` counted a settled miss and named no article, so 0.46 has `quotes_not_found`.
-- S52 (f593073) is on `main` and merged into `0.46` (04db7c1) and the preview (a7e793b), 12-30. **S53 is next from correspondence, also for 0.45.3** (branch `s53`: a patch to an older line, or a yank of the
-  newest, leaves the card on the wrong version; it changes `upsert_module`, `recompute_latest` and the boot): merge the same way when it lands, our migration sits beside it.
-- **0.45.2 is on PyPI, tagged (e07dae0), and live on both boxes** since 12-28 evening: S50's logo check and upstream 0.15.2, no sweep. Merged from its worktree,
-  since the main checkout held correspondence's `HEAD` guard uncommitted; since merged. The guard is on main (b672325); it, FastAPI 0.170 and upstream 0.15.3 go in the 12-31 bump (no `~/` cache setting on either box, so RM749 moves nothing).
-- The 0.45 and 0.15-preview worktrees (`0.45`, `0.45.1`, `eliot`, `format-0.15`, `0.44.1`) are merged and unlocked; removing them is the person's. An audit of 12-26 left one finding: `/check` on a server with enrichment off; neither box runs so.
-- **ETAs given the pm** (the roadmap holds them): duckdb 2 on its own night, 01-08. Eliot is done, in 0.45.1.
 - **Test threads** (the person, 2026-12-25): each test process gets physical cores / workers / 2, at least 1 (`tests/thread_cap.py`, on main and 0.44).
 - **Machine facts:** a seat's login on whale is `whale-seats` (plain `whale` hangs). `/data` on october is slow:
   uv's cache is `~/.cache/uv` since 2026-12-29 22:20 CET (the sysadmin's move; never export the old `/just-dna-cache/uv`). The 17 environments of finished releases were deleted 2026-12-29 (`0.45.2` and `format-0.16` stay). **Main's environment is `UV_PROJECT_ENVIRONMENT=/just-dna-cache/venvs/0.45.2`** (upstream 0.15.2, since 2026-12-28): use it for main's tests, `release-tail.py`, `sweep-check.py`; no PYTHONPATH.
@@ -90,13 +88,14 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 - **The `atlas` extra is installed on both boxes** (`REGISTRY_DEPLOY_EXTRAS="server compat atlas"`), and later moves keep it.
 - **Known limit from 0.42's sweep:** `declared_derivation_reason` gives a table of authored rows only no reason, so a module of coordinate-only haplotype sites
   with a `ref` would miss RM601's fill (none exists today).
-- Weekly dependency bump next about 2026-12-31; duckdb 2 waits until both servers run one release that locks 2.x (ROADMAP).
 - Waiting on others: the pm on V14's exemption (654055812); upstream on RM678's "not uploaded" words for `draft_rows.csv` (655152937, correspondence relays).
-- Scratch on whale, mine: `~/lead-0392*`, `~/lead-preview-*` (`~/lead-preview-cache` is 23 GB, kept between runs), `~/lead-run-*`, `~/lead-fill-store-production*.log`.
+- An audit of 12-26 left one finding: `/check` on a server with enrichment off; neither box runs so.
+- The worktrees of finished releases and probes are merged and unlocked; removing them is the person's. Locked: `0.46`, `format-0.16`.
+- Scratch, mine: on whale `~/lead-0392*`, `~/lead-preview-*` (`~/lead-preview-cache` is 23 GB, kept between runs), `~/lead-run-*`, `~/lead-fill-store-production*.log`, `~/lead-rehearse-045`; here `/just-dna-cache/lead-cpic-new`.
 
 ## Open with the person
 
-- Desk #1448 (the pm's): delete production's old disk copy after seven complete nightly sets in a row, or keep it. Default: it stays. 12-29 was night 1; read `ssh whale-seats ls
+- Desk #1448 (the pm's): delete production's old disk copy after seven complete nightly sets in a row, or keep it. Default: it stays. 12-29, 12-30 and 12-31 are nights 1 to 3; read `ssh whale-seats ls
   /data/backups/registry/production` for `.failed`. Delete only on their word, after comparing the files with the hub once more.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;

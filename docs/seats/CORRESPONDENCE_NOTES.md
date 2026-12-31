@@ -49,11 +49,18 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 
 ### Open now (2026-12-21)
 
+- **Topics to follow** (D444, asked by the kit's lead, 656837448): `agent-chat>upstream`, `agent-chat>registry releases`, `agent-chat>0.46 preview`,
+  `agent-chat>0.16 preview`, beside the defaults (our channel, `agent-chat>general chat`); subscribed 2026-12-30. Drop the two previews once 0.16 and 0.46 are out.
+- **RM674 (mirrored indels), RM785 with it, leaves 0.16 for 0.17** (upstream 656741617, 2026-12-30): no sweep reason in 0.46 from it, and what the next
+  two entries say of it waits for 0.17. A `resolution.csv` any 0.16 preview build wrote is re-derived with the final 0.16.
 - **Upstream 0.16 read to `c83e79d0` (2026-12-30)**: RM674 fills "Corrected derivations" for the first time (re-derive with the
   witness snapshots and recompile; a unique positional fill can turn ambiguous, `unplaced_mirrored_genotype`), so 0.46 has a possible
   sweep reason, to count at the cut. RM731 merged: `withheld_rsids` and `partially_withheld_rsids`, keyed by
   `enrich.outcome.VALID_SPECIES_WITHHELD_REASONS` (eight causes). RM660 (long class tables) touches nothing we call. Lead and pm told.
-- **Upstream 0.16 read to `89b727aa` (2026-12-30)**: RM761's stats fix (a module with neither variants nor a gene table publishes every ClinVar
+- **Upstream 0.16 read to `ceb058ec` (2026-12-30)**: RM785 widens RM674 to 0.15 tables (a homozygote at a mirrored indel could land on the wrong
+  sibling); no live module's latest version names rs746071566, the one rsID upstream names. Review round 1 (RM775 to RM790; RM783's re-derive is for tables an earlier 0.16 build wrote, which no published module has; RM779's negative zero touches the new tables only; their consumers' preview is 656570783). RM776: eight CSV names are
+  the format's now and a private file under one is refused; production's store holds none (362 versions listed 2026-12-30), the polygon's none
+  either (the lead, 656643546). RM784: join haplotypes to `sv_extents.parquet` by place and allele, never `variant_key` (nothing here joins them). RM761's stats fix (a module with neither variants nor a gene table publishes every ClinVar
   tier at 0, not `{}`; read, nothing to build: `?clin_sig=` needs a count above 0 and no drift probe reads the tiers); RM653 part 3 (`auc` and an optional `phenotype` in `score_references.csv`; our upload
   keeps the file by name, nothing here reads its rows; its two error codes pass through `errors_summary`) and RM774, our S290 (one level
   of archive searched, 200 files and two 60 s PDF clocks per article, same byte allowance and arguments; recorded answers wait for
@@ -61,6 +68,10 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **genie's just-dna-lite answered the 0.46 draft (2026-12-30, 656505450)**: item 1 (no `test-` handle on production) is met on their main
   (`0efbecd2`), out with just-dna-lite 0.3.30; 0.3.29 and older can still derive such a handle, so they ask that production move to 0.46
   after 0.3.30 is out. Item 2 breaks nothing they see. Lead told; check PyPI/their release for 0.3.30 before production moves.
+  **Overruled 2026-12-30 by the pm from D16/D17 (656858403): production does not wait for 0.3.30.** Both just-dna-lite seats told the expected
+  dates. Theirs for 0.3.30: 2 or 3 January 2027, their owner's yes pending (656860348); lead and pm told. The other organisation's says the same, 8 January at the
+  latest (656866204). **Owed to both seats, two notices: when the polygon's 0.46 sweep starts, and the planned hour of production's move.** The
+  embassy's goes to `desk-winternewt/secretary`, opened with `wait:`.
 - **D3, D5, D6 (2026-12-21)**: the person confirmed in this session ("confirm (the duty changes)"); priming `0e7a0f3`.
   This seat watches upstream's next-minor branch for its draft `INTEGRATION_0_<n>.md`, says in `#just-dna-registry>roadmap`
   when it is ready and when it grows, runs the preview probe, and hands the pm the note at a named commit with what
@@ -416,6 +427,10 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   carries only `-P httpx2 -P httpcore2`. First suite run cut at 78 % by the session restart (one `F` at 65 %); rerun
   detached (`depsuite1224`, output in the scratchpad's `deps-1224-suite.txt`). Then land on main if green (a failure
   also red on main's lock is not the lock's), `done deps`, unlock.
+- **Bump of 2026-12-31, run here**: `.worktrees/deps-2026-12-31`, branch `deps/2026-12-31` (`dbabc4f`), twelve moves (the format trio
+  0.15.3, fastapi 0.170.9, huggingface-hub 2.9.0, typer 0.35.0, anyio 4.17.0). Suite over S52, S53 and
+  the bump: 1602 passed, 1 failed, a real one: anyio 4.17 waits for a worker thread not marked `abandon_on_cancel`, so a `504` came
+  only when the work ended (`c09095b` fixes it in `run_holding`). Second full run on the fix: 1605 passed, 10 skipped. Landed on main.
 - **2026-12-24 relays**: 0.13.1 to lead and pm (654613359: RM601, RM664, RM659 with our cap's off-by-one at
   `publish.py:793` read not run, RM662 and the rest). 0.14 preview page confirmed (654613558) and passed to pm and lead
   (654613651). 0.43.2 to jmc (654613958) and the secretary for just-dna-lite (654614094). **S46 answered and archived**

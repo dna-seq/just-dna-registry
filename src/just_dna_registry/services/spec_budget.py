@@ -22,7 +22,7 @@ import time
 from collections.abc import Callable
 from typing import Any, Protocol
 
-from starlette.concurrency import run_in_threadpool
+import anyio.to_thread
 
 logger = logging.getLogger("registry.spec_budget")
 
@@ -107,6 +107,9 @@ async def run_holding[T](permit: Releasable, fn: Callable[..., T], /, *args: Any
     By the worker, because a request that times out or hangs up cancels the await and not the thread: released on
     this side, the room would be free while the spec is still in memory. The one exception is a request cancelled
     before its worker started, which would otherwise hold its room for the life of the process.
+
+    The thread is abandoned on a cancel, said out loud: since anyio 4.17 a worker not marked so is waited for, and
+    starlette's `run_in_threadpool` cannot mark it, so a request past its deadline got its `504` only once the work ended.
     """
     started = threading.Event()
 
@@ -118,7 +121,7 @@ async def run_holding[T](permit: Releasable, fn: Callable[..., T], /, *args: Any
             permit.release()
 
     try:
-        return await run_in_threadpool(work)
+        return await anyio.to_thread.run_sync(work, abandon_on_cancel=True)
     except BaseException:
         if not started.is_set():
             permit.release()
