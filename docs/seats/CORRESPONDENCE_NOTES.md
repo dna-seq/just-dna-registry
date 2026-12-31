@@ -428,8 +428,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   detached (`depsuite1224`, output in the scratchpad's `deps-1224-suite.txt`). Then land on main if green (a failure
   also red on main's lock is not the lock's), `done deps`, unlock.
 - **Bump of 2026-12-31, run here**: `.worktrees/deps-2026-12-31`, branch `deps/2026-12-31` (`dbabc4f`), twelve moves (the format trio
-  0.15.3, fastapi 0.170.9, huggingface-hub 2.9.0, typer 0.35.0, anyio 4.17.0). The full suite in four detached parts, the first over
-  S52 and S53 together, output in the scratchpad's `bump1231/`. Green: land on main, tell the lead, unlock.
+  0.15.3, fastapi 0.170.9, huggingface-hub 2.9.0, typer 0.35.0, anyio 4.17.0). Suite over S52, S53 and
+  the bump: 1602 passed, 1 failed, a real one: anyio 4.17 waits for a worker thread not marked `abandon_on_cancel`, so a `504` came
+  only when the work ended (`c09095b` fixes it in `run_holding`). Second full run on the fix: 1605 passed, 10 skipped. Landed on main.
 - **2026-12-24 relays**: 0.13.1 to lead and pm (654613359: RM601, RM664, RM659 with our cap's off-by-one at
   `publish.py:793` read not run, RM662 and the rest). 0.14 preview page confirmed (654613558) and passed to pm and lead
   (654613651). 0.43.2 to jmc (654613958) and the secretary for just-dna-lite (654614094). **S46 answered and archived**
