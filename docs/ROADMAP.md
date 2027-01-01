@@ -1839,8 +1839,10 @@ its gap 1 answered and gaps 2 to 9 built in 0.45.1.
 all three packages still stamped 0.15.3). It holds upstream's first wave only (RM670, RM741, RM742, RM743, RM764, RM767); some twenty
 items of their `docs/ROADMAP_0_16.md` are not merged, and their lead has given no cut date. Read by the pm ahead of correspondence's
 preview (D6), whose probe has not run. Each later preview is read as a delta, and where the note at the cut differs, it wins. Owner:
-lead, `unattended`; **ETA: right after upstream's cut, which its pm expects about 2027-01-03 and not before 2026-12-31** (as of
-2026-12-30), so 0.46 carries 0.16. If the cut slips past 2027-01-10, S51's fallback below applies.
+lead, `unattended`; **ETA: the day 0.16.0 is on PyPI.** Upstream cut it on
+2027-01-01 (`701589e0` on its `main`), and the upload is the person's step; not on PyPI as of 2027-01-01 09:13 CET. Nothing is pinned before it is public. If it is
+not public by 2027-01-10, S51's fallback below applies. **The accounting is `docs/integration-ledger/0_16.md`**: no code is missing, six document gaps, all
+before the deploy.
 
 **The deploy waits for no app (the pm, 2026-12-30, from D16 and D17).** just-dna-lite asked that production take 0.46 only after its
 0.3.30, because 0.3.29 and older can still derive a `test-` handle, which 0.46 refuses there. D17 declined the same kind of hold: "D16 stands
@@ -1886,9 +1888,8 @@ three articles of three versions each, under the 300 s limit; an article with se
 
 **To read as they merge**, the ones that can cost us a build:
 
-- **No sweep reason is known now.** RM674 and its repair RM785 (mirrored indels) left 0.16 for 0.17 on 2026-12-30, after upstream's second review
-  round; mirrored sites behave as in 0.15.3. Upstream's branch did not hold the removal yet at `ceb058ec`. Still read both release records at
-  the cut: RM744, RM745, RM747 and RM783 touch `resolution.csv`. A table that a 0.16 preview build wrote is re-derived with the final 0.16.
+- **The sweep has its reasons** (both records, read at the cut): every module gets one PATCH, because the release record moves two parquet axes, and every
+  `resolution.csv` is re-derived (RM745, RM747, RM783). Mirrored indels (RM674, RM785) left for 0.17. `literature.csv` (RM789) is not re-asked by a sweep: the ledger says why.
 - **RM731 is built** (the lead, 63c7006): `/check`, the publish notes and a refusal say why an rsID was withheld, in upstream's own words.
 - **RM774 is measured** (the lead, 2026-12-30): with archives read, 5 to 44 s an article, and 89 to 106 s when Europe PMC's full text times out. One
   article fits the 300 s limit; three such in one `/check` would end in a `504`, with nothing published or lost.

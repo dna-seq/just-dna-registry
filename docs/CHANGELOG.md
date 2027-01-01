@@ -25,6 +25,10 @@ with a `test-` name and no flag is now `422 test_data_on_prod`; every other call
 - **`registry revalidate --check-pmids` asks about every table that cites.** Citations in `meta.csv`, `model_organisms.csv` and
   `score_references.csv` were never put to NCBI, because upstream's loader reads the table kinds only.
 
+- **`registry-client check` says what to do after replacing a quote that was only the article's title**: delete that article's row from the
+  spec's `literature.csv`. The stored row is fetched again only when the number of quotes changes, so the new quote kept the title's
+  "found" even where the article does not contain it (upstream RM809, to be fixed in format 0.17).
+
 ## [0.45.3] — 2026-12-31
 
 **Client surface:** unchanged.

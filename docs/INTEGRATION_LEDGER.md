@@ -120,3 +120,6 @@ since 21:48 CET 12-27, reading the store across formats (655578209).
 just-dna-lite checked that a 0.45.0 / 0.15.0 client with `check_version=False` reads the newest version of all 19 of its default
 modules from production on 0.44.1 (655539437), so their 0.3.28 can go out before the move. The upstream accounting,
 `docs/integration-ledger/0_15.md`, accounts for the released note (D3): proxy parity unchanged, nine gaps triaged there.
+
+**0.16.0** (cut 2027-01-01 at `701589e0`, not on PyPI when read): `docs/integration-ledger/0_16.md` accounts for the note and both records (D3). Proxy parity
+unchanged, no code missing, six document gaps, the lead's, in 0.46 before its deploy. The sweep acts on every module.
