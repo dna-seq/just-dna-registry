@@ -79,6 +79,9 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   `.git/seats/handoffs/pm/`; copied to the state folder `just-dna-registry/pm/local` and pushed to the private
   overlay `fogbank-isles/agent-seat-blueprints`, branch `just-dna-registry/pm/local` (3846c3a). Re-copy and push after
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
+- **State 2027-01-01, 09:45 CET.** Upstream cut 0.16.0 (`701589e0`), not on PyPI: the upload is the person's. Ledger `0_16.md` written: six document gaps,
+  the lead's, before 0.46's deploy; no code. The sweep acts on every module. Owed: at the tag, that it is this commit's code; after 0.46, correspondence tells
+  authors of the settled quote misses (78 production, 89 polygon).
 - **State 2027-01-01, 02:00 CET.** Roadmap-check 01-01 (none was done 12-31: no wake reached this seat): scoring 0/41, cpic 2, pharmvar 1, trait
   facts 0. Both boxes 0.45.3 / format 0.15.3. **Upstream's 0.16 goes on again** (desk #1560 withdrawn: the
   interrupt of 12-30 was a helper's, not the person's); `origin/0.16` still ceb058ec. "0.46" ETA about 01-05 by upstream's pm, who tells us if it passes 01-07 and when 0.16.0 is public;
