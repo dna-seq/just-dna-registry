@@ -48,10 +48,11 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). **Upstream cut 0.16.0 on 01-01 (701589e0 on their `main`, CI green); it is not on PyPI yet.**
 
 **The order of work**
-1. The preview's full suite on the cut is green (0c9f704 on 701589e0, 01-01 09:50 CET: 1624 passed, 17 skipped). **In flight on whale: the sweep's rehearsal**
-   (`~/lead-rehearse-046.sh`, log beside it: the polygon applied on a copy, then production `--dry-run --compile`; about 1.5 h on 0.45, `pathogenic` alone 38 min).
-   **The polygon's half passed (01-01 10:47 CET): 80 of 80, none refused.** 86 subjects of drift worth reading, all in `test-just-dna-curation` (`pathogenic` 58, `cancer` 16, `cardio` 12): no module authors an allele its
-   subject lost (each checked against `variants.csv`), two are an rsID renamed on the same indel. Nothing there holds the real sweep. Production's half started 10:47 CET.
+1. The preview's full suite on the cut is green (0c9f704 on 701589e0, 01-01 09:50 CET: 1624 passed, 17 skipped). **The sweep's rehearsal passed on both catalogs (01-01, 11:51 CET)**
+   (`~/lead-rehearse-046.sh` on whale, log beside it): the polygon applied on a copy, 80 of 80, 77 min; production `--dry-run --compile`, 41 of 41, 64 min; none refused or held.
+   Polygon drift worth reading: 86 subjects, all in `test-just-dna-curation` (`pathogenic` 58, `cancer` 16, `cardio` 12); no module authors an allele its subject lost (each checked against
+   `variants.csv`), two are an rsID renamed on the same indel. Production: one subject, `gained_allele`. Nothing holds the real sweeps.
+   Its log ends with a `401` on the store's index: 0.46 adds three catalog columns at first open, so the index refresh ran, and the script gives it no token on purpose. Keep it so in the next rehearsal.
 2. **0.46, as soon as PyPI serves 0.16.0**: merge the preview into `0.46`, pins to `~=0.16.0` and the lock, the changelog's preview line reworded and dated, suite, publish, `--minor` deploy (polygon first),
    the two sweeps, `scripts/sweep-check.py` on each. The pm's six document gaps (`docs/integration-ledger/0_16.md`) are written on the preview, 94cb78c. Told the pm (657706428): about 3 h from PyPI to the polygon's
    move, its sweep the same day, production that night at the latest. If PyPI has nothing by 2027-01-10, branch `0.46` ships alone and 0.16 becomes 0.47.
