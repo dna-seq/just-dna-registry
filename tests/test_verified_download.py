@@ -160,3 +160,19 @@ def test_an_archive_a_server_should_never_send_is_refused(app, sdk, folder, out)
         assert [p.name for p in out.iterdir()] == ["a.tar.gz"], what
     (out / "w").mkdir()
     assert verify_archive(_archive(files), out / "w").identity.name == _NAME
+
+
+@pytest.mark.parametrize("held", [[{"name": "maps/later.bin"}], {"name": "maps/later.bin"}])
+def test_a_kind_of_file_a_later_format_attests_is_checked_and_not_refused(sdk, out, held) -> None:
+    """A published client keeps this rule for good: format 0.6 added `derived` and `readme`, and another will add more."""
+    with tarfile.open(sdk.get_tarball(_NS, _NAME, _V, out / "a.tar.gz")) as tar:
+        files = {m.name: tar.extractfile(m).read() for m in tar}
+    for entry in held if isinstance(held, list) else [held]:
+        entry["sha256"] = sha256_bytes(b"later")
+    files["manifest.json"] = json.dumps(json.loads(files["manifest.json"]) | {"invented": held}).encode()
+    (out / "w").mkdir()
+    verify_archive(_archive(files | {"maps/later.bin": b"later"}), out / "w")
+    assert (out / "w" / "maps" / "later.bin").read_bytes() == b"later"
+    for content in ({"maps/later.bin": b"changed"}, {"other.bin": b"later"}):
+        with pytest.raises(IntegrityError, match=next(iter(content))):
+            verify_archive(_archive(files | content), out / "w")

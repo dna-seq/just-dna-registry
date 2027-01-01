@@ -2,10 +2,12 @@
 by the server that serves them and by the store reader (`store.py`) that has no server to ask."""
 
 import io
+import json
 import tarfile
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 from just_dna_format.integrity import IntegrityError, sha256_bytes, verify_manifest
 from just_dna_format.manifest import ModuleManifest
@@ -75,7 +77,8 @@ def verify_archive(data: bytes, folder: Path) -> ModuleManifest:
         manifest = ModuleManifest.model_validate_json(raw)
     except ValueError as exc:
         raise IntegrityError(f"the archive's {MANIFEST} cannot be read by this client's format: {exc}") from exc
-    declared = attested_files(manifest)
+    # A later format may attest a kind of file this client's model drops (0.6 added two): checked by its hash, not refused.
+    declared = {**dict(_named_hashes(json.loads(raw))), **attested_files(manifest)}
     for name, content in members.items():
         if name not in declared or content is None or leaves_folder(name):
             raise IntegrityError(f"{name}: not a file this version's manifest names, or outside its folder")
@@ -86,6 +89,17 @@ def verify_archive(data: bytes, folder: Path) -> ModuleManifest:
         out.write_bytes(content)
     verify_manifest(folder, manifest)
     return manifest
+
+
+def _named_hashes(node: Any) -> Iterator[tuple[str, str]]:
+    """Every `name` beside a `sha256` in a manifest as stored, whatever field holds it."""
+    if isinstance(node, dict):
+        if isinstance(node.get("name"), str) and isinstance(node.get("sha256"), str):
+            yield node["name"], node["sha256"]
+        node = list(node.values())
+    if isinstance(node, list):
+        for child in node:
+            yield from _named_hashes(child)
 
 
 def leaves_folder(name: str) -> bool:
