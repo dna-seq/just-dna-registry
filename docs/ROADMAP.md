@@ -1842,8 +1842,8 @@ preview (D6), whose probe has not run. Each later preview is read as a delta, an
 lead, `unattended`; **ETA: the day 0.16.0 is on PyPI** (the lead, 2027-01-01: about 3 hours to our PyPI and the polygon, its
 sweep the same day, production after it, that night at the latest). Upstream cut it on
 2027-01-01 (`701589e0` on its `main`), and the upload is the person's step; not on PyPI as of 2027-01-01 09:13 CET. Nothing is pinned before it is public. If it is
-not public by 2027-01-10, S51's fallback below applies. **The accounting is `docs/integration-ledger/0_16.md`**: no code is missing, six document gaps, all
-before the deploy.
+not public by 2027-01-10, S51's fallback below applies. **The accounting is `docs/integration-ledger/0_16.md`**: no code is missing, and its six document
+gaps are closed on the preview branch (94cb78c).
 
 **The deploy waits for no app (the pm, 2026-12-30, from D16 and D17).** just-dna-lite asked that production take 0.46 only after its
 0.3.30, because 0.3.29 and older can still derive a `test-` handle, which 0.46 refuses there. D17 declined the same kind of hold: "D16 stands

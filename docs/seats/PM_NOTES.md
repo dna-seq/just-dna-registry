@@ -6,7 +6,9 @@ The pm seat's working state, rewritten to the present before a reset (`docs/seat
 
 - **Waiting on the person: the upload of upstream 0.16.0** (cut at `701589e0`). Our 0.46 follows the same day, polygon first, production without
   waiting for just-dna-lite. Not public by 2027-01-10: our own part ships as 0.46, the adoption becomes 0.47.
-- **With the lead** (657706772): the six document gaps of `docs/integration-ledger/0_16.md` and the preview's move to the cut, both before the deploy.
+- **The six document gaps are closed** (94cb78c on `format-0.16-adoption`, checked against the ledger). The lead runs the suite and the sweep's rehearsal on the cut.
+- **rival-watch's first run** started 2027-01-01 on Grok (roster brief): save its report to the private overlay, pass findings on, draw next week's day here. No
+  report after a reset: run it again.
 - **Mine next**: check that the tag `v0.16.0` holds the code of `701589e0`; after the deploy, both servers' versions, the sweep's result into
   `docs/INTEGRATION_LEDGER.md`, "0.46" marked done; then that correspondence told the authors of the settled quote misses.
 - **Daily**: roadmap-check (`python3 -I .git/seats/pm-tools/parks.py`, both `/api/v1/version`, upstream), one line in `daily`. Done for 01-01.
