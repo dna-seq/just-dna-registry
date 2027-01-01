@@ -1905,6 +1905,22 @@ three articles of three versions each, under the 300 s limit; an article with se
 item's query where it gives one; a condition found true becomes an ETA asked of the item's owner. A park with no checkable
 condition is ETA none and asked of its owner.
 
+- **`get_tarball` and a failed `download` leave unverified bytes on disk** (the pm, 2027-01-01, from a survey of another module store; the survey ran the
+  tarball cases and the pm read the code at b50dcde; **severity medium, `unattended`**, owner: lead; **sized by the pm: a patch, the first after 0.46, which it
+  does not hold up**). `RegistryClient.get_tarball` (`client.py`) writes what the server sent to `dest` and checks nothing, and it is the call just-dna-lite installs
+  with. An archive with one parquet changed, and one with a parquet missing, were both accepted. The store reader behind the same method does verify (0.41). Build:
+  1. Verify the archive before `dest` is written: unpack it to a temporary folder and run `verify_manifest`, `IntegrityError` otherwise, nothing left at `dest`. An
+     artifact file the manifest names and the archive lacks refuses; a log or an input may be missing, and the provenance document is never packed (`bundle.py`).
+     A member whose path leaves the folder refuses, as in `download`. An archive's `dest` stays the same bytes as sent.
+  2. Keep it working for a client made with `check_version=False`: just-dna-lite installs older formats that way. Hold an older published manifest in a test.
+  3. `download` writes to a sibling temporary folder and moves it in only once verified; today a refused download leaves its files in `dest`.
+  4. The server refuses to pack a version whose artifact file its storage has lost, where `pack_version` now skips it in silence, as `store.py` already refuses.
+  5. Tests that change and drop a parquet on both calls, `docs/CLIENT.md`, and the **Client surface** line: both calls can now raise `IntegrityError` where the first raised none.
+  This catches a damaged or incomplete transfer and a file changed in storage. It does not catch a party that rewrites the manifest too: production does not sign.
+- **A yank says why** (the pm, 2027-01-01, from the same survey; severity low; owner: lead; a minor: one nullable column, an optional request field, and the field on the
+  version list, `lookup_by_digests`, the store's index, the SDK and the console, shown as the publisher's words). `YankRequest` holds only `yanked`, so an app that
+  warns about a withdrawn version has no reason to give. **`waits until`** an app shows such a warning: just-dna-lite's own list names it as a next step and
+  has not built it (`grep -rn yanked ../just-dna-lite/just-dna-pipelines/src ../just-dna-lite/webui/src`, no hit for a warning today), or a publisher asks for it.
 - **S51: production lets an organisation claim a `test-` namespace** (just-module-creator, 2026-12-29; reproduced in process at 7c53945; owner:
   lead; severity low; **`unattended`**, a minor by the triage table: a new request field and a client argument, so the next minor
   unless the lead sizes it otherwise). `create_org_namespace` (`api/routers/orgs.py`) never asks `test_data_refusal`, where `claim`, both

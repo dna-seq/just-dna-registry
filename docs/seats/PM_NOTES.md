@@ -7,9 +7,9 @@ The pm seat's working state, rewritten to the present before a reset (`docs/seat
 - **Waiting on the person: the upload of upstream 0.16.0** (cut at `701589e0`). Our 0.46 follows the same day, polygon first, production without
   waiting for just-dna-lite. Not public by 2027-01-10: our own part ships as 0.46, the adoption becomes 0.47.
 - **The six document gaps are closed** (94cb78c on `format-0.16-adoption`, checked against the ledger). The lead runs the suite and the sweep's rehearsal on the cut.
-- **rival-watch**: the first run is done (2027-01-01, Grok; private overlay, `surveys/rival-watch-2027-01-01/`, its `CHECK.md` first). One survey follows from it,
-  started the same day, into the same `surveys/`; findings worth acting on go to the lead. Next run's brief: outside page fetches are refused by the harness, so its
-  answer is search only, and its claims are checked at the source. No survey saved there after a reset: run it again.
+- **rival-watch**: the first run is done (2027-01-01, Grok; private overlay, `surveys/rival-watch-2027-01-01/`, its `CHECK.md` first). The one survey it led to is done
+  (`surveys/opencravat-store-2027-01-01/`): two roadmap items, `get_tarball`'s check (the first patch after 0.46) and a yank's reason (waits for an app). Next run's brief: outside page fetches are refused by the harness, so its
+  answer is search only, and its claims are checked at the source.
 - reflect after 2027-01-07: rival-watch (Grok by default; compare with the 2027-01-01 report).
 - **Mine next**: check that the tag `v0.16.0` holds the code of `701589e0`; after the deploy, both servers' versions, the sweep's result into
   `docs/INTEGRATION_LEDGER.md`, "0.46" marked done; then that correspondence told the authors of the settled quote misses.
