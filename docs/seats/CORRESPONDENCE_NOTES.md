@@ -57,6 +57,10 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   witness snapshots and recompile; a unique positional fill can turn ambiguous, `unplaced_mirrored_genotype`), so 0.46 has a possible
   sweep reason, to count at the cut. RM731 merged: `withheld_rsids` and `partially_withheld_rsids`, keyed by
   `enrich.outcome.VALID_SPECIES_WITHHELD_REASONS` (eight causes). RM660 (long class tables) touches nothing we call. Lead and pm told.
+- **Upstream 0.16 read to `749c180b` (2027-01-01; read, not run)**: RM808's second pass (`4207c9e5`). Strict now refuses a second `variants.csv` row that shares
+  an rsID and a respelled coordinate with the first and states a wrong ALT, where 0.15.3 could accept it; the remedy is correcting the ALT, a re-derive
+  cannot clear it. It needs a freshly derived table. No module's latest version on either server has two rows of one rsID with different spellings (41
+  and 80 modules, read from their `variants.csv`), so the sweep meets none. The lead has it for the 0.46 note (an author-facing item).
 - **Upstream 0.16 read to `c09ab773` (2027-01-01)**: RM674 and RM785 are out (`placement.py` and `clinpgx_draft.py` equal `v0.15.3`, no mention left
   under `src`), so the sweep reason noted below is gone; a homozygous longer insertion can still fill the deletion's locus, as in 0.15.3, until 0.17. RM808
   (a respelled row without ALTs beside a positionless scoring term, refused by earlier 0.16 builds only) compiles again. A `resolution.csv` a preview
