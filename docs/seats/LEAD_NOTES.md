@@ -43,7 +43,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2027-01-01, 09:30 CET)
+## Now (2027-01-01, 09:24 CET)
 
 Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). **Upstream cut 0.16.0 on 01-01 (701589e0 on their `main`, CI green); it is not on PyPI yet.**
 
@@ -56,7 +56,7 @@ Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). **U
    **Both records act** (the ledger): one PATCH a module, every `resolution.csv` re-derived; no lane, no signature migration.
    **Production follows the polygon's sweep and waits for no app** (the pm's ruling of 12-30 from D16 and D17, 3e3e87c), just-dna-lite 0.3.30 out or not.
    **At the deploy tell correspondence two moments as they come**: the start of the polygon's sweep, and the planned hour of production's move (656860694, 656866542).
-3. **When 0.46 is out**, tell correspondence: it sends the subscribers what changed since e70e5d7 (657593253) and tells the authors of 78 and 89 citations about their settled quote misses (657706428).
+3. The note was called complete to correspondence on 01-01, for the subscribers (657593253). **When 0.46 is out**, tell it: it tells the authors of 78 and 89 citations about their settled quote misses (657706428).
 4. duckdb 2 on its own night, ETA 01-08, once both servers run one release that locks 2.x (ROADMAP).
 
 **State of the branches**
