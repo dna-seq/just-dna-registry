@@ -57,6 +57,12 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   witness snapshots and recompile; a unique positional fill can turn ambiguous, `unplaced_mirrored_genotype`), so 0.46 has a possible
   sweep reason, to count at the cut. RM731 merged: `withheld_rsids` and `partially_withheld_rsids`, keyed by
   `enrich.outcome.VALID_SPECIES_WITHHELD_REASONS` (eight causes). RM660 (long class tables) touches nothing we call. Lead and pm told.
+- **Upstream 0.16 read to its cut, `701589e0` (2027-01-01; not tagged, not on PyPI at 09:18 CET; their maintainer publishes)**: past `8d025872` only the gates
+  line and seat notes moved; both records are as read below. Upstream gave jmc and just-dna-lite's winternewt seat the final note itself (657704426);
+  genie got it through the embassy. Still owed at the tag: that it is this commit's code, and the read mark in `docs/UPSTREAM_COMPILER.md`.
+- **Owed once 0.46 is out (the pm, 657706428)**: tell the authors about their settled quote misses in `literature.csv`, quotes looked for and not found
+  (78 citations in 13 modules on production, 89 in 18 on the polygon; the pm's count, `docs/integration-ledger/0_16.md`). Recount per module and owner
+  then; the remedy is upstream's `literature --rederive`, or leaving `literature.csv` out of the upload, and the sweep does not touch the table.
 - **0.16.0's release record is written (`db9af00b`, before the tag)**: one declared change, RM653's `phenotype` column in `score_references.parquet`, an
   `addition`; no correction, `content_signature` False, both parquet axes True. Nothing published is wrong, but an axis that moved means the record
   cannot refute the contract gap (`refutes_a_contract_gap`), so by our code 0.46's sweep makes one PATCH per module. Read, not run.
