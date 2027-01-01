@@ -43,13 +43,13 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2027-01-01, 02:45 CET)
+## Now (2027-01-01, 03:05 CET)
 
 Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). No run is in flight, nothing of this seat's is uncommitted or unpushed.
 
 **The order of work**
 1. 0.45.3 is done: merged into `0.46`, and `0.46` into the preview.
-2. **Follow upstream's 0.16.** The next preview run waits for the commit that removes RM674 and RM785 (mirrored indels, gone to 0.17: 656741617); their branch still stood at ceb058ec on 12-31, about 23:30 CET. RM808 is filed for 0.16 too.
+2. **Follow upstream's 0.16.** Their branch moved to c09ab773 on 01-01 (RM674 and RM785 out, RM808 in; nothing of ours uses them). The preview follows it at 3d3e7e6; its full suite started 03:04 CET, log `whale-seats:/home/seats/lead-preview-format-0.16-3d3e7e6-on-c09ab773.log`.
    Read the delta of their `docs/INTEGRATION_0_16.md`, build what touches us, correct our note, then
    `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_enricher.enrich.outcome:VALID_SPECIES_WITHHELD_REASONS` (the upstream clone is `/sources/just-dna-compiler`, fetch first).
 3. **0.46, right after upstream's cut, expected about 2027-01-05** (their pm's estimate, 657574214; the hold of 12-30 was no stop of the person's and is over, 0074a9a). If it slips past 2027-01-10, branch `0.46` ships alone and 0.16 becomes 0.47. At the cut: pins to `~=0.16.0`, `docs/INTEGRATION_0_46.md`,
@@ -63,7 +63,7 @@ Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). No 
   and `main` with 0.45.3. The full suite on this branch alone is green at 9d67ead (01-01: 1614 passed, 17 skipped), so it can ship without 0.16.
 - **`format-0.16-adoption`** (worktree `.worktrees/format-0.16`, locked, own environment; 85a7f6f): `0.46` plus upstream's half: eight authored tables, `IMAGE_MAGIC`, CPIC `definitions` (RM755), the card flags
   `heritability`, `condition_facts`, `ancestry_panel`, RM731's withheld rsIDs, a migration fix for databases older than 0.11. Last full suite: 5b62031 on 6513ab5a, 1622 passed; since then 0.45.3 came in
-  (87 touched tests passed). Its environment on whale still holds anyio 4.16.0 and FastAPI 0.168.4, not the 12-31 lock: the next full run needs it synced.
+  (87 touched tests passed). `whale-suite.sh` syncs its environment to the lock by itself.
 - **A merge of `main` after a release can file `0.46`'s own changelog entries under the released heading** with no conflict (12-31): compare everything from that heading down with `main`.
 - **Our own work goes on `0.46` and is merged into the preview, never the other way.** The pins stay at 0.15 until PyPI has 0.16.
 - Checked for the sweep, 12-30: no version on either box has a file under 0.16's eight new names (catalog and store); none of the 41 and 80 latest versions carries `sv_extents`, so RM784 refuses none.
