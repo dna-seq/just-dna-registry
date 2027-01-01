@@ -50,6 +50,8 @@ Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). **U
 **The order of work**
 1. The preview's full suite on the cut is green (0c9f704 on 701589e0, 01-01 09:50 CET: 1624 passed, 17 skipped). **In flight on whale: the sweep's rehearsal**
    (`~/lead-rehearse-046.sh`, log beside it: the polygon applied on a copy, then production `--dry-run --compile`; about 1.5 h on 0.45, `pathogenic` alone 38 min).
+   **The polygon's half passed (01-01 10:47 CET): 80 of 80, none refused.** 86 subjects of drift worth reading, all in `test-just-dna-curation` (`pathogenic` 58, `cancer` 16, `cardio` 12): no module authors an allele its
+   subject lost (each checked against `variants.csv`), two are an rsID renamed on the same indel. Nothing there holds the real sweep. Production's half started 10:47 CET.
 2. **0.46, as soon as PyPI serves 0.16.0**: merge the preview into `0.46`, pins to `~=0.16.0` and the lock, the changelog's preview line reworded and dated, suite, publish, `--minor` deploy (polygon first),
    the two sweeps, `scripts/sweep-check.py` on each. The pm's six document gaps (`docs/integration-ledger/0_16.md`) are written on the preview, 94cb78c. Told the pm (657706428): about 3 h from PyPI to the polygon's
    move, its sweep the same day, production that night at the latest. If PyPI has nothing by 2027-01-10, branch `0.46` ships alone and 0.16 becomes 0.47.
@@ -58,7 +60,7 @@ Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). **U
    **At the deploy tell correspondence two moments as they come**: the start of the polygon's sweep, and the planned hour of production's move (656860694, 656866542).
 3. The note was called complete to correspondence on 01-01, for the subscribers (657593253). **When 0.46 is out**, tell it: it tells the authors of 78 and 89 citations about their settled quote misses (657706428).
 4. **0.46.1, the first patch after 0.46** (the pm's item at the top of *Next registry version*, 657718484): `get_tarball` and `download` write nothing unverified, and the server does not pack a version
-   short of a parquet. All five parts built on branch `0.46.1` (from `main`; worktree `.worktrees/0.46.1`, locked, no environment). After 0.46 is out: merge `main` in, suite, publish, deploy. No sweep.
+   short of a parquet. All five parts, and the pm's case for file kinds a later format attests (8483788), built on branch `0.46.1` (from `main`; worktree `.worktrees/0.46.1`, locked, no environment). After 0.46 is out: merge `main` in, suite, publish, deploy. No sweep.
 5. duckdb 2 on its own night, ETA 01-08, once both servers run one release that locks 2.x (ROADMAP).
 
 **State of the branches**
