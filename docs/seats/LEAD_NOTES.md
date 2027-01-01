@@ -43,7 +43,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-31, 23:32 CET)
+## Now (2027-01-01, 02:10 CET)
 
 Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). No run is in flight, nothing of this seat's is uncommitted or unpushed.
 
@@ -52,7 +52,7 @@ Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). No 
 2. **Follow upstream's 0.16.** The next preview run waits for the commit that removes RM674 and RM785 (mirrored indels, gone to 0.17: 656741617); their branch still stood at ceb058ec on 12-31, about 23:30 CET. RM808 is filed for 0.16 too.
    Read the delta of their `docs/INTEGRATION_0_16.md`, build what touches us, correct our note, then
    `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_enricher.enrich.outcome:VALID_SPECIES_WITHHELD_REASONS` (the upstream clone is `/sources/just-dna-compiler`, fetch first).
-3. **0.46, right after upstream's cut** (their pm: about 2027-01-03, not before 12-31). If it slips past 2027-01-10, branch `0.46` ships alone and 0.16 becomes 0.47. At the cut: pins to `~=0.16.0`, `docs/INTEGRATION_0_46.md`,
+3. **0.46, right after upstream's cut, which is on hold** (desk #1560, the person's answer to the compiler's lead; about 01-05 if it lifts on 01-01, the pm's 07ae1c9). If it slips past 2027-01-10, branch `0.46` ships alone and 0.16 becomes 0.47. At the cut: pins to `~=0.16.0`, `docs/INTEGRATION_0_46.md`,
    the ledger `docs/integration-ledger/0_16.md`, both release records read for a sweep reason (none is known), modules counted on both boxes, the sweep rehearsed.
    **Production follows the polygon's sweep and waits for no app** (the pm's ruling of 12-30 from D16 and D17, 3e3e87c), just-dna-lite 0.3.30 out or not; correspondence tells them the date. They propose 0.3.30 for 01-02 or 01-03 (01-08 at the latest).
    **At the deploy tell correspondence two moments as they come**: the start of the polygon's sweep, and the planned hour of production's move (656860694, 656866542).
