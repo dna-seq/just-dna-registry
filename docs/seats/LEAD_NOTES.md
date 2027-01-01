@@ -57,7 +57,9 @@ Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). **U
    **Production follows the polygon's sweep and waits for no app** (the pm's ruling of 12-30 from D16 and D17, 3e3e87c), just-dna-lite 0.3.30 out or not.
    **At the deploy tell correspondence two moments as they come**: the start of the polygon's sweep, and the planned hour of production's move (656860694, 656866542).
 3. The note was called complete to correspondence on 01-01, for the subscribers (657593253). **When 0.46 is out**, tell it: it tells the authors of 78 and 89 citations about their settled quote misses (657706428).
-4. duckdb 2 on its own night, ETA 01-08, once both servers run one release that locks 2.x (ROADMAP).
+4. **0.46.1, the first patch after 0.46** (the pm's item at the top of *Next registry version*, 657718484): `get_tarball` and `download` write nothing unverified, and the server does not pack a version
+   short of a parquet. All five parts built on branch `0.46.1` (from `main`; worktree `.worktrees/0.46.1`, locked, no environment). After 0.46 is out: merge `main` in, suite, publish, deploy. No sweep.
+5. duckdb 2 on its own night, ETA 01-08, once both servers run one release that locks 2.x (ROADMAP).
 
 **State of the branches**
 - **`0.46`** (worktree `.worktrees/0.46`, locked, no environment; c941875, with `main` of 01-01): S51 (the `test-` rule at every door that creates a name), `revalidate --check-pmids` over every citing table, `/check`'s `quotes_not_found`,
