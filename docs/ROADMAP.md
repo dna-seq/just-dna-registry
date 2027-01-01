@@ -1920,7 +1920,7 @@ condition is ETA none and asked of its owner.
      so `newest_readable` in just-dna-lite takes such a version, and `verify_archive` then refuses its archive for a file it cannot name. Format 0.6 added `derived` and
      `readme` in just that way. Take the names and hashes from the stored JSON (any entry with a `name` and a `sha256`), so such a file is checked, not refused. Before the release,
      since a published client keeps the rule.
-  **Parts 1 to 5 built by the lead, 2027-01-01** (908ea74, branch `0.46.1`; not released). Also decided there: a file the manifest does not name is refused, and a lost
+  **All six parts built by the lead, 2027-01-01** (908ea74, and 8483788 for part 6, both read by the pm; branch `0.46.1`; not released). Also decided there: a file the manifest does not name is refused, and a lost
   parquet answers `500 artifact_file_missing`, not counted as a download. **ETA: right after 0.46.**
   This catches a damaged or incomplete transfer and a file changed in storage. It does not catch a party that rewrites the manifest too: production does not sign.
 - **A yank says why** (the pm, 2027-01-01, from the same survey; severity low; owner: lead; a minor: one nullable column, an optional request field, and the field on the
