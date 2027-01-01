@@ -60,6 +60,8 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
 - **Upstream 0.16 read to its cut, `701589e0` (2027-01-01; not tagged, not on PyPI at 09:18 CET; their maintainer publishes)**: past `8d025872` only the gates
   line and seat notes moved; both records are as read below. Upstream gave jmc and just-dna-lite's winternewt seat the final note itself (657704426);
   genie got it through the embassy. Still owed at the tag: that it is this commit's code, and the read mark in `docs/UPSTREAM_COMPILER.md`.
+- **0.46's note is complete (`94cb78c`, the lead, 657708415), and all three subscribers have what changed since `e70e5d7`** (2027-01-01: jmc 657709218,
+  winternewt's just-dna-lite 657709169, genie through the secretary 657709164). Still owed to both just-dna-lite seats: the two notices of the 0.46 deploy.
 - **Owed once 0.46 is out (the pm, 657706428)**: tell the authors about their settled quote misses in `literature.csv`, quotes looked for and not found
   (78 citations in 13 modules on production, 89 in 18 on the polygon; the pm's count, `docs/integration-ledger/0_16.md`). Recount per module and owner
   then; the remedy is upstream's `literature --rederive`, or leaving `literature.csv` out of the upload, and the sweep does not touch the table.
