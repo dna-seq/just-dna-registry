@@ -62,6 +62,8 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   genie got it through the embassy. Still owed at the tag: that it is this commit's code, and the read mark in `docs/UPSTREAM_COMPILER.md`.
 - **0.46's note is complete (`94cb78c`, the lead, 657708415), and all three subscribers have what changed since `e70e5d7`** (2027-01-01: jmc 657709218,
   winternewt's just-dna-lite 657709169, genie through the secretary 657709164). Still owed to both just-dna-lite seats: the two notices of the 0.46 deploy.
+- **Both just-dna-lite seats told (2027-01-01, the pm's 657718484)**: `get_tarball` can raise `IntegrityError` from the first patch after 0.46 (`831a467`), and their
+  `install_registry_module` removes the installed module before it unpacks the new one (read in their code at 6b09b06a). Say so again in that patch's release notice.
 - **Owed once 0.46 is out (the pm, 657706428)**: tell the authors about their settled quote misses in `literature.csv`, quotes looked for and not found
   (78 citations in 13 modules on production, 89 in 18 on the polygon; the pm's count, `docs/integration-ledger/0_16.md`). Recount per module and owner
   then; the remedy is upstream's `literature --rederive`, or leaving `literature.csv` out of the upload, and the sweep does not touch the table.
