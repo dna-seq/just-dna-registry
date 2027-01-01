@@ -62,8 +62,7 @@ Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). No 
 - **`0.46`** (worktree `.worktrees/0.46`, locked, no environment; 9d67ead): S51 (the `test-` rule at every door that creates a name), `revalidate --check-pmids` over every citing table, `/check`'s `quotes_not_found`,
   and `main` with 0.45.3. The full suite on this branch alone is green at 9d67ead (01-01: 1614 passed, 17 skipped), so it can ship without 0.16.
 - **`format-0.16-adoption`** (worktree `.worktrees/format-0.16`, locked, own environment; 3d3e7e6 plus one document commit): `0.46` plus upstream's half: eight authored tables, `IMAGE_MAGIC`, CPIC `definitions` (RM755), the card flags
-  `heritability`, `condition_facts`, `ancestry_panel`, RM731's withheld rsIDs, a migration fix for databases older than 0.11. Last full suite: 5b62031 on 6513ab5a, 1622 passed; since then 0.45.3 came in
-  (87 touched tests passed). `whale-suite.sh` syncs its environment to the lock by itself.
+  `heritability`, `condition_facts`, `ancestry_panel`, RM731's withheld rsIDs, a migration fix for databases older than 0.11. Last full suite: 3d3e7e6 on c09ab773, 01-01, 1624 passed. `whale-suite.sh` syncs its environment to the lock by itself.
 - **A merge of `main` after a release can file `0.46`'s own changelog entries under the released heading** with no conflict (12-31): compare everything from that heading down with `main`.
 - **Our own work goes on `0.46` and is merged into the preview, never the other way.** The pins stay at 0.15 until PyPI has 0.16.
 - Checked for the sweep, 12-30: no version on either box has a file under 0.16's eight new names (catalog and store); none of the 41 and 80 latest versions carries `sv_extents`, so RM784 refuses none.
