@@ -7,8 +7,10 @@ The pm seat's working state, rewritten to the present before a reset (`docs/seat
 - **Waiting on the person: the upload of upstream 0.16.0** (cut at `701589e0`). Our 0.46 follows the same day, polygon first, production without
   waiting for just-dna-lite. Not public by 2027-01-10: our own part ships as 0.46, the adoption becomes 0.47.
 - **The six document gaps are closed** (94cb78c on `format-0.16-adoption`, checked against the ledger). The lead runs the suite and the sweep's rehearsal on the cut.
-- **rival-watch's first run** started 2027-01-01 on Grok (roster brief): save its report to the private overlay, pass findings on, draw next week's day here. No
-  report after a reset: run it again.
+- **rival-watch**: the first run is done (2027-01-01, Grok; private overlay, `surveys/rival-watch-2027-01-01/`, its `CHECK.md` first). One survey follows from it,
+  started the same day, into the same `surveys/`; findings worth acting on go to the lead. Next run's brief: outside page fetches are refused by the harness, so its
+  answer is search only, and its claims are checked at the source. No survey saved there after a reset: run it again.
+- reflect after 2027-01-07: rival-watch (Grok by default; compare with the 2027-01-01 report).
 - **Mine next**: check that the tag `v0.16.0` holds the code of `701589e0`; after the deploy, both servers' versions, the sweep's result into
   `docs/INTEGRATION_LEDGER.md`, "0.46" marked done; then that correspondence told the authors of the settled quote misses.
 - **Daily**: roadmap-check (`python3 -I .git/seats/pm-tools/parks.py`, both `/api/v1/version`, upstream), one line in `daily`. Done for 01-01.
@@ -215,8 +217,6 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   (S26) `waits until` a reported drop after `recover_within` or a `/check` at its cap, the `/check` queue and S1 `after`
   it; S24's currency signal `unattended` on the first minor after 0.39, shown only, a filter later; S2's enumeration
   `unattended` (a docs patch), its version axis `waits until` a consumer asks again. Each query is in ROADMAP, run.
-- reflect after 2026-12-26: rival-watch (the kit role's weekly duty, day drawn at random; first run, Grok by default,
-  the `consensus` contractor on the `competitor-survey` roster brief; report beside the surveys, outside the repo).
 - **Next-item duty: the lead's queue cannot be counted here.** `plan-watch.py --count docs/ROADMAP.md --owner lead`
   prints `0` because this roadmap has no `## RM<n>` items, and `--once` says so; a `0` here is unknown, never empty.
   Filed as kit #1315 (`--count` should say unreadable). The lead's real queue on 2026-12-16: 0.38.5 in flight, S40
