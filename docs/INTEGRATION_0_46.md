@@ -1,7 +1,7 @@
 # Integrating registry 0.46 — what changes against 0.45
 
 **Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at c09ab773 (2027-01-01); their page is `docs/INTEGRATION_0_16.md`. Upstream
-expects to cut it about 2027-01-03 (their word of 2026-12-30), and this release follows it, **ETA by 2027-01-10**. The items marked **[0.16]** come with upstream's
+expects to cut it about 2027-01-05 (their word of 2027-01-01), and this release follows it, **ETA by 2027-01-10**. The items marked **[0.16]** come with upstream's
 packages, whose review is still open, so they can change; if 0.16 slips past that date, they move to our 0.47 and the rest ships alone. For **just-dna-lite**, **just-module-creator** and anyone else who calls
 the REST API or `RegistryClient`.
 
