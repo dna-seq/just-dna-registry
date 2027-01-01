@@ -81,7 +81,8 @@ No suites, builds or bulk jobs on whale until 2026-12-17 00:00 CET (desk #839).
   each new handoff. Scratchpad empty. A survey, when one exists, goes to a private remote at once.
 - **State 2027-01-01, 02:00 CET.** Roadmap-check 01-01 (none was done 12-31: no wake reached this seat): scoring 0/41, cpic 2, pharmvar 1, trait
   facts 0. Both boxes 0.45.3 / format 0.15.3. **Upstream's 0.16 goes on again** (desk #1560 withdrawn: the
-  interrupt of 12-30 was a helper's, not the person's); `origin/0.16` still ceb058ec. "0.46" ETA about 01-05, my estimate, ask upstream's pm for theirs; fallback 01-10 unchanged. Backup night 3 of 7 passed (desk #1448).
+  interrupt of 12-30 was a helper's, not the person's); `origin/0.16` still ceb058ec. "0.46" ETA about 01-05 by upstream's pm, who tells us if it passes 01-07 and when 0.16.0 is public;
+  RM808 (a respelled row beside a claim without a position) comes into 0.16: read it in the next delta; fallback 01-10 unchanged. Backup night 3 of 7 passed (desk #1448).
 - **State 2026-12-30, 16:55 CET.** Upstream's 0.16 cut is expected about 2027-01-03; RM674/RM785 went to 0.17, so no sweep reason is known.
   "0.46" updated to upstream ceb058ec. Ruled from D16/D17: production's 0.46 does not wait for just-dna-lite 0.3.30. Backup night 2 of 7 passed
   (desk #1448). At the cut: `docs/integration-ledger/0_16.md`, both release records. Next: roadmap-check and daily 12-31.
