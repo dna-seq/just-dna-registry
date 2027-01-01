@@ -57,6 +57,11 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   witness snapshots and recompile; a unique positional fill can turn ambiguous, `unplaced_mirrored_genotype`), so 0.46 has a possible
   sweep reason, to count at the cut. RM731 merged: `withheld_rsids` and `partially_withheld_rsids`, keyed by
   `enrich.outcome.VALID_SPECIES_WITHHELD_REASONS` (eight causes). RM660 (long class tables) touches nothing we call. Lead and pm told.
+- **Upstream 0.16 read to `c09ab773` (2027-01-01)**: RM674 and RM785 are out (`placement.py` and `clinpgx_draft.py` equal `v0.15.3`, no mention left
+  under `src`), so the sweep reason noted below is gone; a homozygous longer insertion can still fill the deletion's locus, as in 0.15.3, until 0.17. RM808
+  (a respelled row without ALTs beside a positionless scoring term, refused by earlier 0.16 builds only) compiles again. A `resolution.csv` a preview
+  build wrote wants `enrich --rederive` and a recompile. No vocabulary, floor or record moved. We call none of the removed names; the lead's preview
+  branch is on this commit (`3d3e7e6`). Still to read at the cut: both release records.
 - **Upstream 0.16 read to `ceb058ec` (2026-12-30)**: RM785 widens RM674 to 0.15 tables (a homozygote at a mirrored indel could land on the wrong
   sibling); no live module's latest version names rs746071566, the one rsID upstream names. Review round 1 (RM775 to RM790; RM783's re-derive is for tables an earlier 0.16 build wrote, which no published module has; RM779's negative zero touches the new tables only; their consumers' preview is 656570783). RM776: eight CSV names are
   the format's now and a private file under one is refused; production's store holds none (362 versions listed 2026-12-30), the polygon's none
@@ -432,8 +437,8 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   the bump: 1602 passed, 1 failed, a real one: anyio 4.17 waits for a worker thread not marked `abandon_on_cancel`, so a `504` came
   only when the work ended (`c09095b` fixes it in `run_holding`). Second full run on the fix: 1605 passed, 10 skipped. Landed on main.
 - **0.45.3 public 2026-12-31** (3ab040a, lead 657523512): S52, S53, the anyio timeout fix, the bump. All three subscribers told 23:30 CET.
-- **0.16's date, 2027-01-01**: about 01-05 by upstream's pm (was 01-03), no hold; fallback 01-10. All three subscribers told. `origin/0.16` still at
-  `ceb058ec`; RM808 comes into 0.16: read it in the next delta.
+- **0.16's date, 2027-01-01**: about 01-05 by upstream's pm (was 01-03), no hold; fallback 01-10. All three subscribers told. RM808 is in
+  (`c09ab773`, read above).
 - **2026-12-24 relays**: 0.13.1 to lead and pm (654613359: RM601, RM664, RM659 with our cap's off-by-one at
   `publish.py:793` read not run, RM662 and the rest). 0.14 preview page confirmed (654613558) and passed to pm and lead
   (654613651). 0.43.2 to jmc (654613958) and the secretary for just-dna-lite (654614094). **S46 answered and archived**
