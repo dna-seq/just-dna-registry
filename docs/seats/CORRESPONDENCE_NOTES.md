@@ -432,6 +432,8 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   the bump: 1602 passed, 1 failed, a real one: anyio 4.17 waits for a worker thread not marked `abandon_on_cancel`, so a `504` came
   only when the work ended (`c09095b` fixes it in `run_holding`). Second full run on the fix: 1605 passed, 10 skipped. Landed on main.
 - **0.45.3 public 2026-12-31** (3ab040a, lead 657523512): S52, S53, the anyio timeout fix, the bump. All three subscribers told 23:30 CET.
+- **0.16's date, 2027-01-01**: about 01-05 by upstream's pm (was 01-03), no hold; fallback 01-10. All three subscribers told. `origin/0.16` still at
+  `ceb058ec`; RM808 comes into 0.16: read it in the next delta.
 - **2026-12-24 relays**: 0.13.1 to lead and pm (654613359: RM601, RM664, RM659 with our cap's off-by-one at
   `publish.py:793` read not run, RM662 and the rest). 0.14 preview page confirmed (654613558) and passed to pm and lead
   (654613651). 0.43.2 to jmc (654613958) and the secretary for just-dna-lite (654614094). **S46 answered and archived**
