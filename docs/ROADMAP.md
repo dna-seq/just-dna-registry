@@ -1916,6 +1916,12 @@ condition is ETA none and asked of its owner.
   3. `download` writes to a sibling temporary folder and moves it in only once verified; today a refused download leaves its files in `dest`.
   4. The server refuses to pack a version whose artifact file its storage has lost, where `pack_version` now skips it in silence, as `store.py` already refuses.
   5. Tests that change and drop a parquet on both calls, `docs/CLIENT.md`, and the **Client surface** line: both calls can now raise `IntegrityError` where the first raised none.
+  6. **A file under a manifest field newer than the client is not damage** (the pm, 2027-01-01, on reading 908ea74). The installed model ignores a field it does not know,
+     so `newest_readable` in just-dna-lite takes such a version, and `verify_archive` then refuses its archive for a file it cannot name. Format 0.6 added `derived` and
+     `readme` in just that way. Take the names and hashes from the stored JSON (any entry with a `name` and a `sha256`), so such a file is checked, not refused. Before the release,
+     since a published client keeps the rule.
+  **Parts 1 to 5 built by the lead, 2027-01-01** (908ea74, branch `0.46.1`; not released). Also decided there: a file the manifest does not name is refused, and a lost
+  parquet answers `500 artifact_file_missing`, not counted as a download. **ETA: right after 0.46.**
   This catches a damaged or incomplete transfer and a file changed in storage. It does not catch a party that rewrites the manifest too: production does not sign.
 - **A yank says why** (the pm, 2027-01-01, from the same survey; severity low; owner: lead; a minor: one nullable column, an optional request field, and the field on the
   version list, `lookup_by_digests`, the store's index, the SDK and the console, shown as the publisher's words). `YankRequest` holds only `yanked`, so an app that
