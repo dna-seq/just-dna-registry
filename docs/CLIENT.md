@@ -596,7 +596,8 @@ not change `would_publish`: it is a degradation of the report, not a finding abo
 `titles_as_quotes` names the PMIDs whose authored `provenance_quote` is the cited article's own title.
 A title is in its own fulltext, so the grounding check cannot fail on it — the pass comes back
 `quotes_authored == quotes_found`, `quotes_unchecked: 0`, and nothing has been evidenced. Yellow, and
-`would_publish` does not move: it is a defect in the module's evidence, which is the author's to fix.
+`would_publish` does not move: it is a defect in the module's evidence, which is the author's to fix. When you replace the
+quote, delete that article's row from the spec's `literature.csv` too, or the new quote keeps the old one's result.
 
 The other two print as their own line since
 0.13. `unreachable_rsids` names rsIDs live Ensembl never answered about — they appear in `unresolved`

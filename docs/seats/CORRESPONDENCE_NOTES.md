@@ -57,6 +57,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   witness snapshots and recompile; a unique positional fill can turn ambiguous, `unplaced_mirrored_genotype`), so 0.46 has a possible
   sweep reason, to count at the cut. RM731 merged: `withheld_rsids` and `partially_withheld_rsids`, keyed by
   `enrich.outcome.VALID_SPECIES_WITHHELD_REASONS` (eight causes). RM660 (long class tables) touches nothing we call. Lead and pm told.
+- **Upstream 0.16 read to `da599191` (2027-01-01; read, not run)**: RM808's last refusal wording (`286a97c1`), and RM809's first half: a replaced title
+  quote keeps the title's "found" until its `literature.csv` row is deleted. Our `check` gave the old advice; fixed on `main`, unreleased. At 0.17,
+  when RM809 is fixed (a digest of the quotes), take that sentence out of the client, API-REFERENCE and CLIENT.
 - **Upstream 0.16 read to `749c180b` (2027-01-01; read, not run)**: RM808's second pass (`4207c9e5`). Strict now refuses a second `variants.csv` row that shares
   an rsID and a respelled coordinate with the first and states a wrong ALT, where 0.15.3 could accept it; the remedy is correcting the ALT, a re-derive
   cannot clear it. It needs a freshly derived table. No module's latest version on either server has two rows of one rsID with different spellings (41

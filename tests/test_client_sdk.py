@@ -343,6 +343,7 @@ async def test_the_cli_prints_a_quote_that_is_the_articles_own_title(capsys, mon
     printed = capsys.readouterr().out
     assert "31427789" in printed
     assert "ground nothing" in printed
+    assert "literature.csv" in printed  # replacing the quote alone keeps the title's result (upstream RM809)
     assert "✓ would publish" in printed
 
 

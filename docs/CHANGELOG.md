@@ -6,6 +6,14 @@ All notable changes to **just-dna-registry**. Format follows
 Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md) · plan:
 [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+**Client surface:** unchanged.
+
+- **`registry-client check` says what to do after replacing a quote that was only the article's title**: delete that article's row from the
+  spec's `literature.csv`. The stored row is fetched again only when the number of quotes changes, so the new quote kept the title's
+  "found" even where the article does not contain it (upstream RM809, to be fixed in format 0.17).
+
 ## [0.45.3] — 2026-12-31
 
 **Client surface:** unchanged.
