@@ -59,8 +59,11 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   `enrich.outcome.VALID_SPECIES_WITHHELD_REASONS` (eight causes). RM660 (long class tables) touches nothing we call. Lead and pm told.
 - **0.16.0's release record is written (`db9af00b`, before the tag)**: one declared change, RM653's `phenotype` column in `score_references.parquet`, an
   `addition`; no correction, `content_signature` False, both parquet axes True. Nothing published is wrong, but an axis that moved means the record
-  cannot refute the contract gap (`refutes_a_contract_gap`), so by our code 0.46's sweep makes one PATCH per module. Read, not run. Owed at the tag:
-  the record again and the derivation record, still blank.
+  cannot refute the contract gap (`refutes_a_contract_gap`), so by our code 0.46's sweep makes one PATCH per module. Read, not run.
+- **0.16.0's derivation record is written (`7d62a22c`, before the tag)**: corrections to `resolution.csv` (RM745, RM747, RM783), so the sweep re-derives every
+  table an older enricher wrote (`declared_derivation_reason`); also `literature.csv` (RM789) and four tables for loci off the primary assembly (RM744),
+  which that function does not ask about. RM745's leftover (an animal module's row whose only locus was refuted) is kept, named in `withheld_rsids`, and deleted by hand.
+  Owed at the tag: that both records are still these.
 - **Upstream 0.16 read to `da599191` (2027-01-01; read, not run)**: RM808's last refusal wording (`286a97c1`), and RM809's first half: a replaced title
   quote keeps the title's "found" until its `literature.csv` row is deleted. Our `check` gave the old advice; fixed on `main`, unreleased. At 0.17,
   when RM809 is fixed (a digest of the quotes), take that sentence out of the client, API-REFERENCE and CLIENT.
