@@ -1839,8 +1839,10 @@ its gap 1 answered and gaps 2 to 9 built in 0.45.1.
 all three packages still stamped 0.15.3). It holds upstream's first wave only (RM670, RM741, RM742, RM743, RM764, RM767); some twenty
 items of their `docs/ROADMAP_0_16.md` are not merged, and their lead has given no cut date. Read by the pm ahead of correspondence's
 preview (D6), whose probe has not run. Each later preview is read as a delta, and where the note at the cut differs, it wins. Owner:
-lead, `unattended`; **ETA: right after upstream's cut, which its pm expects about 2027-01-03 and not before 2026-12-31** (as of
-2026-12-30), so 0.46 carries 0.16. If the cut slips past 2027-01-10, S51's fallback below applies.
+lead, `unattended`; **ETA: right after upstream's cut, which is on hold** (as of 2027-01-01 02:00 CET): the person interrupted the
+compiler's lead on 2026-12-30 at 16:32 CET, and that lead stays stopped until they answer [desk #1560](https://github.com/fogbank-isles/desk/issues/1560).
+Upstream's plan was about 2027-01-03, and its question says each day held moves the cut by a day, so about 2027-01-05 if it lifts on 2027-01-01. 0.46
+carries 0.16 if it is cut by 2027-01-10; past that day, S51's fallback below applies.
 
 **The deploy waits for no app (the pm, 2026-12-30, from D16 and D17).** just-dna-lite asked that production take 0.46 only after its
 0.3.30, because 0.3.29 and older can still derive a `test-` handle, which 0.46 refuses there. D17 declined the same kind of hold: "D16 stands
