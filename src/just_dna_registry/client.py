@@ -6,6 +6,7 @@ tests. Depends only on `httpx` + the `just-dna-format` contract (for verify-then
 import io
 import logging
 import tarfile
+import tempfile
 import time
 import zipfile
 from collections.abc import Mapping, Sequence
@@ -17,6 +18,7 @@ import httpx
 from just_dna_format.integrity import IntegrityError, sha256_bytes, verify_manifest
 from just_dna_format.manifest import ModuleManifest, write_manifest
 
+from just_dna_registry.bundle import MANIFEST, leaves_folder, verify_archive
 from just_dna_registry.errors import RegistryError, VersionMismatchError
 from just_dna_registry.models.api import (
     CacheStatusReport,
@@ -565,6 +567,9 @@ class RegistryClient:
         `version` may be `"latest"`. When `public_key` (base64 raw, pinned out-of-band) is given, the
         manifest's Ed25519 signature over `artifact.digest` is enforced. Returns the verified manifest.
 
+        Nothing reaches `dest` before it is verified (0.46.1): the files are fetched into a temporary folder and moved
+        in afterwards, over the ones of the same name. A refused download leaves `dest` as it was.
+
         `include_inputs=True` also fetches the **authored** spec — `module_spec.yaml`, `variants.csv`
         and the table CSVs — and hash-checks each against `manifest.inputs`. Off by default because
         an installer wants the parquets and nothing else; on, this is the difference between a
@@ -589,7 +594,6 @@ class RegistryClient:
         self.assert_compatible()  # a format mismatch shows up as a digest failure — catch it first
         version = self.resolve_version(namespace, name, version)
         dest = Path(dest)
-        dest.mkdir(parents=True, exist_ok=True)
         listing = self._json(
             self._http.get(f"/modules/{namespace}/{name}/versions/{version}/download")
         )
@@ -612,24 +616,31 @@ class RegistryClient:
             names.append(manifest.readme.name)
         if manifest.provenance is not None and manifest.provenance.file:
             names.append(manifest.provenance.file)
-        for rel in names:
-            if Path(rel).is_absolute() or ".." in Path(rel).parts:
-                raise IntegrityError(f"{namespace}/{name}@{version}: the manifest names a file outside it: {rel}")
-            out = dest / rel
-            out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_bytes(self._fetch_file(namespace, name, version, rel))
-        write_manifest(manifest, dest / "manifest.json")
-        verify_manifest(
-            dest,
-            manifest,
-            check_logs=include_logs,
-            check_inputs=include_inputs,
-            check_derived=include_inputs and bool(manifest.derived),
-            check_logo=manifest.logo is not None,
-            check_readme=manifest.readme is not None,
-            check_provenance=manifest.provenance is not None,
-            public_key=public_key,
-        )
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        # Inside `dest` where there is one: the same disk, and a folder the caller can write to.
+        with tempfile.TemporaryDirectory(dir=dest if dest.is_dir() else dest.parent, prefix=".unverified-") as work:
+            for rel in names:
+                if leaves_folder(rel):
+                    raise IntegrityError(f"{namespace}/{name}@{version}: the manifest names a file outside it: {rel}")
+                out = Path(work) / rel
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(self._fetch_file(namespace, name, version, rel))
+            write_manifest(manifest, Path(work) / MANIFEST)
+            verify_manifest(
+                Path(work),
+                manifest,
+                check_logs=include_logs,
+                check_inputs=include_inputs,
+                check_derived=include_inputs and bool(manifest.derived),
+                check_logo=manifest.logo is not None,
+                check_readme=manifest.readme is not None,
+                check_provenance=manifest.provenance is not None,
+                public_key=public_key,
+            )
+            for rel in dict.fromkeys([*names, MANIFEST]):
+                out = dest / rel
+                out.parent.mkdir(parents=True, exist_ok=True)
+                (Path(work) / rel).replace(out)
         if layout == "split":
             split_derived(dest)
         return manifest
@@ -1282,8 +1293,11 @@ class RegistryClient:
         return self._json(resp)
 
     def get_tarball(self, namespace: str, name: str, version: str, dest: Path) -> Path:
-        """Download a version as a single streamable `tar.gz` to `dest`. `version` may be `"latest"`.
-        Returns the path."""
+        """Download a version as a single `tar.gz` to `dest`, verified. `version` may be `"latest"`. Returns the path.
+
+        Since 0.46.1 the archive is unpacked beside `dest` and checked against the manifest in it before `dest` is
+        written, as the bytes that were sent: a changed file, or a missing file of the artifact, is an
+        `IntegrityError`, and what `dest` held before is untouched. A missing log or input is not an error."""
         version = self.resolve_version(namespace, name, version)
         resp = self._http.get(
             f"/modules/{namespace}/{name}/versions/{version}/download", params={"format": "tarball"}
@@ -1292,7 +1306,16 @@ class RegistryClient:
             raise RegistryError(resp.status_code, resp.text, headers=resp.headers)
         dest = Path(dest)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(resp.content)
+        with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".unverified-") as work:
+            unpacked = Path(work) / "module"
+            unpacked.mkdir()
+            try:
+                verify_archive(resp.content, unpacked)
+            except IntegrityError as exc:
+                raise IntegrityError(f"{namespace}/{name}@{version}: {exc}") from exc
+            whole = Path(work) / "archive"
+            whole.write_bytes(resp.content)
+            whole.replace(dest)
         return dest
 
     # ── Identity & profile ──────────────────────────────────────────────────────

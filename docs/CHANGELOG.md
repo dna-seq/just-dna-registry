@@ -8,7 +8,14 @@ Full API: [API-REFERENCE.md](API-REFERENCE.md) · client: [CLIENT.md](CLIENT.md)
 
 ## [Unreleased]
 
-**Client surface:** unchanged.
+**Client surface:** `get_tarball` can now raise `IntegrityError`, and a refused `download` leaves `dest` as it was. No signature moved.
+
+- **`RegistryClient.get_tarball` checks what it received** before it writes `dest`, as `download` always has: an archive with a changed parquet, or
+  without one, was accepted. `dest` still holds the bytes as sent. `registry-client download --tarball` is the same call. Tried on a real version of each
+  compiler release in both catalogs, 0.5.1 to 0.15.2, and every stored manifest (658 and 365) passes the check.
+- **`download` moves its files into `dest` only once they are verified.** A refused one left them there.
+- **The server no longer packs a version whose parquet its storage has lost**: `500 artifact_file_missing`, naming the file, where it sent an archive
+  without it. It is not counted as a download.
 
 - **`registry-client check` says what to do after replacing a quote that was only the article's title**: delete that article's row from the
   spec's `literature.csv`. The stored row is fetched again only when the number of quotes changes, so the new quote kept the title's

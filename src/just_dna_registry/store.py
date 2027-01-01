@@ -306,15 +306,9 @@ class StoreTransport(httpx.BaseTransport):
         return detail | dict.fromkeys(counted) | {"versions": versions}
 
     def _tarball(self, reading: _Reading, folder: str, manifest: ModuleManifest) -> bytes:
-        artifact = {f.name for f in manifest.artifact.files}
-
-        def read(name: str) -> bytes | None:
-            data = self._file(reading, folder, manifest, name)
-            if data is None and name in artifact:
-                raise IntegrityError(f"{folder}/{name}: the manifest names it and the store has none")
-            return data
-
-        return pack_version(manifest, reading.raw_manifests[folder], read)
+        return pack_version(
+            manifest, reading.raw_manifests[folder], lambda name: self._file(reading, folder, manifest, name)
+        )
 
     # ── Routes ────────────────────────────────────────────────────────────────
 

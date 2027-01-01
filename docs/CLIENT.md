@@ -217,7 +217,13 @@ The whole contract, the index's shape included: [INTEGRATION_0_41.md](INTEGRATIO
     it lands: the compiler never fetches, so `resolution.csv` has to arrive with it.
   - The readme travels too, verified like everything else (`manifest.readme`, S5). Before 0.6 it was
     prose the server rendered on a card and no client could check.
-- **`get_tarball(namespace, name, version, dest) -> Path`** — saves the streamable `.tar.gz`.
+  - **Nothing unverified reaches `dest` (0.46.1).** The files are fetched into a temporary folder and moved in once they all match. A refused
+    download leaves `dest` as it was; before, it left the files it had refused there.
+- **`get_tarball(namespace, name, version, dest) -> Path`** — saves the version as one `.tar.gz`, the bytes as sent. **Since 0.46.1 it is verified
+  first** and can raise `IntegrityError`, where it checked nothing: a changed file, a missing file of the artifact, a file the manifest does not name, or an archive
+  cut short. Then `dest` is not written, and an archive already there stays. A missing log or input is no error. The check is against the manifest in
+  the archive, so it finds damage and a file changed in storage, not a sender who rewrote the manifest too. It works with `check_version=False` for a manifest
+  your installed format can read. To replace an installed module, unpack beside it and swap, so a failed unpack leaves the old one.
 
 ### Writes (token required)
 

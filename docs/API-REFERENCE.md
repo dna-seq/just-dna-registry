@@ -1093,7 +1093,8 @@ Increments the module's `downloads` counter **and** the version's `downloads` co
 - `files` (default) → `200 {"digest":"sha256:…","files":[{"name","url","sha256","size"}]}` — the
   artifact files for verify-then-install; `url` points at endpoint 8 (or an external URL).
 - `tarball` → `200` `application/gzip` (`Content-Disposition: attachment; filename="{name}-{v}.tar.gz"`),
-  a streamable tar.gz of the whole version (`manifest.json` + artifact + logs + inputs).
+  a tar.gz of the whole version (`manifest.json` + artifact + logs + inputs). A log or an input the server no longer holds is left out.
+  **`500 artifact_file_missing`** (0.46.1) where its storage has lost a file of the artifact, named in `errors[]`; not counted as a download.
 
 `404 version_not_found`.
 

@@ -3,10 +3,12 @@ Read/catalog + download endpoints (SPEC §8.1–§8.5). All anonymous.
 """
 
 import json
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
+from just_dna_format.integrity import IntegrityError
 from just_dna_format.manifest import VALID_CLIN_SIG, ModuleManifest
 
 from just_dna_registry.api.deps import (
@@ -40,6 +42,8 @@ from just_dna_registry.models.api import (
 from just_dna_registry.services import catalog
 from just_dna_registry.storage.base import StorageBackend, version_key
 from just_dna_registry.version import follows_redirects
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/modules", tags=["catalog"])
 
@@ -345,21 +349,30 @@ def download(
 ) -> Response:
     """
     `format=files` (default): per-file descriptors `{name, url, sha256, size}` for
-    verify-then-install. `format=tarball`: a streamable `tar.gz` of the whole module version.
+    verify-then-install. `format=tarball`: a `tar.gz` of the whole module version, or `500 artifact_file_missing` where
+    this server's storage has lost one of its parquets.
     """
     raw = repo.get_manifest_json(namespace, name, version)
     if raw is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="version_not_found")
     manifest = ModuleManifest.model_validate_json(raw)
+    key = version_key(namespace, name, version)
+    data = b""
+    if format == "tarball":
+        try:
+            data = pack_version(
+                manifest, raw, lambda rel: storage.read_file(key, rel) if storage.exists(key, rel) else None
+            )
+        except IntegrityError as exc:
+            logger.error("%s/%s@%s cannot be packed: %s", namespace, name, version, exc)
+            raise HTTPException(
+                status.HTTP_500_INTERNAL_SERVER_ERROR, detail={"error": "artifact_file_missing", "errors": [str(exc)]}
+            ) from exc
     if request.method != "HEAD":  # answered by this handler since FastAPI 0.170; nothing is transferred
         repo.increment_downloads(namespace, name)
         repo.increment_version_downloads(namespace, name, version)
-    key = version_key(namespace, name, version)
 
     if format == "tarball":
-        data = pack_version(
-            manifest, raw, lambda rel: storage.read_file(key, rel) if storage.exists(key, rel) else None
-        )
         return Response(
             content=data,
             media_type="application/gzip",

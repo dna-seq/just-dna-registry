@@ -522,7 +522,7 @@ def download(
     with _client(url, None) as c:
         if tarball:
             path = c.get_tarball(namespace, name, version, dest)
-            typer.echo(f"✓ downloaded {namespace}/{name}@{version} → {path}")
+            typer.echo(f"✓ downloaded + verified {namespace}/{name}@{version} → {path}")
             return
         manifest = c.download(
             namespace, name, version, dest, include_inputs=with_inputs, layout=layout
