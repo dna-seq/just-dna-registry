@@ -1839,7 +1839,8 @@ its gap 1 answered and gaps 2 to 9 built in 0.45.1.
 all three packages still stamped 0.15.3). It holds upstream's first wave only (RM670, RM741, RM742, RM743, RM764, RM767); some twenty
 items of their `docs/ROADMAP_0_16.md` are not merged, and their lead has given no cut date. Read by the pm ahead of correspondence's
 preview (D6), whose probe has not run. Each later preview is read as a delta, and where the note at the cut differs, it wins. Owner:
-lead, `unattended`; **ETA: the day 0.16.0 is on PyPI.** Upstream cut it on
+lead, `unattended`; **ETA: the day 0.16.0 is on PyPI** (the lead, 2027-01-01: about 3 hours to our PyPI and the polygon, its
+sweep the same day, production after it, that night at the latest). Upstream cut it on
 2027-01-01 (`701589e0` on its `main`), and the upload is the person's step; not on PyPI as of 2027-01-01 09:13 CET. Nothing is pinned before it is public. If it is
 not public by 2027-01-10, S51's fallback below applies. **The accounting is `docs/integration-ledger/0_16.md`**: no code is missing, six document gaps, all
 before the deploy.
