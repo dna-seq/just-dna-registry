@@ -349,7 +349,9 @@ evidenced. `titles_as_quotes` lists the PMIDs where that happened. Same contract
 saying which — and, like every other finding on this pass, it never moves `would_publish`: it is a
 defect in the module's evidence for an author to fix, not grounds for this server to refuse a publish.
 The discriminator upstream uses is the article's **metadata**, not the shape of the string, because
-length cannot separate a 17-word title from a 17-word sentence.
+length cannot separate a 17-word title from a 17-word sentence. After replacing such a quote, delete the article's row
+from the spec's `literature.csv` before the next run: a stored row is fetched again only when the number of its quotes changes,
+so the new quote would keep the title's "found" (upstream RM809, to be fixed in format 0.17).
 
 **`?repeat_bands=`, `?drug_labels=`, `?variant_impact=` (0.40)** compare the module's own claims with one
 authority's snapshot: STRchive's repeat bands, the drug labels of five regulators, AlphaGenome's AVI scores. All three

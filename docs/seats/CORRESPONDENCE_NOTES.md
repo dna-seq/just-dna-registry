@@ -57,6 +57,25 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   witness snapshots and recompile; a unique positional fill can turn ambiguous, `unplaced_mirrored_genotype`), so 0.46 has a possible
   sweep reason, to count at the cut. RM731 merged: `withheld_rsids` and `partially_withheld_rsids`, keyed by
   `enrich.outcome.VALID_SPECIES_WITHHELD_REASONS` (eight causes). RM660 (long class tables) touches nothing we call. Lead and pm told.
+- **0.16.0's release record is written (`db9af00b`, before the tag)**: one declared change, RM653's `phenotype` column in `score_references.parquet`, an
+  `addition`; no correction, `content_signature` False, both parquet axes True. Nothing published is wrong, but an axis that moved means the record
+  cannot refute the contract gap (`refutes_a_contract_gap`), so by our code 0.46's sweep makes one PATCH per module. Read, not run.
+- **0.16.0's derivation record is written (`7d62a22c`, before the tag)**: corrections to `resolution.csv` (RM745, RM747, RM783), so the sweep re-derives every
+  table an older enricher wrote (`declared_derivation_reason`); also `literature.csv` (RM789) and four tables for loci off the primary assembly (RM744),
+  which that function does not ask about. RM745's leftover (an animal module's row whose only locus was refuted) is kept, named in `withheld_rsids`, and deleted by hand.
+  Owed at the tag: that both records are still these.
+- **Upstream 0.16 read to `da599191` (2027-01-01; read, not run)**: RM808's last refusal wording (`286a97c1`), and RM809's first half: a replaced title
+  quote keeps the title's "found" until its `literature.csv` row is deleted. Our `check` gave the old advice; fixed on `main`, unreleased. At 0.17,
+  when RM809 is fixed (a digest of the quotes), take that sentence out of the client, API-REFERENCE and CLIENT.
+- **Upstream 0.16 read to `749c180b` (2027-01-01; read, not run)**: RM808's second pass (`4207c9e5`). Strict now refuses a second `variants.csv` row that shares
+  an rsID and a respelled coordinate with the first and states a wrong ALT, where 0.15.3 could accept it; the remedy is correcting the ALT, a re-derive
+  cannot clear it. It needs a freshly derived table. No module's latest version on either server has two rows of one rsID with different spellings (41
+  and 80 modules, read from their `variants.csv`), so the sweep meets none. The lead has it for the 0.46 note (an author-facing item).
+- **Upstream 0.16 read to `c09ab773` (2027-01-01)**: RM674 and RM785 are out (`placement.py` and `clinpgx_draft.py` equal `v0.15.3`, no mention left
+  under `src`), so the sweep reason noted below is gone; a homozygous longer insertion can still fill the deletion's locus, as in 0.15.3, until 0.17. RM808
+  (a respelled row without ALTs beside a positionless scoring term, refused by earlier 0.16 builds only) compiles again. A `resolution.csv` a preview
+  build wrote wants `enrich --rederive` and a recompile. No vocabulary, floor or record moved. We call none of the removed names; the lead's preview
+  branch is on this commit (`3d3e7e6`). Still to read at the cut: both release records.
 - **Upstream 0.16 read to `ceb058ec` (2026-12-30)**: RM785 widens RM674 to 0.15 tables (a homozygote at a mirrored indel could land on the wrong
   sibling); no live module's latest version names rs746071566, the one rsID upstream names. Review round 1 (RM775 to RM790; RM783's re-derive is for tables an earlier 0.16 build wrote, which no published module has; RM779's negative zero touches the new tables only; their consumers' preview is 656570783). RM776: eight CSV names are
   the format's now and a private file under one is refused; production's store holds none (362 versions listed 2026-12-30), the polygon's none
@@ -431,6 +450,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   0.15.3, fastapi 0.170.9, huggingface-hub 2.9.0, typer 0.35.0, anyio 4.17.0). Suite over S52, S53 and
   the bump: 1602 passed, 1 failed, a real one: anyio 4.17 waits for a worker thread not marked `abandon_on_cancel`, so a `504` came
   only when the work ended (`c09095b` fixes it in `run_holding`). Second full run on the fix: 1605 passed, 10 skipped. Landed on main.
+- **0.45.3 public 2026-12-31** (3ab040a, lead 657523512): S52, S53, the anyio timeout fix, the bump. All three subscribers told 23:30 CET.
+- **0.16's date, 2027-01-01**: about 01-05 by upstream's pm (was 01-03), no hold; fallback 01-10. All three subscribers told. RM808 is in
+  (`c09ab773`, read above).
 - **2026-12-24 relays**: 0.13.1 to lead and pm (654613359: RM601, RM664, RM659 with our cap's off-by-one at
   `publish.py:793` read not run, RM662 and the rest). 0.14 preview page confirmed (654613558) and passed to pm and lead
   (654613651). 0.43.2 to jmc (654613958) and the secretary for just-dna-lite (654614094). **S46 answered and archived**

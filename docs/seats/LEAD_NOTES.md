@@ -43,27 +43,27 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   An item with one reasonable solution is built and reported, never filed for a veto (desk #921).
 - Trust register: ask the person once more on 2027-02-04 (2026-11-04: "ask me in 3 months").
 
-## Now (2026-12-30, 16:55 CET)
+## Now (2027-01-01, 03:40 CET)
 
-Both boxes serve 0.45.2 (as of the 12-29 evening check). No run is in flight, nothing of this seat's is uncommitted or unpushed.
+Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). No run is in flight, nothing of this seat's is uncommitted or unpushed.
 
 **The order of work**
-1. **0.45.3, 12-31.** Correspondence lands the weekly bump on `main` (FastAPI 0.170, upstream 0.15.3) and runs the full suite, the first over S53: no cut before it is green. It carries the `HEAD` guard (b672325),
-   S52 (f593073) and S53 (8151001). Then "A patch, end to end" above: publish, polygon, production. No sweep. Afterwards merge `main` into `0.46`, and `0.46` into the preview.
-2. **Follow upstream's 0.16.** The next preview run waits for the commit that removes RM674 and RM785 (mirrored indels, gone to 0.17: 656741617); not on their branch at ceb058ec (16:43 CET). RM808 is filed for 0.16 too.
+1. 0.45.3 is done: merged into `0.46`, and `0.46` into the preview.
+2. **Follow upstream's 0.16.** Their branch moved to c09ab773 on 01-01 (RM674 and RM785 out, RM808 in; nothing of ours uses them). The preview follows it at 3d3e7e6; its full suite is green (1624 passed, 17 skipped); correspondence read the same commit and found nothing for us (657593253). When the 0.46 note is complete, tell it: it sends the subscribers what changed since e70e5d7.
    Read the delta of their `docs/INTEGRATION_0_16.md`, build what touches us, correct our note, then
    `python3 scripts/preview-follow.py origin/0.16 --worktree .worktrees/format-0.16 --probe just_dna_enricher.enrich.outcome:VALID_SPECIES_WITHHELD_REASONS` (the upstream clone is `/sources/just-dna-compiler`, fetch first).
-3. **0.46, right after upstream's cut** (their pm: about 2027-01-03, not before 12-31). If it slips past 2027-01-10, branch `0.46` ships alone and 0.16 becomes 0.47. At the cut: pins to `~=0.16.0`, `docs/INTEGRATION_0_46.md`,
+3. **0.46, right after upstream's cut, expected about 2027-01-05** (their pm's estimate, 657574214; the hold of 12-30 was no stop of the person's and is over, 0074a9a). If it slips past 2027-01-10, branch `0.46` ships alone and 0.16 becomes 0.47. At the cut: pins to `~=0.16.0`, `docs/INTEGRATION_0_46.md`,
    the ledger `docs/integration-ledger/0_16.md`, both release records read for a sweep reason (none is known), modules counted on both boxes, the sweep rehearsed.
    **Production follows the polygon's sweep and waits for no app** (the pm's ruling of 12-30 from D16 and D17, 3e3e87c), just-dna-lite 0.3.30 out or not; correspondence tells them the date. They propose 0.3.30 for 01-02 or 01-03 (01-08 at the latest).
    **At the deploy tell correspondence two moments as they come**: the start of the polygon's sweep, and the planned hour of production's move (656860694, 656866542).
 4. duckdb 2 on its own night, ETA 01-08, once both servers run one release that locks 2.x (ROADMAP).
 
 **State of the branches**
-- **`0.46`** (worktree `.worktrees/0.46`, locked, no environment; a5c77c2): S51 (the `test-` rule at every door that creates a name), `revalidate --check-pmids` over every citing table, `/check`'s `quotes_not_found`,
-  and `main` with S52 and S53. The full suite has not run on this branch alone, only through the preview.
-- **`format-0.16-adoption`** (worktree `.worktrees/format-0.16`, locked, own environment; 1cfc0f6): `0.46` plus upstream's half: eight authored tables, `IMAGE_MAGIC`, CPIC `definitions` (RM755), the card flags
-  `heritability`, `condition_facts`, `ancestry_panel`, RM731's withheld rsIDs, a migration fix for databases older than 0.11. Last full suite: 5b62031 on 6513ab5a, 1622 passed; only documents changed since.
+- **`0.46`** (worktree `.worktrees/0.46`, locked, no environment; 9d67ead): S51 (the `test-` rule at every door that creates a name), `revalidate --check-pmids` over every citing table, `/check`'s `quotes_not_found`,
+  and `main` with 0.45.3. The full suite on this branch alone is green at 9d67ead (01-01: 1614 passed, 17 skipped), so it can ship without 0.16.
+- **`format-0.16-adoption`** (worktree `.worktrees/format-0.16`, locked, own environment; 3d3e7e6 plus one document commit): `0.46` plus upstream's half: eight authored tables, `IMAGE_MAGIC`, CPIC `definitions` (RM755), the card flags
+  `heritability`, `condition_facts`, `ancestry_panel`, RM731's withheld rsIDs, a migration fix for databases older than 0.11. Last full suite: 3d3e7e6 on c09ab773, 01-01, 1624 passed. `whale-suite.sh` syncs its environment to the lock by itself.
+- **A merge of `main` after a release can file `0.46`'s own changelog entries under the released heading** with no conflict (12-31): compare everything from that heading down with `main`.
 - **Our own work goes on `0.46` and is merged into the preview, never the other way.** The pins stay at 0.15 until PyPI has 0.16.
 - Checked for the sweep, 12-30: no version on either box has a file under 0.16's eight new names (catalog and store); none of the 41 and 80 latest versions carries `sv_extents`, so RM784 refuses none.
 - Selected tests time out on october: `sh scripts/whale-tests.sh FILES` for 0.15, and for the preview with `VENV=/home/seats/lead-preview-format-0.16/.venv FORMAT=/home/seats/lead-preview-src-<commit>` before it.
@@ -95,7 +95,7 @@ Both boxes serve 0.45.2 (as of the 12-29 evening check). No run is in flight, no
 
 ## Open with the person
 
-- Desk #1448 (the pm's): delete production's old disk copy after seven complete nightly sets in a row, or keep it. Default: it stays. 12-29, 12-30 and 12-31 are nights 1 to 3; read `ssh whale-seats ls
+- Desk #1448 (the pm's): delete production's old disk copy after seven complete nightly sets in a row, or keep it. Default: it stays. 12-29 to 01-01 are nights 1 to 4; read `ssh whale-seats ls
   /data/backups/registry/production` for `.failed`. Delete only on their word, after comparing the files with the hub once more.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;

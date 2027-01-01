@@ -2121,7 +2121,8 @@ def check(
                 f"  ! {len(pmids)} quote(s) are the cited article's own title "
                 f"(PMID {', '.join(pmids[:5])}{'…' if len(pmids) > 5 else ''}) — counted as found, "
                 f"but a title cannot fail a fulltext check, so they ground nothing. Quote the "
-                f"sentence that states the claim.",
+                f"sentence that states the claim, and if the spec has a literature.csv delete that article's row "
+                f"before the next run: a replaced quote keeps the old one's result otherwise.",
                 fg=typer.colors.YELLOW,
             )
         for leg, label in _AGREEMENT_LEGS.items():
