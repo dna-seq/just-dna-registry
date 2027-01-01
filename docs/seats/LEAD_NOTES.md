@@ -48,7 +48,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
 Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). **Upstream cut 0.16.0 on 01-01 (701589e0 on their `main`, CI green); it is not on PyPI yet.**
 
 **The order of work**
-1. **In flight on whale**, both on the cut: the preview's full suite (`~/lead-preview-format-0.16-0c9f704-on-701589e0.log`) and the sweep's rehearsal
+1. The preview's full suite on the cut is green (0c9f704 on 701589e0, 01-01 09:50 CET: 1624 passed, 17 skipped). **In flight on whale: the sweep's rehearsal**
    (`~/lead-rehearse-046.sh`, log beside it: the polygon applied on a copy, then production `--dry-run --compile`; about 1.5 h on 0.45, `pathogenic` alone 38 min).
 2. **0.46, as soon as PyPI serves 0.16.0**: merge the preview into `0.46`, pins to `~=0.16.0` and the lock, the changelog's preview line reworded and dated, suite, publish, `--minor` deploy (polygon first),
    the two sweeps, `scripts/sweep-check.py` on each. The pm's six document gaps (`docs/integration-ledger/0_16.md`) are written on the preview, 94cb78c. Told the pm (657706428): about 3 h from PyPI to the polygon's
