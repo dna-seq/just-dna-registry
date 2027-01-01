@@ -1,9 +1,8 @@
 # Integrating registry 0.46 — what changes against 0.45
 
-**Draft, from branch `format-0.16-adoption`**, on upstream's `0.16` branch at c09ab773 (2027-01-01); their page is `docs/INTEGRATION_0_16.md`. Upstream
-expects to cut it about 2027-01-05 (their word of 2027-01-01), and this release follows it, **ETA by 2027-01-10**. The items marked **[0.16]** come with upstream's
-packages, whose review is still open, so they can change; if 0.16 slips past that date, they move to our 0.47 and the rest ships alone. For **just-dna-lite**, **just-module-creator** and anyone else who calls
-the REST API or `RegistryClient`.
+**For upstream's 0.16.0**, cut on 2027-01-01 (701589e0); their page is `docs/INTEGRATION_0_16.md`. This release follows as soon as PyPI serves those packages.
+The items marked **[0.16]** come with them; upstream's review of them is closed. For **just-dna-lite**, **just-module-creator** and anyone else who calls the REST API
+or `RegistryClient`.
 
 ## 1. What you must change
 
@@ -24,6 +23,15 @@ the REST API or `RegistryClient`.
 - **[0.16] Do not send a `resolution.csv` written by enricher 0.16 to a server on 0.45**: its verdicts name the alleles they judged (upstream RM747), which
   a 0.15 compiler cannot read, so a strict publish may refuse the module. If you edit `alts` afterwards, run `just-dna-enricher enrich --rederive` again.
 - **[0.16] If you enriched a spec with a preview build of 0.16**, run `just-dna-enricher enrich --rederive` with the released one before you publish it.
+- **[0.16] If two rows of your `variants.csv` share an rsID and a coordinate that Ensembl spells differently**, check the second row's `alts`. 0.15 could pass it on the
+  first row's verdict; 0.16 refuses a strict publish when that ALT is a different event (upstream RM747, RM783, RM808), and every publish here is strict. Correct the ALT or the
+  coordinate, then run `just-dna-enricher enrich --rederive`. Re-deriving alone does not clear it. No latest version on either server has such a pair (2027-01-01).
+- **[0.16] If your `literature.csv` already says a quote was not found, ask again**: the better search of section 2 does not reopen a stored answer. Run
+  `just-dna-enricher literature --rederive` on the spec, or leave `literature.csv` out of what you send to `/check` or `/derived`. Our sweep does not touch that table.
+- **[0.16] If your spec is about an animal and `withheld_rsids` names one of its rsIDs**, a row of `resolution.csv` may hold a position the reference contradicts, as its only
+  one (upstream RM745). Delete that row and enrich again. No module on either server needs it (2027-01-01).
+- **[0.16] If you score people (just-dna-lite)**, have `just-prs>=0.12.9` before you read a module compiled by 0.16: an identity score may carry one `covariate=constant` row, and
+  0.12.8 and older refuse the whole module (upstream RM757).
 - **[0.16] If you match a score's reference statistics by ancestry**, accept `multi` in `score_references.csv` and its parquets (upstream RM732): a pooled
   cohort. Match it to no single ancestry.
 - **[0.16] If you place a person on a score's distribution**, skip the rows of `score_references.csv` whose `statistic` is `auc` (upstream RM653): that is how well
@@ -42,7 +50,8 @@ the REST API or `RegistryClient`.
 - **[0.16] A spec whose `species` contradicts its `genome_build`** is refused by `/drafts` too, `422 draft_failed`; a publish refused it already.
 - **[0.16] `/check?literature=true` reads more**: every version of an open article's supplements from PMC's own store, Word files, and files packed in a
   `.zip` or `.tgz` (upstream RM774), so a quote that was unchecked may be found or be reported as missing. `unread_supplements` can name new reasons, and a packed
-  file as `ARCHIVE/MEMBER`; show them, do not match them. A quote that stands only in a workbook's comment or drawing, or in a file attached to a PDF, still counts as absent (upstream RM800).
+  file as `ARCHIVE/MEMBER`; show them, do not match them. A quote that stands only in a workbook's comment or drawing, or in a file attached to a PDF, still counts as absent (upstream RM800),
+  and so does one in a table printed as an image on a PDF page that also has text; nothing reports that page as unread.
 - **[0.16] A module with no variant and no gene table** (an ancestry panel) carries `stats.clin_sig_counts` and `clin_sig_variant_counts` with every tier at `0`, where both
   were `{}`. Read `{}` as *not counted* only on a version compiled before.
 - **[0.16] A structural duplication matches a sample's call from an overlap of 0.6**, not 0.7, in upstream's `sv_extents.sv_call_verdict`. Nothing here calls it; if

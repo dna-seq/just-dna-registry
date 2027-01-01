@@ -1,5 +1,25 @@
 # Contract upgrades & the stale-module procedure
 
+## 0.46 — format 0.16 (operator note — no lane, one sweep per box)
+
+A coordinated cut: all three tiers at 0.16.0. A 0.15 reader refuses 0.16 output, so readers first, as in 0.45: both boxes move, and clients can, before
+anything is compiled with it. The release and its sweep run together, polygon first (`docs/DECISIONS.md` D16). On the box, from its deployment folder, right
+after the move (a git clone uses `uv run --no-sync registry --mode test|prod`):
+
+```
+registry upgrade --dry-run --compile
+registry upgrade --apply
+```
+
+1. **No lane to warm.** Upstream's lane registry is the same as in 0.15.3.
+2. **Let the box reach `https://pmc-oa-opendata.s3.amazonaws.com`.** The literature pass reads supplementary files from PMC's own store first (upstream RM767). A box that
+   cannot reach it falls back to Europe PMC, and reads fewer files.
+3. **The rehearsal comes before the sweep, on each box.** Two refusals are new under strict: a second row at one respelled coordinate whose ALT is a different event (RM808),
+   and two extents for one haplotype allele (RM784). On 2027-01-01 no latest version on either box held a case.
+4. **The sweep** makes one PATCH per module and re-derives every `resolution.csv` an older enricher wrote (RM745, RM747, RM783). No signature moves, so
+   `rederive-signatures` is not needed. It does not touch `literature.csv` (RM789): a citation whose quote was not found keeps that answer until its author runs
+   `just-dna-enricher literature --rederive`.
+
 ## 0.45 — format 0.15 (operator note — one lane, one sweep per box; run on both boxes 2026-12-27)
 
 A coordinated cut: all three tiers at 0.15.0. A 0.14 reader refuses 0.15 output, so readers first: both boxes move, and clients can, before anything
