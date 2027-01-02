@@ -64,6 +64,9 @@ the handover's checklist stay in `docs/seats/TRIAGE_NOTES.md`.
   winternewt's just-dna-lite 657709169, genie through the secretary 657709164). Still owed to both just-dna-lite seats: the two notices of the 0.46 deploy.
 - **Both just-dna-lite seats told (2027-01-01, the pm's 657718484)**: `get_tarball` can raise `IntegrityError` from the first patch after 0.46 (`831a467`), and their
   `install_registry_module` removes the installed module before it unpacks the new one (read in their code at 6b09b06a). Say so again in that patch's release notice.
+- **Tests go through the workstation's shared queue from 2027-01-03 to 2027-01-10** (the kit's lead, 658284640; the person asked for the trial): from the repo root,
+  `nice -n 18 kit-run.sh bin/queue-test.py -n 2 -- -q tests/test_X.py`; two workers a job, four only for many short files; no tests on the Mac. What hinders
+  goes to `agent-chat>test queue`. The weekly bump of 2027-01-07 falls inside it. Not tried here yet.
 - **Owed once 0.46 is out (the pm, 657706428)**: tell the authors about their settled quote misses in `literature.csv`, quotes looked for and not found
   (78 citations in 13 modules on production, 89 in 18 on the polygon; the pm's count, `docs/integration-ledger/0_16.md`). Recount per module and owner
   then; the remedy is upstream's `literature --rederive`, or leaving `literature.csv` out of the upload, and the sweep does not touch the table.
