@@ -53,6 +53,8 @@ Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). **U
    Polygon drift worth reading: 86 subjects, all in `test-just-dna-curation` (`pathogenic` 58, `cancer` 16, `cardio` 12); no module authors an allele its subject lost (each checked against
    `variants.csv`), two are an rsID renamed on the same indel. Production: one subject, `gained_allele`. Nothing holds the real sweeps.
    Its log ends with a `401` on the store's index: 0.46 adds three catalog columns at first open, so the index refresh ran, and the script gives it no token on purpose. Keep it so in the next rehearsal.
+   **Not covered by it:** production versions published after 01-01 10:47 CET (by 01-02 04:36: `dog_traits` 0.1.11 to 0.1.14, `brain_ageing` 0.1.6, `thrombophilia` 3.0.17, `lipidmetabolism` 3.0.18, `skin_looks` 0.5.4).
+   Before production's real sweep, rehearse every module whose latest version is newer than that, on a fresh copy.
 2. **0.46, as soon as PyPI serves 0.16.0**: merge the preview into `0.46`, pins to `~=0.16.0` and the lock, the changelog's preview line reworded and dated, suite, publish, `--minor` deploy (polygon first),
    the two sweeps, `scripts/sweep-check.py` on each. The pm's six document gaps (`docs/integration-ledger/0_16.md`) are written on the preview, 94cb78c. Told the pm (657706428): about 3 h from PyPI to the polygon's
    move, its sweep the same day, production that night at the latest. If PyPI has nothing by 2027-01-10, branch `0.46` ships alone and 0.16 becomes 0.47.
