@@ -22,6 +22,7 @@ log, the version before 2026-12-06 the 0.27 to 0.36 one), the changelog and the 
   Here: `PYTHONPATH=src JUST_DNA_PIPELINES_CACHE_DIR=/just-dna-cache nice -n 18 uv run --no-sync pytest -p
   no:cacheprovider --basetemp=/just-dna-cache/pytest-<tag>`. The suite's own lane copy on whale (`~/lead-cache`, 17 GB) is
   removed at its end, so a test run there without it fails for want of lanes, not for a bug.
+- **2027-01-03 to 01-10, tests on october go through the shared queue** (the person's trial, 658284640): `nice -n 18 kit-run.sh bin/queue-test.py -n 2 -- -q tests/test_X.py` from the repository's root. Whale runs are not in it.
 - **A run not started by `detached-run.py start` has no LOG.pid**, so `wait` reads it as ended at once (2026-12-24).
 - **Worktrees:** `.worktrees/<name>`, locked while in use, each with its own venv (`readlink .venv` before any sync: a
   shared one put a branch into main's venv on 2026-12-20).
@@ -65,6 +66,9 @@ Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). **U
 4. **0.46.1, the first patch after 0.46** (the pm's item at the top of *Next registry version*, 657718484): `get_tarball` and `download` write nothing unverified, and the server does not pack a version
    short of a parquet. All five parts, and the pm's case for file kinds a later format attests (8483788), built on branch `0.46.1` (from `main`; worktree `.worktrees/0.46.1`, locked, no environment). After 0.46 is out: merge `main` in, suite, publish, deploy. No sweep.
 5. duckdb 2 on its own night, ETA 01-08, once both servers run one release that locks 2.x (ROADMAP).
+6. Next minor after 0.46, unattended: the card flag `trait_model` for a module that authors `model_terms.csv` (the pm, 658144342; sized in ROADMAP, "The card says a module carries its own model").
+
+A watcher in this session waits for 0.16.0 on PyPI (absent 01-02 19:40 CET). It dies with the session or a reboot, as on 01-02 at 19:34: start it again at each resume.
 
 **State of the branches**
 - **`0.46`** (worktree `.worktrees/0.46`, locked, no environment; c941875, with `main` of 01-01): S51 (the `test-` rule at every door that creates a name), `revalidate --check-pmids` over every citing table, `/check`'s `quotes_not_found`,
