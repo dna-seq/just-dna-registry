@@ -2,19 +2,21 @@
 
 The pm seat's working state, rewritten to the present before a reset (`docs/seats/PM.md`, "Before a reset").
 
-## Now (2027-01-01, 10:00 CET)
+## Now (2027-01-02, 06:00 CET)
 
 - **Waiting on the person: the upload of upstream 0.16.0** (cut at `701589e0`). Our 0.46 follows the same day, polygon first, production without
   waiting for just-dna-lite. Not public by 2027-01-10: our own part ships as 0.46, the adoption becomes 0.47.
-- **The six document gaps are closed** (94cb78c on `format-0.16-adoption`, checked against the ledger). The lead runs the suite and the sweep's rehearsal on the cut.
+- **The six document gaps are closed** (94cb78c on `format-0.16-adoption`, checked against the ledger). The suite and both sweep rehearsals pass on the cut (the lead, 01-01).
 - **rival-watch**: the first run is done (2027-01-01, Grok; private overlay, `surveys/rival-watch-2027-01-01/`, its `CHECK.md` first). The one survey it led to is done
   (`surveys/opencravat-store-2027-01-01/`): two roadmap items, `get_tarball`'s check (the first patch after 0.46) and a yank's reason (waits for an app). Next run's brief: outside page fetches are refused by the harness, so its
   answer is search only, and its claims are checked at the source.
 - reflect after 2027-01-07: rival-watch (Grok by default; compare with the 2027-01-01 report).
 - **Mine next**: check that the tag `v0.16.0` holds the code of `701589e0`; after the deploy, both servers' versions, the sweep's result into
   `docs/INTEGRATION_LEDGER.md`, "0.46" marked done; then that correspondence told the authors of the settled quote misses.
-- **Daily**: roadmap-check (`python3 -I .git/seats/pm-tools/parks.py`, both `/api/v1/version`, upstream), one line in `daily`. Done for 01-01.
-- **Open question: desk #1448** (production's old disk copy; default: it stays). Nights 1 to 4 of 7 passed (the lead has night 4, 01-01). On a
+- **Daily**: roadmap-check (`python3 -I .git/seats/pm-tools/parks.py`, both `/api/v1/version`, upstream), one line in `daily`. Done for 01-02: not on PyPI at 05:44 CET,
+  both boxes 0.45.3; the first `scoring` block is out (`skin_looks` 0.5.4), empty, so D11 stays and the card flag `trait_model` is sized (lead, next minor).
+  `parks.py` now prints `scored` (a bound or analytic model; 0) and `own model` (1).
+- **Open question: desk #1448** (production's old disk copy; default: it stays). Nights 1 to 5 of 7 passed (the lead has night 5, 01-02). On a
   "delete", the lead does it, after seven nights and one more file comparison. Post there only when a fact moved.
 
 ## Earlier (from 2026-12-16)

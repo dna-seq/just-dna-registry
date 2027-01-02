@@ -1291,7 +1291,10 @@ for large specs (below). `Client surface:` unchanged but for the range read's ne
 - **D11: the `scoring` block is not shown on a module's page yet.** The manifest route serves it whole. Reopens with
   the first published module that carries one. **Checked by the pm's daily pass** (2026-12-27: 0 of 38; 2026-12-26: 0 of production's 35
   latest manifests carry `scoring`; the query reads `GET /modules?group=all`, then each latest version's `.../manifest`
-  for a non-empty `scoring`).
+  for a non-empty `scoring`). **Reopened and kept, 2027-01-02**: `just-dna-seq/skin_looks` 0.5.4 is the first, 1 of 41, and its block
+  says `bound_models: {}`, `analytic_models: 0`, no terms signature, because it only authors `model_terms.csv`. Nothing in it to show.
+  Reopens with a manifest whose `bound_models` is non-empty or `analytic_models` above 0. What a reader lacks is that the module has a
+  model at all: *The card says a module carries its own model*, under *Next registry version*.
 - **D12: no `/drafts` source for `draft-model-terms`.** `/drafts` lends out snapshots an author lacks, and this drafter
   reads the author's own file.
 - **No per-caller charge for the PGS Catalog.** Only `/hint/*` and `/derived` charge the ledger, and neither reaches
@@ -1923,6 +1926,13 @@ condition is ETA none and asked of its owner.
   **All six parts built by the lead, 2027-01-01** (908ea74, and 8483788 for part 6, both read by the pm; branch `0.46.1`; not released). Also decided there: a file the manifest does not name is refused, and a lost
   parquet answers `500 artifact_file_missing`, not counted as a download. **ETA: right after 0.46.**
   This catches a damaged or incomplete transfer and a file changed in storage. It does not catch a party that rewrites the manifest too: production does not sign.
+- **The card says a module carries its own model** (the pm, 2027-01-02, from the daily roadmap-check; severity low, **`unattended`**, owner: lead; **sized by the
+  pm: a minor**, one response field, in the next minor after 0.46 and never a reason to cut one). Two published modules author `model_terms.csv`, a table of
+  coefficients that gives the probability of a trait: `skin_looks` 0.5.4 on production, and `test-sheep/test_hirisplex_0_48_66` on the polygon, which has no
+  `variants.csv`, so its card reads `variant_count: 0` with every `facts` flag false and looks empty. Build: a presence flag `trait_model` on `FactTablesInfo`, true
+  when `artifact.files` names `model_terms.parquet`, with the console card and the search filter of 0.46's item 6, and the same fill for versions already published.
+  Presence only: no coefficient, and no count. Done means: both modules above answer `true` and are found by the filter, and a module with only a `pgs.csv` answers `false`.
+  Rejected: showing the `scoring` block, which holds zeros for both.
 - **A yank says why** (the pm, 2027-01-01, from the same survey; severity low; owner: lead; a minor: one nullable column, an optional request field, and the field on the
   version list, `lookup_by_digests`, the store's index, the SDK and the console, shown as the publisher's words). `YankRequest` holds only `yanked`, so an app that
   warns about a withdrawn version has no reason to give. **`waits until`** an app shows such a warning: just-dna-lite's own list names it as a next step and
@@ -2058,8 +2068,8 @@ condition is ETA none and asked of its owner.
 - **Fill a bound score's terms** (split from 0.39's D3 by the pm, 2026-12-16; severity low, a minor, owner: lead).
   **State: `waits until` an author asks for it, or a published module binds a score.** The asking half:
   `grep -c -E 'catalog_score_terms|bound score' docs/CONSUMER_SUGGESTIONS.md docs/CONSUMER_SUGGESTIONS_HISTORY.md`
-  gave 0 and 0 (run 2026-12-16). The published half is a manifest with a `scoring` block, which only 0.12 writes, so it
-  can be read once 0.39 is deployed; that day 6 of production's 27 modules carried a `pgs.csv`, the ones that could
+  gave 0 and 0 (run 2026-12-16). The published half is a manifest whose `scoring.bound_models` is non-empty (a `scoring` block alone is
+  not it: an authored `model_terms.csv` writes one too; 0 of 41 bind a score, 2027-01-02), which only 0.12 writes, so it can be read once 0.39 is deployed; that day 6 of production's 27 modules carried a `pgs.csv`, the ones that could
   bind one. **Shape: `/derived` fills, the author uploads.** The caller sends the spec with `offline=false`, our gate
   lets it through only when every error carries upstream's phrase `needs catalog_score_terms.csv rows`, the terms pass
   runs, the spec is validated again, and the table goes back to the author. Publish and `/check` keep refusing, so
