@@ -101,7 +101,7 @@ Both boxes serve 0.45.3 (published and deployed 12-31, 23:27 CET, no sweep). **U
 
 ## Open with the person
 
-- Desk #1448 (the pm's): delete production's old disk copy after seven complete nightly sets in a row, or keep it. Default: it stays. 12-29 to 01-01 are nights 1 to 4; read `ssh whale-seats ls
+- Desk #1448 (the pm's): delete production's old disk copy after seven complete nightly sets in a row, or keep it. Default: it stays. 12-29 to 01-02 are nights 1 to 5; read `ssh whale-seats ls
   /data/backups/registry/production` for `.failed`. Delete only on their word, after comparing the files with the hub once more.
 - **`just-dna-seq` is an org on production since 2026-12-23**, owners winternewt and antonkulaga (the person's ask of 2026-12-15; until
   now they owned only the namespace, and the account was a plain user). Run `20261223T163912.899809Z-make-org`, undone by `revert-run`;
